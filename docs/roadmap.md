@@ -91,7 +91,7 @@ Ask her to draft something in our voice, or answer a question about one of our o
   - [ ] Multi-step planning: the agent loop above is the fix
   - [ ] Writing quality: route drafts and long answers to the local 8B, keep the 0.5B for picking
   - [ ] Long documents and images: chunked reading for documents, see_screen's vision model for images
-- [ ] Painting hands (pixelmator/): paint the Last Supper at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, speed probes (group layers, fill inside make)
+- [ ] Painting hands (pixelmator/): paint her own screenshot at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, speed probes (group layers, fill inside make)
 - [ ] Picker trick: constrained output. Tried once (round six, tool-name logits trie) and it collapsed accuracy instead of helping; worth another look feeding the prefix through the chat template's own generation-prompt path
 - [ ] Picker trick: train on her mistakes. Write new templates for the kinds of wording she misses, never copy test cases into training
 - [ ] Picker trick: teacher and student. Have the local 8B write varied phrasings per tool with labels, train on those alongside the templates

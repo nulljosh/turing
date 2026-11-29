@@ -7,7 +7,7 @@ const BUDGET = 30000;
 let S, w, h, run = 0, style = 'squares';
 // Same six styles as pixelmator/styles.py, each at the cell count it reads best at on this smaller canvas.
 const STYLE_CELLS = {mosaic: 1200, dots: 3500, poster: 12000, sketch: 9000, glass: 700};
-const pics = [['mona.jpg', 'Mona Lisa'], ['supper.jpg', 'The Last Supper'], ['eniac.jpg', 'The ENIAC']];
+const pics = [['mona.jpg', 'Mona Lisa'], ['shots/shot1.jpg', 'Chess on her Mac'], ['eniac.jpg', 'The ENIAC']];
 let pic = 0;
 
 function load(src, name) {

@@ -208,7 +208,8 @@
     [/^(?:read|say|speak)(?: me| out)? (.+?)(?: out loud| aloud| to me)*$/i, "read_aloud", true],
     [/^highlight (.+)$/i, "highlight", true],
     [/^(?:reset|restore|undo)(?: the| this)? (?:page|site|everything)$|^reset$|^undo (?:that|all|it)$/i, "reset_page"],
-    [/^(?:do a )?barrel roll$|^spin(?: the page| around)?$|^flip(?: the page)?$/i, "barrel_roll"]
+    [/^(?:do a )?barrel roll$|^spin(?: the page| around)?$|^flip(?: the page)?$/i, "barrel_roll"],
+    [/^(?:show ?time|go crazy|show me (?:the )?(?:craziest|wildest) (?:thing|stuff)(?: you can do)?|do (?:the )?(?:craziest|wildest) (?:thing|stuff)(?: you can do)?|show off)$/i, "showtime"]
   ];
 
   // a rule marked true only fires when its words name a real part of this page: "go to the results" scrolls, "go to github" still opens github
@@ -243,12 +244,12 @@
   // Is a model's pick safe to run? Same rule as tools._sound(): she copies her argument out of the sentence,
   // so an argument that is not in the sentence is a guess, and a guess does not get to touch anything.
   var FIXED = { music: ["play", "pause", "next", "previous", "playing"], theme: ["dark", "light"], text_size: ["bigger", "smaller"] };
-  var NO_ARG = ["current_tab", "screenshot", "clipboard", "battery", "calendar_today", "reset_page", "barrel_roll"];
+  var NO_ARG = ["current_tab", "screenshot", "clipboard", "battery", "calendar_today", "reset_page", "barrel_roll", "showtime"];
   // read_mail may name a sender (a span) or nothing (the newest): either way the sentence has to be about mail.
   var MAIL_CUE = /\be-?mails?\b|\bmail\b|\binbox\b/;
   var NO_ARG_CUE = { current_tab: /\btab\b|page|site|browser|chrome|safari|article|reading|looking at/, screenshot: /screen ?shot|screen ?grab|capture|snap/,
                      clipboard: /clipboard|copied|paste/, battery: /battery|charg|power|plugged/, calendar_today: /calendar|schedule|agenda|meeting|today|busy/,
-                     reset_page: /reset|restore|undo|put .*back/, barrel_roll: /barrel|roll|spin|flip/ };
+                     reset_page: /reset|restore|undo|put .*back/, barrel_roll: /barrel|roll|spin|flip/, showtime: /show ?time|crazy|craziest|wildest|show off/ };
   var SPAN = ["open_app", "open_url", "web_search", "say", "make_logo", "make_symbol", "make_wordmark", "make_avatar", "new_note", "new_reminder", "set_heading", "set_tagline", "weather", "list_dir", "read_file"];
   function sound(tool, arg, query, names) {
     var q = query.toLowerCase(), a = String(arg || "").toLowerCase().trim();

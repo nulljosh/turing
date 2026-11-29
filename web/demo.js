@@ -472,7 +472,7 @@
   }
   var narr = document.querySelector('.try-line') || tagline;   // her running commentary sits by the demo, not in the hero
   var original = { h1: h1.textContent, tagline: tagline.textContent, narr: narr.textContent };
-  var paintNames = ['Mona Lisa', 'The Last Supper', 'The ENIAC'];
+  var paintNames = ['Mona Lisa', 'Chess on her Mac', 'The ENIAC'];
   function sections() { return Array.prototype.slice.call(document.querySelectorAll('section')).filter(function (x) { return x.querySelector('h2'); }); }
   function names() { return sections().map(function (x) { return x.querySelector('h2').textContent; }); }
   function find(arg) {
@@ -496,7 +496,7 @@
       var subject = text.replace(/^(?:me |us )?(?:an? |the |some )?(?:picture|painting|drawing|image|photo|sketch|illustration) of /, '').replace(/^(?:me |an? |the |some )+/, '').replace(/[.!?]+$/, '').trim();
       var index = -1;
       if (/mona|lisa/.test(text)) index = 0;
-      else if (/supper/.test(text)) index = 1;
+      else if (/chess|screenshot/.test(text)) index = 1;
       else if (/eniac/.test(text)) index = 2;
       if (index < 0 && subject.length > 1 && !/^(?:it|that|this|again|another|something|anything)$/.test(subject)) return PAGE.draw(subject);
       if (index < 0) index = (lastPaintIndex + 1) % paintNames.length;
@@ -576,6 +576,13 @@
       if (reduceMotion) return "Your system asked for less motion, so I'll sit this one out.";
       wrap.classList.remove('roll'); void wrap.offsetWidth; wrap.classList.add('roll');
       return 'Wheee.';
+    },
+    // the craziest thing she can do, chained: a painting rebuilt as stained glass, the page dithered, then glitching, a logo, a roll, and back to normal
+    showtime: function () {
+      if (reduceMotion) return "Your system asked for less motion, so no showtime. Try \"paint her screenshot as a mosaic\".";
+      var steps = ['paint her screenshot as stained glass', 'dither the page', 'add scanlines', 'glitch the page', 'make me a logo for a nuclear sushi bar', 'do a barrel roll', 'remove the effects'];
+      (function next(i) { if (i < steps.length && !isLive) setTimeout(function () { send(steps[i], function () { next(i + 1); }); }, 1500); })(0);
+      return 'Showtime: stained glass, dither, scanlines, glitch, a logo and a barrel roll, then a clean page.';
     },
     reset_page: function () {
       h1.textContent = original.h1; userTagline = false; clearTimeout(heroTyping); clearTimeout(backTimer); tagline.textContent = original.tagline; h1.style.color = ''; zoom = 1; wrap.style.zoom = '';
@@ -857,7 +864,7 @@
   // ---- idle reel: if nobody types, she shows what she does. Silent, and it stops the moment you touch anything ----
   var REEL = [
     // pictures first: the part nobody has seen a 0.5B do
-    'draw an all-night diner glowing on a dark empty city corner, oil painting', 'paint the mona lisa', 'draw a lighthouse at dusk', 'make me a logo for a surf school', 'paint the eniac', 'paint the last supper as a mosaic', 'draw a fox in the snow',
+    'draw an all-night diner glowing on a dark empty city corner, oil painting', 'paint the mona lisa', 'draw a lighthouse at dusk', 'make me a logo for a surf school', 'paint the eniac', 'paint her screenshot as a mosaic', 'draw a fox in the snow',
     // her Mac: apps, the web, sound, the screen
     'open chrome and go to en.wikipedia.org/wiki/Alan_Turing', 'set the volume to 40', 'play some music', 'skip this song', 'take a screenshot', 'what apps are running', 'joshua tree status', 'how much disk space is free', 'is bluetooth on', 'uptime',
     // notes, reminders, calendar, time
