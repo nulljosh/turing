@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-06: v10.3.0 Samantha does more on the Pi. "open notes", "open the files app" and the other dock apps open by name, "what is 12 times 7", "calculate 3+4*2" and "15% of 80" go to the Pi as a calc line, and "go to example.com" or "open https://..." go to the Pi as a browse line. Plain chat ("what is love", "open up to me", "go to bed") still gets no action.
 - 2026-12-06: v10.2.0 Samantha has hands on the Pi with no Mac. Joshua Tree's Pi asks /api/chat itself now, and "blink the light" got "I couldn't find anything". A Pi's chat (its system text names [[led blink]]) now gets its action line for blink, note, say, open, status and list, and the turn that reports what the action printed gets "Done." so the loop ends. Browsers never see the actions.
 - 2026-12-06: v10.1.7 Samantha says hello by name. "hi, I am Josh" got "I couldn't find anything"; an introduction ("I'm Josh", "my name is Josh", "call me Sam") now gets "Nice to meet you, Josh." "i'm fine" and "I'm Tired" are still not names.
 - 2026-12-05: v10.1.6 Samantha answers small talk again. "hi how are you" and "sam hi" got "I couldn't find anything" because greetings only matched as the whole message; the greeting and her name are now peeled off first. Chat answers are kept 5 minutes, not a day, so a stale decline clears itself.

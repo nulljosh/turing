@@ -214,6 +214,25 @@ export const exactAnswer = q => {
   return e ? spoken(e) : null;
 };
 
+// Dock apps the Pi opens by name ("open notes" -> [[open Notes]]).
+const DOCK = ["notes", "files", "music", "settings", "terminal", "mail", "weather", "calendar", "reminders", "stocks", "books", "calculator", "clock"];
+const DOCK_RE = new RegExp("^(?:open|launch|start)\\s+(?:the\\s+)?(" + DOCK.join("|") + ")(?:\\s+app)?$", "i");
+// Endings that name files, so "open notes.txt" is not a site.
+const FILE_TLDS = new Set(["txt", "pdf", "png", "jpg", "jpeg", "gif", "md", "json", "js", "py", "zip", "csv", "doc", "docx", "mp3", "mp4", "mov", "html", "htm"]);
+
+// Arithmetic as a plain expression, or "" when the text is not clearly a sum: "12 times 7" -> "12*7", "15% of 80" -> "15/100*80".
+// A bare sum needs a real operator (+, *, x, times, plus, divided by), so dates and "10/12/2026" are not sums.
+// After "what is" or "calculate", any operator counts.
+const mathExpr = (body, asked) => {
+  const pct = body.match(/^(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)$/i);
+  if (pct) return pct[1] + "/100*" + pct[2];
+  const s = body.toLowerCase().replace(/\bdivided by\b/g, "/").replace(/\b(?:multiplied by|times)\b|×|(?<=\d\s*)x(?=\s*\d)/g, "*")
+    .replace(/\bplus\b/g, "+").replace(/\bminus\b/g, "-").replace(/\s+/g, "");
+  if (!/\d/.test(s) || !/^[\d(][\d.+\-*\/()]*[\d)]$/.test(s) || /[+\-*\/]{2,}|\d\.\d*\./.test(s)) return "";
+  const hasOp = asked ? /[+\-*\/]/.test(s) : /[+*×]|\b(?:times|plus|divided by|multiplied by)\b|\d\s*x\s*\d/i.test(body);
+  return hasOp ? s : "";
+};
+
 // The Pi's actions for a plain request, by rule: the answer, then the action alone on its own line (ask.c take_actions).
 // ponytail: rules for the common asks; a model picker over the same list when phrasing outgrows them.
 export function piAction(q) {
@@ -223,7 +242,14 @@ export function piAction(q) {
   if (/\b(?:blink|flash)\b.*\b(?:light|led)\b|\b(?:light|led)\b.*\bblink/i.test(t)) return "Blinking the light.\n[[led blink]]";
   if ((m = t.match(/^(?:take a note|make a note|note|jot down|write down)(?: that)?[:,]?\s+(.+)$/i))) return "Noted.\n[[note " + clip(m[1]) + "]]";
   if ((m = t.match(/^say\s+(.+)$/i))) return "[[say " + clip(m[1]) + "]]";
-  if ((m = t.match(/^(?:open|launch|start)\s+(?:the\s+)?(calculator|clock)(?:\s+app)?$/i))) return "Opening " + m[1].toLowerCase() + ".\n[[open " + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() + "]]";
+  if ((m = t.match(DOCK_RE))) { const app = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(); return "Opening " + app.toLowerCase() + ".\n[[open " + app + "]]"; }
+  if ((m = t.match(/^(?:go to|open|visit|browse(?: to)?)\s+((?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s\[\]]*)?)$/i))) {
+    const host = m[1].replace(/^https?:\/\//i, "").split("/")[0];
+    if (!FILE_TLDS.has(host.split(".").pop().toLowerCase())) return "Going to " + host + ".\n[[browse " + (/^https?:\/\//i.test(m[1]) ? m[1] : "https://" + m[1]) + "]]";
+  }
+  const asked = t.match(/^(?:what(?:'s| is)|whats|calculate|calc|compute|how much is)\s+(.+)$/i);
+  const sum = mathExpr(asked ? asked[1] : t, !!asked);
+  if (sum) return "Working that out.\n[[calc " + sum + "]]";
   if (/^(?:status|pi status|what(?:'s| is) my (?:ip|address)|am i (?:online|connected))$/i.test(t)) return "Here's the Pi.\n[[status]]";
   if (/^(?:list (?:my )?files|what files do i have|ls)$/i.test(t)) return "Your files:\n[[list]]";
   return "";

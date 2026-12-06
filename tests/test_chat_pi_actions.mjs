@@ -9,7 +9,19 @@ for (const [q, want] of [["blink the light", "[[led blink]]"], ["sam blink the l
   const got = piAction(q);
   if (!got.endsWith("\n" + want) && got !== want) fail(q, JSON.stringify(got));
 }
-for (const q of ["what is a kernel", "why is the sky blue", "who are you", "notebook prices"]) if (piAction(q)) fail("not an action:", q);
+for (const [q, want] of [["open notes", "[[open Notes]]"], ["open the files app", "[[open Files]]"], ["launch settings", "[[open Settings]]"],
+  ["start terminal", "[[open Terminal]]"], ["open music", "[[open Music]]"], ["open the clock", "[[open Clock]]"], ["open reminders", "[[open Reminders]]"],
+  ["what is 12 times 7", "[[calc 12*7]]"], ["calculate 3+4*2", "[[calc 3+4*2]]"], ["15% of 80", "[[calc 15/100*80]]"], ["what is 3 x 4", "[[calc 3*4]]"],
+  ["12 divided by 4", "[[calc 12/4]]"], ["what is 10 minus 4", "[[calc 10-4]]"], ["what is (3+4)*2", "[[calc (3+4)*2]]"], ["7 plus 5", "[[calc 7+5]]"],
+  ["go to example.com", "[[browse https://example.com]]"], ["open https://example.org/path", "[[browse https://example.org/path]]"],
+  ["visit wikipedia.org", "[[browse https://wikipedia.org]]"]]) {
+  const got = piAction(q);
+  if (!got.endsWith("\n" + want) && got !== want) fail(q, JSON.stringify(got));
+}
+for (const q of ["what is a kernel", "why is the sky blue", "who are you", "notebook prices", "what is love",
+  "open up to me", "go to bed", "open the door", "open notes.txt", "10/12/2026", "2026-12-06", "what is 2 things", "I have 3 times more", "go to sleep"]) {
+  if (piAction(q)) fail("not an action:", q, JSON.stringify(piAction(q)));
+}
 
 const store = new Map();
 globalThis.caches = { default: { match: async k => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); } } };
