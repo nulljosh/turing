@@ -10,7 +10,7 @@ const S = globalThis.Samantha;
 // Newer Workers AI models answer in the OpenAI shape, older ones with { response }.
 const reply = (out) => String(out?.response ?? out?.choices?.[0]?.message?.content ?? "");
 const READER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";  // the 1B said Peter S. Fischer wrote 1984, off the Murder, She Wrote page
-const TIME_RELATIVE = /\b(last night|tonight|this (?:morning|afternoon|evening|weekend|week)|right now|currently|at the moment|today's|yesterday's|tomorrow's|this year's|this season's|latest|breaking)\b/i;
+const TIME_RELATIVE = /\b(last night|tonight|this (?:morning|afternoon|evening|weekend|week)|right now|currently|at the moment|today's|yesterday's|tomorrow's|this year's|this season's|latest|breaking)\b|\bwhat(?:'s| is) the (?:time|date)\b|\bwhat (?:time|day|date) (?:is it|is today)\b/i;
 const DECLINE = "I couldn't find anything on that, so I'm not going to make something up.";
 const UA = { "User-Agent": "Samantha landing demo (turing.jaybulb.com)" };
 
@@ -108,7 +108,7 @@ const isJtTopic = q => JT_TOPIC_WORDS.some(w => q.toLowerCase().includes(w));
 // real chat window (Joshua Tree's Chat app), not a pure Q&A box like /api/ask, so it
 // needs this even though the demo page's own chat never did.
 const SMALLTALK = [
-  [/^(?:hi|hello|hey|yo|hiya|good (?:morning|evening|afternoon))(?: there| samantha)?[!.?]*$/i, "Hi. Ask me anything about Joshua Tree, or anything else."],
+  [/^(?:hi|hello|hey|yo|hiya|good (?:morning|evening|afternoon))(?: there| samantha| sam)?[!.?]*$/i, "Hi. Ask me anything about Joshua Tree, or anything else."],
   [/^(?:how are you|how's it going|how are things)(?: doing| today)?[!.?]*$/i, "Running fine, and ready. What do you need?"],
   [/^(?:thanks|thank you|thx|cheers|ty)(?: so much| samantha)?[!.?]*$/i, "Any time."],
   [/^(?:what(?:'s| is) your name|who is samantha|what is samantha|are you samantha)[!.?]*$/i, "I'm Samantha, the assistant inside Joshua Tree."],
@@ -118,10 +118,15 @@ const SMALLTALK = [
 // "hi samantha, introduce yourself" is still her introduction: a greeting in front is peeled off first.
 const INTRO = /^(?:introduce yourself|tell me about yourself|who are you|what are you|what can you do|what do you do)[!.?]*$/i;
 const INTRO_REPLY = "Hi, I'm Samantha. I live right here in Joshua Tree, and on your Mac too. I answer questions, set reminders, take notes, open your apps and check the weather. Just ask.";
+// A greeting or her name in front of, or after, a small-talk line ("hi how are you", "sam hi", "hi sam, thanks")
+// is still small talk: peel them off and match the rest, otherwise it falls through to the question pipeline and gets the refusal.
+const GREET_LEAD = /^(?:hi|hello|hey|yo|hiya)(?:,)?(?: there| samantha| sam)?[,!.?]?\s+/i;
+const NAME_EDGE = /^(?:sam|samantha)\b[,!.?]*\s*|[,\s]*\b(?:sam|samantha)[!.?]*$/i;
 export const smallTalk = q => {
-  const t = q.trim(), rest = t.replace(/^(?:hi|hello|hey|yo|hiya)(?:,)?(?: there| samantha)?[,!.]?\s+/i, "");
+  const t = q.trim(), rest = t.replace(GREET_LEAD, "");
   if (INTRO.test(rest)) return INTRO_REPLY;
-  return (SMALLTALK.find(([re]) => re.test(t)) || [])[1] || null;
+  const core = t.replace(GREET_LEAD, "").replace(NAME_EDGE, "").replace(GREET_LEAD, "").trim();
+  return (SMALLTALK.find(([re]) => re.test(t) || re.test(core)) || [])[1] || null;
 };
 
 // "this"/"here" in a chat window running inside the kernel means Joshua Tree, never
@@ -416,16 +421,18 @@ const markSaid = text => Promise.all([text, ...String(text).split(/(?<=[.!?])\s+
 const wasSaid = async text => !!(await caches.default.match(await saidKey(text)));
 const answerText = b => (typeof b?.answer === "string" ? b.answer : b?.message?.content) || "";
 
-async function cached(ctx, kind, q, make, seen) {
-  // the same question a day later is the same answer: no second trip to Wikipedia, no second model run
-  const key = new Request(`${HOME}/__${kind}.v11/${encodeURIComponent(q.toLowerCase())}`); // bump .vN when answers change so a day-old cached answer never outlives a fix
+// ttl is how long a kept answer lives, in seconds. Chat gets five minutes: "the weather right now" or "what time is it"
+// must not be served to the next visitor from a day-old copy. Questions that never change keep the full day.
+async function cached(ctx, kind, q, make, seen, ttl = 86400) {
+  // the same question a bit later is the same answer: no second trip to Wikipedia, no second model run
+  const key = new Request(`${HOME}/__${kind}.v12/${encodeURIComponent(q.toLowerCase())}`); // bump .vN when answers change so a cached answer never outlives a fix (v12: chat declines for greetings were cached for a day)
   const hit = await caches.default.match(key);
   if (hit) { ctx.waitUntil(hit.clone().json().then(b => markSaid(answerText(b))).catch(() => {})); return hit; }
   const body = await make();
   ctx.waitUntil(markSaid(answerText(body)));
-  // an answer made while the model was down is served once, never kept for a day
+  // an answer made while the model was down is served once, never kept
   if (seen?.failed) return Response.json(body, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-  const res = Response.json(body, { headers: { "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
+  const res = Response.json(body, { headers: { "Cache-Control": `public, max-age=${ttl}`, "X-Content-Type-Options": "nosniff" } });
   ctx.waitUntil(caches.default.put(key, res.clone()));
   return res;
 }
@@ -435,6 +442,7 @@ async function cached(ctx, kind, q, make, seen) {
 // field anywhere in the body (kernel/chat.h's chat_send), so key order past that doesn't
 // matter to it, but this still matches Ollama's real shape byte for byte for any other client.
 const ollamaReply = text => ({ model: "samantha", message: { role: "assistant", content: text }, done: true });
+const CHAT_TTL = 300;  // seconds. Chat answers can be about right now, so they are kept for five minutes, not a day
 
 // Her voice over HTTP. {"text": "..."} in, audio out: format "pcm8" is raw 8-bit unsigned mono at 16kHz,
 // what Joshua Tree's Sound Blaster driver plays with no decoder, anything else is an mp3 for browsers.
@@ -523,7 +531,7 @@ export default {
       const q = String(last?.content || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
       if (!q) return Response.json(ollamaReply(DECLINE), { status: 400 });
       const persona = body.persona === "joshua" ? "joshua" : "";
-      return cached(ctx, persona ? "chat-joshua2" : "chat", q, async () => ollamaReply(await chatAnswer(env, q, persona)), watched.seen);
+      return cached(ctx, persona ? "chat-joshua2" : "chat", q, async () => ollamaReply(await chatAnswer(env, q, persona)), watched.seen, CHAT_TTL);
     }
 
     const q = String(body.q || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
