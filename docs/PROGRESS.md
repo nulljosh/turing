@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-05: v10.1.6 Samantha answers small talk again. "hi how are you" and "sam hi" got "I couldn't find anything" because greetings only matched as the whole message; the greeting and her name are now peeled off first. Chat answers are kept 5 minutes, not a day, so a stale decline clears itself.
 - 2026-11-29: v10.1.5 The Last Supper is off the landing. The band is now a dithered screenshot of her Mac, the paint demo paints her Chess screenshot, and "showtime" chains stained glass, dither, scanlines, glitch, a logo and a barrel roll before putting the page back.
 - 2026-11-26: v10.1.4 Security fix: nobody can make Joshua's cloned voice say what they like anymore. It only reads Turing's own answers, whole or a sentence at a time; any other text plays in Samantha's voice, including Joshua Tree's say command.
 - 2026-11-26: v10.1.3 The landing no longer implies the Mac download already has her coder: it says the coder joins the download next.
