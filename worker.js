@@ -214,6 +214,21 @@ export const exactAnswer = q => {
   return e ? spoken(e) : null;
 };
 
+// The Pi's actions for a plain request, by rule: the answer, then the action alone on its own line (ask.c take_actions).
+// ponytail: rules for the common asks; a model picker over the same list when phrasing outgrows them.
+export function piAction(q) {
+  const t = q.trim().replace(/^(?:sam|samantha)[,:]?\s+/i, "").replace(/^(?:please|can you|could you)\s+/i, "").replace(/[.!?]+$/, "").trim();
+  const clip = x => x.replace(/[\[\]\n]/g, "").trim().slice(0, 70);
+  let m;
+  if (/\b(?:blink|flash)\b.*\b(?:light|led)\b|\b(?:light|led)\b.*\bblink/i.test(t)) return "Blinking the light.\n[[led blink]]";
+  if ((m = t.match(/^(?:take a note|make a note|note|jot down|write down)(?: that)?[:,]?\s+(.+)$/i))) return "Noted.\n[[note " + clip(m[1]) + "]]";
+  if ((m = t.match(/^say\s+(.+)$/i))) return "[[say " + clip(m[1]) + "]]";
+  if ((m = t.match(/^(?:open|launch|start)\s+(?:the\s+)?(calculator|clock)(?:\s+app)?$/i))) return "Opening " + m[1].toLowerCase() + ".\n[[open " + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() + "]]";
+  if (/^(?:status|pi status|what(?:'s| is) my (?:ip|address)|am i (?:online|connected))$/i.test(t)) return "Here's the Pi.\n[[status]]";
+  if (/^(?:list (?:my )?files|what files do i have|ls)$/i.test(t)) return "Your files:\n[[list]]";
+  return "";
+}
+
 async function chatAnswer(env, question, persona) {
   const exact = exactAnswer(question);
   if (exact) return exact;
@@ -541,6 +556,15 @@ export default {
       const q = String(last?.content || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
       if (!q) return Response.json(ollamaReply(DECLINE), { status: 400 });
       const persona = body.persona === "joshua" ? "joshua" : "";
+      // Joshua Tree's Pi (15.2.0) asks here with its own system text, which names [[led blink]]. It runs actions
+      // written as lines like [[led blink]], then sends what they printed as the next user turn.
+      const sys = messages.find(m => m && m.role === "system" && typeof m.content === "string")?.content || "";
+      if (sys.includes("[[led blink]]")) {
+        const prev = messages.slice(0, messages.lastIndexOf(last)).reverse().find(m => m && m.role === "assistant");
+        if (prev && /^\[\[[a-z]/m.test(String(prev.content || ""))) return Response.json(ollamaReply("Done."));   // the results turn: no new actions, the loop ends
+        const act = piAction(q);
+        if (act) return Response.json(ollamaReply(act));
+      }
       return cached(ctx, persona ? "chat-joshua2" : "chat", q, async () => ollamaReply(await chatAnswer(env, q, persona)), watched.seen, CHAT_TTL);
     }
 

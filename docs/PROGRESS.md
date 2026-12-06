@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-06: v10.2.0 Samantha has hands on the Pi with no Mac. Joshua Tree's Pi asks /api/chat itself now, and "blink the light" got "I couldn't find anything". A Pi's chat (its system text names [[led blink]]) now gets its action line for blink, note, say, open, status and list, and the turn that reports what the action printed gets "Done." so the loop ends. Browsers never see the actions.
 - 2026-12-06: v10.1.7 Samantha says hello by name. "hi, I am Josh" got "I couldn't find anything"; an introduction ("I'm Josh", "my name is Josh", "call me Sam") now gets "Nice to meet you, Josh." "i'm fine" and "I'm Tired" are still not names.
 - 2026-12-05: v10.1.6 Samantha answers small talk again. "hi how are you" and "sam hi" got "I couldn't find anything" because greetings only matched as the whole message; the greeting and her name are now peeled off first. Chat answers are kept 5 minutes, not a day, so a stale decline clears itself.
 - 2026-11-29: v10.1.5 The Last Supper is off the landing. The band is now a dithered screenshot of her Mac, the paint demo paints her Chess screenshot, and "showtime" chains stained glass, dither, scanlines, glitch, a logo and a barrel roll before putting the page back.
