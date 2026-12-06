@@ -563,11 +563,61 @@ async function hear(request, env) {
   } catch { return text("Hearing unavailable", 502); }
 }
 
+// Joshua Tree's Pi (15.7) runs its Spotify remote through here, not the Mac's spotify.py: the same commands and the
+// same page. The Pi sends the card's client id and refresh token with each command; nothing is kept here. Spotify may
+// rotate the refresh token: the new one comes back in X-Spotify-Refresh for the Pi to save. A remote, not a player.
+const SPOTIFY_URI = /^spotify:(track|album|playlist|artist):[A-Za-z0-9]{22}$/;
+const SPOTIFY_SIMPLE = { play: ["PUT", "/me/player/play"], pause: ["PUT", "/me/player/pause"], next: ["POST", "/me/player/next"], prev: ["POST", "/me/player/previous"] };
+export function spotifyParse(cmd) {
+  const s = String(cmd || "").trim(), i = s.search(/\s/), c = (i < 0 ? s : s.slice(0, i)).toLowerCase(), arg = i < 0 ? "" : s.slice(i).trim();
+  if (["now", "play", "pause", "next", "prev"].includes(c) && (!arg || c === "play")) return c === "play" && arg && !SPOTIFY_URI.test(arg) ? null : [c, arg];
+  if (c === "search" && arg.length > 0 && arg.length <= 100) return [c, arg];
+  return null;
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export function spotifyHtml(now, found) {
+  const item = now?.item || {}, playing = !!now?.is_playing, dev = now?.device?.name;
+  const who = (item.artists || []).map(a => a.name || "").join(", ") + (item.album ? " - " + (item.album.name || "") : "");
+  const bar = ["prev", playing ? "pause" : "play", "next"].map(c => `<a href="spotify:${c}">${c[0].toUpperCase() + c.slice(1)}</a>`).join(" | ");
+  const rows = (found?.tracks?.items || []).filter(t => SPOTIFY_URI.test(t.uri || "")).map(t =>
+    `<li><a href="spotify:play ${esc(t.uri)}">${esc(t.name || "")}</a> - ${esc((t.artists || []).map(a => a.name || "").join(", "))}</li>`).join("");
+  return `<html><head><title>Spotify</title></head><body><h1>${esc(item.name || "Nothing playing")}</h1><p>${esc(who)}</p>` +
+    `<p>${playing ? "Playing" : "Paused"}${dev ? " on " + esc(dev) : ""}</p><p>${bar}</p>${rows ? `<h2>Results</h2><ul>${rows}</ul>` : ""}</body></html>`;
+}
+async function spotifyPage(body) {
+  const text = (s, status) => new Response(s, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  const p = spotifyParse(body.cmd), id = String(body.client_id || ""), refresh = String(body.refresh_token || "");
+  if (!p) return text("no such command", 400);
+  if (!/^[A-Za-z0-9]{16,64}$/.test(id) || !refresh || refresh.length > 400) return text("no Spotify login on the card", 401);
+  const t = await fetch("https://accounts.spotify.com/api/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh, client_id: id }) });
+  if (!t.ok) return text("Spotify refused the login: link it again", 502);
+  const tok = await t.json();
+  const call = async (method, path, json) => {
+    const r = await fetch("https://api.spotify.com/v1" + path, { method, body: json ? JSON.stringify(json) : undefined,
+      headers: { Authorization: "Bearer " + tok.access_token, "Content-Type": "application/json" } });
+    if (!r.ok) throw new Error(r.status === 404 ? "no active device: open Spotify on a phone or computer once" : "Spotify said " + r.status);
+    const raw = await r.text(); return raw ? JSON.parse(raw) : {};
+  };
+  const [c, arg] = p;
+  let found = null, now;
+  try {
+    if (c === "search") found = await call("GET", "/search?" + new URLSearchParams({ q: arg, type: "track", limit: "10" }));
+    else if (c === "play" && arg) await call("PUT", "/me/player/play", arg.startsWith("spotify:track:") ? { uris: [arg] } : { context_uri: arg });
+    else if (SPOTIFY_SIMPLE[c]) await call(...SPOTIFY_SIMPLE[c]);
+    if (c !== "now" && c !== "search") await new Promise(r => setTimeout(r, 600));   // Spotify lags a moment before /player shows it
+    now = await call("GET", "/me/player");
+  } catch (e) { return text(e.message, 502); }
+  const headers = { "Content-Type": "text/html; charset=utf-8" };
+  if (tok.refresh_token && tok.refresh_token !== refresh) headers["X-Spotify-Refresh"] = tok.refresh_token;
+  return new Response(spotifyHtml(now, found), { headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const isChat = url.pathname === "/api/chat";
-    if (!["/api/ask", "/api/pick", "/api/draw", "/api/chat", "/api/speak", "/api/stt"].includes(url.pathname)) return env.ASSETS.fetch(request);
+    if (!["/api/ask", "/api/pick", "/api/draw", "/api/chat", "/api/speak", "/api/stt", "/api/spotify/page"].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (request.method !== "POST") return new Response("POST only", { status: 405 });
     if (url.pathname === "/api/stt") return hear(request, env);
     // JSON only. A form on someone else's page cannot send application/json without a preflight, and there is no CORS here to pass one.
@@ -590,6 +640,7 @@ export default {
       return Response.json({ answer: "That's a lot of drawing for one minute. Give me a moment." }, { status: 429 });
     let body = {};
     try { body = await request.json(); } catch {}
+    if (url.pathname === "/api/spotify/page") return spotifyPage(body);
     const watched = watchAI(env);
     env = watched.env;
 
