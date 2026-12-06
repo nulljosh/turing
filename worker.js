@@ -536,12 +536,40 @@ async function speak(env, ctx, text, format, who) {
   return res;
 }
 
+// Joshua Tree's Pi (15.5) hears through here, not the Mac's stt.py: the same contract, raw PCM in, the words out as
+// one line of text/plain. Signed 16-bit little-endian, mono, 16 kHz, no header, 15 s at most. A browser form cannot
+// send application/octet-stream across sites without a preflight, and there is no CORS here, so it stays first-party.
+export const HEAR_RATE = 16000, HEAR_MAX = HEAR_RATE * 2 * 15;
+export function pcmToWav(pcm) {
+  const h = new DataView(new ArrayBuffer(44)), put = (o, s) => [...s].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
+  put(0, "RIFF"); h.setUint32(4, 36 + pcm.byteLength, true); put(8, "WAVEfmt "); h.setUint32(16, 16, true); h.setUint16(20, 1, true);
+  h.setUint16(22, 1, true); h.setUint32(24, HEAR_RATE, true); h.setUint32(28, HEAR_RATE * 2, true); h.setUint16(32, 2, true);
+  h.setUint16(34, 16, true); put(36, "data"); h.setUint32(40, pcm.byteLength, true);
+  const out = new Uint8Array(44 + pcm.byteLength); out.set(new Uint8Array(h.buffer)); out.set(new Uint8Array(pcm), 44); return out;
+}
+async function hear(request, env) {
+  const text = (s, status = 200) => new Response(s, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  if (request.method !== "POST") return text("POST /api/stt", 405);
+  if (!(request.headers.get("content-type") || "").startsWith("application/octet-stream")) return text("raw PCM only", 415);
+  const ip = request.headers.get("cf-connecting-ip") || "anon";
+  if (env.HEAR_LIMIT && !(await env.HEAR_LIMIT.limit({ key: ip })).success) return text("Too much listening for one minute", 429);
+  const pcm = await request.arrayBuffer();
+  if (!pcm.byteLength || pcm.byteLength % 2 || pcm.byteLength > HEAR_MAX) return text("16-bit mono 16 kHz PCM, 15 s at most", 400);
+  const wav = pcmToWav(pcm);
+  let b = ""; for (let i = 0; i < wav.length; i += 0x8000) b += String.fromCharCode(...wav.subarray(i, i + 0x8000));
+  try {
+    const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(b), language: "en" });
+    return text(String(r?.text || "").replace(/\s+/g, " ").trim());
+  } catch { return text("Hearing unavailable", 502); }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const isChat = url.pathname === "/api/chat";
-    if (!["/api/ask", "/api/pick", "/api/draw", "/api/chat", "/api/speak"].includes(url.pathname)) return env.ASSETS.fetch(request);
+    if (!["/api/ask", "/api/pick", "/api/draw", "/api/chat", "/api/speak", "/api/stt"].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (request.method !== "POST") return new Response("POST only", { status: 405 });
+    if (url.pathname === "/api/stt") return hear(request, env);
     // JSON only. A form on someone else's page cannot send application/json without a preflight, and there is no CORS here to pass one.
     if (!(request.headers.get("content-type") || "").startsWith("application/json")) return new Response("JSON only", { status: 415 });
     const origin = request.headers.get("origin");

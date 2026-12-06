@@ -41,3 +41,9 @@ namespace_id = "2111"
   [ratelimits.simple]
   limit = 4
   period = 60
+[[ratelimits]]
+name = "HEAR_LIMIT"
+namespace_id = "2112"
+  [ratelimits.simple]
+  limit = 6
+  period = 60

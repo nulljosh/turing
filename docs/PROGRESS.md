@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-06: v10.4.0 Samantha hears for the Pi with no Mac. POST /api/stt takes the same raw 16 kHz PCM the Mac's stt.py took and answers with the words, through Whisper on Workers AI, 15 s and 6 a minute at most. The Worker's own tests now run in CI; the Pi actions test from 10.3.0 never had.
 - 2026-12-06: v10.3.0 Samantha does more on the Pi. "open notes", "open the files app" and the other dock apps open by name, "what is 12 times 7", "calculate 3+4*2" and "15% of 80" go to the Pi as a calc line, and "go to example.com" or "open https://..." go to the Pi as a browse line. Plain chat ("what is love", "open up to me", "go to bed") still gets no action.
 - 2026-12-06: v10.2.0 Samantha has hands on the Pi with no Mac. Joshua Tree's Pi asks /api/chat itself now, and "blink the light" got "I couldn't find anything". A Pi's chat (its system text names [[led blink]]) now gets its action line for blink, note, say, open, status and list, and the turn that reports what the action printed gets "Done." so the loop ends. Browsers never see the actions.
 - 2026-12-06: v10.1.7 Samantha says hello by name. "hi, I am Josh" got "I couldn't find anything"; an introduction ("I'm Josh", "my name is Josh", "call me Sam") now gets "Nice to meet you, Josh." "i'm fine" and "I'm Tired" are still not names.

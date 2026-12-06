@@ -33,6 +33,8 @@ jobs:
       - run: python3 eval/web_parity.py
       # every script the landing loads must parse: a bad escape in demo.js killed the live demo for a day (2026-10-11)
       - run: node --check web/samantha.js && node --check web/demo.js && node --check web/paint.js && node web/highlight.js
+      # the Worker's own routes: the Pi's actions, small talk, speech and /api/stt (10.4.0)
+      - run: for t in tests/*.mjs; do node "$t" || exit 1; done
       # her utility tools: the Python side, and the JavaScript twin on the landing page, must say the same words
       - run: python3 app/tools_util.py
       # the router and every tool's self-check, all subprocesses and /Applications mocked
