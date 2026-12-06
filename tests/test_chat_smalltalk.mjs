@@ -12,7 +12,13 @@ expect("hi how are you", smallTalk("hi how are you"), "Running fine, and ready. 
 expect("sam hi", smallTalk("sam hi"), "Hi. Ask me anything about Joshua Tree, or anything else.");
 // a real question with a greeting in front is still a question
 if (smallTalk("hi, how tall is the Eiffel Tower")) { console.log("FAIL: a real question became small talk"); process.exit(1); }
-console.log("PASS: greetings with small talk get a friendly answer");
+for (const [q, want] of [["hi, I am Josh", "Josh"], ["hello I'm Josh", "Josh"], ["my name is josh", "Josh"], ["I'm Josh!", "Josh"], ["call me Sam", "Sam"]]) {
+  expect("introduction " + q, smallTalk(q), `Nice to meet you, ${want}. Ask me anything about Joshua Tree, or anything else.`);
+}
+for (const q of ["i'm fine", "I'm Tired", "I am looking for a good book", "i'm josh", "I'm back."]) {
+  if (smallTalk(q)?.startsWith("Nice to meet you")) { console.log("FAIL: not an introduction, but greeted by name:", q); process.exit(1); }
+}
+console.log("PASS: greetings with small talk get a friendly answer, an introduction gets hello by name");
 
 // the chat route end to end: no network, no model, a fake cache
 const store = new Map();

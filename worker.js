@@ -122,9 +122,19 @@ const INTRO_REPLY = "Hi, I'm Samantha. I live right here in Joshua Tree, and on 
 // is still small talk: peel them off and match the rest, otherwise it falls through to the question pipeline and gets the refusal.
 const GREET_LEAD = /^(?:hi|hello|hey|yo|hiya)(?:,)?(?: there| samantha| sam)?[,!.?]?\s+/i;
 const NAME_EDGE = /^(?:sam|samantha)\b[,!.?]*\s*|[,\s]*\b(?:sam|samantha)[!.?]*$/i;
+// "hi, I'm Josh" or "my name is Josh": hello back by name. After "I am" the name needs its capital, and a few words
+// that describe a mood are never names, so "i'm fine" or "I'm Tired" stay what they were.
+const NAMED = /^(?:[Mm]y name is|[Cc]all me|[Ii] am|[Ii]'?m)\s+(?!(?:fine|good|ok|okay|tired|back|here|done|bored|sorry|sure|ready|new|lost|well|great)\b)([A-Za-z][a-z'-]{1,20})[!.?]*$/i;
+const named = t => {
+  const m = t.match(NAMED);
+  if (!m || (/^(?:i am|i'?m)\s/i.test(t) && !/^[A-Z]/.test(m[1]))) return null;
+  return `Nice to meet you, ${m[1][0].toUpperCase() + m[1].slice(1)}. Ask me anything about Joshua Tree, or anything else.`;
+};
 export const smallTalk = q => {
   const t = q.trim(), rest = t.replace(GREET_LEAD, "");
   if (INTRO.test(rest)) return INTRO_REPLY;
+  const hello = named(rest);
+  if (hello) return hello;
   const core = t.replace(GREET_LEAD, "").replace(NAME_EDGE, "").replace(GREET_LEAD, "").trim();
   return (SMALLTALK.find(([re]) => re.test(t) || re.test(core)) || [])[1] || null;
 };
