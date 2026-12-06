@@ -13,5 +13,4 @@
 
 ## Ingested 2026-11-23
 
-- [ ] **Turing**: GitHub description needs simplification
   - Landing page demo is too fast.
