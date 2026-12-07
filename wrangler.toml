@@ -47,3 +47,11 @@ namespace_id = "2112"
   [ratelimits.simple]
   limit = 6
   period = 60
+
+# the Pi's model turns, everyone together (worker.js piModel): 30 a minute in each Cloudflare location
+[[ratelimits]]
+name = "PI_LIMIT"
+namespace_id = "2113"
+  [ratelimits.simple]
+  limit = 30
+  period = 60
