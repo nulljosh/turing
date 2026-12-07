@@ -14,3 +14,9 @@
 ## Ingested 2026-11-23
 
   - Landing page demo is too fast.
+
+## Ingested 2026-12-07
+- [ ] The landing demo's paint times out and falls back: "I couldn't reach my image model, so here's one I know by heart." Asked for an all-night diner, got Chess on her Mac. notes/attachments/2026-12-07/23883-1.png
+- [ ] Refresh the architecture svg and markdown file. Simplify.
+- [ ] Refresh icon and logo using Higgs (goes with the logo line above).
+- [ ] Make a book like Joshua Tree.
