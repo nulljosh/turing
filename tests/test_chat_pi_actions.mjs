@@ -12,7 +12,7 @@ for (const [q, want] of [["blink the light", "[[led blink]]"], ["sam blink the l
 for (const [q, want] of [["open notes", "[[open Notes]]"], ["open the files app", "[[open Files]]"], ["launch settings", "[[open Settings]]"],
   ["start terminal", "[[open Terminal]]"], ["can you open the calculator for me", "[[open Calculator]]"], ["open my calendar please", "[[open Calendar]]"],
   ["Hey Sam, could you please launch chess?", "[[open Chess]]"], ["play chess", "[[open Chess]]"], ["play some music", "[[open Music]]"], ["show me my photos", "[[open Photos]]"], ["pull up the browser", "[[open Blackcomb]]"],
-  ["remind me to call mom", "[[open Reminders]]"], ["set a timer for 5 minutes", "[[open Clock]]"], ["will it rain today", "[[open Weather]]"], ["open music", "[[open Music]]"], ["open the clock", "[[open Clock]]"], ["open reminders", "[[open Reminders]]"],
+  ["remind me to call mom", "[[open Reminders]]"], ["will it rain today", "[[open Weather]]"], ["open music", "[[open Music]]"], ["open the clock", "[[open Clock]]"], ["open reminders", "[[open Reminders]]"],
   ["what is 12 times 7", "[[calc 12*7]]"], ["calculate 3+4*2", "[[calc 3+4*2]]"], ["15% of 80", "[[calc 15/100*80]]"], ["what is 3 x 4", "[[calc 3*4]]"],
   ["12 divided by 4", "[[calc 12/4]]"], ["what is 10 minus 4", "[[calc 10-4]]"], ["what is (3+4)*2", "[[calc (3+4)*2]]"], ["7 plus 5", "[[calc 7+5]]"],
   ["go to example.com", "[[browse https://example.com]]"], ["open https://example.org/path", "[[browse https://example.org/path]]"],
@@ -99,6 +99,12 @@ for (const [why, says] of [["no plankc on the card", "Type update install"], ["p
 // 10.7.1: the question fell out of the Pi's history; a fix still goes to the coder, with the last program and the compiler's words only
 if (!(await chat([PI, A(a), broke[3], A(a), broke[3]])).includes("\n[[app dice]]\n") || sent.length !== 4 || !sent[1].content.includes("dice")) fail("a fix whose question is gone:", sent);
 if (!(await chat([PI, U("make me an app called snake")])).includes("\n[[app snake2]]\n")) fail("a name the Pi already has");
+is(piAction("set an alarm for 7"), "This version has no timer yet. Type update install to get the one that does.", "no timer before 16.2.0:");
+if (!piAction("set an alarm for 7", "[[note TEXT]] keeps").includes("can't do alarms")) fail("an alarm on 16.2.0");
+is(piTidy("A dice\u2011roller \u2014 it\u2019s caf\u00e9 time\u2026"), "A dice-roller - it's cafe time...", "plain letters for the Pi:");
+const looked = r => [PI, U("read count.py"), A("Let me look.\n[[read count.py]]"), U("The Pi ran your actions. Results:\nread count.py: " + r)];
+if ((await chat(looked("print(1)\n"))) !== "That's the file." || calls) fail("a file just shown is not repeated");
+if ((await chat(looked("no such file\n"))) === "That's the file.") fail("a file that is not there");
 is(piAction("take a note call Sam", NEW), "Noted.\n[[note call Sam]]", "a note keeps its last word:");
 env.AI = { run: async () => ({ response: PROG.replace("[[app thing]]", "") }) };
 if (!(await chat([PI, U("make me an app that rolls")])).includes("\n[[app dice]]\n")) fail("an app with no name takes its title");
