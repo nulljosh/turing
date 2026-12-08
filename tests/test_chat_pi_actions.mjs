@@ -94,7 +94,12 @@ is((await chat([...broke.slice(0, 2), A(a.slice(0, 300)), broke[3]])).includes("
 calls = 0;
 const worn = broke.concat(A(a), broke[3], A(a), broke[3], A(a), broke[3]);
 if (!(await chat(worn)).startsWith("I could not get that one to build") || calls) fail("four tries, then she says so, and no model is asked");
-if ((await chat([...broke.slice(0, 3), U("The Pi ran your actions. Results:\napp dice: no plankc on the card\n")])).indexOf("no compiler") < 0) fail("a card with no compiler");
+for (const [why, says] of [["no plankc on the card", "Type update install"], ["plankc stopped without saying why", "gave up"]])
+  if (!(await chat([...broke.slice(0, 3), U(`The Pi ran your actions. Results:\napp dice: ${why}\n`)])).includes(says) || calls) fail("no second try for:", why);
+// 10.7.1: the question fell out of the Pi's history; a fix still goes to the coder, with the last program and the compiler's words only
+if (!(await chat([PI, A(a), broke[3], A(a), broke[3]])).includes("\n[[app dice]]\n") || sent.length !== 4 || !sent[1].content.includes("dice")) fail("a fix whose question is gone:", sent);
+if (!(await chat([PI, U("make me an app called snake")])).includes("\n[[app snake2]]\n")) fail("a name the Pi already has");
+is(piAction("take a note call Sam", NEW), "Noted.\n[[note call Sam]]", "a note keeps its last word:");
 env.AI = { run: async () => ({ response: PROG.replace("[[app thing]]", "") }) };
 if (!(await chat([PI, U("make me an app that rolls")])).includes("\n[[app dice]]\n")) fail("an app with no name takes its title");
 env.AI = { run: async (m, o) => { if (m.includes("gpt-oss")) throw new Error("down"); return { response: PROG }; } };
