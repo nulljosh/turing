@@ -102,6 +102,7 @@ if (!(await chat([PI, U("make me an app called snake")])).includes("\n[[app snak
 is(piAction("set an alarm for 7"), "This version has no timer yet. Type update install to get the one that does.", "no timer before 16.2.0:");
 if (!piAction("set an alarm for 7", "[[note TEXT]] keeps").includes("can't do alarms")) fail("an alarm on 16.2.0");
 is(piTidy("A dice\u2011roller \u2014 it\u2019s caf\u00e9 time\u2026"), "A dice-roller - it's cafe time...", "plain letters for the Pi:");
+calls = 0;
 const looked = r => [PI, U("read count.py"), A("Let me look.\n[[read count.py]]"), U("The Pi ran your actions. Results:\nread count.py: " + r)];
 if ((await chat(looked("print(1)\n"))) !== "That's the file." || calls) fail("a file just shown is not repeated");
 if ((await chat(looked("no such file\n"))) === "That's the file.") fail("a file that is not there");
