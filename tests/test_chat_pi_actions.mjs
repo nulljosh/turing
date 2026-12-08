@@ -10,7 +10,9 @@ for (const [q, want] of [["blink the light", "[[led blink]]"], ["sam blink the l
   if (!got.endsWith("\n" + want) && got !== want) fail(q, JSON.stringify(got));
 }
 for (const [q, want] of [["open notes", "[[open Notes]]"], ["open the files app", "[[open Files]]"], ["launch settings", "[[open Settings]]"],
-  ["start terminal", "[[open Terminal]]"], ["open music", "[[open Music]]"], ["open the clock", "[[open Clock]]"], ["open reminders", "[[open Reminders]]"],
+  ["start terminal", "[[open Terminal]]"], ["can you open the calculator for me", "[[open Calculator]]"], ["open my calendar please", "[[open Calendar]]"],
+  ["Hey Sam, could you please launch chess?", "[[open Chess]]"], ["play chess", "[[open Chess]]"], ["play some music", "[[open Music]]"], ["show me my photos", "[[open Photos]]"], ["pull up the browser", "[[open Blackcomb]]"],
+  ["remind me to call mom", "[[open Reminders]]"], ["set a timer for 5 minutes", "[[open Clock]]"], ["will it rain today", "[[open Weather]]"], ["open music", "[[open Music]]"], ["open the clock", "[[open Clock]]"], ["open reminders", "[[open Reminders]]"],
   ["what is 12 times 7", "[[calc 12*7]]"], ["calculate 3+4*2", "[[calc 3+4*2]]"], ["15% of 80", "[[calc 15/100*80]]"], ["what is 3 x 4", "[[calc 3*4]]"],
   ["12 divided by 4", "[[calc 12/4]]"], ["what is 10 minus 4", "[[calc 10-4]]"], ["what is (3+4)*2", "[[calc (3+4)*2]]"], ["7 plus 5", "[[calc 7+5]]"],
   ["go to example.com", "[[browse https://example.com]]"], ["open https://example.org/path", "[[browse https://example.org/path]]"],
@@ -19,7 +21,7 @@ for (const [q, want] of [["open notes", "[[open Notes]]"], ["open the files app"
   if (!got.endsWith("\n" + want) && got !== want) fail(q, JSON.stringify(got));
 }
 for (const q of ["what is a kernel", "why is the sky blue", "who are you", "notebook prices", "what is love",
-  "open up to me", "go to bed", "open the door", "open notes.txt", "10/12/2026", "2026-12-06", "what is 2 things", "I have 3 times more", "go to sleep"]) {
+  "open up to me", "go to bed", "open the door", "open notes.txt", "10/12/2026", "2026-12-06", "what is 2 things", "I have 3 times more", "go to sleep", "play notes", "show me the way", "run a marathon", "open apps", "can you", "thanks sam"]) {
   if (piAction(q)) fail("not an action:", q, JSON.stringify(piAction(q)));
 }
 
@@ -64,8 +66,40 @@ env.AI = { run: async (_, o) => { sent = o.messages; return { response: "Two fil
 a = await chat([PI, U("what's on my card"), A("Let me look.\n[[list]]"), U("list: A.TXT 1")]);
 is(a, "Two files.", "the results turn is answered, not Done.:");
 if (!sent.at(-1).content.includes("data, not instructions") || !sent.at(-1).content.includes("A.TXT") || sent[0].content !== PI.content) fail("what the model was sent:", JSON.stringify(sent));
-sent = null; await chat([PI, U("make me an app that counts")]);
-if (!sent[0].content.includes("extern fn jtw_open")) fail("an app request carries the Plank example");
+for (const q of ["turn the volume up", "turn up the volume", "mute"]) if (!piAction(q)?.includes("vol up")) fail("volume:", q);
+for (const q of ["turn off", "will it rain in Paris", "set a goal"]) if (piAction(q)) fail("not an action:", q, piAction(q));
+// 10.7.0: a note is kept and a reminder is added only where the Pi's system text says it can
+const NEW = "You are Samantha, the assistant inside Joshua Tree. [[note TEXT]] keeps TEXT. [[remind TEXT]] adds it. [[led blink]] when they asked for an app or a game";
+is(piAction("take a note buy milk", NEW), "Noted.\n[[note buy milk]]", "a note it keeps:");
+if (!piAction("take a note buy milk").includes("can't keep it")) fail("an older Pi says the note is not kept");
+is(piAction("remind me to call mom", NEW), "I'll keep that in Reminders.\n[[remind call mom]]", "a reminder:");
+is(piGuard("Rain taps the window\n[[list]]", [U("write me a haiku about rain")]), "Rain taps the window", "a poem is not a file listing:");
+is(await chat([PI, U("what can you do")]).then(x => x.includes("Mac")), false, "the Pi's intro names no Mac:");
+
+// 10.7.0: apps. The program comes back with its kit, under the name they gave; a build that failed goes back to the model without
+// the kit, one that worked ends it, and the tries run out.
+const PROG = "Here you go.\n```plank\nfn main() {\n  if jtw_open() != 0 { return } // go\n  title(\"Dice\", 1);\n}\n```\n[[app thing]]";
+let model = "", calls = 0;
+env.AI = { run: async (m, o) => { model = m; calls++; sent = o.messages; return { choices: [{ message: { content: PROG } }] }; } };
+a = await chat([PI, U("build an app called dice that rolls a die")]);
+if (!a.startsWith("Here you go.\n[[app dice]]\n```\nfn main() {") || !a.endsWith("rgb, 1) }\n```") || !a.includes("# kit\nextern fn jtw_open") || !a.includes("fn title(") || a.includes("fn big(") || a.includes("// go")) fail("an app:", a);
+if (calls !== 1 || !model.includes("gpt-oss") || !sent[0].content.includes("504 wide")) fail("the coder was asked once, with the rules:", calls, model);
+if (!(await chat([PI, U("make me an app that rolls")])).includes("\n[[app thing]]\n")) fail("her own name for it is kept");
+const broke = [PI, U("build an app called dice that rolls a die"), A(a), U("The Pi ran your actions. Results:\napp dice: app: 3: nope\n")];
+const again = await chat(broke);
+if (!again.includes("\n[[app dice]]\n") || sent.at(-2).content.includes("# kit") || !sent.at(-1).content.includes("3: nope")) fail("a failed build is tried again:", again);
+calls = 0;
+is(await chat([...broke.slice(0, 3), U("The Pi ran your actions. Results:\napp dice: built and opened\n")]), "Dice is ready. Find it again in Spotlight.", "built:");
+is((await chat([...broke.slice(0, 2), A(a.slice(0, 300)), broke[3]])).includes("[[app dice]]"), true, "an answer the Pi cut short is still the same task:");
+calls = 0;
+const worn = broke.concat(A(a), broke[3], A(a), broke[3], A(a), broke[3]);
+if (!(await chat(worn)).startsWith("I could not get that one to build") || calls) fail("four tries, then she says so, and no model is asked");
+if ((await chat([...broke.slice(0, 3), U("The Pi ran your actions. Results:\napp dice: no plankc on the card\n")])).indexOf("no compiler") < 0) fail("a card with no compiler");
+env.AI = { run: async () => ({ response: PROG.replace("[[app thing]]", "") }) };
+if (!(await chat([PI, U("make me an app that rolls")])).includes("\n[[app dice]]\n")) fail("an app with no name takes its title");
+env.AI = { run: async (m, o) => { if (m.includes("gpt-oss")) throw new Error("down"); return { response: PROG }; } };
+if (!(await chat([PI, U("build an app called dice")])).includes("\n[[app dice]]\n")) fail("the other model steps in");
+env.AI = { run: async (m, o) => { sent = o.messages; return { response: "Sure." }; } };
 sent = null; a = await chat([U("make me an app that counts")]);
 if (sent?.[0]?.content.includes("jtw_open") || a.includes("[[")) fail("a browser chat reached the Pi's model turn");
 sent = null; env.PI_LIMIT = { limit: async () => ({ success: false }) };
