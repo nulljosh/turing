@@ -1,5 +1,5 @@
 {
-  "version": "10.8.1",
+  "version": "10.8.2",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -226,6 +226,10 @@
       "app/voice.py": {
         "total": 18,
         "documented": 18
+      },
+      "scripts/gen_book.py": {
+        "total": 8,
+        "documented": 8
       },
       "scripts/gen_font.py": {
         "total": 5,

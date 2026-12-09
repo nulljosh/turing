@@ -47,6 +47,8 @@ jobs:
             echo "::error::No CLOUDFLARE_API_TOKEN repo secret: the live site will NOT be deployed. Settings -> Secrets -> Actions, or deploy by hand with npx wrangler deploy."
             exit 1
           fi
+      - name: Build the book (docs/ into web/book/, never committed)
+        run: python3 scripts/gen_book.py
       - name: Deploy
         if: steps.token.outcome == 'success'
         run: npx --yes wrangler@4 deploy

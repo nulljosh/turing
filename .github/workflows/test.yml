@@ -61,6 +61,7 @@ jobs:
       # the Kaggle nightly: log parsing, rotation, and a refused push never logged twice
       - run: python3 training/kaggle/nightly.py --check
       - run: python3 training/kaggle/refresh_data.py --check
+      - run: python3 scripts/gen_book.py --check
       - run: python3 tests/test_ram_guard.py
       - run: python3 tests/test_code_cli.py
       - run: python3 tests/test_see.py
