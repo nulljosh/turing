@@ -62,6 +62,13 @@ def _idiom(expr):
         return f"The square root of {m[1]} is {_tidy(math.sqrt(float(m[1])))}."
     if m := re.fullmatch(rf"{_N} (squared|cubed)", expr):
         return f"{m[1]} {m[2]} is {_tidy(float(m[1]) ** (2 if m[2] == 'squared' else 3))}."
+    if m := re.fullmatch(rf"{_N} to the power of {_N}", expr):
+        try:
+            value = float(m[1]) ** float(m[2])
+        except (OverflowError, ZeroDivisionError):
+            value = None
+        if isinstance(value, float) and math.isfinite(value):  # a negative base to a fraction is complex here, NaN there
+            return f"{m[1]} to the power of {m[2]} is {_tidy(value)}."
     if m := re.fullmatch(rf"(half|a third|a quarter) of {_N}", expr):
         return f"{m[1][0].upper() + m[1][1:]} of {m[2]} is {_tidy(float(m[2]) / {'half': 2, 'a third': 3, 'a quarter': 4}[m[1]])}."
     if m := re.fullmatch(rf"{_N}\s*(?:%|percent) of {_N}", expr):
@@ -119,6 +126,8 @@ def arithmetic(query):
         return f"{expr} has no answer: you can't divide by zero."
     except Exception:
         return None
+    if isinstance(value, complex):
+        return None  # "-8 to the power of 0.5" has no real answer: never print a complex number
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     return f"{expr} = {value}"

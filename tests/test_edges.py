@@ -131,7 +131,8 @@ class Typing(unittest.TestCase):
         self.assertEqual(ask.arithmetic("what is 15% of 200"), "15% of 200 is 30.")
         self.assertEqual(ask.arithmetic("what is 4 squared"), "4 squared is 16.")
         self.assertEqual(ask.arithmetic("what is 2 cubed"), "2 cubed is 8.")
-        self.assertEqual(ask.arithmetic("what is 2 to the power of 10"), "(2)**(10) = 1024")
+        self.assertEqual(ask.arithmetic("what is 2 to the power of 10"), "2 to the power of 10 is 1024.")  # the site's words
+        self.assertEqual(ask.arithmetic("what is -8 to the power of 0.5"), None)
         self.assertEqual(ask.arithmetic("what is 10 times 7"), "10 * 7 = 70")  # the original newspaper-hijack case
 
 
