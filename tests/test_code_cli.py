@@ -158,4 +158,25 @@ s9.ask("test_bank.py fails, fix it")
 first9 = seen9[0]["messages"][-1]["content"]
 assert first9.startswith("test_bank.py fails, fix it") and "The tests, run just now" in first9 and "exit 1" in first9, first9
 shutil.rmtree(pre)
+# run 10 (2026-12-09): a request's "like `X`" is the output its command must show, numbers alone are a format
+assert c.expected_outputs("`python3 todo.py add buy milk` adds, `python3 todo.py list` prints them like `1. buy milk`.") == \
+    {"python3 todo.py list": "1. buy milk"}
+assert c.expected_outputs("`node wc.js a.txt` prints counts like `3 12 64`. Plain like `x`.") == {}
+todo = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+req = "Write todo.py: `python3 todo.py add buy milk` adds, `python3 todo.py list` prints like `1. buy milk`."
+half = "import sys, json, os\nf = 'todo.json'\nitems = json.load(open(f)) if os.path.exists(f) else []\n" \
+       "if sys.argv[1] == 'add':\n    items.append(sys.argv[2])\n    json.dump(items, open(f, 'w'))\n" \
+       "else:\n    print('\\n'.join(f'{i}. {x}' for i, x in enumerate(items, 1)))\n"
+assert c.passes(todo, [("todo.py", half)], req)[0] is False  # stores "buy": runs fine, wrong output
+assert c.passes(todo, [("todo.py", half.replace("sys.argv[2]", "' '.join(sys.argv[2:])"))], req)[0] is True
+s10 = c.Session(todo, confirm=lambda q: True, say=lambda t: None, post=lambda b, it=iter([f"--- todo.py\n{half}---", "Done."]): next(it))
+s10.ask(req)
+assert "It did not." in s10.messages[3]["content"], s10.messages[3]["content"]
+fixed10 = half.replace("sys.argv[2]", "' '.join(sys.argv[2:])")
+os.remove(os.path.join(todo, "todo.json"))
+s11 = c.Session(todo, confirm=lambda q: True, say=lambda t: None,
+                post=lambda b, it=iter([f"--- todo.py\n{half}---", "--- todo.py\n" + half + "# again\n---", f"--- todo.py\n{fixed10}---", "Done."]): next(it))
+s11.ask(req)  # wrong output twice: her tries start, and the one that prints `1. buy milk` wins
+assert "' '.join(sys.argv[2:])" in open(os.path.join(todo, "todo.py")).read()
+shutil.rmtree(todo)
 print("code_cli ok")

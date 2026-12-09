@@ -230,6 +230,22 @@ def example_runs(request, root):
     return list(dict.fromkeys(runs))[:3]
 
 
+def expected_outputs(request):
+    """{command: what its output must hold} from a request that shows it: "`python3 todo.py list` prints every item
+    numbered from 1 like `1. buy milk`" expects `1. buy milk` from that list. A "like `X`" belongs to the nearest command
+    quoted before it in the same sentence."""
+    out, last = {}, None
+    for m in re.finditer(r"`([^`\n]+)`|(?<=[.!?])\s", request):
+        span = m.group(1)
+        if span is None:  # a sentence ended
+            last = None
+        elif re.match(r"(python3?|node|ruby|sh|bash)\s+\S", span):
+            last = span.strip()
+        elif last and re.search(r"\blike\s*$", request[:m.start()]) and not re.fullmatch(r"[\d\s.,:/-]+", span):
+            out.setdefault(last, span)  # numbers alone ("like `3 12 64`") show a format, not an answer
+    return out
+
+
 def argv_of(command, root):
     """A command's argv, never through a shell. "wordfreq.py" alone means run it with its interpreter. ValueError when
     the quoting cannot be read."""
@@ -245,12 +261,15 @@ def checks(root, request):
     return [test] if test else example_runs(request, root)
 
 
-def passes(root, edits, request):
+def passes(root, edits, request, keep=None):
     """(passed, output) for edits applied to a scratch copy of root and checked there; root itself is never touched.
-    passed is None when the copy has nothing to check it with."""
+    passed is None when the copy has nothing to check it with. keep, when given, names the files worth copying: the
+    project's own and hers, not what her runs left behind (a todo.json from her last try would fail the next)."""
     scratch = tempfile.mkdtemp(prefix="samantha-try-")
     try:
         for rel in list_files(root):
+            if keep is not None and rel not in keep:
+                continue
             src = safe(root, rel)
             if src and os.path.isfile(src):
                 os.makedirs(os.path.dirname(os.path.join(scratch, rel)) or scratch, exist_ok=True)
@@ -265,14 +284,14 @@ def passes(root, edits, request):
         commands = checks(scratch, request)
         if not commands:
             return None, ""
-        out = []
+        out, expect = [], expected_outputs(request)
         for command in commands:
             try:
                 p = subprocess.run(argv_of(command, scratch), cwd=scratch, capture_output=True, text=True, timeout=RUN_TIMEOUT)
             except (ValueError, OSError, subprocess.TimeoutExpired) as e:
                 return False, f"{command}: {e}"
             out.append(f"{command}: exit {p.returncode}\n{(p.stdout + p.stderr)[-1500:]}")
-            if p.returncode != 0:
+            if p.returncode != 0 or (command in expect and expect[command] not in p.stdout):
                 return False, "\n".join(out)
         return True, "\n".join(out)
     finally:
@@ -341,6 +360,7 @@ class Session:
         self.messages = [{"role": "system", "content": self.system()}]
         self.undo = []  # one entry per accepted write: [(path, old content or None)]
         self.request = ""  # the request being worked on: tests change only when it asks
+        self.start_files, self.written = set(), set()  # this request's files at its start, and the ones she wrote
 
     def system(self):
         """The system message: the rules, the folder's files and, for a small project, their contents as they are now."""
@@ -367,7 +387,7 @@ class Session:
             convo = [{"role": "system", "content": system}, {"role": "user", "content": request + note + asks[n % 2]}]
             edits = edits_in(ask_model(convo, self.post, 0.8), hint)
             edits = [(rel, new) for rel, new in edits if not (is_test(rel) and os.path.isfile(os.path.join(self.root, rel)))]
-            ok, _ = passes(self.root, edits, request) if edits else (False, "")
+            ok, _ = passes(self.root, edits, request, self.start_files | self.written) if edits else (False, "")
             if ok:
                 self.say(f"(try {n + 1} of {TRIES} passed the checks)")
                 return edits
@@ -414,6 +434,7 @@ class Session:
             with open(path, "w") as f:
                 f.write(new + "\n")
             stale_bytecode(path)
+            self.written.add(rel)
             back.append((path, old))
             done.append(f"{rel}: written")
         if back:
@@ -454,7 +475,7 @@ class Session:
 
     def ask(self, request):
         """Work on one request: model turns with reads, writes and runs fed back, at most ROUNDS. Her last words."""
-        self.request = request
+        self.request, self.start_files, self.written = request, set(list_files(self.root)), set()
         hint = request_file(request)  # "write todo.py": the one file a bare code fence must be
         reply, last, failing, warm, restarted = "", None, "", 0, False
         test = test_command(self.root)
@@ -481,6 +502,12 @@ class Session:
                 runs = [test] if test else example_runs(request, self.root)
             dropped = runs[RUNS_MAX:]
             results += [self.run(c) for c in runs[:RUNS_MAX]]
+            wrong = []
+            for cmd, want in expected_outputs(request).items():  # the request said what this prints: say when it does not
+                got = next((r for r in results if r.startswith(f"RUN {cmd}:")), None)
+                if got is not None and want not in got:
+                    wrong.append(f"{got}\n(The request says `{cmd}` prints something like `{want}`. It did not.)")
+            results += [w.rsplit("\n", 1)[1] for w in wrong]
             if dropped:
                 results.append(f"({len(dropped)} more commands not run: at most {RUNS_MAX} from one reply.)")
             if not results:
@@ -488,7 +515,7 @@ class Session:
             ran = [r for r in results if r.startswith("RUN ") and "no such program" not in r]
             if ran:  # the newest runs say whether something still fails: a pass clears an old failure
                 bad = [r for r in ran if not re.search(r" exit [05]\n", r)]
-                failing = bad[-1] if bad else ""
+                failing = bad[-1] if bad else (wrong[-1] if wrong else "")  # a wrong output fails too
             stuck = reply == last or any(r.endswith("unchanged, it already holds exactly that") for r in results)
             if failing and not restarted and (stuck or turn >= 1):
                 restarted, last = True, None
