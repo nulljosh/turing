@@ -242,6 +242,15 @@ def broken():
     demo = open(os.path.join(REPO, "web", "demo.js")).read()
     if "startDemo(); return;" not in demo:
         out.append("law 7: web/demo.js must not probe localhost for every visitor")
+    # Law 13: she runs on the Mac. Nothing under app/ or gui/ calls Turing's own website (its hosted model is for the
+    # landing page's visitors and the Joshua Tree Pi, never for her).
+    for top in ("app", "gui"):
+        for dirpath, _, files in os.walk(os.path.join(REPO, top)):
+            for f in files:
+                if f.endswith((".py", ".swift", ".sh", ".js")):
+                    path = os.path.join(dirpath, f)
+                    if any(h in open(path, errors="replace").read() for h in ("turing.jaybulb.com", "turing.heyitsmejosh.com")):
+                        out.append(f"law 13: {os.path.relpath(path, REPO)} calls Turing's website: she runs on the Mac")
     return out
 
 

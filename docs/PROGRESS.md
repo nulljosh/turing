@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-08: v10.7.4 Samantha on the Mac never calls Turing's website. The last call, a logo redraw at release time that asked the site's image model, is gone, and law 13 fails the checks if one comes back. On the site, the Pi's model now gets the Worker's own instructions: a caller that sent a system text starting like the Pi's could ask the model for anything on our bill.
 - 2026-12-08: v10.7.3 The Kaggle nightly no longer logs one run twice. When Kaggle refused the next round (the free 30 GPU hours a week ran out), the next wake read the old run again and logged it as new: four of Dec 2 to 5's lines were the same run. Now the refused line is marked, the next wake retries the same push, and CI runs the check. The security contact in SAFETY.md is the public info@jaybulb.com.
 - 2026-12-08: v10.7.2 Samantha on the Pi writes plain characters ("dice-roller" was "dice?roller"), no longer sends people to a Clock timer the Pi does not have, and does not repeat a file it just showed.
 - 2026-12-08: v10.7.1 Samantha's app building on the Pi no longer goes in circles. A build the Pi gave up on is not sent again unchanged, a third fix still knows what it is fixing, and an app named like one the Pi has (snake) gets its own name (snake2), so it opens. "Take a note call Sam" keeps Sam.

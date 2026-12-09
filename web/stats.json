@@ -1,5 +1,5 @@
 {
-  "version": "10.7.3",
+  "version": "10.7.4",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -136,8 +136,8 @@
         "documented": 11
       },
       "app/tools_logo.py": {
-        "total": 31,
-        "documented": 31
+        "total": 29,
+        "documented": 29
       },
       "app/tools_mail_send.py": {
         "total": 2,
@@ -404,8 +404,8 @@
         "documented": 12
       },
       "tests/test_edges.py": {
-        "total": 40,
-        "documented": 40
+        "total": 35,
+        "documented": 35
       },
       "tests/test_face.py": {
         "total": 3,

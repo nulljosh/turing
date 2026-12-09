@@ -261,56 +261,6 @@ class Logo(unittest.TestCase):
         self.assertFalse(any(l["type"] == "text" for l in layers))
         self.assertIn("flower", tools_logo._BLOOM_SCHEMA["properties"]["style"]["enum"])
 
-    def test_redraw_mark_writes_the_candidate(self):
-        """redraw_mark, with the draw endpoint and every subprocess mocked, writes only the candidate and its
-        preview under root, never touching the five real files (that's promote_mark's job)."""
-        import base64
-        import io
-        import json as jsonlib
-        import shutil
-        import tempfile
-        import tools_logo
-
-        tmp = tempfile.mkdtemp()
-        image = "data:image/jpeg;base64," + base64.b64encode(b"not really a jpeg").decode()
-        resp_bytes = jsonlib.dumps({"image": image}).encode()
-
-        class FakeResponse(io.BytesIO):
-            """Stands in for urlopen's return value: a context manager over the fake JSON bytes."""
-
-            def __enter__(self):
-                """Return the bytes, same as a real urlopen response used as a context manager."""
-                return self
-
-            def __exit__(self, *a):
-                """Nothing to close on a BytesIO."""
-                return False
-
-        def fake_run(argv, timeout=10):
-            """Stand in for magick/potrace: drop the file each real call would have produced."""
-            if argv[0] == "magick" and "-threshold" in argv:
-                open(argv[-1], "w").close()
-            elif argv[0] == "potrace":
-                with open(argv[argv.index("-o") + 1], "w") as f:
-                    f.write('<svg><g fill="#000000">\n<path d="M0 0"/>\n</g></svg>\n')
-            elif argv[0] == "magick" and "-resize" in argv:
-                open(argv[-1], "w").close()
-            return ""
-
-        try:
-            with mock.patch.object(shutil, "which", return_value="/usr/local/bin/x"), \
-                 mock.patch("urllib.request.urlopen", return_value=FakeResponse(resp_bytes)), \
-                 mock.patch.object(tools_logo, "_run", side_effect=fake_run):
-                result = tools_logo.redraw_mark("4.3.0", root=tmp)
-
-            self.assertNotIn("Didn't redraw", result, result)
-            for path in ("art/mark-candidate.svg", "web/mark-preview.png"):
-                self.assertTrue(os.path.exists(os.path.join(tmp, path)), path)
-            for path in ("art/mark.svg", "icon.svg", "web/icon.svg", "web/samantha-logo.png"):
-                self.assertFalse(os.path.exists(os.path.join(tmp, path)), path)
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-
     def test_mark_sanity_good_and_bad_grid(self):
         """mark_sanity on synthetic pbm-style grids (no magick, no network): scattered ink well inside the
         margin passes; a giant edge-touching blob, and an unchanged candidate, both fail with a plain reason."""
