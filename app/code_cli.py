@@ -428,6 +428,9 @@ class Session:
         try:
             p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, timeout=RUN_TIMEOUT)
             out = (p.stdout + p.stderr)[-4000:]
+            if p.returncode and len(argv) > 2 and argv[0] in ("python3", "python", "node"):  # how the words arrived
+                got = argv[1:] if argv[0] != "node" else ["node"] + argv[1:]
+                out += f"\n({'sys.argv' if argv[0] != 'node' else 'process.argv'} was {got!r}: {len(got)} items)"
             return f"RUN {command}: exit {p.returncode}\n{out}"
         except FileNotFoundError:
             return f"RUN {command}: no such program"

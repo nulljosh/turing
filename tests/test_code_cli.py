@@ -143,4 +143,9 @@ assert c.edits_in("--- a.py\nx = 1\n---\nThen:\n--- b.py\ny = 2") == [("a.py", "
 # run 8 (2026-12-09): result lines she echoed back ran as "node test.js: exit 0"
 assert c.actions_in("RUN node test.js: exit 0\nRUN node counter.js notes.txt: exit 1: exit 1\nRUN python3 -m unittest") == \
     ([], ["node test.js", "node counter.js notes.txt", "python3 -m unittest"])
+argv_dir = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(argv_dir, "todo.py"), "w").write("import sys\nsys.exit(len(sys.argv) != 3)\n")
+said_argv = c.Session(argv_dir, confirm=lambda q: True, say=lambda t: None).run("python3 todo.py add buy milk")
+assert "sys.argv was ['todo.py', 'add', 'buy', 'milk']: 4 items" in said_argv, said_argv
+shutil.rmtree(argv_dir)
 print("code_cli ok")
