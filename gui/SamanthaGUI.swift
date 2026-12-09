@@ -427,13 +427,18 @@ struct ChatView: View {
     private var inputBar: some View {
         HStack {
             TextField("Talk to Samantha", text: $text)
-                .textFieldStyle(.roundedBorder).disabled(inputDisabled)
+                .textFieldStyle(.plain).font(.system(size: 14)).disabled(inputDisabled)
+                .padding(.horizontal, 14).padding(.vertical, 9)  // a roomy pill, not the cramped stock box
+                .background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().stroke(Color.primary.opacity(fieldFocused ? 0.35 : 0.12), lineWidth: 1))
                 .focused($fieldFocused)
                 .onSubmit(submit)
                 .onAppear { fieldFocused = true }
                 .onChange(of: inputDisabled) { disabled in if !disabled { fieldFocused = true } }
-            Button("Send", action: submit).disabled(text.isEmpty || inputDisabled)
-        }.padding(10)
+            Button(action: submit) { Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).frame(width: 30, height: 30) }
+                .buttonStyle(.plain).foregroundStyle(.white).background(Color.primary.opacity(text.isEmpty ? 0.25 : 0.85), in: Circle())
+                .disabled(text.isEmpty || inputDisabled).help("Send")
+        }.padding(.horizontal, 14).padding(.vertical, 12)
     }
 }
 
