@@ -1,12 +1,8 @@
 {
-  "fill-specializations": [
-    { "value": { "linear-gradient": ["extended-srgb:0.969,0.973,0.980,1.0", "extended-srgb:0.663,0.682,0.714,1.0"] } },
-    { "appearance": "dark", "value": { "linear-gradient": ["extended-srgb:0.30,0.31,0.33,1.0", "extended-srgb:0.12,0.12,0.14,1.0"] } }
-  ],
   "groups": [
     {
-      "layers": [ { "glass": true, "image-name": "glyph.png", "name": "Glasses" } ],
-      "shadow": { "kind": "neutral", "opacity": 0.3 },
+      "layers": [ { "glass": false, "image-name": "tile.png", "name": "Tile" } ],
+      "shadow": { "kind": "neutral", "opacity": 0.5 },
       "translucency": { "enabled": false, "value": 0 }
     }
   ],

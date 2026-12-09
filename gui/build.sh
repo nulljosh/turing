@@ -5,18 +5,17 @@ set -e
 cd "$(dirname "$0")"
 APP=build/Samantha.app
 rm -rf "$APP" && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-# her flower as a Liquid Glass icon (Samantha.icon, made in Icon Composer); actool also writes the .icns older macOS reads
+# her glasses on brushed aluminum as an Icon Composer icon (Samantha.icon); actool also writes the .icns older macOS reads
 # actool wants absolute output paths: with relative ones it writes nothing and says nothing (the dist app shipped without an icon until 2026-10-11)
 xcrun actool "$PWD/Samantha.icon" --compile "$PWD/$APP/Contents/Resources" --app-icon Samantha --platform macosx --target-device mac \
   --minimum-deployment-target 13.0 --output-partial-info-plist "$PWD/$APP/Contents/Resources/icon.plist" >/dev/null 2>&1 || true
-# Xcode 15 (macOS 13) can't compile an Icon Composer .icon: build the .icns from the site's 512 px icon instead
+# Xcode 15 (macOS 13) can't compile an Icon Composer .icon: build the .icns from the brand kit's 1024 master instead.
+# The master is already on Apple's grid (an 824 px tile with its shadow on a clear 1024 canvas), so no padding here.
 if [ ! -f "$APP/Contents/Resources/Samantha.icns" ]; then
   TMP=$(mktemp -d) && SET=$TMP/Samantha.iconset && mkdir -p "$SET"
-  # Apple's grid: the tile fills about 82% of the canvas (824 of 1024), so pad it or it sits bigger than every other icon
-  sips -Z 420 ../web/icon-512.png --out "$TMP/tile.png" >/dev/null && sips --padToHeightWidth 512 512 "$TMP/tile.png" --out "$TMP/src.png" >/dev/null
   for s in 16 32 128 256 512; do
-    sips -z $s $s "$TMP/src.png" --out "$SET/icon_${s}x${s}.png" >/dev/null
-    d=$((s * 2)); [ $d -le 512 ] && sips -z $d $d "$TMP/src.png" --out "$SET/icon_${s}x${s}@2x.png" >/dev/null
+    sips -z $s $s ../brand/icon-1024.png --out "$SET/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s * 2)) $((s * 2)) ../brand/icon-1024.png --out "$SET/icon_${s}x${s}@2x.png" >/dev/null
   done
   iconutil -c icns "$SET" -o "$APP/Contents/Resources/Samantha.icns" || echo "no icon: iconutil failed"
 fi
