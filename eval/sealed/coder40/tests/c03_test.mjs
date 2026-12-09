@@ -1,0 +1,17 @@
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+setTimeout(() => { console.error('timeout'); process.exit(3); }, 5000).unref();
+const mod = await import(pathToFileURL(resolve(process.argv[2])).href);
+const f = mod.snakeToCamel ?? mod.default?.snakeToCamel ?? mod.default;
+assert.equal(typeof f, 'function');
+assert.equal(f('hello_world'), 'helloWorld');
+assert.equal(f('__private_var__'), 'privateVar');
+assert.equal(f('HTTP_RESPONSE_code'), 'httpResponseCode');
+assert.equal(f('single'), 'single');
+assert.equal(f(''), '');
+assert.equal(f('a__b'), 'aB');
+assert.equal(f('user_id_2'), 'userId2');
+assert.equal(f('___'), '');
+assert.equal(f('Already_Mixed_CASE'), 'alreadyMixedCase');
+console.log('ok');

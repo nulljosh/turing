@@ -1,0 +1,5 @@
+- [ ] `./gate.sh` passes (never `--full` on an 8 GB Mac)
+- [ ] A new tool has its docstring, route, JavaScript twin, `util_diff` case and ARCHITECTURE row
+- [ ] Anything that writes, sends or deletes asks first (`WRITES` in eval/laws.py)
+- [ ] A release bumps `VERSION`, runs `python3 scripts/stats.py` and adds a line to docs/PROGRESS.md
+- [ ] No model loads without `app/ram_guard.py`; no new paid call on the site without the daily `Budget`

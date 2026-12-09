@@ -1,5 +1,5 @@
 {
-  "version": "10.8.2",
+  "version": "10.8.3",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -320,8 +320,8 @@
         "documented": 4
       },
       "eval/laws.py": {
-        "total": 6,
-        "documented": 6
+        "total": 7,
+        "documented": 7
       },
       "eval/misses.py": {
         "total": 4,

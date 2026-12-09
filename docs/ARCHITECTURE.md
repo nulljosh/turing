@@ -571,3 +571,11 @@ On-device and tools. She is a small assistant that runs on your own Mac or iPhon
 2. A signed device build and a TestFlight pass (Joshua).
 3. Create the ASC record with the name from asc-name-creator, set the $1 price, fill the answers above.
 4. Submit iPhone first, Mac after, and never resubmit into a rejection without reading Resolution Center.
+
+## Breaking changes
+
+Anything that changes what an existing user, script or device sees, newest first.
+
+- **v10.8.1:** `/api/speak` with `"voice": "joshua"` speaks in his voice only text from his persona's own answers (fixed lines, his docs, exact sums). Anything else plays in Samantha's voice.
+- **v10.8.0:** a Mac under 16 GB no longer starts a local model unless `SAMANTHA_ALLOW_LOCAL_MODEL=1` is set (or `SAMANTHA_GGUF` names one, for the coder server). Local MLX training scripts refuse to start there and point at Kaggle.
+- **v10.7.6:** the site refuses request bodies over 64 KB, rate limits IPv6 visitors by their /64, and answers "out for today" once the daily AI or voice budget is spent.

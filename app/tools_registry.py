@@ -172,7 +172,7 @@ _AGAINST = {"say": r"\bset\b.*\bvoice\b|\bvoice\b.*\bset\b|morse|clock say|how (
                    r"|dutch|japanese|chinese|mandarin|korean|russian|arabic|hindi)\b|(?:want|wanted|meant) to say"
                    r"|(?:wondering|thinking) out loud|do you think|\bthe \w+ voice\b|(?:change|switch|set) (?:your|the|her) voice|^what does .* say\b",
             "wifi_name": r"address|\bip\b",
-            "weather": r"\bapp\b|\bon (?:mars|venus|jupiter|saturn|mercury|neptune|uranus|pluto|the moon)\b|can you believe|\bseems\b|perfect for|isn'?t it\b", 
+            "weather": r"\bapp\b|\bon (?:mars|venus|jupiter|saturn|mercury|neptune|uranus|pluto|the moon)\b|can you believe|\bseems\b|perfect for|isn'?t it\b",
             # "close the github tab" is close_tab, not quit_app. "extract the zip" is unzip_file, not zip_file.
             # "summarize my unread mail" is summarize, not unread_mail.
             "quit_app": r"\btab\b|\b(?:sound|volume|audio|noise)\b", "zip_file": r"\bextract\b|\bunzip\b", "unread_mail": r"\bsummar",

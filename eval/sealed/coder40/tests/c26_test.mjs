@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+const ans = resolve(process.argv[2]);
+const run = (input, ...args) => {
+  const p = spawnSync(process.execPath, [ans, ...args], { input, encoding: 'utf8', timeout: 4000 });
+  return [p.status, (p.stdout ?? '').replace(/\n$/, '')];
+};
+const doc = JSON.stringify({ users: [{ name: 'Ann Lee', age: 30, tags: ['a', 'b'] }], ok: true, n: null, '10': 'ten', s: 'x' }, null, 2);
+assert.deepEqual(run(doc, 'users.0.name'), [0, 'Ann Lee']);
+assert.deepEqual(run(doc, 'users.0.age'), [0, '30']);
+assert.deepEqual(run(doc, 'users.0.tags'), [0, '["a","b"]']);
+assert.deepEqual(run(doc, 'ok'), [0, 'true']);
+assert.deepEqual(run(doc, 'n'), [0, 'null']);
+assert.deepEqual(run(doc, '10'), [0, 'ten']);
+assert.deepEqual(run(doc, 'users.0'), [0, '{"name":"Ann Lee","age":30,"tags":["a","b"]}']);
+assert.deepEqual(run('[1,[2,3]]', '.'), [0, '[1,[2,3]]']);
+assert.equal(run(doc, 'users.5.name')[0], 1);
+assert.equal(run(doc, 'users.0.missing')[0], 1);
+assert.equal(run(doc, 's.0')[0], 1);
+assert.equal(run('{not json', 'a')[0], 2);
+console.log('ok');

@@ -17,7 +17,7 @@ Turing is the project. Samantha is its first model, a small on-device assistant.
 TL;DR, as short as possible. Speak up when something is done, broken, or needs him.
 
 ## Shipping
-Work on main. Run `./gate.sh` before a push. Semver is honest: patch for a fix, minor for a new ability, major when a roadmap family's bars all pass. A release: bump `VERSION`, run `python3 scripts/stats.py`, add one line (newest first) to `docs/PROGRESS.md`, commit `Release vX.Y.Z: what shipped`. `release.yml` tags it and `deploy.yml` deploys the site and checks the live `/stats.json`. Check every workflow after a push and fix a red one first. A check that can't run yet skips green, never red.
+Work on main. Run `./gate.sh` before a push. Semver is honest: patch for a fix, minor for a new ability, major when a roadmap family's bars all pass. Commit subjects start with the area they touch (`picker: ...`, `site: ...`). A release: bump `VERSION`, run `python3 scripts/stats.py`, add one line (newest first) to `docs/PROGRESS.md`, commit `Release vX.Y.Z: what shipped`. `release.yml` tags it and `deploy.yml` deploys the site and checks the live `/stats.json`. Check every workflow after a push and fix a red one first. A check that can't run yet skips green, never red.
 
 ## Rules the checks enforce
 - `eval/laws.py`: anything that writes, sends or deletes is in `WRITES` and asks first. Hidden tools stay in `NOT_FOR_MODELS`. Every `app/` and `scripts/` file has a row in `docs/ARCHITECTURE.md`. No em dashes in docs people read. No Python file over `MAX_LINES` (lower it after a split, never raise it).

@@ -261,7 +261,26 @@ def broken():
     for path in model_loaders():
         if "ram_guard" not in open(path, errors="replace").read():
             out.append(f"law 14: {os.path.relpath(path, REPO)} loads or starts a model but never mentions ram_guard (app/ram_guard.py)")
+    # Law 15: .editorconfig holds: source ends with a newline, no trailing spaces, no tab indents in Python.
+    out += [f"law 15: {p} {why}" for p, why in style_breaks()]
     return out
+
+
+def style_breaks():
+    """(path, what is wrong) for every tracked source file that breaks .editorconfig's basics."""
+    globs = ["app/*.py", "scripts/*.py", "eval/*.py", "training/*.py", "training/kaggle/*.py", "training/kaggle/*/*.py", "tests/*.py",
+             "tests/*.mjs", "worker.js", "web/*.js", "web/*.css", "web/*.html"]
+    found = []
+    for pattern in globs:
+        for path in sorted(glob.glob(os.path.join(REPO, pattern))):
+            rel, text = os.path.relpath(path, REPO), open(path, encoding="utf-8", errors="replace").read()
+            if text and not text.endswith("\n"):
+                found.append((rel, "does not end with a newline"))
+            if any(line != line.rstrip() for line in text.split("\n")):
+                found.append((rel, "has trailing whitespace"))
+            if path.endswith(".py") and any(line.startswith("\t") for line in text.split("\n")):
+                found.append((rel, "indents with tabs"))
+    return found
 
 
 def model_loaders():
