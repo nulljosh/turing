@@ -67,6 +67,13 @@ def launch(track, seed):
         return kaggle("kernels", "push", "-p", d)
 
 
+def read_outputs(folder):
+    """Every .log and .json file Kaggle wrote under folder, subfolders included, as one text. The coder's output holds
+    its adapter folder too (coder-adapter/), which open() cannot read: 2026-12-09, coder round 1 never got logged."""
+    return "".join(open(os.path.join(root, f), errors="replace").read()
+                   for root, _, files in sorted(os.walk(folder)) for f in sorted(files) if f.endswith((".log", ".json")))
+
+
 def main(track, may_launch=True):
     """Log the track's finished round if one is waiting, then push the next when may_launch (rotate.py: its day).
     Never pushes over a running kernel. Prints one line saying which; returns True only when a round was pushed."""
@@ -85,7 +92,7 @@ def main(track, may_launch=True):
             return print(f"{track}: no answer from Kaggle (token or network), nothing logged")
         with tempfile.TemporaryDirectory() as d:
             kaggle("kernels", "output", kernel, "-p", d, "-o", "--file-pattern", r".*\.(log|json)$")
-            text = "".join(open(os.path.join(d, f), errors="replace").read() for f in os.listdir(d))
+            text = read_outputs(d)
         lines.append(f"{now} {'error' if 'ERROR' in status else 'complete'} {summary(text, TRACKS[track])}")
         logged = True
         print(lines[-1])
@@ -110,6 +117,11 @@ def demo():
     got = summary(log, "CODER")
     assert got.startswith("rows=6000") and "base humaneval+ 41.5%" in got and "tuned humaneval+ 45.1%" in got, got
     assert summary("nothing", "AGENT") == "no scores"
+    with tempfile.TemporaryDirectory() as d:  # a kernel's output with a folder in it, as the coder's has
+        os.makedirs(os.path.join(d, "coder-adapter"))
+        open(os.path.join(d, "coder-adapter", "adapter_config.json"), "w").write("{}")
+        open(os.path.join(d, "coder.log"), "w").write(log)
+        assert "tuned humaneval+ 45.1%" in summary(read_outputs(d), "CODER")
     a = "2026-12-09 08:00 push refused seed=201" + REFUSED
     assert resume([a]) == (["2026-12-09 08:00 push refused seed=201"], True) and resume(["x"]) == (["x"], False)
     assert 'setdefault("SEED", "205")' in head("coder", 205)
