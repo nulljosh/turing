@@ -185,4 +185,13 @@ step = ("1. **Create the `todo.py` file**:\n   ```python\n   import sys\n\n   de
 assert c.edits_in(step, "todo.py") == [("todo.py", "import sys\n\ndef main():\n    print(sys.argv)"), ("todo.json", "[]")], c.edits_in(step, "todo.py")
 assert c.shell_runs("Run it:\n  ```bash\n  python3 todo.py list\n  ```") == ["python3 todo.py list"]
 assert c.edits_in("--- sort.py\nimport sys\nprint(1)\n```\n---") == [("sort.py", "import sys\nprint(1)")]  # half a fence
+# run 12 (2026-12-09): a test file she wrote herself this request stays hers to fix; the user's stay locked
+own = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(own, "sortlines.py"), "w").write("print(1)\n")
+s12 = c.Session(own, confirm=lambda q: True, say=lambda t: None,
+                post=lambda b, it=iter(["--- test_sortlines.py\nimport unittest\nraise SystemExit(3)\n---",
+                                        "--- test_sortlines.py\nimport unittest\n---", "Done."]): next(it))
+s12.ask("add a --reverse flag to sortlines.py")
+assert open(os.path.join(own, "test_sortlines.py")).read().rstrip() == "import unittest", "her own test stayed locked"
+shutil.rmtree(own)
 print("code_cli ok")

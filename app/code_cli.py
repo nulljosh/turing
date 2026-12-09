@@ -274,7 +274,7 @@ class Session:
         for n in range(TRIES):
             convo = [{"role": "system", "content": system}, {"role": "user", "content": request + note + asks[n % 2]}]
             edits = edits_in(ask_model(convo, self.post, 0.8), hint)
-            edits = [(rel, new) for rel, new in edits if not (is_test(rel) and os.path.isfile(os.path.join(self.root, rel)))]
+            edits = [(rel, new) for rel, new in edits if not (is_test(rel) and rel in self.start_files)]
             ok, _ = passes(self.root, edits, request, self.start_files | self.written) if edits else (False, "")
             if ok:
                 self.say(f"(try {n + 1} of {TRIES} passed the checks)")
@@ -307,7 +307,8 @@ class Session:
                 done.append(f"{rel}: refused (outside the folder, hidden, or a secret)")
                 continue
             old = open(path, errors="replace").read() if os.path.isfile(path) else None
-            if old is not None and is_test(rel) and not re.search(r"\btests?\b", self.request, re.I):
+            if old is not None and is_test(rel) and rel in self.start_files and not re.search(r"\btests?\b", self.request, re.I):
+                # only the user's tests are locked: one she wrote this request she may fix (run 12 looped on hers)
                 done.append(f"{rel}: not written. The tests stay as they are: change the code until they pass.")
                 continue
             diff = "".join(difflib.unified_diff((old or "").splitlines(True), (new + "\n").splitlines(True), f"a/{rel}", f"b/{rel}"))
