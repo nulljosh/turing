@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train Samantha's coder on a free Kaggle T4: one QLoRA round on Phi-4-mini, scored on HumanEval+ and MBPP+ before and after.
+"""Train Samantha's coder on a free Kaggle T4: one QLoRA round on Qwen3-4B, scored on HumanEval+ and MBPP+ before and after.
 
 Rung 11 of her ladder is "a real coder that passes tests". The 8 GB Mac froze twice loading models, so coder training runs
 here, on Kaggle's free GPU (T4 16 GB, internet on, about 30 GPU hours a week shared with the other tracks). One round must
@@ -42,7 +42,7 @@ set because evalplus 0.3.1 compares it unparsed). The default is the full sets. 
 ids sorted by task number, every (total/k)-th one, the same ids every round, and the line says "subset of 164/378".
 
 Printed lines, one of each (numbers made up; parse_log reads them, raw or JSON-escaped as in a Kaggle log):
-    CODER rows=5873 seed=0 base=microsoft/Phi-4-mini-instruct
+    CODER rows=5873 seed=0 base=Qwen/Qwen3-4B-Instruct-2507
     CODER base humaneval+ 61.0% mbpp+ 55.3% n=164/378
     CODER train rows=5873 steps=368/368 tokens=3712345 minutes=152.4 tok/s=406 stop=done
     CODER tuned humaneval+ 62.2% mbpp+ 56.1% n=164/378
@@ -57,12 +57,12 @@ trains fewer rows instead of passing 5 hours. SCORE_BASE=0 skips the base pass (
 
 Settings come from the environment. A script kernel has none of its own, so a launcher prepends os.environ.setdefault
 lines, as training/kaggle/nightly.py does for the picker:
-    BASE (microsoft/Phi-4-mini-instruct, MIT)   SEED (0)    ROWS (6000)    MAXLEN (1536)   LR (2e-5)   RANK (16)
+    BASE (Qwen/Qwen3-4B-Instruct-2507, Apache-2.0)   SEED (0)    ROWS (6000)    MAXLEN (1536)   LR (2e-5)   RANK (16)
     MICRO (2)   ACCUM (8)   EVAL_N (0 = full)   GEN_BATCH (16)   GEN_MAX (512)   BUDGET_MIN (285)   SCORE_BASE (1)
     COMPUTE (fp16; fp32 if fp16 goes NaN)   OUT (/kaggle/working/coder-adapter)
 
 Untested on a real GPU until it runs on Kaggle: the installs, the 4-bit load, generation speed, fp16 stability for
-Phi-4-mini, the training throughput behind ROWS, and evalplus inside the image are all unverified. Every pure helper
+Qwen3-4B (round 1 ran Phi-4-mini), the training throughput behind ROWS, and evalplus inside the image are all unverified. Every pure helper
 here imports nothing heavy, so the check below runs with the standard library alone and never loads a model:
 
     python3 training/kaggle/coder/kernel.py --check
@@ -76,7 +76,9 @@ import re
 import sys
 import time
 
-BASE = os.environ.get("BASE", "microsoft/Phi-4-mini-instruct")
+# Qwen3-4B-Instruct-2507 since 2026-12-09: on eval/app_bench.py, the test of coding in her own harness, it passed 9 of 10
+# against Phi-4-mini's 5 of 11 (Qwen2.5-Coder-3B, what she ships today: 6 to 8). Round 1 trained Phi-4-mini.
+BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
 ROWS = int(os.environ.get("ROWS", "6000"))  # about 2.75 h of training on a T4, arithmetic in the docstring
 MAXLEN = int(os.environ.get("MAXLEN", "1536"))  # 1024 until her fix rows: her prompt and two files run about 900 tokens
