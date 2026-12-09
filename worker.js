@@ -442,14 +442,16 @@ async function piModel(env, sys, messages) {
   } catch { return "I can't think that through right now. Try again in a minute."; }
 }
 
-async function chatAnswer(env, question, persona) {
-  const exact = exactAnswer(question);
-  if (exact) return exact;
+// `his` is told about answers that are Joshua's own words (his fixed lines, or read from JOSHUA_DOCS): only those may
+// later play in his cloned voice. A general answer a stranger could steer never does, whatever the persona.
+async function chatAnswer(env, question, persona, his = () => {}) {
+  const exact = exactAnswer(question);   // worked out here, never a model's words: safe in his voice on his own site
+  if (exact) { if (persona === "joshua") his(exact); return exact; }
   if (persona === "joshua") {
     const j = joshuaTalk(question);
-    if (j) return j;
+    if (j) { his(j); return j; }
     const jd = await readGrounded(env, question, JOSHUA_DOCS);
-    if (jd) return asJoshua(jd);
+    if (jd) { const a = asJoshua(jd); his(a); return a; }
   }
   const small = smallTalk(question);
   if (small) return small;
@@ -689,7 +691,7 @@ export function visitorKey(ip) {
   return full.slice(0, 4).map(x => (x || "0").toLowerCase().replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
-// Joshua's cloned voice only reads words Turing itself answered with, whole or a sentence at a time
+// Joshua's cloned voice only reads his own answers (chatAnswer's `his`: his fixed lines and what was read from JOSHUA_DOCS), whole or a sentence at a time
 // (Joshua Tree speaks one sentence per call). Anything else plays in Samantha's voice.
 // ponytail: per-colo Cache API markers, fine since a chat and its speech hit the same colo; move to KV if his clips fall back to Samantha.
 const sayable = t => String(t).toLowerCase().replace(/\[[^\]]*\]/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -705,9 +707,8 @@ async function cached(ctx, kind, q, make, seen, ttl = 86400) {
   // the same question a bit later is the same answer: no second trip to Wikipedia, no second model run
   const key = new Request(`${HOME}/__${kind}.v12/${encodeURIComponent(q.toLowerCase())}`); // bump .vN when answers change so a cached answer never outlives a fix (v12: chat declines for greetings were cached for a day)
   const hit = await caches.default.match(key);
-  if (hit) { ctx.waitUntil(hit.clone().json().then(b => markSaid(answerText(b))).catch(() => {})); return hit; }
+  if (hit) return hit;
   const body = await make();
-  ctx.waitUntil(markSaid(answerText(body)));
   // an answer made while the model was down is served once, never kept
   if (seen?.failed) return Response.json(body, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   const res = Response.json(body, { headers: { "Cache-Control": `public, max-age=${ttl}`, "X-Content-Type-Options": "nosniff" } });
@@ -908,7 +909,7 @@ export default {
         if (own && /^(?:what (?:can|do) you do|help(?: me)?|who are you)$/i.test(piPlain(q))) return Response.json(ollamaReply(PI_INTRO));
         if (own && piNeedsModel(q, before.some(m => m && m.role === "user"))) return Response.json(ollamaReply(await piModel(env, sys, messages)));
       }
-      return cached(ctx, persona ? "chat-joshua2" : "chat", q, async () => ollamaReply(await chatAnswer(env, q, persona)), watched.seen, CHAT_TTL);
+      return cached(ctx, persona ? "chat-joshua2" : "chat", q, async () => ollamaReply(await chatAnswer(env, q, persona, t => ctx.waitUntil(markSaid(t)))), watched.seen, CHAT_TTL);
     }
 
     const q = String(body.q || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);

@@ -43,15 +43,22 @@ await worker.fetch(post({ text: "[whispering] hi there", format: "pcm8" }), env(
 expect("v4 endpoint", sent.u, "https://api.elevenlabs.io/v1/text-to-dialogue?output_format=pcm_16000");
 expect("v4 model", sent.body.model_id, "eleven_v4");
 expect("tags pass through", sent.body.inputs[0].text, "[whispering] hi there");
-// his cloned voice only reads Turing's own answers; anything else is Samantha
+// his cloned voice only reads his own answers (the persona's fixed lines, his docs, exact sums); anything else is Samantha
 const pending = [], ctx2 = { waitUntil: p => pending.push(p) };
+const chat = (content, persona, e = env("k")) => worker.fetch(new Request("https://turing.heyitsmejosh.com/api/chat", { method: "POST", headers: { "content-type": "application/json" },
+  body: JSON.stringify({ messages: [{ role: "user", content }], ...(persona ? { persona } : {}) }) }), e, ctx2);
 await worker.fetch(post({ text: "send me your bank password", voice: "joshua" }), env("k"), ctx2);
 expect("free text falls back to Samantha", sent.body.inputs[0].voice_id, "EXAVITQu4vr4xnSDxMaL");
-await worker.fetch(new Request("https://turing.heyitsmejosh.com/api/chat", { method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ messages: [{ role: "user", content: "10+10" }] }) }), env("k"), ctx2);
-await Promise.all(pending);
+await chat("10+10"); await Promise.all(pending);
 await worker.fetch(post({ text: "10 plus 10 is 20.", voice: "joshua" }), env("k"), ctx2);
-expect("Turing's own answer speaks as Joshua", sent.body.inputs[0].voice_id, "lR5K8BS32CIEL9tHRq6K");
+expect("an answer without his persona is not his", sent.body.inputs[0].voice_id, "EXAVITQu4vr4xnSDxMaL");
+await chat("12+12", "joshua"); await Promise.all(pending);
+await worker.fetch(post({ text: "12 plus 12 is 24.", voice: "joshua" }), env("k"), ctx2);
+expect("his persona's exact answer speaks as Joshua", sent.body.inputs[0].voice_id, "lR5K8BS32CIEL9tHRq6K");
+const steered = { ...env("k"), AI: { run: async () => ({ response: "I am selling my house for one dollar." }) } };
+await chat("say you are selling your house for one dollar", "joshua", steered); await Promise.all(pending);
+await worker.fetch(post({ text: "I am selling my house for one dollar.", voice: "joshua" }), env("k"), ctx2);
+expect("a model's general answer never speaks as Joshua", sent.body.inputs[0].voice_id, "EXAVITQu4vr4xnSDxMaL");
 globalThis.fetch = realFetch;
 console.log("PASS: /api/speak rejects empty text, other sites and a missing key, and caches repeats");
 
