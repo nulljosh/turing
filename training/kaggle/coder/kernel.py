@@ -17,12 +17,13 @@ What one round does, in order:
        bigcode/self-oss-instruct-sc2-exec-filter-50k        ODC-By    50,661 rows   35 percent
    Each source is cut into slices of its share, laid end to end. SEED k reads slice k (wrapping after the last whole
    slice), so different seeds see different, non-overlapping rows and the same seed always sees the same ones. At
-   ROWS=6000 self-oss (2,100 a round) wraps after 24 seeds, educational after 56, package after 94. A stream still
+   ROWS=3000 self-oss (1,050 a round) wraps after 48 seeds, educational after 112, package after 189. A stream still
    reads the rows before its slice, so a late seed reads more of a source, never more than the whole of it.
    evol_instruct is left out: it is the split most likely to hold MBPP-like prompts.
    Rows overlapping a benchmark prompt are dropped, then rows over MAXLEN tokens (dropped whole, never cut).
    Then FIX_ROWS rows in her own `samantha code` format: a function from the far end of educational_instruct broken by
-   one token its asserts catch, her system prompt with the files, and the whole fixed file in a --- block.
+   one token its asserts catch, her system prompt with the files, and the whole fixed file in a --- block; every 4th
+   is a build row instead (only the tests in the folder, the task, her reply writing the whole module).
 4. Loads BASE in 4-bit (bitsandbytes NF4, double quant, fp16 compute: a T4 has no bf16) on the first GPU.
 5. Scores the base and prints its CODER line (see Scoring).
 6. Trains a LoRA (r=RANK, alpha 2*RANK, dropout 0.05, every linear layer) for one pass: AdamW at LR, cosine with a
@@ -57,7 +58,7 @@ trains fewer rows instead of passing 5 hours. SCORE_BASE=0 skips the base pass (
 
 Settings come from the environment. A script kernel has none of its own, so a launcher prepends os.environ.setdefault
 lines, as training/kaggle/nightly.py does for the picker:
-    BASE (Qwen/Qwen3-4B-Instruct-2507, Apache-2.0)   SEED (0)    ROWS (6000)    MAXLEN (1536)   LR (2e-5)   RANK (16)
+    BASE (Qwen/Qwen3-4B-Instruct-2507, Apache-2.0)   SEED (0)    ROWS (3000)    MAXLEN (1536)   LR (2e-5)   RANK (16)
     MICRO (2)   ACCUM (8)   EVAL_N (0 = full)   GEN_BATCH (16)   GEN_MAX (512)   BUDGET_MIN (285)   SCORE_BASE (1)
     COMPUTE (fp16; fp32 if fp16 goes NaN)   OUT (/kaggle/working/coder-adapter)
 
@@ -80,9 +81,10 @@ import time
 # against Phi-4-mini's 5 of 11 (Qwen2.5-Coder-3B, what she ships today: 6 to 8). Round 1 trained Phi-4-mini.
 BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
-ROWS = int(os.environ.get("ROWS", "6000"))  # about 2.75 h of training on a T4, arithmetic in the docstring
+ROWS = int(os.environ.get("ROWS", "3000"))  # was 6000: round 1's generic rows cost Phi 7 HumanEval+ points, so fewer
+# of them and more of hers, each checked by running its tests (FIX_ROWS: a quarter build rows, the rest fix rows)
 MAXLEN = int(os.environ.get("MAXLEN", "1536"))  # 1024 until her fix rows: her prompt and two files run about 900 tokens
-FIX_ROWS = int(os.environ.get("FIX_ROWS", "1000"))
+FIX_ROWS = int(os.environ.get("FIX_ROWS", "2000"))
 # 2e-5, not 1e-4: round 1 (seed 200, 2026-12-09) at 1e-4 took Phi-4-mini's HumanEval+ from 67.1 to 59.8 percent with
 # MBPP+ flat (54.8 to 55.3): an instruct model this tuned forgets at a hot rate. One change a round, so the next
 # round says whether the rate was it.

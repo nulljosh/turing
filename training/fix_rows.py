@@ -32,6 +32,12 @@ FIX_REQUESTS = (
     "There is a bug in {entry}() in {mod}: the tests catch it. Please fix it.",
     "The tests fail. Fix the code, not the tests.",
 )
+BUILD_REQUESTS = (  # a build row: the folder holds only the tests, she writes the module (Qwen3-4B never closed a block)
+    "{task}\n\nWrite it as {entry}() in {mod}; test_{name}.py has the tests.",
+    "Write {mod} so test_{name}.py passes. {task}",
+    "{task} Put {entry}() in {mod} and run the tests.",
+)
+BUILD_EVERY = 4  # every 4th row read is a build row, the rest fix rows
 FIX_MAX_CODE = 1500  # characters: a longer function makes a row too long for a small model's training window
 FIX_TIMEOUT = 20     # seconds for one test run of a function from the dataset
 FIX_SOURCE = ("OpenCoder-LLM/opc-sft-stage2", "educational_instruct", 118_278)
@@ -94,6 +100,26 @@ def system_for(system, name, files):
             + "\n\nTheir contents now, in the same form you write a file:\n\n" + shown)
 
 
+def build_row(system, code, entry, testcase, task, rng, allow=False):
+    """One build chat: a folder holding only test_NAME.py, the task, and her reply writing NAME.py whole and running the
+    tests. None when the code fails its own tests, or the task is missing or long."""
+    if not may_run(allow):
+        raise PermissionError("dataset code runs only on Kaggle or in CI")
+    asserts = asserts_of(testcase)
+    if not asserts or not isinstance(code, str) or len(code) > FIX_MAX_CODE or not re.fullmatch(r"[A-Za-z_]\w*", entry or "") \
+            or not isinstance(task, str) or not 20 <= len(task.strip()) <= 800:
+        return None
+    name = entry.lower()
+    mod, test = f"{name}.py", f"test_{name}.py"
+    tests, code = test_source(name, asserts), code.rstrip("\n") + "\n"
+    if not tests_pass({mod: code, test: tests}, test):
+        return None
+    reply = f"--- {mod}\n{code.rstrip(chr(10))}\n---\nRUN python3 -m unittest"
+    return [{"role": "system", "content": system_for(system, name, {test: tests})},
+            {"role": "user", "content": rng.choice(BUILD_REQUESTS).format(task=task.strip(), mod=mod, name=name, entry=entry)},
+            {"role": "assistant", "content": reply}]
+
+
 def fix_row(system, code, entry, testcase, rng, allow=False):
     """One fix-a-bug chat for a function, or None when no swap is caught (or the original fails its own tests)."""
     if not may_run(allow):
@@ -135,15 +161,19 @@ def fix_chats(system, seed, n, dirty=lambda text: False):
             if not dirty(f"{r.get('instruction', '')}\n{r.get('code', '')}")]
 
     def one(i):
-        """Row i's chat or None; a per-row seed keeps a round the same however the threads interleave."""
+        """Row i's chat or None (every BUILD_EVERY-th a build row); a per-row seed keeps a round the same however the
+        threads interleave."""
+        r, rng = rows[i], random.Random(seed * 1_000_003 + i)
         try:
-            return fix_row(system, rows[i].get("code"), rows[i].get("entry_point"), rows[i].get("testcase"),
-                           random.Random(seed * 1_000_003 + i))
+            if i % BUILD_EVERY == BUILD_EVERY - 1:
+                return build_row(system, r.get("code"), r.get("entry_point"), r.get("testcase"), r.get("instruction"), rng)
+            return fix_row(system, r.get("code"), r.get("entry_point"), r.get("testcase"), rng)
         except Exception:  # one odd row never sinks the round
             return None
     with ThreadPoolExecutor(max_workers=8) as pool:  # each row is a few short test processes: threads overlap them
         chats = [c for c in pool.map(one, range(len(rows))) if c][:n]
-    return chats, f"fix[{end - span}:{end}] kept {len(chats)} of {len(rows)} clean rows"
+    builds = sum(not c[2]["content"].startswith("The bug is") for c in chats)
+    return chats, f"fix[{end - span}:{end}] kept {len(chats)} of {len(rows)} clean rows ({builds} build rows)"
 
 
 def check():
@@ -160,6 +190,12 @@ def check():
     assert code_cli.edits_in(chat[2]["content"]) == [("letter.py", code.rstrip("\n"))]
     assert code_cli.actions_in(chat[2]["content"]) == ([], ["python3 -m unittest"])
     assert fix_row(code_cli.SYSTEM, code, "letter", "[]", rng, allow=True) is None  # no asserts, no row
+    task = "Write a function that gives the letter grade for a score: A for 90 and up, else B."
+    made = build_row(code_cli.SYSTEM, code, "letter", cases, task, rng, allow=True)
+    assert "--- test_letter.py\n" in made[0]["content"] and "--- letter.py\n" not in made[0]["content"], made[0]
+    assert task in made[1]["content"] and code_cli.edits_in(made[2]["content"]) == [("letter.py", code.rstrip("\n"))]
+    assert code_cli.actions_in(made[2]["content"]) == ([], ["python3 -m unittest"])
+    assert build_row(code_cli.SYSTEM, code, "letter", cases, "x", rng, allow=True) is None  # no real task, no row
     assert fix_row(code_cli.SYSTEM, "def f(:\n", "f", '["assert f() == 1"]', rng, allow=True) is None  # broken already
     assert mutations("x = a < b  # a < b\n") == [(1, "<", "<=", "x = a <= b  # a < b\n")]  # comments stay
     class Stream(list):
@@ -172,12 +208,12 @@ def check():
             """The first k rows."""
             return Stream(self[:k])
     fake = type(sys)("datasets")
-    fake.load_dataset = lambda *a, **k: Stream([{"code": code, "entry_point": "letter", "testcase": cases, "instruction": "x"}] * 6)
+    fake.load_dataset = lambda *a, **k: Stream([{"code": code, "entry_point": "letter", "testcase": cases, "instruction": task}] * 6)
     sys.modules["datasets"], ci = fake, os.environ.get("CI")
     os.environ["CI"] = "1"
     try:
-        chats, line = fix_chats(code_cli.SYSTEM, 0, 2)
-        assert len(chats) == 2 and line.startswith("fix[") and "kept 2 of 6" in line, line
+        chats, line = fix_chats(code_cli.SYSTEM, 0, 4)  # rows 0-2 fix, row 3 a build
+        assert len(chats) == 4 and line.startswith("fix[") and "kept 4 of" in line and "(1 build rows)" in line, line
         assert fix_chats(code_cli.SYSTEM, 0, 2, dirty=lambda text: True)[0] == []  # benchmark overlap: nothing kept
     finally:
         sys.modules.pop("datasets", None)
