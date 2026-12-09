@@ -169,7 +169,10 @@ def actions_in(text, hint=None):
     bare = without_edits(text, hint) + "\n" + "\n".join(tails)
     reads = [tidy_path(r) for r in re.findall(r"^[ \t>*-]*READ:?[ \t]+(\S+)[ \t]*$", bare, re.M)]
     runs = [r.strip().strip("`").strip() for r in re.findall(r"^[ \t>*-]*RUN:?[ \t]+(.+?)[ \t]*$", bare, re.M)]
-    return reads, [r for r in runs if r]
+    # "RUN node test.js: exit 1" is a result line she echoed back: the command is the part before the colon
+    runs = [re.sub(r":\s*(?:exit -?\d+|no such program|the user said no|stopped after \d+ seconds|could not read it.*)(?::.*)?$",
+                   "", r).strip() for r in runs]
+    return reads, list(dict.fromkeys(r for r in runs if r))
 
 
 SHELL_RUN = {"bash", "sh", "shell", "console", "zsh", "terminal", ""}

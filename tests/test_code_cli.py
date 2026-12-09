@@ -140,4 +140,7 @@ assert c.edits_in(f"FAIL: test_even\n{rule}\nTraceback\n{rule}\nRan 2 tests") ==
 # Qwen3-4B (2026-12-09): a whole app in a block whose closing --- never came
 assert c.edits_in("--- temp.py\nimport sys\nprint(sys.argv)\n") == [("temp.py", "import sys\nprint(sys.argv)")]
 assert c.edits_in("--- a.py\nx = 1\n---\nThen:\n--- b.py\ny = 2") == [("a.py", "x = 1"), ("b.py", "y = 2")]
+# run 8 (2026-12-09): result lines she echoed back ran as "node test.js: exit 0"
+assert c.actions_in("RUN node test.js: exit 0\nRUN node counter.js notes.txt: exit 1: exit 1\nRUN python3 -m unittest") == \
+    ([], ["node test.js", "node counter.js notes.txt", "python3 -m unittest"])
 print("code_cli ok")
