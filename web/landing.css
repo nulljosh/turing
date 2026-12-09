@@ -315,3 +315,22 @@ canvas { display: block; }
    .wrap goes grayscale and very high contrast, so each pixel lands on black or white by its own threshold */
 .wrap.fx-dither { position: relative; }
 .fx-bayer { position: absolute; inset: 0; z-index: 70; pointer-events: none; mix-blend-mode: hard-light; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect x='0' y='0' width='2' height='2' fill='%23444444'/%3E%3Crect x='2' y='0' width='2' height='2' fill='%23838383'/%3E%3Crect x='4' y='0' width='2' height='2' fill='%23545454'/%3E%3Crect x='6' y='0' width='2' height='2' fill='%23939393'/%3E%3Crect x='0' y='2' width='2' height='2' fill='%23a3a3a3'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%23646464'/%3E%3Crect x='4' y='2' width='2' height='2' fill='%23b3b3b3'/%3E%3Crect x='6' y='2' width='2' height='2' fill='%23747474'/%3E%3Crect x='0' y='4' width='2' height='2' fill='%235c5c5c'/%3E%3Crect x='2' y='4' width='2' height='2' fill='%239b9b9b'/%3E%3Crect x='4' y='4' width='2' height='2' fill='%234c4c4c'/%3E%3Crect x='6' y='4' width='2' height='2' fill='%238b8b8b'/%3E%3Crect x='0' y='6' width='2' height='2' fill='%23bbbbbb'/%3E%3Crect x='2' y='6' width='2' height='2' fill='%237c7c7c'/%3E%3Crect x='4' y='6' width='2' height='2' fill='%23ababab'/%3E%3Crect x='6' y='6' width='2' height='2' fill='%236c6c6c'/%3E%3C/svg%3E"); }
+
+/* The Turing Book's look (scripts/gen_book.py), carried onto the landing: ink outlines, hard offset shadows,
+   buttons that press down, and the same dither + scanlines over every picture and the hero video. */
+:root { --ink: #d3d6db; --drop: #6b7079; }
+:root[data-theme="light"] { --ink: #111; --drop: #111; }
+.btn { border: 3px solid var(--ink); border-radius: 12px; font-weight: 700; box-shadow: 4px 5px 0 var(--drop); transition: transform .12s, box-shadow .12s, background .12s; }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 6px 0 var(--drop); }
+.btn:active { transform: translate(4px, 5px); box-shadow: 0 0 0 var(--drop); }
+.btn-ghost, .btn-ghost:hover { background: var(--bg); border-color: var(--ink); }
+.card { border: 3px solid var(--ink); border-radius: 14px; box-shadow: 6px 8px 0 var(--drop); }
+.screen { position: relative; border: 3px solid var(--ink); box-shadow: 8px 10px 0 var(--drop); }
+.screen-bar { border-bottom: 3px solid var(--ink); }
+.frow figure { position: relative; }
+.frow img { border: 3px solid var(--ink); border-radius: 12px; box-shadow: 6px 8px 0 var(--drop); }
+.screen::after, .frow figure::after { content: ""; position: absolute; inset: 37px 0 0; pointer-events: none; mix-blend-mode: multiply;
+  background: repeating-linear-gradient(0deg, rgba(17, 17, 17, .16) 0 1px, transparent 1px 3px),
+    conic-gradient(rgba(17, 17, 17, .11) 25%, transparent 0 50%, rgba(17, 17, 17, .11) 0 75%, transparent 0) 0 0 / 4px 4px; }
+.frow figure::after { inset: clamp(16px, 3vw, 40px); border-radius: 12px; margin: 3px; }
+@media (prefers-reduced-motion: reduce) { .btn, .btn:hover, .btn:active { transition: none; transform: none; } }
