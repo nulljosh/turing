@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -64,15 +65,70 @@ for w, n in Counter(re.findall(r"[a-z']+", sys.stdin.read().lower())).most_commo
 v, u = float(sys.argv[1]), sys.argv[2].upper()
 print(f"{v * 9 / 5 + 32:.1f} F" if u == "C" else f"{(v - 32) * 5 / 9:.1f} C")''',
 }
-FILE = {"app_todo": "todo.py", "app_wordfreq": "wordfreq.py", "app_temp": "temp.py"}
+REFERENCE["hard_guess"] = '''import os, random, sys
+secret, n = int(os.environ.get("SECRET") or random.randint(1, 100)), 0
+for line in sys.stdin:
+    try:
+        g = int(line)
+    except ValueError:
+        print("Enter a number")
+        continue
+    n += 1
+    if g < secret:
+        print("Too low")
+    elif g > secret:
+        print("Too high")
+    else:
+        print(f"Correct in {n} guesses")
+        break'''
+REFERENCE["hard_wc"] = '''const fs = require("fs");
+const f = process.argv[2];
+if (!fs.existsSync(f)) { console.log("No such file: " + f); process.exit(1); }
+const t = fs.readFileSync(f, "utf8");
+console.log((t.match(/\\n/g) || []).length, t.split(/\\s+/).filter(Boolean).length, t.length);'''
+FILE = {"app_todo": "todo.py", "app_wordfreq": "wordfreq.py", "app_temp": "temp.py", "hard_guess": "guess.py", "hard_wc": "counter.js"}
+HAS_NODE = shutil.which("node") is not None
+FIXES = {  # a known-good fix per hard fix task: the check fails on the files as given and passes on the fix
+    "hard_config": ("config.py", T["hard_config"]["files"]["config.py"].replace(
+        '''        key, value = line.split("=")''',
+        '''        if not line.strip() or line.strip().startswith("#"):
+            continue
+        key, value = line.split("=", 1)''')),
+    "hard_flags": ("sortlines.py", '''import sys
+lines = sorted(sys.stdin.read().splitlines(), reverse="--reverse" in sys.argv)
+if "--unique" in sys.argv:
+    lines = list(dict.fromkeys(lines))
+print("\\n".join(lines))'''),
+    "hard_bank": ("bank.py", '''class Account:
+    def __init__(self, cents=0):
+        self.cents = cents
+    def deposit(self, cents):
+        if cents < 0:
+            raise ValueError("negative")
+        self.cents += cents
+    def withdraw(self, cents):
+        if cents < 0 or cents > self.cents:
+            raise ValueError("no")
+        self.cents -= cents
+        return self.cents'''),
+}
+for name, (path, code) in FIXES.items():
+    assert not b.run_task(T[name], post=scripted("Done."))["passed"], name
+    r = b.run_task(T[name], post=scripted(f"--- {path}\n{code}\n---"))
+    assert r["passed"], (name, r["why"])
 for name, code in REFERENCE.items():
+    if FILE[name].endswith(".js") and not HAS_NODE:
+        continue
     assert not b.run_task(T[name], post=scripted("Done."))["passed"], name
     r = b.run_task(T[name], post=scripted(f"--- {FILE[name]}\n{code}\n---"))
     assert r["passed"], (name, r["why"])
 assert {t["name"] for t in app_tasks.TASKS if t["kind"] == "app"} == set(REFERENCE)
+assert {t["name"] for t in app_tasks.HARD if t["kind"] == "fix"} == set(FIXES)
 
 line = b.score_line([right, nothing, {"kind": "app", "passed": True}], "fake")
 assert line == "APPBENCH model=fake fix 1/2 app 1/1 total 2/3", line
+line = b.score_line([right, {"kind": "app", "tier": "hard", "passed": False}], "fake")
+assert line.endswith("total 1/2 basic 1/1 hard 0/1"), line
 
 box = tempfile.mkdtemp()
 for r in (right, nothing):

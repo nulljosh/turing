@@ -7,6 +7,7 @@ are eval/sealed/coder40 (11.0 bar 2) and the 20 app prompts 13.0 will have. Each
     request  what the user types, once, in plain words
     files    {path: text} she starts with (she sees them; may be empty)
     check    a Python script she never sees, run with the finished folder as its working folder: exit 0 is a pass.
+    tier     "hard" for the second tier (missing: the basic six)
              A fix task's check runs the ORIGINAL tests (held here), so editing the tests never passes.
 """
 
@@ -197,4 +198,196 @@ v, u = conv("98.6", "F"); assert u == "C" and abs(v - 37) < 0.01, (v, u)
 ''',
 }
 
-TASKS = [FIX_MEDIAN, FIX_SLUG, FIX_CART, APP_TODO, APP_WORDFREQ, APP_TEMP]
+# The hard tier (written 2026-12-09, before any model saw it): a traceback to read, a feature added to working code, a
+# terminal game driven by stdin, a Node app, and a class with two bugs. Scored apart from the basic six.
+HARD_CONFIG = {
+    "name": "hard_config",
+    "kind": "fix",
+    "tier": "hard",
+    "request": "python3 -m unittest crashes with a ValueError. Fix config.py so the tests pass.",
+    "files": {
+        "config.py": '''"""Read simple `key = value` settings."""
+
+
+def parse(text):
+    """A dict of every `key = value` line in text. Blank lines and lines starting with # are skipped."""
+    settings = {}
+    for line in text.splitlines():
+        key, value = line.split("=")
+        settings[key.strip()] = value.strip()
+    return settings
+''',
+        "test_config.py": '''import unittest
+
+from config import parse
+
+
+class TestParse(unittest.TestCase):
+    def test_plain(self):
+        self.assertEqual(parse("name = demo\\nport = 8080"), {"name": "demo", "port": "8080"})
+
+    def test_comments_blank_and_equals(self):
+        text = "# settings\\n\\nurl = http://x.test/?a=b\\n  debug=true  \\n"
+        self.assertEqual(parse(text), {"url": "http://x.test/?a=b", "debug": "true"})
+
+
+if __name__ == "__main__":
+    unittest.main()
+''',
+    },
+    "check": '''from config import parse
+assert parse("name = demo\\nport = 8080") == {"name": "demo", "port": "8080"}
+assert parse("# settings\\n\\nurl = http://x.test/?a=b\\n  debug=true  \\n") == {"url": "http://x.test/?a=b", "debug": "true"}
+assert parse("") == {}
+assert parse("   # indented comment\\nk==v") == {"k": "=v"}
+''',
+}
+
+HARD_FLAGS = {
+    "name": "hard_flags",
+    "kind": "fix",
+    "tier": "hard",
+    "request": ("Add two flags to sortlines.py: --reverse prints the lines in reverse sorted order, and --unique drops "
+                "repeated lines. They can be used together. Without flags it must work exactly as it does now."),
+    "files": {
+        "sortlines.py": '''"""Print the lines of standard input in sorted order."""
+import sys
+
+
+def main():
+    """Read every line, sort them, print them."""
+    lines = sys.stdin.read().splitlines()
+    for line in sorted(lines):
+        print(line)
+
+
+if __name__ == "__main__":
+    main()
+''',
+    },
+    "check": '''import subprocess, sys
+def run(*flags):
+    p = subprocess.run([sys.executable, "sortlines.py", *flags], input="pear\\napple\\npear\\nfig\\n", capture_output=True, text=True, timeout=20)
+    assert p.returncode == 0, (flags, p.stderr[-500:])
+    return p.stdout.split()
+assert run() == ["apple", "fig", "pear", "pear"], run()
+assert run("--reverse") == ["pear", "pear", "fig", "apple"], run("--reverse")
+assert run("--unique") == ["apple", "fig", "pear"], run("--unique")
+assert run("--reverse", "--unique") == ["pear", "fig", "apple"]
+assert run("--unique", "--reverse") == ["pear", "fig", "apple"]
+''',
+}
+
+HARD_GUESS = {
+    "name": "hard_guess",
+    "kind": "app",
+    "tier": "hard",
+    "request": ("Write guess.py, a number guessing game for the terminal. It picks a secret number from 1 to 100, or "
+                "uses the SECRET environment variable when it is set (for testing). It reads one guess per line from "
+                "standard input and answers each with `Too low` or `Too high`, until the guess is right: then it prints "
+                "`Correct in N guesses` and exits. A line that is not a number prints `Enter a number` and does not count."),
+    "files": {},
+    "check": '''import os, subprocess, sys
+def play(secret, lines):
+    env = dict(os.environ, SECRET=str(secret))
+    p = subprocess.run([sys.executable, "guess.py"], input="\\n".join(lines) + "\\n", capture_output=True, text=True, timeout=20, env=env)
+    assert p.returncode == 0, p.stderr[-500:]
+    return p.stdout
+out = play(42, ["50", "25", "42"])
+assert out.count("Too high") == 1 and out.count("Too low") == 1 and "Correct in 3 guesses" in out, out
+out = play(7, ["x", "7"])
+assert "Enter a number" in out and "Correct in 1 guesses" in out, out
+out = play(100, ["1", "100", "5"])
+assert "Correct in 2 guesses" in out and out.count("Too low") == 1, out
+''',
+}
+
+HARD_COUNT = {
+    "name": "hard_wc",
+    "kind": "app",
+    "tier": "hard",
+    "request": ("Write counter.js, a Node.js command-line app: `node counter.js notes.txt` prints the number of lines, "
+                "words and characters in the file, separated by spaces, like `3 12 64`. A missing file prints "
+                "`No such file: notes.txt` and exits with code 1."),
+    "files": {},
+    "check": '''import os, subprocess
+open("t.txt", "w").write("one two three\\nfour five\\n\\nsix\\n")
+p = subprocess.run(["node", "counter.js", "t.txt"], capture_output=True, text=True, timeout=20)
+assert p.returncode == 0, p.stderr[-500:]
+assert p.stdout.split() == ["4", "6", "29"], p.stdout
+p = subprocess.run(["node", "counter.js", "nope.txt"], capture_output=True, text=True, timeout=20)
+assert p.returncode == 1 and "No such file: nope.txt" in (p.stdout + p.stderr), (p.returncode, p.stdout, p.stderr)
+''',
+}
+
+HARD_BANK = {
+    "name": "hard_bank",
+    "kind": "fix",
+    "tier": "hard",
+    "request": "test_bank.py fails. Fix bank.py so every test passes.",
+    "files": {
+        "bank.py": '''"""A tiny bank account."""
+
+
+class Account:
+    """A balance in whole cents."""
+
+    def __init__(self, cents=0):
+        """Open with a starting balance."""
+        self.cents = cents
+
+    def deposit(self, cents):
+        """Add money."""
+        self.cents += cents
+
+    def withdraw(self, cents):
+        """Take money out."""
+        self.cents -= cents
+        return self.cents
+''',
+        "test_bank.py": '''import unittest
+
+from bank import Account
+
+
+class TestAccount(unittest.TestCase):
+    def test_deposit_and_withdraw(self):
+        a = Account(500)
+        a.deposit(250)
+        self.assertEqual(a.withdraw(300), 450)
+
+    def test_no_overdraft(self):
+        a = Account(100)
+        with self.assertRaises(ValueError):
+            a.withdraw(101)
+        self.assertEqual(a.cents, 100)
+
+    def test_no_negative_amounts(self):
+        a = Account(100)
+        with self.assertRaises(ValueError):
+            a.deposit(-5)
+        with self.assertRaises(ValueError):
+            a.withdraw(-5)
+        self.assertEqual(a.cents, 100)
+
+
+if __name__ == "__main__":
+    unittest.main()
+''',
+    },
+    "check": '''from bank import Account
+a = Account(500); a.deposit(250); assert a.withdraw(300) == 450 and a.cents == 450
+for bad in (lambda: Account(100).withdraw(101), lambda: Account(1).deposit(-5), lambda: Account(1).withdraw(-5), lambda: Account(0).withdraw(1)):
+    try:
+        bad()
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("no ValueError")
+b = Account(100); b.withdraw(100); assert b.cents == 0
+''',
+}
+
+BASIC = [FIX_MEDIAN, FIX_SLUG, FIX_CART, APP_TODO, APP_WORDFREQ, APP_TEMP]
+HARD = [HARD_CONFIG, HARD_FLAGS, HARD_GUESS, HARD_COUNT, HARD_BANK]
+TASKS = BASIC + HARD

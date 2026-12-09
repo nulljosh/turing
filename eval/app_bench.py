@@ -75,7 +75,7 @@ def run_task(task, post=None, log=None):
     passed, why = judge(work, task["check"])
     if crashed:
         passed, why = False, crashed
-    out = {"name": task["name"], "kind": task["kind"], "passed": passed, "seconds": round(time.time() - start, 1),
+    out = {"name": task["name"], "kind": task["kind"], "tier": task.get("tier", "basic"), "passed": passed, "seconds": round(time.time() - start, 1),
            "turns": sum(1 for m in s.messages if m["role"] == "assistant"),
            "writes": sum(1 for q in asked if q.startswith("Write ")), "runs": sum(1 for q in asked if q.startswith("Run: ")),
            "why": why.strip(), "messages": s.messages, "said": said}
@@ -87,12 +87,17 @@ def run_task(task, post=None, log=None):
 
 
 def score_line(results, model):
-    """The APPBENCH line: passes per kind and in total."""
+    """The APPBENCH line: passes per kind and in total, and per tier once the hard tier is in."""
     def part(kind):
         """passed/total for one kind."""
         rows = [r for r in results if r["kind"] == kind]
         return f"{sum(r['passed'] for r in rows)}/{len(rows)}"
-    return f"APPBENCH model={model} fix {part('fix')} app {part('app')} total {sum(r['passed'] for r in results)}/{len(results)}"
+    line = f"APPBENCH model={model} fix {part('fix')} app {part('app')} total {sum(r['passed'] for r in results)}/{len(results)}"
+    hard = [r for r in results if r.get("tier") == "hard"]
+    if hard:  # the second tier, said apart: "basic 6/6 hard 2/5"
+        basic = [r for r in results if r.get("tier") != "hard"]
+        line += f" basic {sum(r['passed'] for r in basic)}/{len(basic)} hard {sum(r['passed'] for r in hard)}/{len(hard)}"
+    return line
 
 
 def print_score(folder, model):
