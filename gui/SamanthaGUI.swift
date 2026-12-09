@@ -276,7 +276,7 @@ private struct CodeBlock: View {
                     .fixedSize(horizontal: true, vertical: false).padding(10)
             }
         }
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(.regularMaterial)
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(nsColor: .separatorColor)))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
@@ -296,7 +296,7 @@ private struct TypingIndicator: View {
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(Color(nsColor: .controlBackgroundColor)).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .onAppear {
             timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { _ in phase = (phase + 1) % 3 }
         }
@@ -356,6 +356,7 @@ struct ChatView: View {
                 }.help("Show her face").disabled(inputDisabled)
             }
         }
+        .background(Vibrancy().ignoresSafeArea())  // the frosted, see-through window Ventura's own apps use
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .animation(.spring(duration: 0.35), value: samantha.pending == nil)
         .onAppear {
@@ -497,6 +498,14 @@ func runSelfCheck() -> Never {
     precondition(briefDue(now: nine, lastDay: nil) && briefDue(now: nine, lastDay: "2020-1-1") && !briefDue(now: nine, lastDay: dayKey(nine)) && !briefDue(now: three, lastDay: nil))
     print("SamanthaGUI ok")
     exit(0)
+}
+
+/// macOS's own window vibrancy (NSVisualEffectView, macOS 10.10+): the frosted glass behind the chat on Ventura.
+struct Vibrancy: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView(); v.material = .underWindowBackground; v.blendingMode = .behindWindow; v.state = .followsWindowActiveState; return v
+    }
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
 /// The --demo questions still to ask; a class so the timer's Task can take one off without a captured var.
