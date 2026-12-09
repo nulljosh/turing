@@ -92,7 +92,7 @@ Compare with the numbers for the shipped picker in `eval/picker-rounds.log` (sta
 ### Not done yet
 The merged model is scored, not wired in: the app loads the picker as the 0.5B base plus an adapter, so using a merged model means a small loader change. Do that only if the scores are worth it. The exact router also still answers first; 5.0 needs it out of the live path.
 
-The kernel scores itself: after SFT and again after DPO it picks the tool on the first 200 rows of test.jsonl (valid.jsonl if there is none) and prints both. If DPO scores worse, the SFT model ships instead, so a collapse (round twenty-eight) never reaches the download. The SFT-only model is also saved beside it as hands-merged-sft.
+The kernel scores itself: after SFT and again after DPO it picks the tool on the test set and prints both. Since v10.7.5 the test set is hard: `training/kaggle/refresh_data.py` replaces it before each round with 500 fixed rows from the retired blind sets, adds new teacher rows to train, and drops any training sentence that is in the test set. The old 200 easy rows came from the generator's own templates, so every base scored 96 to 98 percent and no round could show a gain. The nightly log records the hard set's name, the Kaggle kernel version that ran, and `best` when a round beats every earlier one on the same set; that version's output on Kaggle holds its weights. If DPO scores worse, the SFT model ships instead, so a collapse (round twenty-eight) never reaches the download. The SFT-only model is also saved beside it as hands-merged-sft.
 
 ## Early results
 

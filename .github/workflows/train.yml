@@ -33,6 +33,19 @@ jobs:
       - name: Bring back the round log (it lives on the train-log branch; main is protected)
         if: steps.token.outputs.ok == '1'
         run: git fetch -q origin train-log && git show origin/train-log:eval/kaggle-nightly.log > /tmp/l && cp /tmp/l eval/kaggle-nightly.log || true
+      - name: Refresh the dataset (fixed hard test set, new teacher rows, no leaks)
+        if: steps.token.outputs.ok == '1'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          d=$(mktemp -d)
+          kaggle datasets download joshuatrommel/samantha-hands -p "$d" --unzip || { echo "::warning::dataset download failed, this round trains on the old data"; exit 0; }
+          ls -l "$d"
+          out=$(python3 training/kaggle/refresh_data.py "$d"); echo "$out"
+          case "$out" in changed*) ;; *) exit 0 ;; esac
+          echo '{"id": "joshuatrommel/samantha-hands"}' > "$d/dataset-metadata.json"
+          kaggle datasets version -p "$d" -m "nightly refresh: $out" || { echo "::warning::dataset version refused, this round trains on the old data"; exit 0; }
+          for i in $(seq 30); do s=$(kaggle datasets status joshuatrommel/samantha-hands); echo "$s"; echo "$s" | grep -qi ready && break; sleep 20; done
       - name: Log the last round, start the next
         if: steps.token.outputs.ok == '1'
         env:

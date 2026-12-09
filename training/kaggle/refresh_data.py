@@ -1,0 +1,151 @@
+"""Refresh the Kaggle samantha-hands dataset before a round, so each round is scored on something hard and trains on
+everything new, with no leaks between the two.
+
+- test.jsonl becomes a fixed hard set: HARD_N rows drawn with a fixed seed from the retired blind sets
+  (eval/heldout*.jsonl, never the sealed ones). The old test set was the generator's own held-out templates, which
+  every base scored 96 to 98 percent on, so no round could show a gain.
+- train.jsonl keeps every row already in the dataset, adds the repo's teacher batches (training/teacher_batches,
+  filtered by extra_to_data.keep), and drops any row whose sentence is in the hard set. valid and pairs drop those too.
+- manifest.json names the hard set by a hash of its rows, so the nightly log only compares rounds scored on the
+  same set.
+
+    python3 training/kaggle/refresh_data.py DIR   # DIR holds the downloaded dataset; prints "changed" or "same"
+    python3 training/kaggle/refresh_data.py --check
+"""
+import glob
+import hashlib
+import json
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path[:0] = [os.path.join(REPO, d) for d in ("app", "eval", "training")]
+os.environ.setdefault("SAMANTHA_HEADLESS", "1")
+SEALED = ("heldout4", "heldout7")  # never read, never trained on
+HARD_N, HARD_SEED = 500, 15
+FILES = ("train.jsonl", "valid.jsonl", "test.jsonl", "pairs.jsonl", "manifest.json")
+
+
+def norm(text):
+    """A sentence reduced to lowercase words, the same key extra_to_data dedupes on."""
+    import extra_to_data
+    return extra_to_data.norm(text)
+
+
+def user_text(row):
+    """The user's sentence in a {"messages": [...]} row (train, valid, test or a DPO pair), or '' if there is none."""
+    users = [m.get("content", "") for m in row.get("messages", []) if m.get("role") == "user"]
+    return users[-1] if users else ""
+
+
+def blind_sets():
+    """The retired blind set files, sealed ones left out, in a fixed order."""
+    return sorted(f for f in glob.glob(os.path.join(REPO, "eval", "heldout*.jsonl"))
+                  if not any(s + ".jsonl" == os.path.basename(f) for s in SEALED))
+
+
+def hard_rows(n=HARD_N, seed=HARD_SEED):
+    """A fixed sample of blind set rows as chat rows: the wanted tool (or null) and the set's argument hint.
+    Rows whose tool no longer exists are left out; the same files give the same rows every time."""
+    import tools
+    from tools import HANDS_SYSTEM
+    seen, pool = set(), []
+    for path in blind_sets():
+        for line in open(path):
+            r = json.loads(line)
+            key, tool = norm(r["text"]), r.get("tool")
+            if key in seen or (tool is not None and tool not in tools.TOOLS):
+                continue
+            seen.add(key)
+            call = json.dumps({"tool": tool, "arg": r.get("arg_hint", "") if tool else ""})
+            pool.append({"messages": [{"role": "system", "content": HANDS_SYSTEM}, {"role": "user", "content": r["text"]},
+                                      {"role": "assistant", "content": call}]})
+    random.Random(seed).shuffle(pool)
+    return pool[:n]
+
+
+def teacher_rows(seen):
+    """Picker rows from training/teacher_batches that pass extra_to_data.keep; `seen` grows with each kept sentence."""
+    from extra_to_data import keep
+    out = []
+    for path in sorted(glob.glob(os.path.join(REPO, "training", "teacher_batches", "*.jsonl"))):
+        for line in open(path):
+            row, _ = keep(json.loads(line), seen)
+            if row:
+                out.append(row)
+    return out
+
+
+def read_rows(path):
+    """Rows of a jsonl file, [] when it is missing; a malformed line is skipped, not fatal."""
+    rows = []
+    for line in open(path) if os.path.exists(path) else []:
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            continue
+    return rows
+
+
+def fingerprint(d):
+    """A hash of the dataset files in d, to tell whether a refresh changed anything."""
+    h = hashlib.sha256()
+    for name in FILES:
+        p = os.path.join(d, name)
+        h.update(name.encode() + (open(p, "rb").read() if os.path.exists(p) else b"-"))
+    return h.hexdigest()
+
+
+def refresh(d, hard=None, extra=None):
+    """Rewrite the dataset in d in place. Returns (changed, manifest). `hard` and `extra` override the repo's rows
+    (the self-check passes its own)."""
+    from feedback_to_data import reserved_phrases
+    before = fingerprint(d)
+    hard = hard_rows() if hard is None else hard
+    held = {norm(user_text(r)) for r in hard}
+    leak = lambda rows: [r for r in rows if norm(user_text(r)) not in held]  # noqa: E731
+    train = leak(read_rows(os.path.join(d, "train.jsonl")))
+    seen = {norm(user_text(r)) for r in train} | held | {norm(t) for t in reserved_phrases()}
+    for path in glob.glob(os.path.join(REPO, "eval", "heldout*.jsonl")):
+        seen |= {norm(json.loads(line)["text"]) for line in open(path)}
+    new = teacher_rows(seen) if extra is None else [r for r in extra if norm(user_text(r)) not in seen]
+    tag = "hard-" + hashlib.sha256("".join(json.dumps(r) for r in hard).encode()).hexdigest()[:8]
+    out = {"train.jsonl": train + new, "valid.jsonl": leak(read_rows(os.path.join(d, "valid.jsonl"))), "test.jsonl": hard}
+    if os.path.exists(os.path.join(d, "pairs.jsonl")):
+        out["pairs.jsonl"] = leak(read_rows(os.path.join(d, "pairs.jsonl")))
+    for name, rows in out.items():
+        with open(os.path.join(d, name), "w") as f:
+            f.writelines(json.dumps(r) + "\n" for r in rows)
+    manifest = {"test": tag, "test_rows": len(hard), "train_rows": len(out["train.jsonl"])}
+    with open(os.path.join(d, "manifest.json"), "w") as f:
+        json.dump(manifest, f, sort_keys=True)
+    return fingerprint(d) != before, dict(manifest, added=len(new))
+
+
+def demo():
+    """Self-check, no network: the hard set is fixed and unsealed, leaks are dropped, a second refresh changes nothing."""
+    import tempfile
+    a, b = hard_rows(), hard_rows()
+    assert a == b and len(a) == HARD_N, "the hard set must be the same every time"
+    assert not any(os.path.basename(f)[:-6] in SEALED for f in blind_sets()), "a sealed set was read"
+    row = lambda t, c: {"messages": [{"role": "system", "content": "s"}, {"role": "user", "content": t}, {"role": "assistant", "content": c}]}  # noqa: E731
+    hard = [row("open the pod bay doors", '{"tool": null, "arg": ""}')]
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "train.jsonl"), "w") as f:
+            f.write(json.dumps(row("Open the pod bay doors!", "x")) + "\n" + json.dumps(row("set a timer for 5 minutes", "y")) + "\n")
+        changed, m = refresh(d, hard=hard, extra=[row("whats the battery at", "z"), row("set a timer for 5 minutes", "y")])
+        texts = [user_text(r) for r in read_rows(os.path.join(d, "train.jsonl"))]
+        assert changed and texts == ["set a timer for 5 minutes", "whats the battery at"], texts
+        assert m["test"].startswith("hard-") and m["added"] == 1 and m["test_rows"] == 1
+        assert refresh(d, hard=hard, extra=[])[0] is False, "a second refresh with nothing new must not publish"
+    print("refresh_data ok")
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        demo()
+    else:
+        changed, manifest = refresh(sys.argv[1])
+        print("changed" if changed else "same", json.dumps(manifest, sort_keys=True))

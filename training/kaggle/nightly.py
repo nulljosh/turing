@@ -5,7 +5,10 @@ eval/kaggle-nightly.log (when it ran, base, seed, the in-kernel SFT and DPO scor
 the next base and seed in the rotation. Kaggle's free GPU quota (about 30 hours a week) is the only limit; a run
 that hits it errors out and is logged like any other.
 
-The scores are the kernel's own check on 200 held rows: a nightly signal, not a ship decision. Shipping a picker
+The scores are the kernel's own check on the hard set refresh_data.py writes (500 rows from the retired blind sets,
+named test=hard-xxxx in the log): a nightly signal, not a ship decision. Each line also records the Kaggle kernel
+version that ran (v=N; its output, weights included, stays on that version) and marks "best" when it beats every
+earlier round on the same test set, so the best weights can always be fetched from Kaggle. Shipping a picker
 still means the pooled dev sets, one sealed-set read and a yes from Joshua. Base, seed and data are logged, so any
 winning run can be trained again to fetch its weights.
 
@@ -45,6 +48,32 @@ def scores(text):
     return (base.group(1) if base else None, float(sft.group(1)) if sft else None, float(dpo.group(1)) if dpo else None)
 
 
+def test_tag(text):
+    """The hard set's name the kernel printed ("test set hard-1a2b3c4d"), or "easy" for a round before refresh_data."""
+    found = re.search(r"test set (\S+?)(?:\\n|\"|\s|$)", text)
+    return found.group(1) if found else "easy"
+
+
+def line_score(line):
+    """A logged round's better score (SFT or DPO), or None when it scored nothing."""
+    got = [float(x) for x in re.findall(r"(?:sft|dpo)=([\d.]+)", line)]
+    return max(got) if got else None
+
+
+def is_best(lines, tag, score):
+    """True when this score beats every earlier round scored on the same hard set (the first such round counts)."""
+    if score is None or tag in ("easy", "unnamed"):
+        return False
+    prior = [line_score(x) for x in lines if f" test={tag} " in x + " "]
+    return all(p is None or score > p for p in prior)
+
+
+def ran_version(lines):
+    """The kernel version the last push started ("next=v57" on the newest line), or "?" when it was not recorded."""
+    found = re.search(r" next=v(\d+)", lines[-1]) if lines else None
+    return found.group(1) if found else "?"
+
+
 def next_round(lines):
     """(base, seed) for the next run: walk the rotation by how many rounds are logged, a new seed each lap."""
     n = len(lines)
@@ -55,7 +84,8 @@ def launch(base, seed):
     """Push kaggle_train.py with this base and seed baked in (a script kernel has no environment of its own)."""
     with tempfile.TemporaryDirectory() as d:
         src = open(os.path.join(ROOT, "training", "kaggle_train.py")).read()
-        head = f'import os\nos.environ.setdefault("BASE", "{base}")\nos.environ.setdefault("SEED", "{seed}")\n'
+        head = (f'import os\nos.environ.setdefault("BASE", "{base}")\nos.environ.setdefault("SEED", "{seed}")\n'
+                'os.environ.setdefault("SCORE_N", "500")\n')  # the whole hard set, not the first 200 rows
         open(os.path.join(d, "kernel.py"), "w").write(head + src)
         shutil.copy(os.path.join(HERE, "kernel-metadata.json"), d)
         return kaggle("kernels", "push", "-p", d)
@@ -82,13 +112,17 @@ def main():
             kaggle("kernels", "output", KERNEL, "-p", d, "-o", "--file-pattern", r".*\.log$")
             text = "".join(open(os.path.join(d, f), errors="replace").read() for f in os.listdir(d) if f.endswith(".log"))
         base, sft, dpo = scores(text)
-        state = "error" if "ERROR" in status else "complete"
-        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo}")
+        state, tag, ran = "error" if "ERROR" in status else "complete", test_tag(text), ran_version(lines)
+        best = " best" if is_best(lines, tag, line_score(f"sft={sft} dpo={dpo}")) else ""
+        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} test={tag} v={ran}{best}")
         print(lines[-1])
     base, seed = next_round(lines)
     pushed = launch(base, seed).strip()
     if "successfully pushed" not in pushed:
         lines[-1] += REFUSED  # weekly GPU quota or a push error: the next wake retries this push, it does not re-log
+    else:
+        found = re.search(r"[Vv]ersion (\d+)", pushed)
+        lines[-1] += f" next=v{found.group(1) if found else '?'}"
     with open(LOG, "w") as f:
         f.write("\n".join(lines) + "\n")
     print("launched" if not lines[-1].endswith(REFUSED) else "not launched", base, "seed", seed, "->", pushed[:120])
@@ -104,6 +138,12 @@ def demo():
     a = "2026-12-02 13:52 complete base=x sft=96.0 dpo=96.0"
     assert resume([a]) == ([a], False) and resume(["b", a + REFUSED]) == (["b", a], True)
     assert next_round(resume([a + REFUSED])[0]) == next_round([a])  # a retry pushes the same base and seed
+    assert test_tag('{"data": "test set hard-1a2b3c4d\\n"}') == "hard-1a2b3c4d" and test_tag("x") == "easy"
+    h = "2026-12-10 01:00 complete base=x sft=60.0 dpo=62.5 test=hard-1 v=58 best next=v59"
+    assert line_score(h) == 62.5 and line_score("base=x sft=None dpo=None") is None
+    assert is_best([], "hard-1", 50.0) and is_best([h], "hard-1", 63.0) and not is_best([h], "hard-1", 62.5)
+    assert is_best([h], "hard-2", 10.0) and not is_best([h], "easy", 99.0)  # another set starts its own record
+    assert ran_version([h]) == "59" and ran_version([a]) == "?" and ran_version([]) == "?"
     print("nightly ok")
 
 

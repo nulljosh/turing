@@ -1,5 +1,5 @@
 {
-  "version": "10.7.4",
+  "version": "10.7.5",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -26,6 +26,10 @@
       "app/chat_pipe.py": {
         "total": 13,
         "documented": 13
+      },
+      "app/code_cli.py": {
+        "total": 14,
+        "documented": 14
       },
       "app/face.py": {
         "total": 8,
@@ -132,8 +136,8 @@
         "documented": 3
       },
       "app/tools_llm.py": {
-        "total": 11,
-        "documented": 11
+        "total": 12,
+        "documented": 12
       },
       "app/tools_logo.py": {
         "total": 29,
@@ -386,6 +390,10 @@
       "tests/test_chat_pipe.py": {
         "total": 17,
         "documented": 17
+      },
+      "tests/test_code_cli.py": {
+        "total": 2,
+        "documented": 2
       },
       "tests/test_coder.py": {
         "total": 47,

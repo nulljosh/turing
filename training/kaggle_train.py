@@ -138,6 +138,8 @@ def main():
     merged = model.merge_and_unload()
     pairs_path = os.path.join(DATA, "pairs.jsonl")
     held = [json.loads(line) for line in open(os.path.join(DATA, "test.jsonl" if os.path.exists(os.path.join(DATA, "test.jsonl")) else "valid.jsonl"))]
+    manifest = os.path.join(DATA, "manifest.json")  # refresh_data.py names the hard set; the nightly compares rounds on the same one
+    print(f"test set {json.load(open(manifest)).get('test', 'unnamed') if os.path.exists(manifest) else 'unnamed'}", flush=True)
     sft_score = score_slice(merged, tok, held, torch)
     print(f"SFT picks the right tool on {sft_score:.1%} of {min(SCORE_N, len(held))} held rows", flush=True)
     if os.path.exists(pairs_path):  # round twenty-eight: teacher preference pairs, "this call, not that one"
