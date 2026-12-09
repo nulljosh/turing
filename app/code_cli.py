@@ -18,6 +18,10 @@ import sys
 import tempfile
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in,  # noqa: E402,F401
+                        fenced_edits, shell_runs, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+
 LLM_URL = os.environ.get("SAMANTHA_LLM_URL", "http://localhost:8000/v1/chat/completions")
 MODEL = os.environ.get("SAMANTHA_CODE_MODEL") or os.environ.get("SAMANTHA_BIG_MODEL", "Qwen3.5-9B-OptiQ-4bit")  # the local server's alias
 ROUNDS = 6           # model turns per request: reads and runs feed back in, then she must answer
@@ -75,122 +79,6 @@ def safe(root, rel):
     if inside.startswith("..") or any(p.startswith(".") for p in inside.split(os.sep)) or SECRET.search(inside):
         return None
     return real
-
-
-BLOCK = re.compile(r"^---[ \t]*(?:([^\s-][^\n]*)|\n([\w./-]+\.\w{1,6}|Makefile|Dockerfile)[ \t]*)\n(.*?)(?:\n---[ \t]*$|\n*\Z)", re.M | re.S)
-# (a reply that ends inside a block, its closing --- never written, still writes the file: Qwen3-4B, 2026-12-09)
-# a small model often writes markdown instead: a fenced block, its file named on the line above it ("### cart.py",
-# "1. **Create the `todo.py` file:**") or in the fence's info string ("```python todo.py")
-FENCE = re.compile(r"^```(?P<info>[^\n]*)\n(?P<body>.*?)\n```[ \t]*$", re.M | re.S)
-NAME = re.compile(r"(?<![\w/.-])([\w/-][\w./-]*\.(?:py|js|mjs|ts|tsx|jsx|json|html|css|md|txt|sh|go|rs|c|h|cpp|java|rb|toml|yml|yaml|swift|sql|csv))(?![\w])")
-SHELL = {"bash", "sh", "shell", "console", "zsh", "text", "plaintext", "output", "terminal", "diff"}
-LANG_EXT = {"python": ".py", "py": ".py", "javascript": ".js", "js": ".js", "typescript": ".ts", "ts": ".ts", "html": ".html",
-            "css": ".css", "json": ".json", "go": ".go", "rust": ".rs", "c": ".c", "cpp": ".cpp", "java": ".java", "ruby": ".rb",
-            "swift": ".swift", "yaml": ".yml", "toml": ".toml", "sql": ".sql", "markdown": ".md"}
-
-
-def split_tail(body):
-    """(content, [READ/RUN lines]) for a block whose last lines are actions she forgot to put after its closing ---."""
-    lines = body.rstrip("\n").split("\n")
-    tail = []
-    while lines and re.match(r"^[ \t>*-]*(?:READ|RUN):?[ \t]+\S", lines[-1]):
-        tail.insert(0, lines.pop())
-    while lines and not lines[-1].strip():
-        lines.pop()
-    return ("\n".join(lines), tail) if tail else (body, [])
-
-
-def block(m):
-    """(path, content, trailing actions) of one --- block. A Dockerfile's RUN lines are its own content."""
-    path = tidy_path(m.group(1) or m.group(2))
-    body = unfence(m.group(3))
-    if os.path.basename(path).lower().startswith(("dockerfile", "containerfile")):
-        return path, body, []
-    return (path,) + split_tail(body)
-
-
-def tidy_path(raw):
-    """A path as the model wrote it, without the backticks, stars, quotes or a/ b/ diff prefixes around it."""
-    path = raw.strip().strip("`*'\":").strip()
-    return path[2:] if path[:2] in ("a/", "b/") and "/" in path[2:] + "/" else path
-
-
-def unfence(body):
-    """A block's content without a ```lang ... ``` fence wrapped around the whole of it."""
-    lines = body.split("\n")
-    if len(lines) >= 2 and lines[0].lstrip().startswith("```") and lines[-1].strip() == "```":
-        return "\n".join(lines[1:-1])
-    return body
-
-
-def fenced_edits(text, hint=None):
-    """[(path, content, span)] from markdown fences that name their file: in the fence's info string, or exactly one
-    file name on the line just above it. A shell or output fence, or one whose language does not fit the name, is
-    never a write. With no named fence at all, the longest code fence is a write to hint, if given."""
-    found, code = [], []
-    for m in FENCE.finditer(text):
-        lang = (m.group("info").split() or [""])[0].lower()
-        if lang in SHELL:
-            continue
-        code.append(m)
-        above = text[:m.start()].rstrip("\n").rsplit("\n", 1)[-1]
-        names = set(NAME.findall(m.group("info"))) or set(NAME.findall(above))
-        if len(names) != 1:
-            continue
-        path = tidy_path(names.pop())
-        if lang in LANG_EXT and not path.endswith(LANG_EXT[lang]) and not (lang == "yaml" and path.endswith(".yaml")):
-            continue
-        found.append((path, m.group("body"), m.span()))
-    if not found and hint and code:  # "write todo.py" and a reply of fences with no names: the longest is the program
-        big = max(code, key=lambda m: len(m.group("body")))
-        found.append((hint, big.group("body"), big.span()))
-    return found
-
-
-def edits_in(text, hint=None):
-    """[(path, content)] from the --- path ... --- blocks of a reply; when it has none, from fences that name a file
-    (or, for a reply with one code fence and no name, hint: the one file the request names)."""
-    edits = [block(m)[:2] for m in BLOCK.finditer(text)]
-    return edits or [(path, body) for path, body, _ in fenced_edits(text, hint)]
-
-
-def without_edits(text, hint=None):
-    """The reply with every edit block (or, when there are none, every fence taken as a write) taken out."""
-    if BLOCK.search(text):
-        return BLOCK.sub("", text)
-    for _, _, (a, b) in reversed(fenced_edits(text, hint)):
-        text = text[:a] + text[b:]
-    return text
-
-
-def actions_in(text, hint=None):
-    """(reads, runs) asked for on READ and RUN lines, outside any edit block."""
-    tails = [line for m in BLOCK.finditer(text) for line in block(m)[2]]
-    bare = without_edits(text, hint) + "\n" + "\n".join(tails)
-    reads = [tidy_path(r) for r in re.findall(r"^[ \t>*-]*READ:?[ \t]+(\S+)[ \t]*$", bare, re.M)]
-    runs = [r.strip().strip("`").strip() for r in re.findall(r"^[ \t>*-]*RUN:?[ \t]+(.+?)[ \t]*$", bare, re.M)]
-    # "RUN node test.js: exit 1" is a result line she echoed back: the command is the part before the colon
-    runs = [re.sub(r":\s*(?:exit -?\d+|no such program|the user said no|stopped after \d+ seconds|could not read it.*)(?::.*)?$",
-                   "", r).strip() for r in runs]
-    return reads, list(dict.fromkeys(r for r in runs if r))
-
-
-SHELL_RUN = {"bash", "sh", "shell", "console", "zsh", "terminal", ""}
-
-
-def shell_runs(text):
-    """Commands in a reply's shell fences (```bash / python3 -m unittest```), for a reply with no RUN line. Lines with a
-    pipe, redirect or chain are left out: a command runs as a plain argv, never through a shell."""
-    runs = []
-    for m in FENCE.finditer(text):
-        if m.group("info").strip().lower() not in SHELL_RUN:
-            continue
-        for line in m.group("body").splitlines():
-            line = re.sub(r"^\s*\$\s*", "", line).strip()
-            if line and not line.startswith(("#", "cd ")) and not re.search(r"[|<>;&]", line) \
-                    and re.match(r"(python3?|node|npm|npx|pytest|go|cargo|make|ruby|swift|sh|bash)\b", line):
-                runs.append(line)
-    return runs[:4]
 
 
 TEST_FILE = re.compile(r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|test\.js|[^/]*\.test\.[jt]s|[^/]*_test\.go)$")

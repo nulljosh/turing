@@ -28,7 +28,7 @@ on:
     - cron: "43 10 * * *"
   push:
     branches: [main]
-    paths: ["app/code_cli.py", "eval/app_bench.py", "eval/app_tasks.py", ".github/workflows/code.yml"]
+    paths: ["app/code_cli.py", "app/code_reply.py", "eval/app_bench.py", "eval/app_tasks.py", ".github/workflows/code.yml"]
 
 concurrency:
   group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}
