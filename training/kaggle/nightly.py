@@ -27,6 +27,7 @@ LOG = os.path.join(ROOT, "eval", "kaggle-nightly.log")
 KERNEL = json.load(open(os.path.join(HERE, "kernel-metadata.json")))["id"]
 # ponytail: a fixed rotation; add a base here when one earns a slot. Gemma 4 E2B (Apache, built-in function calling) is
 # the best new candidate; a base the Kaggle image cannot load just logs an error round and the rotation moves on.
+REFUSED = " (next round refused, retrying)"
 BASES = ["google/gemma-4-E2B-it", "Qwen/Qwen3.5-2B", "Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen3.5-0.8B"]
 
 
@@ -60,24 +61,37 @@ def launch(base, seed):
         return kaggle("kernels", "push", "-p", d)
 
 
+def resume(lines):
+    """(lines, retry): when the last line says Kaggle refused the next round, drop that note and retry the push
+    without logging the old run again (its output is still the last finished run, so it would log twice)."""
+    if lines and lines[-1].endswith(REFUSED):
+        return lines[:-1] + [lines[-1][: -len(REFUSED)]], True
+    return lines, False
+
+
 def main():
     """Log the finished round, start the next one. Prints one line saying which."""
     status = kaggle("kernels", "status", KERNEL)
+    if not status:
+        return print("no answer from Kaggle (token or network): nothing logged")
     if re.search(r"RUNNING|QUEUED", status):
         return print("busy:", status.strip())
-    lines = open(LOG).read().splitlines() if os.path.exists(LOG) else []
-    with tempfile.TemporaryDirectory() as d:
-        kaggle("kernels", "output", KERNEL, "-p", d, "-o", "--file-pattern", r".*\.log$")
-        text = "".join(open(os.path.join(d, f), errors="replace").read() for f in os.listdir(d) if f.endswith(".log"))
-    base, sft, dpo = scores(text)
-    state = "error" if "ERROR" in status else "complete"
-    line = f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo}"
-    lines.append(line)
+    lines, retry = resume(open(LOG).read().splitlines() if os.path.exists(LOG) else [])
+    if not retry:
+        with tempfile.TemporaryDirectory() as d:
+            kaggle("kernels", "output", KERNEL, "-p", d, "-o", "--file-pattern", r".*\.log$")
+            text = "".join(open(os.path.join(d, f), errors="replace").read() for f in os.listdir(d) if f.endswith(".log"))
+        base, sft, dpo = scores(text)
+        state = "error" if "ERROR" in status else "complete"
+        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo}")
+        print(lines[-1])
+    base, seed = next_round(lines)
+    pushed = launch(base, seed).strip()
+    if "successfully pushed" not in pushed:
+        lines[-1] += REFUSED  # weekly GPU quota or a push error: the next wake retries this push, it does not re-log
     with open(LOG, "w") as f:
         f.write("\n".join(lines) + "\n")
-    base, seed = next_round(lines)
-    print(line)
-    print("launched", base, "seed", seed, "->", launch(base, seed).strip()[:120])
+    print("launched" if not lines[-1].endswith(REFUSED) else "not launched", base, "seed", seed, "->", pushed[:120])
 
 
 def demo():
@@ -87,6 +101,9 @@ def demo():
     assert scores("nothing") == (None, None, None)
     assert scores("DPO picks the right tool on 92.0%")[2] == 92.0
     assert next_round([]) == (BASES[0], 100) and next_round(["a"] * 5) == (BASES[1], 105)
+    a = "2026-12-02 13:52 complete base=x sft=96.0 dpo=96.0"
+    assert resume([a]) == ([a], False) and resume(["b", a + REFUSED]) == (["b", a], True)
+    assert next_round(resume([a + REFUSED])[0]) == next_round([a])  # a retry pushes the same base and seed
     print("nightly ok")
 
 
