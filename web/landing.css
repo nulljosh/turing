@@ -334,3 +334,4 @@ canvas { display: block; }
     conic-gradient(rgba(17, 17, 17, .11) 25%, transparent 0 50%, rgba(17, 17, 17, .11) 0 75%, transparent 0) 0 0 / 4px 4px; }
 .frow figure::after { inset: clamp(16px, 3vw, 40px); border-radius: 12px; margin: 3px; }
 @media (prefers-reduced-motion: reduce) { .btn, .btn:hover, .btn:active { transition: none; transform: none; } }
+.sky .tok { border: 2px solid var(--ink); box-shadow: 3px 4px 0 var(--drop); }

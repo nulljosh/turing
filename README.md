@@ -5,10 +5,10 @@
 [![train](https://github.com/nulljosh/turing/actions/workflows/train.yml/badge.svg)](https://github.com/nulljosh/turing/actions/workflows/train.yml)
 [![release](https://img.shields.io/github/v/release/nulljosh/turing?label=release&color=2a2c31)](https://github.com/nulljosh/turing/releases)
 [![license](https://img.shields.io/badge/license-Apache%202.0-2a2c31)](LICENSE)
-[![macOS](https://img.shields.io/badge/macOS-13%2B-2a2c31?logo=apple)](https://turing.jaybulb.com)
+[![macOS](https://img.shields.io/badge/macOS-13%2B-2a2c31?logo=apple)](https://github.com/nulljosh/turing/releases)
 [![weights](https://img.shields.io/badge/weights-Hugging%20Face-2a2c31?logo=huggingface)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
 
-**Samantha.** A small, private AI that lives on your Mac and does things for you. Anything that writes, sends or deletes asks first. Try her at [turing.jaybulb.com](https://turing.jaybulb.com).
+**Samantha.** A small, private AI that lives on your Mac and does things for you. Anything that writes, sends or deletes asks first.
 
 ## What she does
 
