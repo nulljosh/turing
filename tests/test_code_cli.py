@@ -104,20 +104,30 @@ log6 = [m["content"] for m in s6.messages if m["role"] == "user"]
 assert "tests stay as they are" in log6[1] and "import unittest" in open(os.path.join(lock, "test_bank.py")).read()
 assert "RUN python3 -m unittest: exit 0" in log6[2], log6[2]  # her change, run for her
 shutil.rmtree(lock)
-# run 5 (2026-12-09): stuck in a loop with a failing test, she starts over clean, warmer, with the failure in hand
+# run 5-7 (2026-12-09): stuck in a loop with a failing test, she samples fixes from a clean context, each checked in a
+# scratch copy; the first that passes goes through the usual diff and yes, and the tests run on it for real
 stuck = tempfile.mkdtemp(dir=os.path.expanduser("~"))
 open(os.path.join(stuck, "bank.py"), "w").write("X = 1\n")
 open(os.path.join(stuck, "test_bank.py"), "w").write("import unittest\nfrom bank import X\n\n\nclass T(unittest.TestCase):\n    def test_x(self):\n        self.assertEqual(X, 2)\n")
-seen7, replies7 = [], iter(["--- bank.py\nX = 3\n---", "--- bank.py\nX = 3\n---", "--- bank.py\nX = 2\n---", "Done."])
+seen7, asked7 = [], []
+replies7 = iter(["--- bank.py\nX = 3\n---", "--- bank.py\nX = 3\n---", "--- bank.py\nX = 4\n---",
+                 "--- test_bank.py\nX = 0\n---", "--- bank.py\nX = 2\n---", "Done."])
 def post7(body):
     """The scripted model: records each request body, answers with the next reply."""
     seen7.append(json.loads(body))
     return next(replies7)
-s7 = c.Session(stuck, confirm=lambda q: True, say=lambda t: None, post=post7)
+def yes7(question):
+    """Say yes to everything, and note each question."""
+    asked7.append(question)
+    return True
+s7 = c.Session(stuck, confirm=yes7, say=lambda t: None, post=post7)
 s7.ask("fix bank.py")
 assert len(seen7[2]["messages"]) == 2 and "still fails" in seen7[2]["messages"][1]["content"], seen7[2]["messages"]
-assert seen7[2]["temperature"] == 0.7 and "X = 3" in seen7[2]["messages"][0]["content"]
+assert seen7[2]["temperature"] == 0.8 and "X = 3" in seen7[2]["messages"][0]["content"]
+assert any("scratch copy" in q for q in asked7) and "self.assertEqual(X, 2)" in open(os.path.join(stuck, "test_bank.py")).read()
 assert open(os.path.join(stuck, "bank.py")).read() == "X = 2\n"
+assert "RUN python3 -m unittest: exit 0" in s7.messages[-2]["content"], s7.messages[-2]["content"]
+assert not [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("samantha-try-")]  # scratch copies cleaned up
 shutil.rmtree(stuck)
 ex = tempfile.mkdtemp(dir=os.path.expanduser("~"))
 open(os.path.join(ex, "todo.py"), "w").write("")
