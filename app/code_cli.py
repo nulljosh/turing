@@ -73,7 +73,7 @@ def safe(root, rel):
     return real
 
 
-BLOCK = re.compile(r"^---[ \t]*(?:(\S[^\n]*)|\n([\w./-]+\.\w{1,6}|Makefile|Dockerfile)[ \t]*)\n(.*?)\n---[ \t]*$", re.M | re.S)
+BLOCK = re.compile(r"^---[ \t]*(?:([^\s-][^\n]*)|\n([\w./-]+\.\w{1,6}|Makefile|Dockerfile)[ \t]*)\n(.*?)\n---[ \t]*$", re.M | re.S)
 # a small model often writes markdown instead: a fenced block, its file named on the line above it ("### cart.py",
 # "1. **Create the `todo.py` file:**") or in the fence's info string ("```python todo.py")
 FENCE = re.compile(r"^```(?P<info>[^\n]*)\n(?P<body>.*?)\n```[ \t]*$", re.M | re.S)
@@ -379,16 +379,18 @@ class Session:
             if words:
                 self.say(words)
             runs = runs or shell_runs(reply)
-            if edits and not runs:  # a small model rarely checks her own work: run the project's tests for her
+            results = [self.read(r) for r in reads] + self.write(edits)
+            if edits and not runs:  # a small model rarely checks her own work: run the tests (hers too) for her
                 test = test_command(self.root)
                 runs = [test] if test else example_runs(request, self.root)
             dropped = runs[RUNS_MAX:]
-            results = [self.read(r) for r in reads] + self.write(edits) + [self.run(c) for c in runs[:RUNS_MAX]]
+            results += [self.run(c) for c in runs[:RUNS_MAX]]
             if dropped:
                 results.append(f"({len(dropped)} more commands not run: at most {RUNS_MAX} from one reply.)")
             if not results:
                 return words
-            failing = next((r for r in reversed(results) if r.startswith("RUN ") and " exit 0\n" not in r), failing)
+            failing = next((r for r in reversed(results) if r.startswith("RUN ") and not re.search(r" exit [05]\n", r)
+                            and "no such program" not in r), failing)
             stuck = reply == last or any(r.endswith("unchanged, it already holds exactly that") for r in results)
             if stuck and failing and not restarted:
                 self.fresh_start(request, failing)

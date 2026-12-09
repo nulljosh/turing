@@ -124,4 +124,7 @@ open(os.path.join(ex, "todo.py"), "w").write("")
 assert c.example_runs("`python3 todo.py add buy milk` adds, `python3 todo.py list` lists, `ls | wc` and `python3 gone.py`", ex) \
     == ["python3 todo.py add buy milk", "python3 todo.py list"]
 shutil.rmtree(ex)
+# run 6 (2026-12-09): a unittest rule line she echoed back became a file named "-----"
+rule = "-" * 70
+assert c.edits_in(f"FAIL: test_even\n{rule}\nTraceback\n{rule}\nRan 2 tests") == []
 print("code_cli ok")
