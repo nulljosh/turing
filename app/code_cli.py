@@ -99,6 +99,17 @@ def trim(messages):
     return [messages[0]] + list(reversed(keep))
 
 
+def stale_bytecode(path):
+    """Drop the cached bytecode of a Python file just written. Python trusts a .pyc whose source has the same size and
+    mtime second, so a same-length fix written within a second of the last run would otherwise never run."""
+    if path.endswith(".py"):
+        stem = os.path.splitext(os.path.basename(path))[0]
+        cache = os.path.join(os.path.dirname(path), "__pycache__")
+        for name in os.listdir(cache) if os.path.isdir(cache) else []:
+            if name.startswith(stem + ".") and name.endswith(".pyc"):
+                os.remove(os.path.join(cache, name))
+
+
 class Session:
     """One coding conversation in one folder. confirm(prompt) -> bool and say(text) are the terminal, swappable in tests."""
 
@@ -137,6 +148,7 @@ class Session:
             os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
             with open(path, "w") as f:
                 f.write(new + "\n")
+            stale_bytecode(path)
             back.append((path, old))
             done.append(f"{rel}: written")
         if back:

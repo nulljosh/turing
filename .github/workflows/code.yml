@@ -1,0 +1,89 @@
+name: code
+
+# Can she code? eval/app_bench.py runs `samantha code` (app/code_cli.py) headless on small fix-a-bug and build-an-app
+# tasks (eval/app_tasks.py, a dev set, not sealed), every write and command said yes to, inside temp folders on this
+# throwaway runner. Her local model is served here by llama.cpp's prebuilt server, the same GGUF `samantha code` ships
+# with: never on the Mac (an 8 GB Mac froze twice under a model; app/ram_guard.py refuses there).
+# The score is a reading, never red: only a broken bench or a server that will not start fails the job.
+on:
+  workflow_dispatch:
+    inputs:
+      gguf:
+        description: "GGUF URL (empty: the coder samantha code ships with)"
+        required: false
+        default: ""
+      only:
+        description: "comma-separated task names (empty: all)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "43 10 * * *"
+  push:
+    branches: [main]
+    paths: ["app/code_cli.py", "eval/app_bench.py", "eval/app_tasks.py", ".github/workflows/code.yml"]
+
+concurrency:
+  group: code
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  LLAMA_TAG: b13107
+  GGUF_DEFAULT: https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/qwen2.5-coder-3b-instruct-q4_k_m.gguf
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Which model
+        id: m
+        env:
+          GGUF_IN: ${{ inputs.gguf }}
+        run: |
+          url="${GGUF_IN:-$GGUF_DEFAULT}"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "file=$(basename "$url")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/models
+          key: gguf-${{ steps.m.outputs.file }}
+      - name: Get the model and llama.cpp's server (prebuilt, pinned)
+        env:
+          URL: ${{ steps.m.outputs.url }}
+          FILE: ${{ steps.m.outputs.file }}
+        run: |
+          mkdir -p ~/models ~/llama
+          [ -s ~/models/"$FILE" ] || curl -fsSL -o ~/models/"$FILE" "$URL"
+          ls -l ~/models
+          curl -fsSL "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" | tar -xz -C ~/llama
+          find ~/llama -name llama-server -type f
+      - name: Serve
+        env:
+          FILE: ${{ steps.m.outputs.file }}
+        run: |
+          srv=$(find ~/llama -name llama-server -type f | head -1)
+          export LD_LIBRARY_PATH="$(dirname "$srv"):$LD_LIBRARY_PATH"
+          nohup "$srv" -m ~/models/"$FILE" --host 127.0.0.1 --port 8000 -c 16384 -t 4 --alias coder > ~/server.log 2>&1 &
+          for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && { echo "up after ${i}x2 s"; exit 0; }; sleep 2; done
+          tail -40 ~/server.log; exit 1
+      - name: Bench
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 eval/app_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --out bench-out --only "$ONLY" | tee bench.txt
+          { echo '```'; cat bench.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Server log tail
+        if: always()
+        run: tail -20 ~/server.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-bench
+          path: bench-out

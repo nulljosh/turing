@@ -45,6 +45,8 @@ jobs:
       # her hands over MCP: a real client conversation against the stdio server
       - run: python3 tests/test_mcp.py
       - run: python3 tests/test_harness.py
+      # the app bench's plumbing and every task's check, with a scripted model (the real one runs in code.yml)
+      - run: python3 tests/test_app_bench.py
       # edge cases: empty, huge, unicode, negative, half-finished and offline input, never a crash
       - run: python3 tests/test_edges.py
       # ask_llm against fake local servers: never a real model call in CI
