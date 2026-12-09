@@ -1,7 +1,11 @@
 """eval/app_bench.py with a fake model, never a real one: a right fix passes, a no-op and edited tests fail, every app
 task's check fails on an empty folder and passes on a reference answer, and it refuses to run outside CI."""
+import contextlib
+import io
+import json
 import os
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "eval"))
@@ -69,6 +73,14 @@ assert {t["name"] for t in app_tasks.TASKS if t["kind"] == "app"} == set(REFEREN
 
 line = b.score_line([right, nothing, {"kind": "app", "passed": True}], "fake")
 assert line == "APPBENCH model=fake fix 1/2 app 1/1 total 2/3", line
+
+box = tempfile.mkdtemp()
+for r in (right, nothing):
+    json.dump({k: v for k, v in r.items()}, open(os.path.join(box, r["name"] + "-" + str(r["passed"]) + ".json"), "w"))
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    assert b.main(["--score", box, "--model", "fake"]) == 0
+assert out.getvalue().strip().endswith("APPBENCH model=fake fix 1/2 app 0/0 total 1/2"), out.getvalue()
 
 env = dict(os.environ)
 os.environ.pop("CI", None)

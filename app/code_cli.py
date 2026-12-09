@@ -31,10 +31,17 @@ To change or create a file, write its whole new content in this exact form, noth
 --- path/to/file
 whole file content
 ---
-Use paths relative to the folder. Change only what the request needs. Every write and every command is shown to
-the user and runs only on their yes. When the work is done, say what you changed in one or two plain sentences.
+For example, to create hello.py:
+--- hello.py
+print("hello")
+---
+Use paths relative to the folder. Keep the names of existing functions; change only what the request needs. Do not
+ask the user for a file's content: READ it. After a change, RUN the tests if there are any. Every write and every
+command is shown to the user and runs only on their yes. When the work is done, say what you changed in one or two
+plain sentences.
 Files in the folder:
 {files}"""
+SHOW_MAX = 8000  # characters: a project this small has every file's content in the system message, no READ needed
 
 
 def list_files(root, limit=300):
@@ -62,17 +69,76 @@ def safe(root, rel):
     return real
 
 
-def edits_in(text):
-    """[(path, content)] from the --- path ... --- blocks of a reply."""
-    return [(m.group(1).strip(), m.group(2)) for m in re.finditer(r"^---[ \t]*(\S[^\n]*)\n(.*?)\n---[ \t]*$", text, re.M | re.S)]
+BLOCK = re.compile(r"^---[ \t]*(?:(\S[^\n]*)|\n([\w./-]+\.\w{1,6}|Makefile|Dockerfile)[ \t]*)\n(.*?)\n---[ \t]*$", re.M | re.S)
+# a small model often writes markdown instead: a fenced block, its file named on the line above it ("### cart.py",
+# "1. **Create the `todo.py` file:**") or in the fence's info string ("```python todo.py")
+FENCE = re.compile(r"^```(?P<info>[^\n]*)\n(?P<body>.*?)\n```[ \t]*$", re.M | re.S)
+NAME = re.compile(r"(?<![\w/.-])([\w/-][\w./-]*\.(?:py|js|mjs|ts|tsx|jsx|json|html|css|md|txt|sh|go|rs|c|h|cpp|java|rb|toml|yml|yaml|swift|sql|csv))(?![\w])")
+SHELL = {"bash", "sh", "shell", "console", "zsh", "text", "plaintext", "output", "terminal", "diff"}
+LANG_EXT = {"python": ".py", "py": ".py", "javascript": ".js", "js": ".js", "typescript": ".ts", "ts": ".ts", "html": ".html",
+            "css": ".css", "json": ".json", "go": ".go", "rust": ".rs", "c": ".c", "cpp": ".cpp", "java": ".java", "ruby": ".rb",
+            "swift": ".swift", "yaml": ".yml", "toml": ".toml", "sql": ".sql", "markdown": ".md"}
 
 
-def actions_in(text):
+def tidy_path(raw):
+    """A path as the model wrote it, without the backticks, stars, quotes or a/ b/ diff prefixes around it."""
+    path = raw.strip().strip("`*'\":").strip()
+    return path[2:] if path[:2] in ("a/", "b/") and "/" in path[2:] + "/" else path
+
+
+def unfence(body):
+    """A block's content without a ```lang ... ``` fence wrapped around the whole of it."""
+    lines = body.split("\n")
+    if len(lines) >= 2 and lines[0].lstrip().startswith("```") and lines[-1].strip() == "```":
+        return "\n".join(lines[1:-1])
+    return body
+
+
+def fenced_edits(text, hint=None):
+    """[(path, content, span)] from markdown fences that name their file: in the fence's info string, or exactly one
+    file name on the line just above it. A shell or output fence, or one whose language does not fit the name, is
+    never a write. With no named fence at all, a reply holding exactly one code fence is a write to hint, if given."""
+    found, code = [], []
+    for m in FENCE.finditer(text):
+        lang = (m.group("info").split() or [""])[0].lower()
+        if lang in SHELL:
+            continue
+        code.append(m)
+        above = text[:m.start()].rstrip("\n").rsplit("\n", 1)[-1]
+        names = set(NAME.findall(m.group("info"))) or set(NAME.findall(above))
+        if len(names) != 1:
+            continue
+        path = tidy_path(names.pop())
+        if lang in LANG_EXT and not path.endswith(LANG_EXT[lang]) and not (lang == "yaml" and path.endswith(".yaml")):
+            continue
+        found.append((path, m.group("body"), m.span()))
+    if not found and hint and len(code) == 1:
+        found.append((hint, code[0].group("body"), code[0].span()))
+    return found
+
+
+def edits_in(text, hint=None):
+    """[(path, content)] from the --- path ... --- blocks of a reply; when it has none, from fences that name a file
+    (or, for a reply with one code fence and no name, hint: the one file the request names)."""
+    edits = [(tidy_path(m.group(1) or m.group(2)), unfence(m.group(3))) for m in BLOCK.finditer(text)]
+    return edits or [(path, body) for path, body, _ in fenced_edits(text, hint)]
+
+
+def without_edits(text, hint=None):
+    """The reply with every edit block (or, when there are none, every fence taken as a write) taken out."""
+    if BLOCK.search(text):
+        return BLOCK.sub("", text)
+    for _, _, (a, b) in reversed(fenced_edits(text, hint)):
+        text = text[:a] + text[b:]
+    return text
+
+
+def actions_in(text, hint=None):
     """(reads, runs) asked for on READ and RUN lines, outside any edit block."""
-    bare = re.sub(r"^---[ \t]*\S[^\n]*\n.*?\n---[ \t]*$", "", text, flags=re.M | re.S)
-    reads = re.findall(r"^READ[ \t]+(\S+)[ \t]*$", bare, re.M)
-    runs = re.findall(r"^RUN[ \t]+(.+?)[ \t]*$", bare, re.M)
-    return reads, runs
+    bare = without_edits(text, hint)
+    reads = [tidy_path(r) for r in re.findall(r"^[ \t>*-]*READ:?[ \t]+(\S+)[ \t]*$", bare, re.M)]
+    runs = [r.strip().strip("`").strip() for r in re.findall(r"^[ \t>*-]*RUN:?[ \t]+(.+?)[ \t]*$", bare, re.M)]
+    return reads, [r for r in runs if r]
 
 
 def ask_model(messages, post=None):
@@ -117,7 +183,11 @@ class Session:
         """Start in root with its file list in the system message."""
         self.root, self.confirm, self.say, self.post = os.path.realpath(root), confirm, say, post
         self.files = list_files(self.root)
-        self.messages = [{"role": "system", "content": SYSTEM.format(root=self.root, files="\n".join(self.files) or "(empty)")}]
+        system = SYSTEM.format(root=self.root, files="\n".join(self.files) or "(empty: create what the request needs)")
+        shown = [self.read(f) for f in self.files]
+        if shown and sum(len(t) for t in shown) <= SHOW_MAX:  # a small model asks for files instead of READing them
+            system += "\n\nTheir contents now:\n\n" + "\n\n".join(shown)
+        self.messages = [{"role": "system", "content": system}]
         self.undo = []  # one entry per accepted write: [(path, old content or None)]
 
     def read(self, rel):
@@ -187,13 +257,15 @@ class Session:
     def ask(self, request):
         """Work on one request: model turns with reads, writes and runs fed back, at most ROUNDS. Her last words."""
         self.messages.append({"role": "user", "content": request})
+        named = set(NAME.findall(request))
+        hint = named.pop() if len(named) == 1 else None  # "write todo.py": the one file a bare code fence must be
         reply = ""
         for _ in range(ROUNDS):
             reply = ask_model(trim(self.messages), self.post)
             self.messages.append({"role": "assistant", "content": reply})
-            edits = edits_in(reply)
-            reads, runs = actions_in(reply)
-            words = re.sub(r"^---[ \t]*\S[^\n]*\n.*?\n---[ \t]*$|^(?:READ|RUN)[ \t].*$", "", reply, flags=re.M | re.S).strip()
+            edits = edits_in(reply, hint)
+            reads, runs = actions_in(reply, hint)
+            words = re.sub(r"^[ \t>*-]*(?:READ|RUN):?[ \t].*$", "", without_edits(reply, hint), flags=re.M).strip()
             if words:
                 self.say(words)
             results = [self.read(r) for r in reads] + self.write(edits) + [self.run(c) for c in runs]

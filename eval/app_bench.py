@@ -9,6 +9,7 @@ Model-written code and commands run here, so the bench only runs in a throwaway 
 froze twice). .github/workflows/code.yml serves the GGUF with llama.cpp on the runner and points --url at it.
 
     python3 eval/app_bench.py --url URL [--model NAME] [--only a,b] [--out DIR] [--sandboxed]
+    python3 eval/app_bench.py --score DIR    (add up results already written, no model)
 
 Prints one line per task, then the score line, e.g.:
     APPBENCH model=coder fix 2/3 app 1/3 total 3/6
@@ -94,6 +95,19 @@ def score_line(results, model):
     return f"APPBENCH model={model} fix {part('fix')} app {part('app')} total {sum(r['passed'] for r in results)}/{len(results)}"
 
 
+def print_score(folder, model):
+    """The score line for the task results in folder (one runner per task writes one each, code.yml adds them up)."""
+    results = []
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".json"):
+            with open(os.path.join(folder, name)) as f:
+                results.append(json.load(f))
+    for r in results:
+        print(f"{'PASS' if r['passed'] else 'FAIL'} {r['name']} ({r['kind']}) {r['seconds']}s turns={r['turns']} writes={r['writes']} runs={r['runs']}")
+    print(score_line(results, model))
+    return 0 if results else 1
+
+
 def main(argv=None):
     """Run the tasks, write each transcript to --out, print the score line. Exit 0 unless the bench itself broke."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -102,7 +116,10 @@ def main(argv=None):
     ap.add_argument("--only", default="", help="comma-separated task names")
     ap.add_argument("--out", default="")
     ap.add_argument("--sandboxed", action="store_true", help="this machine is a throwaway box: run model-written code here")
+    ap.add_argument("--score", default="", help="only add up the task results (*.json) already in this folder")
     a = ap.parse_args(argv)
+    if a.score:
+        return print_score(a.score, a.model)
     if not (os.environ.get("CI") or a.sandboxed):
         print("The app bench runs model-written code: only in CI (CI set) or a throwaway box (--sandboxed). Not here.")
         return 2

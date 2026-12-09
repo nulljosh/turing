@@ -47,4 +47,22 @@ def down(body):
     raise OSError("connection refused")
 assert "no local model answered" in c.ask_model([{"role": "user", "content": "hi"}], down)
 assert c.main([home + "/nope"]) == 1
+# the shapes a small model writes instead of the --- form: fences inside a block, a named fence, backticked commands
+assert c.edits_in("--- `todo.py`\n```python\nprint(1)\n```\n---") == [("todo.py", "print(1)")]
+assert c.edits_in("Here it is.\n\n**todo.py**\n```python\nprint(2)\n```\nRUN `python3 todo.py`") == [("todo.py", "print(2)")]
+assert c.edits_in("```python wordfreq.py\nimport sys\n```") == [("wordfreq.py", "import sys")]
+assert c.edits_in("Try this:\n```python\nprint(3)\n```") == []  # a fence that names no file is never a write
+assert c.actions_in("**todo.py**\n```python\nRUN rm -rf x\n```\nRUN: `python3 -m unittest`\n- READ `stats.py`") == (["stats.py"], ["python3 -m unittest"])
+assert c.actions_in("--- Dockerfile\nRUN make\n---") == ([], [])  # a RUN inside a file being written is content, not a command
+# the exact shapes Qwen2.5-Coder-3B wrote on the app bench's first run (2026-12-09)
+assert c.edits_in("RUN node test.js\n---\nslugify.js\nfunction s() {}\n---\nChanged it.") == [("slugify.js", "function s() {}")]
+assert c.edits_in("1. **Create the `todo.py` file:**\n\n```python\nimport json\n```\n\n2. Run it:\n```bash\npython3 todo.py list\n```") == [("todo.py", "import json")]
+assert c.edits_in("### prices.py\n```python\nA = 1\n```\n\n### cart.py\n```python\nB = 2\n```") == [("prices.py", "A = 1"), ("cart.py", "B = 2")]
+assert c.edits_in("Run the tests in test_cart.py:\n```bash\npython3 -m unittest\n```") == []  # a shell fence is never a write
+assert c.edits_in("### notes.md\n```python\nx = 1\n```") == []  # the language does not fit the name
+assert c.edits_in("```python\nimport re\n```", hint="wordfreq.py") == [("wordfreq.py", "import re")]
+assert c.edits_in("```python\na\n```\n```python\nb\n```", hint="wordfreq.py") == []  # two bare fences: which one?
+small = c.Session(root, confirm=lambda q: True, say=lambda t: None, post=lambda b: "")
+assert "Their contents now" in small.messages[0]["content"] and "print('hi')" in small.messages[0]["content"]
+assert "KEY=secret" not in small.messages[0]["content"]
 print("code_cli ok")
