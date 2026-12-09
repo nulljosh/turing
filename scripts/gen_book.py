@@ -62,8 +62,13 @@ ART = {  # 120 x 120 drawings with thick ink outlines; fills from the brand kit'
 }
 
 
+PAINTED = os.path.join(ROOT, "web", "book-art")  # Higgsfield spot illustrations, one <art>.webp each, used over the line drawing
+
+
 def svg(name, size=""):
-    """One drawing as inline SVG; decorative, the page's words carry the meaning."""
+    """One drawing: the painted web/book-art/<name>.webp when there is one, else inline SVG. Decorative either way."""
+    if os.path.exists(os.path.join(PAINTED, name + ".webp")):
+        return f'<img class="art{size} painted" src="../book-art/{name}.webp" alt="" loading="lazy" decoding="async">'
     return (f'<svg class="art{size}" viewBox="0 0 120 120" aria-hidden="true" focusable="false" fill="none" stroke="{INK}" '
             f'stroke-width="4" stroke-linejoin="round" stroke-linecap="round">{ART[name]}</svg>')
 
@@ -120,6 +125,7 @@ main {{ min-height: 100%; display: flex; flex-direction: column; align-items: ce
     conic-gradient(rgba(17, 17, 17, .11) 25%, transparent 0 50%, rgba(17, 17, 17, .11) 0 75%, transparent 0) 0 0 / 4px 4px; }}
 .panel {{ border: 3px solid var(--ink); border-radius: 12px; display: grid; place-items: center; padding: 6%; margin-bottom: 6%; flex: 0 0 auto; }}
 .art {{ width: 44%; height: auto; position: relative; }}
+.art.painted {{ width: 64%; }} .back .spread .art.painted {{ width: 84%; }}
 /* every picture looks like it is on Samantha's little screen: a 2x2 ordered dither, scanlines, and a slow rolling bar */
 .panel, .cover .hero span {{ position: relative; overflow: hidden; }}
 .panel::after, .cover .hero span::after {{ content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;

@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-09: v10.12.3 The Turing Book gets four painted spot illustrations (Samantha, privacy, asking first, what's next), made with Higgsfield in the brand's greys, in web/book-art/.
 - 2026-12-09: v10.12.2 The Turing Book grows up: a 14-page field guide for any age, with how she works, privacy, asking first, getting started, things to try and older Macs.
 - 2026-12-09: v10.12.1 The Mac app looks like Ventura's own apps: a frosted, see-through window and frosted cards and input.
 - 2026-12-09: v10.12.0 The Mac app builds and runs on macOS 13 Ventura and Intel Macs (her RAM guard keeps the model off there and her tools answer), gets its icon without Xcode 26, and takes `--demo` questions for QA. Full gate green.
