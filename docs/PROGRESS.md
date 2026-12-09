@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-09: v10.10.5 The Turing Book's pages turn like an animator would draw them: the page lifts before it turns, rises in an arc, bends a little, darkens as it tilts from the light, then overshoots and settles. Reduced motion still turns instantly.
 - 2026-12-09: v10.10.4 The Turing Book has a full screen button (or press F) wherever the browser allows it, and the book grows to fill the screen.
 - 2026-12-09: v10.10.3 The Turing Book, finished: an opening quote from Alan Turing and a page on where she comes from; drawings in the brand kit's graphite and silver; each side of a page swapped at 90 degrees so no browser shows a blank back; on a wide screen every spread is a big picture on the left and the words on the right. The repo root loses scratch-picker (now in training/), Modelfile (install/), the stale progress.svg and the second hooks folder; the README links the book and shows the test badge.
 - 2026-12-09: v10.10.2 The Turing Book is a picture book now: ten short pages a four year old can follow (docs/BOOK.md), drawn in thick ink, with a dither and scanline screen over every picture, and pages that flip like paper. 16 KB, down from 548 KB of pasted docs; grown-ups get a link to the full docs on the back cover.

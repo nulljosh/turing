@@ -103,10 +103,10 @@ main {{ min-height: 100%; display: flex; flex-direction: column; align-items: ce
 .stage {{ --w: min(92vw, calc(min(76vh, 680px) * 0.72)); perspective: 2200px; width: var(--w); transition: transform .7s ease; }}
 .book {{ position: relative; width: 100%; aspect-ratio: 5 / 7; transform-style: preserve-3d; }}
 .leaf {{ position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; cursor: pointer;
-  transition: transform .75s cubic-bezier(.65, 0, .35, 1), z-index 0s .375s; }}  /* symmetric easing: 90 degrees lands at exactly half time */
+  transition: z-index 0s .42s; }}  /* the turn itself is a keyframe animation below; the stack order swaps as it passes 90 degrees */
 .leaf.turned {{ transform: rotateY(-180deg); }}
 /* never trust backface-visibility alone (WebKit can flatten 3D): each side is hidden outright, swapped at the half-way point of the turn */
-.face, .back {{ transition: visibility 0s .375s; }}
+.face, .back {{ transition: visibility 0s .42s; }}
 .leaf:not(.turned) .back, .leaf.turned .face {{ visibility: hidden; }}
 .face, .back {{ position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 3px solid var(--ink);
   border-radius: 4px 14px 14px 4px; background: var(--paper); color: var(--ink); overflow: hidden; }}
@@ -161,8 +161,28 @@ a {{ color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px;
 @media (min-width: 900px) {{ .stage.open {{ transform: translateX(50%); }}
   /* a spread: the big picture is on the left page, so the right page is only words, set larger and centered */
   .leaf.words .panel {{ display: none; }} .leaf.words .face {{ justify-content: center; font-size: clamp(16px, calc(var(--w) * .05), 26px); }} .leaf.words h2 {{ font-size: 1.6em; }} .leaf.words .num {{ margin-top: 0; position: absolute; right: 8%; bottom: 5%; }} }}
-@media (max-width: 899px) {{ .leaf.turned {{ opacity: 0; transition: transform .75s cubic-bezier(.65, 0, .35, 1), z-index 0s .375s, opacity .2s .55s; }} }}
-@media (prefers-reduced-motion: reduce) {{ .leaf, .stage {{ transition: none !important; }} .panel::before, .cover .hero span::before {{ animation: none; display: none; }} }}
+@media (max-width: 899px) {{ .leaf.turned {{ opacity: 0; transition: z-index 0s .42s, opacity .2s .75s; }} }}
+/* Disney's principles on a sheet of paper: anticipation (it lifts against the turn), an arc (it rises off the book), slow in and
+   slow out, a little squash and stretch (a bend at the top of the arc), follow-through (it overshoots and settles) and a
+   secondary action (its face darkens as it tilts away from the light). Each side is swapped at 90 degrees, about 0.42 s in. */
+.leaf.fwd {{ animation: turn .9s both; }}
+.leaf.rev {{ animation: unturn .9s both; }}
+@keyframes turn {{
+  0% {{ transform: rotateY(0); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }}
+  14% {{ transform: rotateY(-9deg) translateZ(6px); animation-timing-function: cubic-bezier(.55, 0, .9, .6); }}
+  50% {{ transform: rotateY(-95deg) translateZ(42px) skewY(-1.5deg); animation-timing-function: cubic-bezier(.1, .4, .45, 1); }}
+  86% {{ transform: rotateY(-186deg) translateZ(4px); animation-timing-function: ease-in-out; }}
+  100% {{ transform: rotateY(-180deg); }} }}
+@keyframes unturn {{
+  0% {{ transform: rotateY(-180deg); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }}
+  14% {{ transform: rotateY(-171deg) translateZ(6px); animation-timing-function: cubic-bezier(.55, 0, .9, .6); }}
+  50% {{ transform: rotateY(-85deg) translateZ(42px) skewY(1.5deg); animation-timing-function: cubic-bezier(.1, .4, .45, 1); }}
+  86% {{ transform: rotateY(6deg) translateZ(4px); animation-timing-function: ease-in-out; }}
+  100% {{ transform: rotateY(0); }} }}
+.leaf.fwd .face::before, .leaf.rev .back::before {{ content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(90deg, rgba(17, 17, 17, .32), rgba(17, 17, 17, .08)); animation: shade .9s both; }}
+@keyframes shade {{ 0%, 100% {{ opacity: 0; }} 46% {{ opacity: 1; }} }}
+@media (prefers-reduced-motion: reduce) {{ .leaf, .stage {{ transition: none !important; }} .leaf.fwd, .leaf.rev, .leaf .face::before, .leaf .back::before {{ animation: none !important; }} .panel::before, .cover .hero span::before {{ animation: none; display: none; }} }}
 """
 
 JS = """
@@ -173,7 +193,12 @@ let at = 0;
 function show(i, quiet) {
   at = Math.max(0, Math.min(leaves.length - 1, i));
   leaves.forEach((leaf, k) => {
-    leaf.classList.toggle('turned', k < at);
+    const was = leaf.classList.contains('turned'), now = k < at;
+    if (was !== now && !quiet) {  // play the turn: forward or back, then drop the class so the next turn replays it
+      leaf.classList.remove('fwd', 'rev'); void leaf.offsetWidth; leaf.classList.add(now ? 'fwd' : 'rev');
+      leaf.addEventListener('animationend', function done(e) { if (e.target === leaf) { leaf.classList.remove('fwd', 'rev'); leaf.removeEventListener('animationend', done); } });
+    }
+    leaf.classList.toggle('turned', now);
     leaf.style.zIndex = k < at ? k + 1 : leaves.length - k + leaves.length;
     leaf.inert = k !== at;
     leaf.setAttribute('aria-hidden', k !== at);
