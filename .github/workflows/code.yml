@@ -113,16 +113,21 @@ jobs:
         if: inputs.adapter == 'kaggle'
         with:
           name: lora-gguf
-          path: ~/lora
+          path: ${{ github.workspace }}/her-lora
       - name: Serve
         env:
           FILE: ${{ steps.m.outputs.file }}
+          ADAPTER_IN: ${{ inputs.adapter }}
         run: |
           srv=$(find ~/llama -name llama-server -type f | head -1)
           export LD_LIBRARY_PATH="$(dirname "$srv"):$LD_LIBRARY_PATH"
           # --reasoning-budget 0: a thinking model (Qwen3.5) answers straight away, as on a Mac where she must be quick;
           # a model with no thinking switch is unchanged
-          lora=""; [ -f ~/lora/lora.gguf ] && { lora="--lora $HOME/lora/lora.gguf"; echo "her adapter over $(cat ~/lora/lora-base.txt)"; }
+          lora=""; l="$GITHUB_WORKSPACE/her-lora"
+          if [ "$ADAPTER_IN" = kaggle ]; then  # asked for her adapter: without it the score would be the base's, so stop
+            [ -f "$l/lora.gguf" ] || { echo "her adapter was asked for and is missing"; ls -laR "$GITHUB_WORKSPACE" | head -40; exit 1; }
+            lora="--lora $l/lora.gguf"; echo "her adapter over $(cat "$l/lora-base.txt")"
+          fi
           nohup "$srv" -m ~/models/"$FILE" $lora --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --reasoning-budget 0 --alias coder > ~/server.log 2>&1 &
           for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && { echo "up after ${i}x2 s"; exit 0; }; sleep 2; done
           tail -40 ~/server.log; exit 1
