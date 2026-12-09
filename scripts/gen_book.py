@@ -155,6 +155,7 @@ a {{ color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px;
 .controls button:active {{ transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }}
 .controls button:disabled {{ opacity: .35; cursor: default; }}
 .controls button:focus-visible, a:focus-visible {{ outline: 3px solid #d3d6db; box-shadow: 0 0 0 6px #3a3d44; outline-offset: 3px; }}
+:fullscreen .stage, :-webkit-full-screen .stage {{ --w: min(92vw, calc(86vh * 0.72)); }}
 .count {{ font-weight: 700; min-width: 4.5em; text-align: center; }}
 .sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
 @media (min-width: 900px) {{ .stage.open {{ transform: translateX(50%); }}
@@ -200,6 +201,16 @@ document.querySelector('.book').addEventListener('pointerup', e => {
   const box = leaves[at].getBoundingClientRect();
   show(at + (e.clientX > box.left + box.width / 2 ? 1 : -1));
 });
+const full = document.getElementById('full'), root = document.documentElement;
+const enter = root.requestFullscreen || root.webkitRequestFullscreen, leave = document.exitFullscreen || document.webkitExitFullscreen;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+if (enter) {  // phones without the API (iPhone Safari) never see the button
+  full.hidden = false;
+  full.onclick = () => isFull() ? leave.call(document) : enter.call(root);
+  const sync = () => { full.textContent = isFull() ? 'Exit full screen' : 'Full screen'; full.setAttribute('aria-pressed', isFull()); };
+  document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
+  document.addEventListener('keydown', e => { if (e.key === 'f' && !e.metaKey && !e.ctrlKey) full.click(); });
+}
 const start = /^#p(\\d+)$/.exec(location.hash);
 show(start ? Number(start[1]) - 1 : 0, true);
 """
@@ -242,7 +253,8 @@ def build():
 <body><main>
 <div class="stage"><div class="book">{''.join(sheets)}</div></div>
 <nav class="controls" aria-label="Turn the pages"><button id="prev" type="button" aria-label="Previous page">&#8249; Back</button>
-<span class="count" id="count" aria-hidden="true"></span><button id="next" type="button" aria-label="Next page">Next &#8250;</button></nav>
+<span class="count" id="count" aria-hidden="true"></span><button id="next" type="button" aria-label="Next page">Next &#8250;</button>
+<button id="full" type="button" aria-pressed="false" hidden>Full screen</button></nav>
 <p class="sr" id="live" aria-live="polite"></p>
 </main><script>{JS}</script></body></html>
 """
