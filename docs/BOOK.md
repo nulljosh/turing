@@ -1,83 +1,117 @@
-# Samantha, the Tiny Helper
+# Samantha, a Field Guide
 
-A picture book about a helper who lives in your computer. scripts/gen_book.py turns each page below into one page of turing.jaybulb.com/book. Keep every page short enough for a four year old: one idea, a few small words. A page whose art is `quote` is the opening quote: its heading is who said it.
+The Turing Book: what Samantha is, how she works and how to use her, for anyone from ten to ninety. scripts/gen_book.py turns each page below into one page of turing.jaybulb.com/book. One idea a page, plain words, at most MAX_WORDS each. A page whose art is `quote` is the opening quote: its heading is who said it.
 
 ## Alan Turing, 1950
 art: quote
 
 We can only see a short distance ahead, but we can see plenty there that needs to be done.
 
-## Hi! I'm Samantha.
+## Meet Samantha.
 art: robot
 
-I am a helper. I live inside your computer.
+Samantha is a small AI assistant that lives on your Mac. You type, or talk, and she does the job: opens an app, sets a reminder, does the math, looks something up.
 
-You talk. I listen. Then I help!
+She is the first model of the Turing project. Free, open source, and built to run on your own computer instead of someone else's.
 
-## I can do lots of things.
+## What she can do.
 art: stars
 
-I can tell you the time. I can do math. I can look things up. I can open your apps.
+She has 169 tools. A few favourites: the time, dates and countdowns, math and unit conversion, the weather, definitions, your notes and reminders, music and volume, your files and disk space, web search.
 
-And I am learning to write code!
+She is learning bigger jobs too: writing code, building small apps, and planning tasks with several steps.
 
-## I pick the right tool.
+## How she works.
 art: toolbox
 
-When you ask me something, I pick a tool. A clock for the time. A calculator for math.
+Every request goes to a tiny model called the picker. Its only job is to choose the right tool, like a good receptionist routing a call.
 
-Like picking the right crayon from the box.
+The tool does the real work, exactly and quickly. A bigger language model only steps in to talk, explain, or handle what no tool covers.
 
-## I learn by practicing.
-art: stairs
-
-People show me lots of examples. "What time is it?" Use the clock!
-
-Again and again, thousands of times. Then I get a test I have never seen before.
-
-## I practice far away.
-art: cloud
-
-Practice is heavy work. So I practice on big computers far away, a little bit every day.
-
-Once I practiced on a small computer. It got so tired, it froze! Now I never do that.
-
-## What you say stays with you.
+## Your words stay yours.
 art: lock
 
-I live on your computer, not somewhere else. So the things you tell me stay with you.
+Her models run on your Mac. What you say is not sent to a server, stored in a cloud account, or used to train anyone's AI.
 
-## I ask first.
+She only goes online when the job needs it, like checking the weather or searching the web.
+
+## She asks first.
 art: hand
 
-Before I send, change or delete anything, I ask you: "Is that okay?"
+Anything that writes, sends or deletes waits for your yes. Add a reminder and she shows exactly what she is about to do:
 
-If you say no, I don't.
+Run new_reminder(call dad at 5pm)? [y/N]
 
-## If I don't know, I say so.
+Say no and nothing happens. A check on every build makes sure no tool that changes your things can skip the question.
+
+## She says when she doesn't know.
 art: question
 
-I don't make things up. If I'm not sure, I tell you, and we find out together.
+A wrong answer said confidently is worse than no answer. So she answers from sources she can point to: this project's own docs, Wikipedia, the web.
 
-## I'm still growing.
-art: ladder
+When none of them has it, she tells you. On her test set, confidently wrong answers went from 18 to 0.
 
-Today I pick tools. Next I write code. Then I use the terminal. Then I build whole apps.
-
-Later I learn to check for weak spots, but only on things I'm allowed to check.
-
-## Where I come from.
+## Get started.
 art: bulb
 
-My home is named after Alan Turing. He asked: can computers think?
+Download SamanthaGUI.zip from the project's GitHub Releases page, unzip it, and open Samantha. Type into the box at the bottom.
 
-My name is like the kind computer in the movie Her.
+Prefer the terminal? From the project folder:
 
-My book looks like the fun computer books from No Starch Press.
+./.venv/bin/python app/chat.py
 
-## Come say hi!
+Type exit to quit. Runs on macOS 13 Ventura and newer, Intel or Apple Silicon.
+
+## Things to try.
+art: stars
+
+what is 15 percent of 240
+
+convert 5 miles to km
+
+how many days until new year
+
+weather in vancouver
+
+define serendipity
+
+remind me to call dad at 5pm (she asks first)
+
+list your tools
+
+## Older or smaller Mac?
+art: cloud
+
+Her full chat model wants about 16 GB of memory. On a smaller or older Mac, a built-in guard keeps the model off so the computer never freezes, and she still answers everything her tools cover.
+
+To run that way on purpose:
+
+SAMANTHA_NO_LLM=1 ./.venv/bin/python app/chat.py
+
+## How she learns.
+art: stairs
+
+Her models train on free cloud GPUs, one round a day, from scripts anyone can read. Each round practises on thousands of examples, then takes a sealed test it has never seen.
+
+A new model only ships when it beats the one you have. No better score, no update.
+
+## What's next.
+art: ladder
+
+Three skills are in training: picking tools for requests she has never seen, writing working code, and handling jobs with many steps.
+
+The goal: an assistant that can build a small app or fix a bug on its own, still on your Mac, still asking first.
+
+## Where she comes from.
+art: bulb
+
+The project is named after Alan Turing, who asked in 1950 whether machines can think. Her name and warmth come from Samantha in the film Her.
+
+This book borrows the friendly, hands-on spirit of the No Starch Press computer books.
+
+## Come say hi.
 art: heart
 
-I'm free, and I live at turing.jaybulb.com.
+Read the code at github.com/nulljosh/turing and open an issue when something breaks or could be better.
 
-The end. (For now!)
+The docs folder has the deeper guides: Architecture, Training, Safety and the FAQ.

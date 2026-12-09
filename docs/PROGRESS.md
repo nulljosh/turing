@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-09: v10.12.2 The Turing Book grows up: a 14-page field guide for any age, with how she works, privacy, asking first, getting started, things to try and older Macs.
 - 2026-12-09: v10.12.1 The Mac app looks like Ventura's own apps: a frosted, see-through window and frosted cards and input.
 - 2026-12-09: v10.12.0 The Mac app builds and runs on macOS 13 Ventura and Intel Macs (her RAM guard keeps the model off there and her tools answer), gets its icon without Xcode 26, and takes `--demo` questions for QA. Full gate green.
 - 2026-12-09: v10.11.1 The hero video sits on a flat graphite desktop with a ten-icon stock dock, not the Golden Gate and thirty icons. README gains badges, what she does and her scores.

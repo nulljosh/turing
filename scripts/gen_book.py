@@ -1,7 +1,7 @@
 """The Turing Book: a picture book about Samantha that flips like paper, web/book/index.html, linked from the landing.
 
 The words live in docs/BOOK.md: each "## " heading is one page, its "art:" line names a drawing below, and every page
-stays simple enough for a four year old (the check holds each page to MAX_WORDS). deploy.yml builds it before every
+stays plain enough for anyone (the check holds each page to MAX_WORDS). deploy.yml builds it before every
 deploy, so nothing generated is committed. Grown-ups get a link to the full docs on the back cover. Standard library.
 
     python3 scripts/gen_book.py            # writes web/book/index.html
@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "docs", "BOOK.md")
 OUT = os.path.join(ROOT, "web", "book", "index.html")
 DOCS = "https://github.com/nulljosh/turing/tree/main/docs"
-MAX_WORDS = 50
+MAX_WORDS = 80
 # the brand kit (brand/tokens.css): graphite and silver, one accent, no hues. Names say the role each plays in the drawings.
 INK, COBALT, TEAL, MINT, LILAC, SKY = "#111", "#2a2c31", "#6b7079", "#d3d6db", "#a9aeb6", "#c4c8cf"
 PANELS = ["#f4f5f6", "#eceef0", "#e3e5e8"]  # light tints behind each drawing, in turn, so its colored fills stand out
@@ -292,7 +292,7 @@ def demo():
     for page in book:
         assert page[2], f"{page[0]}: no words"
         assert page[1] in ART or page[1] == "quote", f"{page[0]}: unknown art {page[1]}"
-        assert words(page) <= MAX_WORDS, f"{page[0]}: {words(page)} words, a four year old needs {MAX_WORDS} or fewer"
+        assert words(page) <= MAX_WORDS, f"{page[0]}: {words(page)} words, keep a page to {MAX_WORDS} or fewer"
     assert pages("intro\n## A\nart: lock\n\none\n\ntwo") == [("A", "lock", ["one", "two"])]
     page = build()
     assert "\u2014" not in page and page.count('class="leaf') == len(book) + 2
