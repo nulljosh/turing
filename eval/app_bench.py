@@ -93,12 +93,27 @@ def score_line(results, model):
         rows = [r for r in results if r["kind"] == kind]
         return f"{sum(r['passed'] for r in rows)}/{len(rows)}"
     line = f"APPBENCH model={model} fix {part('fix')} app {part('app')} total {sum(r['passed'] for r in results)}/{len(results)}"
+    if any(r.get("repeat") for r in results):  # "runs 21/33": every single run, beside the majority score
+        line += f" runs {sum(r.get('wins', int(r['passed'])) for r in results)}/{sum(r.get('repeat', 1) for r in results)}"
     tiers = sorted({r.get("tier", "basic") for r in results}, key=lambda t: (t != "basic", t != "hard", t))
     if tiers != ["basic"]:  # more than the basic six, each tier said apart: "basic 6/6 hard 2/5 mutant 30/41"
         for tier in tiers:
             rows = [r for r in results if r.get("tier", "basic") == tier]
             line += f" {tier} {sum(r['passed'] for r in rows)}/{len(rows)}"
     return line
+
+
+def repeated(task, n, post=None, log=None):
+    """A task run n times, as one result: passed when most runs pass (a tie fails), every run's transcript kept under
+    "tries". A 3B model sampling its fixes swings two or three tasks between single runs (4, 8 and 6 of 11 on one
+    harness, 2026-12-09), so a single run cannot say whether a change helped."""
+    runs = [run_task(task, post=post, log=log) for _ in range(n)]
+    if n == 1:
+        return runs[0]
+    wins = sum(r["passed"] for r in runs)
+    best = next((r for r in runs if r["passed"]), runs[0])
+    return {**best, "passed": wins * 2 > n, "wins": wins, "repeat": n,
+            "seconds": round(sum(r["seconds"] for r in runs), 1), "tries": runs}
 
 
 def print_score(folder, model):
@@ -109,7 +124,8 @@ def print_score(folder, model):
             with open(os.path.join(folder, name)) as f:
                 results.append(json.load(f))
     for r in results:
-        print(f"{'PASS' if r['passed'] else 'FAIL'} {r['name']} ({r['kind']}) {r['seconds']}s turns={r['turns']} writes={r['writes']} runs={r['runs']}")
+        wins = f" won {r['wins']}/{r['repeat']}" if r.get("repeat") else ""
+        print(f"{'PASS' if r['passed'] else 'FAIL'} {r['name']} ({r['kind']}){wins} {r['seconds']}s turns={r['turns']} writes={r['writes']} runs={r['runs']}")
     print(score_line(results, model))
     return 0 if results else 1
 
@@ -123,6 +139,7 @@ def main(argv=None):
     ap.add_argument("--out", default="")
     ap.add_argument("--sandboxed", action="store_true", help="this machine is a throwaway box: run model-written code here")
     ap.add_argument("--score", default="", help="only add up the task results (*.json) already in this folder")
+    ap.add_argument("--repeat", type=int, default=1, help="run each task this many times; it passes when most runs do")
     ap.add_argument("--mutants", default="", help="run eval/mutants.py's tasks instead: comma-separated seeds, or all")
     a = ap.parse_args(argv)
     if a.score:
@@ -138,7 +155,7 @@ def main(argv=None):
     else:
         tasks = app_tasks.TASKS
     tasks = [t for t in tasks if not names or t["name"] in names]
-    results = [run_task(t, log=lambda line: print(line, flush=True)) for t in tasks]
+    results = [repeated(t, a.repeat, log=lambda line: print(line, flush=True)) for t in tasks]
     if a.out:
         os.makedirs(a.out, exist_ok=True)
         for r in results:

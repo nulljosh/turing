@@ -4,7 +4,8 @@ name: code
 # tasks (eval/app_tasks.py, a dev set, not sealed), every write and command said yes to, inside temp folders on these
 # throwaway runners. Her local model is served here by llama.cpp's prebuilt server, the same GGUF `samantha code` ships
 # with: never on the Mac (an 8 GB Mac froze twice under a model; app/ram_guard.py refuses there).
-# One runner per task, all at once (about 10 minutes, not 30), then `score` adds them up into the APPBENCH line.
+# One runner per task, all at once, each task three times (a task passes when two of its runs do), then `score` adds
+# them up into the APPBENCH line.
 # The score is a reading, never red: only a broken bench or a server that will not start fails a job.
 on:
   workflow_dispatch:
@@ -137,7 +138,7 @@ jobs:
         run: |
           case "$TASK" in
             mut-*) set -- --mutants "${TASK#mut-}" ;;
-            *) set -- --only "$TASK" ;;
+            *) set -- --only "$TASK" --repeat 3 ;;  # three runs, majority wins: one run swings two or three tasks
           esac
           python3 eval/app_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --out bench-out "$@"
       - name: Server log tail

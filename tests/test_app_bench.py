@@ -132,6 +132,12 @@ assert line.endswith("total 1/2 basic 1/1 hard 0/1"), line
 line = b.score_line([right, {"kind": "fix", "tier": "mutant", "passed": True}, {"kind": "fix", "tier": "hard", "passed": True}], "fake")
 assert line.endswith("basic 1/1 hard 1/1 mutant 1/1"), line
 
+# repeats: a task passes when most of its runs do, and the line counts every run
+two_of_three = b.repeated(T["fix_median"], 3, post=scripted("Done."))
+assert two_of_three["repeat"] == 3 and two_of_three["wins"] == 0 and not two_of_three["passed"] and len(two_of_three["tries"]) == 3
+fake = [{"kind": "fix", "passed": True, "wins": 2, "repeat": 3}, {"kind": "app", "passed": False, "wins": 1, "repeat": 3}]
+assert b.score_line(fake, "m") == "APPBENCH model=m fix 1/1 app 0/1 total 1/2 runs 3/6", b.score_line(fake, "m")
+
 # mutants (eval/mutants.py): one seed's tasks, each check failing on the mutant and passing on the seed it came from
 import mutants  # noqa: E402
 assert mutants.mutations("x = a < b  # a < b\n") == [(1, "<", "<=", "x = a <= b  # a < b\n")]  # comments stay
