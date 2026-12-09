@@ -69,7 +69,9 @@ jobs:
         run: |
           srv=$(find ~/llama -name llama-server -type f | head -1)
           export LD_LIBRARY_PATH="$(dirname "$srv"):$LD_LIBRARY_PATH"
-          nohup "$srv" -m ~/models/"$FILE" --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --alias coder > ~/server.log 2>&1 &
+          # --reasoning-budget 0: a thinking model (Qwen3.5) answers straight away, as on a Mac where she must be quick;
+          # a model with no thinking switch is unchanged
+          nohup "$srv" -m ~/models/"$FILE" --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --reasoning-budget 0 --alias coder > ~/server.log 2>&1 &
           for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && { echo "up after ${i}x2 s"; exit 0; }; sleep 2; done
           tail -40 ~/server.log; exit 1
       - name: Bench
