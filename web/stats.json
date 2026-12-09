@@ -1,5 +1,5 @@
 {
-  "version": "10.10.1",
+  "version": "10.10.2",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -228,8 +228,8 @@
         "documented": 18
       },
       "scripts/gen_book.py": {
-        "total": 8,
-        "documented": 8
+        "total": 7,
+        "documented": 7
       },
       "scripts/gen_font.py": {
         "total": 5,
