@@ -187,4 +187,4 @@ Joshua Tree is the OS, Samantha is the assistant. Joshua Tree runs her as a norm
 
 ## How do I contribute?
 
-Open an issue with the bug form, or a pull request with the checklist filled in. Run `./gate.sh` before you push; it runs what CI runs. Keep the house rules in CLAUDE.md: anything that writes, sends or deletes asks first, every function has a docstring, every new tool has its JavaScript twin, and no model loads without `app/ram_guard.py`. Commit subjects start with the area they touch (`picker: ...`, `site: ...`, `training: ...`); a release is `Release vX.Y.Z: what shipped`.
+Open an issue with the bug form, or a pull request with the checklist filled in. Run `./gate.sh` before you push; it runs what CI runs. `git config core.hooksPath .githooks` turns on the same checks as git hooks. Keep the house rules in CLAUDE.md: anything that writes, sends or deletes asks first, every function has a docstring, every new tool has its JavaScript twin, and no model loads without `app/ram_guard.py`. Commit subjects start with the area they touch (`picker: ...`, `site: ...`, `training: ...`); a release is `Release vX.Y.Z: what shipped`.

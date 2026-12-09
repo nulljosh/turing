@@ -1,10 +1,10 @@
 """From-scratch structured tool picker: char transformer, tool head, arg-class head, span head.
 Random init, char vocab from our own data, no pretrained anything.
-Run: SAMANTHA_HEADLESS=1 ../.venv/bin/python train.py --name exp1 [--aug] [--dim 192 --layers 4 --minutes 15]
+Run: SAMANTHA_HEADLESS=1 ../../.venv/bin/python train.py --name exp1 [--aug] [--dim 192 --layers 4 --minutes 15]
 """
 import json, os, sys, time, random, math
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(HERE)
+REPO = os.path.dirname(os.path.dirname(HERE))
 os.environ["SAMANTHA_HEADLESS"] = "1"
 sys.path[:0] = [os.path.join(REPO, "app"), os.path.join(REPO, "eval"), os.path.join(REPO, "training")]
 import numpy as np

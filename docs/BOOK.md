@@ -1,6 +1,11 @@
 # Samantha, the Tiny Helper
 
-A picture book about a helper who lives in your computer. scripts/gen_book.py turns each page below into one page of turing.jaybulb.com/book. Keep every page short enough for a four year old: one idea, a few small words.
+A picture book about a helper who lives in your computer. scripts/gen_book.py turns each page below into one page of turing.jaybulb.com/book. Keep every page short enough for a four year old: one idea, a few small words. A page whose art is `quote` is the opening quote: its heading is who said it.
+
+## Alan Turing, 1950
+art: quote
+
+We can only see a short distance ahead, but we can see plenty there that needs to be done.
 
 ## Hi! I'm Samantha.
 art: robot
@@ -60,6 +65,15 @@ art: ladder
 Today I pick tools. Next I write code. Then I use the terminal. Then I build whole apps.
 
 Later I learn to check for weak spots, but only on things I'm allowed to check.
+
+## Where I come from.
+art: bulb
+
+My home is named after Alan Turing. He asked: can computers think?
+
+My name is like the kind computer in the movie Her.
+
+My book looks like the fun computer books from No Starch Press.
 
 ## Come say hi!
 art: heart

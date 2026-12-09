@@ -1,5 +1,5 @@
 """Score a from-scratch picker exactly like eval/hands.py scores an LLM one.
-Run: SAMANTHA_HEADLESS=1 ../.venv/bin/python eval.py --name exp1 [--verbose]
+Run: SAMANTHA_HEADLESS=1 ../../.venv/bin/python eval.py --name exp1 [--verbose]
 """
 import json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))

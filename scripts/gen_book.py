@@ -18,8 +18,9 @@ SOURCE = os.path.join(ROOT, "docs", "BOOK.md")
 OUT = os.path.join(ROOT, "web", "book", "index.html")
 DOCS = "https://github.com/nulljosh/turing/tree/main/docs"
 MAX_WORDS = 50
-INK, COBALT, TEAL, MINT, LILAC, SKY = "#111", "#2f5bd3", "#1fa59a", "#8fe0c8", "#b9a7f2", "#8cc8ff"
-PANELS = [SKY, MINT, LILAC]  # the colored box behind each page's drawing, in turn
+# the brand kit (brand/tokens.css): graphite and silver, one accent, no hues. Names say the role each plays in the drawings.
+INK, COBALT, TEAL, MINT, LILAC, SKY = "#111", "#2a2c31", "#6b7079", "#d3d6db", "#a9aeb6", "#c4c8cf"
+PANELS = ["#f4f5f6", "#eceef0", "#e3e5e8"]  # light tints behind each drawing, in turn, so its colored fills stand out
 
 
 def star(cx, cy, r):
@@ -32,7 +33,7 @@ def star(cx, cy, r):
     return f'<polygon points="{" ".join(pts)}"'
 
 
-ART = {  # 120 x 120 drawings with thick ink outlines; fills from the palette, no reds, oranges or yellows
+ART = {  # 120 x 120 drawings with thick ink outlines; fills from the brand kit's greys
     "robot": f'<line x1="60" y1="35" x2="60" y2="18"/><circle cx="60" cy="13" r="6" fill="{MINT}"/>'
              f'<rect x="12" y="55" width="12" height="22" rx="4" fill="{SKY}"/><rect x="96" y="55" width="12" height="22" rx="4" fill="{SKY}"/>'
              f'<rect x="24" y="35" width="72" height="62" rx="16" fill="{LILAC}"/><circle cx="45" cy="60" r="7" fill="{INK}"/>'
@@ -54,6 +55,9 @@ ART = {  # 120 x 120 drawings with thick ink outlines; fills from the palette, n
     "ladder": f'<circle cx="60" cy="62" r="48" fill="{SKY}" stroke="none"/><line x1="40" y1="14" x2="40" y2="112"/>'
               f'<line x1="80" y1="14" x2="80" y2="112"/>' + "".join(f'<line x1="40" y1="{y}" x2="80" y2="{y}"/>' for y in (30, 50, 70, 90))
               + f'{star(60, 12, 10)} fill="{MINT}"/>',
+    "bulb": f'<path d="M60 14 C36 14 24 34 30 52 C34 64 44 68 44 82 H76 C76 68 86 64 90 52 C96 34 84 14 60 14 Z" fill="{MINT}"/>'
+            f'<rect x="44" y="82" width="32" height="10" rx="2" fill="{SKY}"/><rect x="47" y="92" width="26" height="10" rx="2" fill="{SKY}"/>'
+            f'<path d="M52 104 H68" /><path d="M50 60 Q55 50 60 60 Q65 70 70 60" fill="none"/>',
     "heart": f'<path d="M60 102 C18 74 12 50 25 35 C38 21 56 27 60 42 C64 27 82 21 95 35 C108 50 102 74 60 102 Z" fill="{LILAC}"/>',
 }
 
@@ -81,30 +85,39 @@ def words(page):
     return len(" ".join([page[0], *page[2]]).split())
 
 
-def leaf(inner, cls=""):
-    """One sheet of the book: its front, and a blank back that shows on the left once it is turned."""
-    return f'<article class="leaf {cls}"><div class="face">{inner}</div><div class="back" aria-hidden="true"></div></article>'
+def leaf(inner, cls="", back=""):
+    """One sheet of the book: its front, and a back that shows on the left once it is turned (on a wide screen that
+    back holds the next page's picture, big, so every spread reads like a picture book: picture left, words right)."""
+    return f'<article class="leaf {cls}"><div class="face">{inner}</div><div class="back" aria-hidden="true">{back}</div></article>'
 
 
 CSS = f"""
 @font-face {{ font-family: "Samantha Sans"; src: url(../fonts/SamanthaSans-Medium.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }}
 @font-face {{ font-family: "Samantha Sans"; src: url(../fonts/SamanthaSans-Semibold.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }}
-:root {{ --desk: #e6eaf0; --ink: {INK}; --paper: #fff; --muted: #4a4f58; --cobalt: {COBALT}; color-scheme: light dark; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --desk: #14171c; }} body {{ color: #e8eaee; }} .controls button {{ background: #23272e; color: #e8eaee; }} }}
+:root {{ --desk: #e3e5e8; --ink: {INK}; --paper: #fff; --muted: #5f6368; --cobalt: {COBALT}; color-scheme: light dark; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --desk: #000; }} body {{ color: #e8eaee; }} .controls button {{ background: #23272e; color: #e8eaee; }} }}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; height: 100%; }}
-body {{ background: var(--desk); font-family: "Samantha Sans", system-ui, sans-serif; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 18px; padding: 16px; overflow: hidden; }}
-.stage {{ perspective: 2200px; width: min(92vw, calc(min(78vh, 680px) * 0.72)); transition: transform .7s ease; }}
+body {{ background: var(--desk); font-family: "Samantha Sans", system-ui, sans-serif; overflow: hidden; }}
+main {{ min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; padding: 16px; }}
+.stage {{ --w: min(92vw, calc(min(76vh, 680px) * 0.72)); perspective: 2200px; width: var(--w); transition: transform .7s ease; }}
 .book {{ position: relative; width: 100%; aspect-ratio: 5 / 7; transform-style: preserve-3d; }}
 .leaf {{ position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; cursor: pointer;
-  transition: transform .75s cubic-bezier(.45, .05, .25, 1), z-index 0s .37s; }}
+  transition: transform .75s cubic-bezier(.65, 0, .35, 1), z-index 0s .375s; }}  /* symmetric easing: 90 degrees lands at exactly half time */
 .leaf.turned {{ transform: rotateY(-180deg); }}
+/* never trust backface-visibility alone (WebKit can flatten 3D): each side is hidden outright, swapped at the half-way point of the turn */
+.face, .back {{ transition: visibility 0s .375s; }}
+.leaf:not(.turned) .back, .leaf.turned .face {{ visibility: hidden; }}
 .face, .back {{ position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 3px solid var(--ink);
   border-radius: 4px 14px 14px 4px; background: var(--paper); color: var(--ink); overflow: hidden; }}
-.face {{ box-shadow: 6px 8px 0 var(--ink); display: flex; flex-direction: column; padding: 7% 8% 5%; font-size: clamp(16px, 4.3vw, 22px); line-height: 1.45; }}
+.face {{ box-shadow: 6px 8px 0 var(--ink); display: flex; flex-direction: column; padding: 7% 8% 5%; font-size: clamp(14px, calc(var(--w) * .043), 22px); line-height: 1.45; }}
 .back {{ transform: rotateY(180deg); border-radius: 14px 4px 4px 14px;
-  background: radial-gradient(circle, #d8dde5 1.5px, transparent 1.6px) 0 0 / 22px 22px, var(--paper); }}
+  background: radial-gradient(circle, #d3d6db 1.5px, transparent 1.6px) 0 0 / 22px 22px, var(--paper); }}
+.back .spread {{ position: absolute; inset: 7%; border: 3px solid var(--ink); border-radius: 12px; display: grid; place-items: center; overflow: hidden; }}
+.back .spread .art {{ width: 72%; }}
+.back .spread::after {{ content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+  background: repeating-linear-gradient(0deg, rgba(17, 17, 17, .16) 0 1px, transparent 1px 3px),
+    conic-gradient(rgba(17, 17, 17, .11) 25%, transparent 0 50%, rgba(17, 17, 17, .11) 0 75%, transparent 0) 0 0 / 4px 4px; }}
 .panel {{ border: 3px solid var(--ink); border-radius: 12px; display: grid; place-items: center; padding: 6%; margin-bottom: 6%; flex: 0 0 auto; }}
 .art {{ width: 44%; height: auto; position: relative; }}
 /* every picture looks like it is on Samantha's little screen: a 2x2 ordered dither, scanlines, and a slow rolling bar */
@@ -130,17 +143,24 @@ p {{ margin: 0 0 .7em; }}
 .cover .hero .art {{ width: 78%; }}
 .cover .foot {{ display: flex; justify-content: space-between; padding: 0 8% 7%; font-weight: 700; font-size: .85em; }}
 .end .face {{ background: {MINT}; }}
+.epigraph .face {{ justify-content: center; padding: 10% 11%; background: {SKY}; }}
+.epigraph .mark {{ font-size: 5em; line-height: .6; font-weight: 800; }}
+.epigraph blockquote {{ margin: 0; }}
+.epigraph blockquote p {{ font-size: 1.35em; font-weight: 700; line-height: 1.3; margin: .2em 0 1em; }}
+.epigraph footer {{ font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .08em; border-top: 3px solid var(--ink); padding-top: .6em; display: inline-block; }}
 a {{ color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px; }}
 .controls {{ display: flex; align-items: center; gap: 14px; }}
 .controls button {{ font: 700 17px/1 "Samantha Sans", system-ui, sans-serif; color: var(--ink); background: #fff; border: 3px solid var(--ink);
   border-radius: 12px; padding: 10px 18px; box-shadow: 3px 4px 0 var(--ink); cursor: pointer; }}
 .controls button:active {{ transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }}
 .controls button:disabled {{ opacity: .35; cursor: default; }}
-.controls button:focus-visible, a:focus-visible {{ outline: 3px solid var(--cobalt); outline-offset: 3px; }}
+.controls button:focus-visible, a:focus-visible {{ outline: 3px solid #d3d6db; box-shadow: 0 0 0 6px #3a3d44; outline-offset: 3px; }}
 .count {{ font-weight: 700; min-width: 4.5em; text-align: center; }}
 .sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
-@media (min-width: 900px) {{ .stage.open {{ transform: translateX(50%); }} }}
-@media (max-width: 899px) {{ .leaf.turned {{ opacity: 0; transition: transform .75s cubic-bezier(.45, .05, .25, 1), z-index 0s .37s, opacity .2s .55s; }} }}
+@media (min-width: 900px) {{ .stage.open {{ transform: translateX(50%); }}
+  /* a spread: the big picture is on the left page, so the right page is only words, set larger and centered */
+  .leaf.words .panel {{ display: none; }} .leaf.words .face {{ justify-content: center; font-size: clamp(16px, calc(var(--w) * .05), 26px); }} .leaf.words h2 {{ font-size: 1.6em; }} .leaf.words .num {{ margin-top: 0; position: absolute; right: 8%; bottom: 5%; }} }}
+@media (max-width: 899px) {{ .leaf.turned {{ opacity: 0; transition: transform .75s cubic-bezier(.65, 0, .35, 1), z-index 0s .375s, opacity .2s .55s; }} }}
 @media (prefers-reduced-motion: reduce) {{ .leaf, .stage {{ transition: none !important; }} .panel::before, .cover .hero span::before {{ animation: none; display: none; }} }}
 """
 
@@ -157,7 +177,7 @@ function show(i, quiet) {
     leaf.inert = k !== at;
     leaf.setAttribute('aria-hidden', k !== at);
   });
-  stage.classList.toggle('open', at > 0 && at < leaves.length - 1);
+  stage.classList.toggle('open', at > 0);
   count.textContent = `${at + 1} / ${leaves.length}`;
   prev.disabled = at === 0; next.disabled = at === leaves.length - 1;
   if (!quiet) live.textContent = `Page ${at + 1} of ${leaves.length}`;
@@ -193,22 +213,34 @@ def build():
                  f'<p class="sub">A picture book about the helper who lives in your computer.</p></div>'
                  f'<div class="hero"><span>{svg("robot")}</span></div>'
                  f'<div class="foot"><span>turing.jaybulb.com</span><span>v{html.escape(version)}</span></div>', "cover")
-    inner = []
-    for n, (title, art, paras) in enumerate(book, 1):
+    inner, n = [], 1  # n: this leaf's place in the book, the same number the counter shows (the cover is 1)
+    for title, art, paras in book:
+        n += 1
+        if art == "quote":  # the opening quote: big words, who said it underneath, no picture and no page number
+            inner.append(leaf(f'<span class="mark" aria-hidden="true">&#8220;</span><blockquote><p>{html.escape(" ".join(paras))}</p>'
+                              f'<footer>{html.escape(title)}</footer></blockquote>', "epigraph"))
+            continue
         body = "".join(f"<p>{html.escape(p)}</p>" for p in paras)
-        inner.append(leaf(f'<div class="panel" style="background:{PANELS[(n - 1) % len(PANELS)]}">{svg(art)}</div>'
+        inner.append(leaf(cls="words", inner=f'<div class="panel" style="background:{PANELS[n % len(PANELS)]}">{svg(art)}</div>'
                           f'<h2>{html.escape(title)}</h2>{body}<span class="num">{n}</span>'))
     end = leaf(f'<div class="panel" style="background:#fff">{svg("heart")}</div><h2>Thanks for reading!</h2>'
                f'<p><a href="../">Meet Samantha</a> and try her for free.</p>'
                f'<p>Grown-ups: how she really works is in <a href="{DOCS}">the full docs</a>.</p>'
-               f'<span class="num">v{html.escape(version)}</span>', "end")
+               f'<span class="num">v{html.escape(version)}</span>', "end words")
+    arts = [None] + [None if art == "quote" else (art, PANELS[(k + 2) % len(PANELS)]) for k, (_, art, _) in enumerate(book)] + [("heart", "#ffffff")]
+    sheets = [cover, *inner, end]
+    for k in range(len(sheets) - 1):
+        if arts[k + 1]:
+            art, tint = arts[k + 1]
+            sheets[k] = sheets[k].replace('<div class="back" aria-hidden="true"></div>',
+                                          f'<div class="back" aria-hidden="true"><div class="spread" style="background:{tint}">{svg(art)}</div></div>', 1)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Samantha, the Tiny Helper: The Turing Book</title>
 <meta name="description" content="A picture book about Samantha, the helper who lives in your computer.">
 <link rel="icon" href="../icon.svg" type="image/svg+xml"><style>{CSS}</style></head>
 <body><main>
-<div class="stage"><div class="book">{cover}{''.join(inner)}{end}</div></div>
+<div class="stage"><div class="book">{''.join(sheets)}</div></div>
 <nav class="controls" aria-label="Turn the pages"><button id="prev" type="button" aria-label="Previous page">&#8249; Back</button>
 <span class="count" id="count" aria-hidden="true"></span><button id="next" type="button" aria-label="Next page">Next &#8250;</button></nav>
 <p class="sr" id="live" aria-live="polite"></p>
@@ -222,7 +254,7 @@ def demo():
     assert 6 <= len(book) <= 16, len(book)
     for page in book:
         assert page[2], f"{page[0]}: no words"
-        assert page[1] in ART, f"{page[0]}: unknown art {page[1]}"
+        assert page[1] in ART or page[1] == "quote", f"{page[0]}: unknown art {page[1]}"
         assert words(page) <= MAX_WORDS, f"{page[0]}: {words(page)} words, a four year old needs {MAX_WORDS} or fewer"
     assert pages("intro\n## A\nart: lock\n\none\n\ntwo") == [("A", "lock", ["one", "two"])]
     page = build()

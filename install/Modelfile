@@ -5,11 +5,11 @@
 # must match a pick made through MLX.
 #
 # Build the GGUF first (python3 training/export_gguf.py), then:
-#   ollama create samantha -f Modelfile
+#   ollama create samantha -f install/Modelfile   (from the repo root)
 # serve.py's /api/chat is already Ollama-compatible, so this makes it reachable
 # from Windows and Linux with no MLX, no Mac.
 
-FROM ./models/samantha-hands.gguf
+FROM ../models/samantha-hands.gguf
 
 TEMPLATE """{{ if .System }}<|im_start|>system
 {{ .System }}<|im_end|>

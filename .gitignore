@@ -17,9 +17,9 @@ hands-train.log
 menubar/build/
 .claude/
 
-scratch-picker/exp*/
-scratch-picker/t/
-scratch-picker/__pycache__/
+training/scratch-picker/exp*/
+training/scratch-picker/t/
+training/scratch-picker/__pycache__/
 
 hands-adapter-*/
 *.npz
