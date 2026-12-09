@@ -129,6 +129,18 @@ line = b.score_line([right, nothing, {"kind": "app", "passed": True}], "fake")
 assert line == "APPBENCH model=fake fix 1/2 app 1/1 total 2/3", line
 line = b.score_line([right, {"kind": "app", "tier": "hard", "passed": False}], "fake")
 assert line.endswith("total 1/2 basic 1/1 hard 0/1"), line
+line = b.score_line([right, {"kind": "fix", "tier": "mutant", "passed": True}, {"kind": "fix", "tier": "hard", "passed": True}], "fake")
+assert line.endswith("basic 1/1 hard 1/1 mutant 1/1"), line
+
+# mutants (eval/mutants.py): one seed's tasks, each check failing on the mutant and passing on the seed it came from
+import mutants  # noqa: E402
+assert mutants.mutations("x = a < b  # a < b\n") == [(1, "<", "<=", "x = a <= b  # a < b\n")]  # comments stay
+found = mutants.tasks(["grades"])
+assert found and all(t["tier"] == "mutant" and t["name"].startswith("mut_grades_") for t in found)
+seed_source = mutants.SEEDS["grades"][0]
+for t in found[:2]:
+    assert not b.run_task(t, post=scripted("Done."))["passed"], t["name"]
+    assert b.run_task(t, post=scripted(f"--- grades.py\n{seed_source.rstrip()}\n---"))["passed"], (t["name"], t["bug"])
 
 box = tempfile.mkdtemp()
 for r in (right, nothing):

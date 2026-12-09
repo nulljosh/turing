@@ -93,10 +93,11 @@ def score_line(results, model):
         rows = [r for r in results if r["kind"] == kind]
         return f"{sum(r['passed'] for r in rows)}/{len(rows)}"
     line = f"APPBENCH model={model} fix {part('fix')} app {part('app')} total {sum(r['passed'] for r in results)}/{len(results)}"
-    hard = [r for r in results if r.get("tier") == "hard"]
-    if hard:  # the second tier, said apart: "basic 6/6 hard 2/5"
-        basic = [r for r in results if r.get("tier") != "hard"]
-        line += f" basic {sum(r['passed'] for r in basic)}/{len(basic)} hard {sum(r['passed'] for r in hard)}/{len(hard)}"
+    tiers = sorted({r.get("tier", "basic") for r in results}, key=lambda t: (t != "basic", t != "hard", t))
+    if tiers != ["basic"]:  # more than the basic six, each tier said apart: "basic 6/6 hard 2/5 mutant 30/41"
+        for tier in tiers:
+            rows = [r for r in results if r.get("tier", "basic") == tier]
+            line += f" {tier} {sum(r['passed'] for r in rows)}/{len(rows)}"
     return line
 
 
@@ -122,6 +123,7 @@ def main(argv=None):
     ap.add_argument("--out", default="")
     ap.add_argument("--sandboxed", action="store_true", help="this machine is a throwaway box: run model-written code here")
     ap.add_argument("--score", default="", help="only add up the task results (*.json) already in this folder")
+    ap.add_argument("--mutants", default="", help="run eval/mutants.py's tasks instead: comma-separated seeds, or all")
     a = ap.parse_args(argv)
     if a.score:
         return print_score(a.score, a.model)
@@ -130,7 +132,12 @@ def main(argv=None):
         return 2
     code_cli.LLM_URL, code_cli.MODEL = a.url, a.model
     names = {n.strip() for n in a.only.split(",") if n.strip()}
-    tasks = [t for t in app_tasks.TASKS if not names or t["name"] in names]
+    if a.mutants:
+        import mutants  # eval/mutants.py: runs each seed's tests to find the mutants they catch
+        tasks = mutants.tasks(None if a.mutants == "all" else [m.strip() for m in a.mutants.split(",")])
+    else:
+        tasks = app_tasks.TASKS
+    tasks = [t for t in tasks if not names or t["name"] in names]
     results = [run_task(t, log=lambda line: print(line, flush=True)) for t in tasks]
     if a.out:
         os.makedirs(a.out, exist_ok=True)
