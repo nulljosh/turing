@@ -1,0 +1,26 @@
+name: fixrows
+
+# Her coder's fix-a-bug rows (training/fix_rows.py), made from the real dataset on a throwaway runner (dataset code
+# runs here or on Kaggle, never on the Mac) and measured in her base's chat template, so a Kaggle round never learns
+# on GPU time that the rows are empty or too long.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["training/fix_rows.py", ".github/workflows/fixrows.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q datasets transformers
+      - run: python3 training/fix_rows.py --check
+      - run: python3 training/fix_rows.py --live 60

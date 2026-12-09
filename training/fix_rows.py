@@ -12,6 +12,7 @@ Kaggle (with CODE_SYSTEM, code_cli's prompt, defined above it). Running dataset 
 so it happens only on Kaggle or in CI (KAGGLE_KERNEL_RUN_TYPE or CI set); on this Mac only our own seed runs.
 
     python3 training/fix_rows.py --check
+    python3 training/fix_rows.py --live 60     # CI only (.github/workflows/fixrows.yml): real rows, her base's tokenizer
 """
 import ast
 import io
@@ -192,6 +193,27 @@ def check():
     print("fix_rows ok")
 
 
+def live(n, base="Qwen/Qwen3-4B-Instruct-2507", maxlen=1536):
+    """Make n rows from the real dataset (CI only) and say how many fit the kernel's MAXLEN in her base's chat template,
+    so a Kaggle round never finds out on GPU time. Exit 1 when under half of the rows read make a row or fit."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
+    os.environ.setdefault("SAMANTHA_HEADLESS", "1")
+    import code_cli
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(base)
+    chats, line = fix_chats(code_cli.SYSTEM, 0, n)
+    sizes = sorted(len(tok.apply_chat_template(c, tokenize=True)) for c in chats)
+    fit = sum(x <= maxlen for x in sizes)
+    print(line)
+    print(f"tokens: min {sizes[0] if sizes else 0} median {sizes[len(sizes) // 2] if sizes else 0} max {sizes[-1] if sizes else 0}; "
+          f"{fit} of {len(chats)} fit MAXLEN={maxlen}")
+    if chats:
+        print("--- one row's request and reply ---\n" + chats[0][1]["content"] + "\n\n" + chats[0][2]["content"][:1200])
+    return 0 if len(chats) >= n // 2 and fit >= len(chats) // 2 else 1
+
+
 if __name__ == "__main__":
     if "--check" in sys.argv:
         check()
+    elif "--live" in sys.argv:
+        sys.exit(live(int(sys.argv[sys.argv.index("--live") + 1])))
