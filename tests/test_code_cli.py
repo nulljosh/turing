@@ -148,4 +148,14 @@ open(os.path.join(argv_dir, "todo.py"), "w").write("import sys\nsys.exit(len(sys
 said_argv = c.Session(argv_dir, confirm=lambda q: True, say=lambda t: None).run("python3 todo.py add buy milk")
 assert "sys.argv was ['todo.py', 'add', 'buy', 'milk']: 4 items" in said_argv, said_argv
 shutil.rmtree(argv_dir)
+# run 9 (2026-12-09): "the tests fail" runs them for her before her first reply, which sees the error
+pre = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(pre, "bank.py"), "w").write("X = 1\n")
+open(os.path.join(pre, "test_bank.py"), "w").write("import unittest\nfrom bank import X\n\n\nclass T(unittest.TestCase):\n    def test_x(self):\n        self.assertEqual(X, 2)\n")
+seen9 = []
+s9 = c.Session(pre, confirm=lambda q: True, say=lambda t: None, post=lambda b: (seen9.append(json.loads(b)), "Done.")[1])
+s9.ask("test_bank.py fails, fix it")
+first9 = seen9[0]["messages"][-1]["content"]
+assert first9.startswith("test_bank.py fails, fix it") and "The tests, run just now" in first9 and "exit 1" in first9, first9
+shutil.rmtree(pre)
 print("code_cli ok")

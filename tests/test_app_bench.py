@@ -27,7 +27,7 @@ FIXED_MEDIAN = T["fix_median"]["files"]["stats.py"].replace("s[n // 2] + s[n // 
 right = b.run_task(T["fix_median"], post=scripted("READ stats.py\nRUN python3 -m unittest",
                                                   f"--- stats.py\n{FIXED_MEDIAN.rstrip()}\n---\nRUN python3 -m unittest",
                                                   "Fixed the even-length median."))
-assert right["passed"] and right["writes"] == 1 and right["runs"] == 2, right["why"]
+assert right["passed"] and right["writes"] == 1 and right["runs"] == 3, right["why"]  # the tests run first for her, then her 2
 assert "exit 0" in right["messages"][-2]["content"], right["messages"][-2]
 
 nothing = b.run_task(T["fix_median"], post=scripted("I could not find a bug."))

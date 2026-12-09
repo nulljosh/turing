@@ -84,7 +84,7 @@ jobs:
       matrix:
         task: ${{ fromJSON(inputs.set == 'mutants' && '["mut-grades","mut-lists","mut-numbers","mut-search","mut-stack","mut-textutil"]' || '["fix_median","fix_slugify","fix_cart","app_todo","app_wordfreq","app_temp","hard_config","hard_flags","hard_guess","hard_wc","hard_bank"]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120  # three runs of a task, each with up to six tries
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
