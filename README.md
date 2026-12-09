@@ -40,6 +40,10 @@ python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
 ./.venv/bin/python app/chat.py
 ```
 
+No model, no GPU, any Mac: `SAMANTHA_NO_LLM=1 ./.venv/bin/python app/chat.py` runs her built-in tools (math, units, dates, weather, disk, definitions, reminders that ask first) without loading a model.
+
+<img src="web/shots/terminal.png" width="600" alt="Samantha in the terminal with no model loaded, answering 14 requests">
+
 `./gate.sh` runs every check (tests, laws, docs coverage, workflows) before a commit.
 
 ## How it's built
