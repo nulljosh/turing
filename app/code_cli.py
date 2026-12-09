@@ -167,6 +167,49 @@ def actions_in(text, hint=None):
     return reads, [r for r in runs if r]
 
 
+SHELL_RUN = {"bash", "sh", "shell", "console", "zsh", "terminal", ""}
+
+
+def shell_runs(text):
+    """Commands in a reply's shell fences (```bash / python3 -m unittest```), for a reply with no RUN line. Lines with a
+    pipe, redirect or chain are left out: a command runs as a plain argv, never through a shell."""
+    runs = []
+    for m in FENCE.finditer(text):
+        if m.group("info").strip().lower() not in SHELL_RUN:
+            continue
+        for line in m.group("body").splitlines():
+            line = re.sub(r"^\s*\$\s*", "", line).strip()
+            if line and not line.startswith(("#", "cd ")) and not re.search(r"[|<>;&]", line) \
+                    and re.match(r"(python3?|node|npm|npx|pytest|go|cargo|make|ruby|swift|sh|bash)\b", line):
+                runs.append(line)
+    return runs[:4]
+
+
+TEST_FILE = re.compile(r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|test\.js|[^/]*\.test\.[jt]s|[^/]*_test\.go)$")
+
+
+def is_test(rel):
+    """Whether a path is a test file (test_x.py, x_test.py, test.js, x.test.js, x_test.go) or under a tests folder."""
+    return bool(TEST_FILE.search(rel)) or rel.split("/")[0] in ("tests", "test", "__tests__")
+
+
+def test_command(root):
+    """The command that runs the tests of the project in root, guessed from its files, or None when it has none."""
+    files = list_files(root)
+    if any(f.endswith(".py") and is_test(f) for f in files):
+        return "python3 -m unittest" if any(re.search(r"(^|/)test_[^/]*\.py$", f) for f in files) else \
+            "python3 -m unittest discover -p '*_test.py'"
+    js = [f for f in files if f.endswith((".js", ".mjs")) and is_test(f)]
+    if "package.json" in files:
+        try:
+            with open(os.path.join(root, "package.json")) as f:
+                if json.load(f).get("scripts", {}).get("test"):
+                    return "npm test"
+        except (OSError, ValueError, AttributeError):
+            pass
+    return f"node {js[0]}" if js else None
+
+
 def ask_model(messages, post=None):
     """The local model's reply to the conversation, or a line saying why there is none (never an exception)."""
     body = json.dumps({"model": MODEL, "messages": messages, "temperature": 0, "max_tokens": 2048}).encode()
@@ -226,6 +269,7 @@ class Session:
             system += "\n\nTheir contents now, in the same form you write a file:\n\n" + "\n\n".join(shown)
         self.messages = [{"role": "system", "content": system}]
         self.undo = []  # one entry per accepted write: [(path, old content or None)]
+        self.request = ""  # the request being worked on: tests change only when it asks
 
     def read(self, rel):
         """A file's text for the model, capped, or why it cannot be read."""
@@ -245,6 +289,9 @@ class Session:
                 done.append(f"{rel}: refused (outside the folder, hidden, or a secret)")
                 continue
             old = open(path, errors="replace").read() if os.path.isfile(path) else None
+            if old is not None and is_test(rel) and not re.search(r"\btests?\b", self.request, re.I):
+                done.append(f"{rel}: not written. The tests stay as they are: change the code until they pass.")
+                continue
             diff = "".join(difflib.unified_diff((old or "").splitlines(True), (new + "\n").splitlines(True), f"a/{rel}", f"b/{rel}"))
             if not diff:
                 done.append(f"{rel}: unchanged, it already holds exactly that")  # say so, or she rewrites it forever
@@ -297,6 +344,7 @@ class Session:
     def ask(self, request):
         """Work on one request: model turns with reads, writes and runs fed back, at most ROUNDS. Her last words."""
         self.messages.append({"role": "user", "content": request})
+        self.request = request
         hint = request_file(request)  # "write todo.py": the one file a bare code fence must be
         reply, last = "", None
         for _ in range(ROUNDS):
@@ -307,6 +355,10 @@ class Session:
             words = re.sub(r"^[ \t>*-]*(?:READ|RUN):?[ \t].*$", "", without_edits(reply, hint), flags=re.M).strip()
             if words:
                 self.say(words)
+            runs = runs or shell_runs(reply)
+            if edits and not runs:  # a small model rarely checks her own work: run the project's tests for her
+                test = test_command(self.root)
+                runs = [test] if test else []
             dropped = runs[RUNS_MAX:]
             results = [self.read(r) for r in reads] + self.write(edits) + [self.run(c) for c in runs[:RUNS_MAX]]
             if dropped:

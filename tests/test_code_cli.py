@@ -1,6 +1,7 @@
 """app/code_cli.py with a fake model: reads, a diffed write on yes, a refused write, a run, /undo, and no path escapes."""
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -87,4 +88,20 @@ many = "\n".join(f"RUN echo {i}" for i in range(20))
 s5 = c.Session(root, confirm=lambda q: True, say=lambda t: None, post=lambda b, it=iter([many, "Done."]): next(it))
 s5.ask("echo")
 assert "12 more commands not run" in s5.messages[3]["content"]
+# run 4 (2026-12-09): shell fences run, existing tests locked, the tests run for her after a change she never ran
+assert c.shell_runs("Run:\n```bash\n$ python3 -m unittest\n```") == ["python3 -m unittest"]
+assert c.shell_runs("```sh\necho hi | python3 wf.py\ncd /\nrm -rf x\n```") == []  # pipes, cd and non-dev commands never run
+assert c.shell_runs("```python\npython3 x.py\n```") == [] and c.is_test("test_bank.py") and c.is_test("tests/a.py")
+assert not c.is_test("bank.py") and not c.is_test("contest.py")
+lock = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(lock, "bank.py"), "w").write("X = 1\n")
+open(os.path.join(lock, "test_bank.py"), "w").write("import unittest\nfrom bank import X\n\n\nclass T(unittest.TestCase):\n    def test_x(self):\n        self.assertEqual(X, 2)\n")
+assert c.test_command(lock) == "python3 -m unittest"
+replies6 = iter(["--- test_bank.py\nprint('gone')\n---", "--- bank.py\nX = 2\n---", "Done."])
+s6 = c.Session(lock, confirm=lambda q: True, say=lambda t: None, post=lambda b: next(replies6))
+s6.ask("fix bank.py so the check passes")
+log6 = [m["content"] for m in s6.messages if m["role"] == "user"]
+assert "tests stay as they are" in log6[1] and "import unittest" in open(os.path.join(lock, "test_bank.py")).read()
+assert "RUN python3 -m unittest: exit 0" in log6[2], log6[2]  # her change, run for her
+shutil.rmtree(lock)
 print("code_cli ok")
