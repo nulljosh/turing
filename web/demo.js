@@ -518,7 +518,7 @@
           statusEl.textContent = was;
           if (!x.ok || !x.d.image) return x.d.fallback ? fromMemory(x.d.answer) : x.d.answer || 'I could not draw that one.';
           window.samanthaPaintSrc(x.d.image, subject);
-          return 'Here it is: ' + subject + '. An image model on Cloudflare imagined it, and I am rebuilding it from 30,000 squares.';
+          return 'Here it is: ' + subject + '.';
         })
         .catch(function () { statusEl.textContent = was; return fromMemory("I couldn't reach my image model, so here's one I know by heart."); });
       // The image model is out (Workers AI's free daily allowance, or the network): paint a picture she knows instead of stopping.
