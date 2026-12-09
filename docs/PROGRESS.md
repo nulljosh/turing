@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-09: v10.13.0 She codes: `samantha code` fixes a bug or builds a small app on its own in 6 to 8 of 11 projects on the new coding bench (her first run: 1 of 6). Stuck, she tries four fixes and keeps one that passes the tests; the tests run for her and stay locked; her edits parse however the model writes them. Her own coder now trains on 1,000 fix-a-bug rows a round in her own format, and a bug factory makes 41 more test tasks.
 - 2026-12-09: v10.12.3 The Turing Book gets four painted spot illustrations (Samantha, privacy, asking first, what's next), made with Higgsfield in the brand's greys, in web/book-art/.
 - 2026-12-09: v10.12.2 The Turing Book grows up: a 14-page field guide for any age, with how she works, privacy, asking first, getting started, things to try and older Macs.
 - 2026-12-09: v10.12.1 The Mac app looks like Ventura's own apps: a frosted, see-through window and frosted cards and input.

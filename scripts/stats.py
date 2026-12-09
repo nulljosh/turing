@@ -19,6 +19,7 @@ MEASURED = {
     "confidently_wrong": {"before": 18, "after": 0},
     "picker_unseen_percent": {"before": 6, "after": 75},  # regex router 30/463, her own picker 692/834, eval/hands.py
     "project_eval": "29/29",
+    "coding_bench": {"before": "1/6", "after": "6-8/11"},  # eval/app_bench.py in code.yml, 2026-12-09: first run, then runs with tries (8, 6)
     "chat_tests": "18/18",
     "faq_paraphrase": "13/16",
     "multistep_latency_seconds": {"before": "minutes (8B)", "after": 5.3},
