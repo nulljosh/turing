@@ -13,6 +13,10 @@ on:
         description: "GGUF URL (empty: the coder samantha code ships with)"
         required: false
         default: ""
+      adapter:
+        description: "Her own coder: kaggle = the latest output of joshuatrommel/samantha-coder-train, as a GGUF LoRA over gguf (its base)"
+        required: false
+        default: ""
       set:
         description: "basic: the 11 hand-written tasks; mutants: eval/mutants.py's machine-made fix tasks, one runner a seed"
         required: false
@@ -26,7 +30,7 @@ on:
     paths: ["app/code_cli.py", "eval/app_bench.py", "eval/app_tasks.py", ".github/workflows/code.yml"]
 
 concurrency:
-  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}
+  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}
   cancel-in-progress: true
 
 permissions:
@@ -37,7 +41,43 @@ env:
   GGUF_DEFAULT: https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/qwen2.5-coder-3b-instruct-q4_k_m.gguf
 
 jobs:
+  adapter:
+    # Her trained LoRA from Kaggle, turned into a GGUF LoRA with llama.cpp's own converter. The Kaggle token lives in
+    # this job only: the task jobs run model-written code and never see a secret, they get the GGUF as an artifact.
+    if: inputs.adapter == 'kaggle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch the adapter from Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          pip install -q kaggle six
+          kaggle kernels output joshuatrommel/samantha-coder-train -p ~/out -o --file-pattern 'coder-adapter/.*'
+          rm -rf ~/.kaggle
+          a=$(dirname "$(find ~/out -name adapter_config.json | head -1)")
+          [ -n "$a" ] && [ "$a" != . ] || { echo "no adapter in the latest output"; exit 1; }
+          echo "ADAPTER=$a" >> "$GITHUB_ENV"
+          python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['base_model_name_or_path'])" "$a/adapter_config.json" | tee ~/base.txt
+      - name: Convert to a GGUF LoRA (llama.cpp's convert_lora_to_gguf.py, same tag as the server)
+        run: |
+          mkdir -p ~/src "$GITHUB_WORKSPACE/lora" && curl -fsSL "https://github.com/ggml-org/llama.cpp/archive/refs/tags/$LLAMA_TAG.tar.gz" | tar -xz -C ~/src
+          src=$(find ~/src -maxdepth 1 -name 'llama.cpp-*' | head -1)
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers safetensors sentencepiece numpy "$src/gguf-py"
+          python3 "$src/convert_lora_to_gguf.py" "$ADAPTER" --base-model-id "$(cat ~/base.txt)" --outtype f16 --outfile "$GITHUB_WORKSPACE/lora/lora.gguf"
+          cp ~/base.txt "$GITHUB_WORKSPACE/lora/lora-base.txt"; ls -la "$GITHUB_WORKSPACE/lora"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lora-gguf
+          path: lora/
+
   task:
+    needs: adapter
+    if: always() && needs.adapter.result != 'failure' && needs.adapter.result != 'cancelled'
     strategy:
       fail-fast: false
       matrix:
@@ -69,6 +109,11 @@ jobs:
           mkdir -p ~/models ~/llama
           [ -s ~/models/"$FILE" ] || curl -fsSL -o ~/models/"$FILE" "$URL"
           curl -fsSL "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" | tar -xz -C ~/llama
+      - uses: actions/download-artifact@v4
+        if: inputs.adapter == 'kaggle'
+        with:
+          name: lora-gguf
+          path: ~/lora
       - name: Serve
         env:
           FILE: ${{ steps.m.outputs.file }}
@@ -77,7 +122,8 @@ jobs:
           export LD_LIBRARY_PATH="$(dirname "$srv"):$LD_LIBRARY_PATH"
           # --reasoning-budget 0: a thinking model (Qwen3.5) answers straight away, as on a Mac where she must be quick;
           # a model with no thinking switch is unchanged
-          nohup "$srv" -m ~/models/"$FILE" --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --reasoning-budget 0 --alias coder > ~/server.log 2>&1 &
+          lora=""; [ -f ~/lora/lora.gguf ] && { lora="--lora $HOME/lora/lora.gguf"; echo "her adapter over $(cat ~/lora/lora-base.txt)"; }
+          nohup "$srv" -m ~/models/"$FILE" $lora --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --reasoning-budget 0 --alias coder > ~/server.log 2>&1 &
           for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && { echo "up after ${i}x2 s"; exit 0; }; sleep 2; done
           tail -40 ~/server.log; exit 1
       - name: Bench
