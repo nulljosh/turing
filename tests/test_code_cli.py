@@ -72,4 +72,19 @@ assert c.edits_in("Here:\n```python\nprint(1)\n```\nOr:\n```python\nimport sys\n
 assert "--- app.py\nprint('hi')\n---" in small.messages[0]["content"]
 open(os.path.join(root, "hi.py"), "w").write("print('ran')\n")
 assert "ran" in c.Session(root, confirm=lambda q: True, say=lambda t: None).run("hi.py")
+# run 3 (2026-12-09): the program file among several names, a no-op write said out loud, repeats and unrun changes nudged
+assert c.request_file("Write todo.py ... keep the items in todo.json") == "todo.py"
+assert c.request_file("node test.js fails. Fix slugify.js") is None and c.request_file("make notes.json") == "notes.json"
+said3, replies3 = [], iter(["--- app.py\nprint('hi')\n---", "--- app.py\nprint('hi')\n---", "Done."])
+s3 = c.Session(root, confirm=lambda q: True, say=said3.append, post=lambda b: next(replies3))
+s3.ask("tidy app.py")
+log3 = "\n".join(m["content"] for m in s3.messages if m["role"] == "user")
+assert "unchanged" in log3 and "exactly the same reply" in log3, log3
+s4 = c.Session(root, confirm=lambda q: True, say=lambda t: None, post=lambda b, it=iter(["--- app.py\nprint('yo')\n---", "Done."]): next(it))
+s4.ask("say yo")
+assert "Nothing was run after that change" in s4.messages[3]["content"], s4.messages[3]["content"]
+many = "\n".join(f"RUN echo {i}" for i in range(20))
+s5 = c.Session(root, confirm=lambda q: True, say=lambda t: None, post=lambda b, it=iter([many, "Done."]): next(it))
+s5.ask("echo")
+assert "12 more commands not run" in s5.messages[3]["content"]
 print("code_cli ok")
