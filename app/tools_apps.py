@@ -48,7 +48,7 @@ def weather(place=""):
     url = "https://wttr.in/" + urllib.parse.quote(place.strip()) + "?format=%l:+%C,+%t,+feels+%f"
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8"}), timeout=10) as r:
-            out = r.read(300).decode("utf-8", "ignore").strip()
+            out = re.sub(r"\s+,", ",", r.read(300).decode("utf-8", "ignore").strip())  # wttr pads the condition: "Overcast ,"
     except Exception as e:
         return f"Couldn't get the weather: {e}"
     return out if "°" in out else f"No weather for {place!r}."
