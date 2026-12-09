@@ -77,7 +77,8 @@ def safe(root, rel):
     return real
 
 
-BLOCK = re.compile(r"^---[ \t]*(?:([^\s-][^\n]*)|\n([\w./-]+\.\w{1,6}|Makefile|Dockerfile)[ \t]*)\n(.*?)\n---[ \t]*$", re.M | re.S)
+BLOCK = re.compile(r"^---[ \t]*(?:([^\s-][^\n]*)|\n([\w./-]+\.\w{1,6}|Makefile|Dockerfile)[ \t]*)\n(.*?)(?:\n---[ \t]*$|\n*\Z)", re.M | re.S)
+# (a reply that ends inside a block, its closing --- never written, still writes the file: Qwen3-4B, 2026-12-09)
 # a small model often writes markdown instead: a fenced block, its file named on the line above it ("### cart.py",
 # "1. **Create the `todo.py` file:**") or in the fence's info string ("```python todo.py")
 FENCE = re.compile(r"^```(?P<info>[^\n]*)\n(?P<body>.*?)\n```[ \t]*$", re.M | re.S)

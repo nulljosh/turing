@@ -137,4 +137,7 @@ shutil.rmtree(ex)
 # run 6 (2026-12-09): a unittest rule line she echoed back became a file named "-----"
 rule = "-" * 70
 assert c.edits_in(f"FAIL: test_even\n{rule}\nTraceback\n{rule}\nRan 2 tests") == []
+# Qwen3-4B (2026-12-09): a whole app in a block whose closing --- never came
+assert c.edits_in("--- temp.py\nimport sys\nprint(sys.argv)\n") == [("temp.py", "import sys\nprint(sys.argv)")]
+assert c.edits_in("--- a.py\nx = 1\n---\nThen:\n--- b.py\ny = 2") == [("a.py", "x = 1"), ("b.py", "y = 2")]
 print("code_cli ok")
