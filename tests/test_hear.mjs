@@ -3,7 +3,7 @@ import worker, { pcmToWav, HEAR_MAX } from "../worker.js";
 
 const fail = (...a) => { console.log("FAIL", ...a); process.exit(1); };
 let sent = null;
-const env = { ASSETS: { fetch: () => new Response("asset") },
+const env = { ASSETS: { fetch: () => new Response("asset") }, BUDGET: { idFromName: () => "site", get: () => ({ fetch: async () => Response.json({ ok: true }) }) },
   AI: { run: async (model, input) => { sent = { model, input }; return { text: "  open the   notes app " }; } } };
 const post = (body, type = "application/octet-stream", method = "POST") =>
   worker.fetch(new Request("https://turing.jaybulb.com/api/stt", { method, headers: { "content-type": type }, body: method === "POST" ? body : undefined }), env, {});

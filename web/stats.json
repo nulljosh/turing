@@ -1,5 +1,5 @@
 {
-  "version": "10.7.5",
+  "version": "10.7.6",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -67,6 +67,10 @@
         "total": 13,
         "documented": 13
       },
+      "app/ram_guard.py": {
+        "total": 14,
+        "documented": 14
+      },
       "app/robot.py": {
         "total": 6,
         "documented": 6
@@ -80,8 +84,8 @@
         "documented": 33
       },
       "app/tools_agent.py": {
-        "total": 9,
-        "documented": 9
+        "total": 10,
+        "documented": 10
       },
       "app/tools_apps.py": {
         "total": 15,
@@ -136,8 +140,8 @@
         "documented": 3
       },
       "app/tools_llm.py": {
-        "total": 12,
-        "documented": 12
+        "total": 13,
+        "documented": 13
       },
       "app/tools_logo.py": {
         "total": 29,
@@ -312,8 +316,8 @@
         "documented": 4
       },
       "eval/laws.py": {
-        "total": 4,
-        "documented": 4
+        "total": 6,
+        "documented": 6
       },
       "eval/misses.py": {
         "total": 4,

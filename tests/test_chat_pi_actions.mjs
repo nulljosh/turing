@@ -28,7 +28,7 @@ for (const q of ["what is a kernel", "why is the sky blue", "who are you", "note
 const store = new Map();
 globalThis.caches = { default: { match: async k => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); } } };
 globalThis.fetch = async () => new Response(JSON.stringify({ query: { search: [] } }), { headers: { "content-type": "application/json" } });
-const env = { ASSETS: { fetch: () => new Response("asset") }, AI: { run: async () => ({ response: "UNKNOWN" }) } };
+const env = { ASSETS: { fetch: () => new Response("asset") }, BUDGET: { idFromName: () => "site", get: () => ({ fetch: async () => Response.json({ ok: true }) }) }, AI: { run: async () => ({ response: "UNKNOWN" }) } };
 const ctx = { waitUntil: () => {} };
 const SYS = { role: "system", content: "You are Samantha... [[led blink]] blinks the Pi's green light once." };
 const chat = async messages => (await (await worker.fetch(new Request("https://turing.jaybulb.com/api/chat", { method: "POST",

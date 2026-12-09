@@ -24,7 +24,7 @@ console.log("PASS: greetings with small talk get a friendly answer, an introduct
 const store = new Map();
 globalThis.caches = { default: { match: async k => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); } } };
 globalThis.fetch = async () => new Response(JSON.stringify({ query: { search: [] } }), { headers: { "content-type": "application/json" } });
-const env = { ASSETS: { fetch: () => new Response("asset") }, AI: { run: async () => ({ response: "UNKNOWN" }) } };
+const env = { ASSETS: { fetch: () => new Response("asset") }, BUDGET: { idFromName: () => "site", get: () => ({ fetch: async () => Response.json({ ok: true }) }) }, AI: { run: async () => ({ response: "UNKNOWN" }) } };
 const ctx = { waitUntil: () => {} };
 const chat = q => worker.fetch(new Request("https://turing.jaybulb.com/api/chat", { method: "POST",
   headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: q }] }) }), env, ctx);

@@ -15,7 +15,7 @@ import sys
 
 ROOT = os.path.expanduser("~/Documents/Code")
 EXT = {".py", ".swift", ".js", ".mjs", ".ts", ".html", ".css", ".c", ".h", ".sh", ".rs", ".go", ".kt"}
-SKIP_DIRS = re.compile(r"(^|/)(vault|_attic|_external|node_modules|build|dist|vendor|\.venv|third_party)(/|$)")
+SKIP_DIRS = re.compile(r"(^|/)(vault|_attic|_external|node_modules|build|dist|vendor|\.venv|third_party|sealed)(/|$)")
 SKIP_FILES = re.compile(r"(\.min\.(js|css)$|lock|_weights\.h$|_golden\.h$|generated|\.pb\.)", re.I)
 SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|\bghp_[A-Za-z0-9]{30,}"
                     r"|\bre_[A-Za-z0-9]{20,}|(?i:(api_?key|secret|token|password)\s*[:=]\s*['\"][A-Za-z0-9_\-]{16,})")

@@ -18,13 +18,17 @@ const store = new Map();
 globalThis.caches = { default: { match: async k => store.get(k.url), put: async (k, r) => { store.set(k.url, r); } } };
 const worker = (await import("../worker.js")).default;
 const ctx = { waitUntil: p => p };
-const env = key => ({ ASSETS: { fetch: () => new Response("asset") }, ELEVENLABS_API_KEY: key });
+const env = key => ({ ASSETS: { fetch: () => new Response("asset") }, BUDGET: { idFromName: () => "site", get: () => ({ fetch: async () => Response.json({ ok: true }) }) }, ELEVENLABS_API_KEY: key });
 const post = (body, headers = {}) => new Request("https://turing.heyitsmejosh.com/api/speak", {
   method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 const expect = (what, got, want) => { if (got !== want) { console.log("FAIL", what, got, "!=", want); process.exit(1); } };
 expect("empty text", (await worker.fetch(post({ text: "  " }), env("k"), ctx)).status, 400);
 expect("other site", (await worker.fetch(post({ text: "hi" }, { origin: "https://evil.example" }), env("k"), ctx)).status, 403);
 expect("no key", (await worker.fetch(post({ text: "hi" }), env(undefined), ctx)).status, 503);
+const broke = { ...env("k"), BUDGET: { idFromName: () => "site", get: () => ({ fetch: async () => Response.json({ ok: false }) }) } };
+expect("the day's voice budget is spent", (await worker.fetch(post({ text: "a brand new line" }), broke, ctx)).status, 429);
+expect("no budget binding, no voice", (await worker.fetch(post({ text: "another new line" }), { ...env("k"), BUDGET: undefined }, ctx)).status, 429);
+expect("a huge body is refused", (await worker.fetch(new Request("https://turing.heyitsmejosh.com/api/speak", { method: "POST", headers: { "content-type": "application/json", "content-length": "70000" }, body: "{}" }), env("k"), ctx)).status, 413);
 let calls = 0;
 const realFetch = globalThis.fetch;
 let sent;

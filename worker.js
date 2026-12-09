@@ -641,12 +641,52 @@ async function draw(env, ctx, q) {
 const isQuota = (e) => /daily free allocation|4006/.test(String(e?.message || e));
 // Wraps env.AI for one request and remembers whether any run failed, so cached() never keeps a
 // decline that only happened because the model was out for the day.
+// Every model run also spends from one daily budget for the whole site (Budget below), so no stranger, however many
+// addresses or Cloudflare locations they use, can run up the bill: the per-minute limits are per location and per visitor.
 function watchAI(env) {
   const seen = { failed: false };
   if (!env.AI) return { env, seen };
   const e = Object.create(env);
-  e.AI = { run: async (...a) => { try { return await env.AI.run(...a); } catch (err) { seen.failed = true; throw err; } } };
+  e.AI = { run: async (...a) => { try { await spendOrThrow(env, "ai", AI_COST[a[0]] || 1); return await env.AI.run(...a); } catch (err) { seen.failed = true; throw err; } } };
   return { env: e, seen };
+}
+
+// The site's daily allowance, all visitors and all locations together (UTC days). Units: AI_COST per model run,
+// characters for ElevenLabs. Worst case about $4 a day of Workers AI and 15,000 voice characters.
+export const DAY_CAP = { ai: 2000, speak: 15000 };
+const AI_COST = { "@cf/openai/gpt-oss-120b": 5, "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 2 };
+// One Durable Object for the site keeps the counts, so a check is the same everywhere at once. With no binding, or
+// when it cannot answer, the answer is no: a missing check must never mean "spend freely".
+export async function spend(env, kind, cost) {
+  if (!env.BUDGET) return false;
+  try {
+    const r = await env.BUDGET.get(env.BUDGET.idFromName("site")).fetch("https://budget/spend", { method: "POST", body: JSON.stringify({ kind, cost, cap: DAY_CAP[kind] }) });
+    return (await r.json()).ok === true;
+  } catch { return false; }
+}
+async function spendOrThrow(env, kind, cost) {
+  if (!(await spend(env, kind, cost))) throw new Error("daily free allocation reached: the site's own budget for today is spent");   // isQuota reads this as out for the day
+}
+export class Budget {
+  constructor(state) { this.state = state; }
+  async fetch(request) {
+    const { kind, cost, cap } = await request.json();
+    const day = new Date().toISOString().slice(0, 10), key = `${day}:${kind}`;
+    const used = (await this.state.storage.get(key)) || 0;
+    if (!(cost > 0) || !(cap > 0) || used + cost > cap) return Response.json({ ok: false, used });
+    if (!used) for (const old of (await this.state.storage.list()).keys()) if (!old.startsWith(day)) await this.state.storage.delete(old);   // a new day: yesterday's counts go
+    await this.state.storage.put(key, used + cost);
+    return Response.json({ ok: true, used: used + cost });
+  }
+}
+
+// The per-visitor limits key on the address. An IPv6 visitor usually owns a whole /64 and can rotate through it,
+// so for IPv6 the key is the /64, not the address.
+export function visitorKey(ip) {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.split("::"), h = head ? head.split(":") : [], t = tail ? tail.split(":") : [];
+  const full = ip.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return full.slice(0, 4).map(x => (x || "0").toLowerCase().replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
 // Joshua's cloned voice only reads words Turing itself answered with, whole or a sentence at a time
@@ -709,6 +749,7 @@ async function speak(env, ctx, text, format, who) {
   const hit = await caches.default.match(key);
   if (hit) return hit;
   if (!env.ELEVENLABS_API_KEY) return new Response("No voice configured", { status: 503 });
+  if (!(await spend(env, "speak", text.length))) return new Response("Out of voice for today", { status: 429 });   // every new character costs ElevenLabs credits
   const out = `output_format=${pcm ? "pcm_16000" : "mp3_44100_128"}`;
   const r = await fetch(SPEAK_V4 ? `https://api.elevenlabs.io/v1/text-to-dialogue?${out}` : `https://api.elevenlabs.io/v1/text-to-speech/${voice}?${out}`, {
     method: "POST",
@@ -738,13 +779,14 @@ async function hear(request, env) {
   const text = (s, status = 200) => new Response(s, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   if (request.method !== "POST") return text("POST /api/stt", 405);
   if (!(request.headers.get("content-type") || "").startsWith("application/octet-stream")) return text("raw PCM only", 415);
-  const ip = request.headers.get("cf-connecting-ip") || "anon";
+  const ip = visitorKey(request.headers.get("cf-connecting-ip") || "anon");
   if (env.HEAR_LIMIT && !(await env.HEAR_LIMIT.limit({ key: ip })).success) return text("Too much listening for one minute", 429);
   const pcm = await request.arrayBuffer();
   if (!pcm.byteLength || pcm.byteLength % 2 || pcm.byteLength > HEAR_MAX) return text("16-bit mono 16 kHz PCM, 15 s at most", 400);
   const wav = pcmToWav(pcm);
   let b = ""; for (let i = 0; i < wav.length; i += 0x8000) b += String.fromCharCode(...wav.subarray(i, i + 0x8000));
   try {
+    if (!(await spend(env, "ai", 1))) return text("Out of listening for today", 429);
     const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(b), language: "en" });
     return text(String(r?.text || "").replace(/\s+/g, " ").trim());
   } catch { return text("Hearing unavailable", 502); }
@@ -807,6 +849,8 @@ export default {
     if (!["/api/ask", "/api/pick", "/api/draw", "/api/chat", "/api/speak", "/api/stt", "/api/spotify/page"].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (request.method !== "POST") return new Response("POST only", { status: 405 });
     if (url.pathname === "/api/stt") return hear(request, env);
+    // nothing this site answers needs a big body; a huge one only burns paid CPU time scanning it
+    if (Number(request.headers.get("content-length") || 0) > 65536) return new Response("Too big", { status: 413 });
     // JSON only. A form on someone else's page cannot send application/json without a preflight, and there is no CORS here to pass one.
     if (!(request.headers.get("content-type") || "").startsWith("application/json")) return new Response("JSON only", { status: 415 });
     const origin = request.headers.get("origin");
@@ -817,7 +861,7 @@ export default {
     // hitting this straight over the internet with no browser at all), or from no Origin at all.
     if (from && !["turing.jaybulb.com", "turing.heyitsmejosh.com", "joshuatree.jaybulb.com", "joshuatree.heyitsmejosh.com", "localhost", "127.0.0.1"].includes(from))
       return new Response("Not from here", { status: 403 });
-    const ip = request.headers.get("cf-connecting-ip") || "anon";
+    const ip = visitorKey(request.headers.get("cf-connecting-ip") || "anon");
     if (env.LIMIT && !(await env.LIMIT.limit({ key: ip })).success) {
       const busy = "That's a lot of questions in one minute. Give me a moment.";
       return Response.json(isChat ? ollamaReply(busy) : { answer: busy }, { status: 429 });

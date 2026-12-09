@@ -125,3 +125,28 @@ Source: Apple Note, screenshot `notes/attachments/2026-10-19/turing-1.png` (turi
 - [ ] Always-on training: a rented GPU at $10 to $20 a month runs a picker round whenever her misses grow, recursively. Kaggle (free) is the base while the account works; Modal or RunPod is the paid fallback, CLI-driven, no browser. Needs Joshua's signup and card. Nothing runs on his Mac on a timer (house rule); a cloud job is fine.
 - [ ] Niche skills as their own small trained heads: tutoring math, playing his games, any subject he wants a specialist for.
 - [ ] Picker base refresh (researched 2026-11-16 on Hugging Face): the shipped picker is still Qwen2.5-1.5B from 2024. There is no small Qwen4 yet (only a hosted qwen4-max preview). Candidates, all with MLX builds: Gemma 4 E2B-it (Apache 2.0, plain transformer, fastest to train here), Granite 4.2 3B (Apache 2.0, Aug 2026), Qwen3.5-2B and 0.8B (Apache 2.0, Feb 2026; hybrid layers train slowly in MLX), LFM3-1.7B (Liquid, Oct 23 2026, newest, LFM licence with a revenue cap). For the computer-use goal, Microsoft Fara1.5-4B (MIT, July 2026) is a screen agent worth trying beside the picker. Order: Gemma 4 E2B, then Granite 4.2 3B, then LFM3.
+
+## Inbox
+
+Notes from Joshua, ingested as they came in. Each one moves up into the plan above or gets done.
+
+### Ingested 2026-11-08
+
+### Ingested 2026-11-13
+
+### Ingested 2026-11-16
+- [ ] (Turing) Replies are too verbose. Why does she mention Cloudflare? Screenshot: "An image model on Cloudflare imagined it, and I am rebuilding it from 30,000 squares." (notes/attachments/2026-11-16/22160-1.png).
+- [ ] (Turing) What she can do does not need to be listed; the video shows it. How can we make the video more accessible? The video still needs to be uploaded to the landing page.
+- [ ] (Turing) Logo should look more like an LLM or robot, not a waveform (see the logo line above). Remove the mascot and old logo everywhere (landing, favicon, app icon): just the new logo.
+- [ ] (Turing landing) Still sucks, no hero background. Remove the Victorian princess. Use screenshots of the features with dither and scanlines. Remove the typewriter animation. Hero buttons hide their text on hover?
+- [ ] (Turing trailer) New trailer is pretty good, but the dogfood folder files it creates must auto-delete after the trailer is made. Make a skill for the trailer.
+
+### Ingested 2026-11-23
+
+  - Landing page demo is too fast.
+
+### Ingested 2026-12-07
+- [ ] The landing demo's paint times out and falls back: "I couldn't reach my image model, so here's one I know by heart." Asked for an all-night diner, got Chess on her Mac. notes/attachments/2026-12-07/23883-1.png
+- [ ] Refresh the architecture svg and markdown file. Simplify.
+- [ ] Refresh icon and logo using Higgs (goes with the logo line above).
+- [ ] Make a book like Joshua Tree.

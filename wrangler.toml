@@ -55,3 +55,12 @@ namespace_id = "2113"
   [ratelimits.simple]
   limit = 30
   period = 60
+
+# one daily budget for the whole site, every visitor and location together (worker.js Budget, DAY_CAP)
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "Budget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Budget"]

@@ -23,7 +23,7 @@ globalThis.fetch = async (url, init = {}) => {
     return player === 200 ? Response.json({ is_playing: true, item: { name: "Song", artists: [{ name: "Band" }] } }) : new Response("", { status: player });
   return new Response(null, { status: 204 });
 };
-const env = { ASSETS: { fetch: () => new Response("asset") } };
+const env = { ASSETS: { fetch: () => new Response("asset") }, BUDGET: { idFromName: () => "site", get: () => ({ fetch: async () => Response.json({ ok: true }) }) } };
 const post = b => worker.fetch(new Request("https://turing.jaybulb.com/api/spotify/page", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }), env, { waitUntil() {} });
 const login = { client_id: "0123456789abcdef0123456789abcdef", refresh_token: "R1" };
 
