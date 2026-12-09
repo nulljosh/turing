@@ -12,6 +12,8 @@ import re
 import subprocess
 import tempfile
 
+import ram_guard
+
 MODEL = os.environ.get("SAMANTHA_VISION", "mlx-community/Qwen2.5-VL-3B-Instruct-4bit")
 IMAGES = (".png", ".jpg", ".jpeg", ".heic", ".gif", ".webp", ".tiff", ".tif", ".bmp")
 _eyes = None  # (model, processor, config), loaded on first look and kept
@@ -25,9 +27,11 @@ def _headless():
 
 
 def _load():
-    """The vision model, loaded once. Raises OSError when mlx-vlm or the weights are not here."""
+    """The vision model, loaded once. Raises OSError when mlx-vlm or the weights are not here, and ram_guard.NoRoom
+    (an OSError with a sentence) when the Mac has no room for it: then mlx_vlm is never imported."""
     global _eyes
     if _eyes is None:
+        ram_guard.require(ram_guard.EST_VISION, "her eyes")
         try:
             from mlx_vlm import load
             from mlx_vlm.utils import load_config
@@ -40,9 +44,9 @@ def _load():
 
 def look(image, question):
     """What the vision model says about one image file, in a few plain sentences."""
+    model, processor, config = _load()  # first: the ram_guard check runs before mlx_vlm is imported
     from mlx_vlm import generate
     from mlx_vlm.prompt_utils import apply_chat_template
-    model, processor, config = _load()
     ask = (question.strip() or "Describe what you see.") + " Answer in two or three plain sentences. If you cannot tell, say so."
     prompt = apply_chat_template(processor, config, ask, num_images=1)
     got = generate(model, processor, prompt, image=[image], max_tokens=200, verbose=False)
@@ -53,6 +57,8 @@ def _answer(image, question):
     """look(), with every failure as a sentence."""
     try:
         said = look(image, question)
+    except ram_guard.NoRoom as e:
+        return str(e)  # the reason, in plain words
     except OSError:
         return "My eyes need the vision model: .venv/bin/pip install mlx-vlm, then ask again (the first look downloads about 2GB)."
     except Exception as e:

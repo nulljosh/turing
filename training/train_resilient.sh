@@ -30,6 +30,11 @@ for m in $(curl -s -m 3 localhost:11434/api/ps 2>/dev/null | python3 -c "import 
   curl -s -m 10 -o /dev/null localhost:11434/api/generate -d "{\"model\": \"${m}\", \"keep_alive\": 0}" && log "unloaded ${m} from Ollama"
 done
 
+# ram_guard (app/ram_guard.py) decides whether a local MLX run may start at all: not under 16 GB of RAM unless
+# SAMANTHA_ALLOW_LOCAL_MODEL=1, not in a test, not beside another model or training run (oMLX and Ollama were just unloaded,
+# so they may stay up), not without free memory. 2026-12-08: an 8 GB Mac froze under a local model.
+python3 app/ram_guard.py --gate train "a local training run" --ignore omlx,ollama || { echo "Train on Kaggle instead: gh workflow run train.yml (docs/TRAINING.md)"; exit 1; }
+
 attempt=0
 while [ "$attempt" -lt "$MAX_RETRIES" ]; do
   attempt=$((attempt + 1))

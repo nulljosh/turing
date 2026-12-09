@@ -18,6 +18,8 @@ if pgrep -f "mlx_lm.lora|run_lora_capped" >/dev/null; then
   echo "A training run is already going. One at a time (CLAUDE.md)."; exit 1
 fi
 [ -d hands-adapter ] || { echo "No hands-adapter/ to compare against."; exit 1; }
+# ram_guard (app/ram_guard.py): a local MLX round on a Mac under 16 GB needs SAMANTHA_ALLOW_LOCAL_MODEL=1 on purpose (2026-12-08: an 8 GB Mac froze).
+python3 app/ram_guard.py --gate train "a local picker round" || { echo "Train on Kaggle instead: gh workflow run train.yml (docs/TRAINING.md)"; exit 1; }
 
 python3 training/gen_hands_data.py
 if [ ! -f "${CAND}/.trained" ]; then  # a rerun after a finished train goes straight to scoring

@@ -66,8 +66,12 @@ def transcribe_video(path):
         return f"No file {path.strip()} I am allowed to read."
     if os.path.splitext(full)[1].lower() not in _VIDEO_EXTS:
         return f"I do not transcribe {os.path.splitext(full)[1] or 'that'} files."
+    import ram_guard
     import voice
-    text = voice.transcribe(full)
+    try:
+        text = voice.transcribe(full)
+    except ram_guard.NoRoom as e:
+        return str(e)  # no room for Whisper: the reason, in plain words
     return text if text else "I heard no speech in that file."
 
 

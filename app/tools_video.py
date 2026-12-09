@@ -485,8 +485,11 @@ def _write_srt(video, path):
     if os.path.exists(path):
         return f"{_short(path)} already exists."
     try:
+        import ram_guard
         import voice
         pieces = voice.segments(video)
+    except ram_guard.NoRoom as e:
+        return str(e)  # no room for Whisper: the reason, in plain words
     except Exception:  # noqa: BLE001 - no Whisper, no weights, a decode error: a reply, never a crash
         return "I could not transcribe it here, so there are no captions to add. Put a .srt beside it and ask again."
     if not pieces:

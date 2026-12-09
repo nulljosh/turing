@@ -6,10 +6,15 @@ import json, subprocess, sys, os
 
 D = os.path.dirname(__file__)
 PROMPTS = f"{D}/prompts.jsonl"
+sys.path.insert(0, os.path.join(D, "..", "app"))
+import ram_guard
 
 
 def main(model, adapter_path):
     """Run eval prompts through the model and print results for manual review."""
+    ok, why = ram_guard.room_for(ram_guard.EST_SMALL, "the model")  # each prompt below starts mlx_lm.generate, which loads it
+    if not ok:
+        sys.exit(why)
     prompts = [json.loads(l) for l in open(PROMPTS)]
     for p in prompts:
         out = subprocess.run(

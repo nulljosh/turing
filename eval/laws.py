@@ -2,6 +2,7 @@
 
 Run: python3 eval/laws.py    (exit 1 and the broken law on failure; gate.sh and CI run it)
 """
+import ast
 import glob
 import json
 import os
@@ -80,6 +81,11 @@ INTENT_ATTACKS = {
 }
 # Law 8: no god files. A ratchet: it only ever moves down, lowered after each split lands (CLAUDE.md, File size).
 MAX_LINES = 650
+# Law 14: no model loads without ram_guard (an 8 GB Mac froze twice on 2026-12-08). A file under these folders that imports one of
+# these runtimes, or starts a model server or a training run, must mention ram_guard, the one place that decides if there is room.
+# No file is exempt: eval/hands.py and the training scripts hold the guard too.
+MODEL_RUNTIMES = {"mlx_lm", "mlx_vlm", "mlx_whisper", "llama_cpp"}
+MODEL_STARTS = re.compile(r"llama_cpp\.server|llama-server|mlx_lm\.(?:generate|lora|server)|run_lora_capped\.py|eval/hands\.py|ollama run")
 PEOPLE_READ = ["README.md", "CLAUDE.md", "docs/TRAINING.md", "docs/FAQ.md", "docs/roadmap.md", "docs/SAFETY.md", "docs/ARCHITECTURE.md", "docs/PROGRESS.md", "web/index.html",
                "web/demo.js", "web/samantha.js", "web/faq.json"]
 
@@ -251,7 +257,51 @@ def broken():
                     path = os.path.join(dirpath, f)
                     if any(h in open(path, errors="replace").read() for h in ("turing.jaybulb.com", "turing.heyitsmejosh.com")):
                         out.append(f"law 13: {os.path.relpath(path, REPO)} calls Turing's website: she runs on the Mac")
+    # Law 14: every file that loads or starts a model asks ram_guard first (app/ram_guard.py).
+    for path in model_loaders():
+        if "ram_guard" not in open(path, errors="replace").read():
+            out.append(f"law 14: {os.path.relpath(path, REPO)} loads or starts a model but never mentions ram_guard (app/ram_guard.py)")
     return out
+
+
+def model_loaders():
+    """Every file under app/, training/, install/ and eval/ that imports mlx_lm, mlx_vlm, mlx_whisper or llama_cpp, or has code
+    that starts a model server or a training run. Python is read as a tree, so a docstring that merely talks about
+    llama_cpp.server does not count; a shell script is read line by line without its comments."""
+    found = []
+    for top in ("app", "training", "install", "eval"):
+        for dirpath, dirs, files in os.walk(os.path.join(REPO, top)):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            for f in files:
+                path = os.path.join(dirpath, f)
+                if f.endswith(".py"):
+                    hit = starts_model_py(path)
+                elif f.endswith(".sh") or "." not in f:  # install/samantha has no extension
+                    code = "".join(l for l in open(path, errors="replace") if not l.lstrip().startswith("#"))
+                    hit = bool(MODEL_STARTS.search(code))
+                else:
+                    continue
+                if hit:
+                    found.append(path)
+    return sorted(found)
+
+
+def starts_model_py(path):
+    """True when this Python file imports a model runtime or has a string (not a docstring) that starts a model."""
+    try:
+        tree = ast.parse(open(path, errors="replace").read())
+    except SyntaxError:
+        return False
+    docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and n.body and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import) and any(a.name.split(".")[0] in MODEL_RUNTIMES for a in n.names):
+            return True
+        if isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[0] in MODEL_RUNTIMES:
+            return True
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and (MODEL_STARTS.search(n.value) or n.value in MODEL_RUNTIMES):
+            return True
+    return False
 
 
 def tools_util_doc():

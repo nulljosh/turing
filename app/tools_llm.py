@@ -12,6 +12,8 @@ import sys
 import urllib.error
 import urllib.request
 
+import ram_guard
+
 OMLX = "http://localhost:8000"
 OLLAMA = "http://localhost:11434"
 OMLX_CHAT = OMLX + "/v1/chat/completions"
@@ -24,6 +26,7 @@ OWN_BASE = os.environ.get("SAMANTHA_CODER_BASE", "mlx-community/Phi-4-mini-instr
 OWN_ADAPTER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "samantha-coder")
 OWN_MAX = 1500  # tokens
 _own = {}
+REFUSED = []  # why ram_guard last said no to a model this module was about to start (empty when it did not); never filled by a test or headless run
 # names that mean "whichever big model you have": frontier names she cannot reach, so the biggest local one answers
 ANY = re.compile(r"^(?:claude|chatgpt|gpt[\w.-]*|gemini|(?:an? |the )?(?:llm|ai|(?:bigger|big) model))$", re.I)
 # every name the route takes, shared with the empty-ask route in tools.py and mirrored in web/samantha.js
@@ -53,19 +56,22 @@ def _get(url):
 
 
 def _own_ready():
-    """True when her coder is trained on this Mac and its base is already cached: never a download mid-chat."""
+    """True when her coder is trained on this Mac, its base is already cached (never a download mid-chat) and
+    ram_guard says it fits: with no room it is not on the menu, and the reason waits in REFUSED for the chat."""
     if not os.path.exists(os.path.join(OWN_ADAPTER, "adapters.safetensors")):
         return False
     try:
         from huggingface_hub import snapshot_download
         snapshot_download(OWN_BASE, local_files_only=True)
-        return True
     except Exception:  # no hub package, or the base is not cached
         return False
+    return "m" in _own or _room("her coder", ram_guard.file_bytes(OWN_ADAPTER, 0) + ram_guard.EST_3B)  # a loaded coder is already paid for
 
 
 def _ask_own(messages, model=OWN):
     """Her own coder through MLX in this process, no server: (text, cut). Loaded once, on first use."""
+    if "m" not in _own:
+        ram_guard.require(ram_guard.file_bytes(OWN_ADAPTER, 0) + ram_guard.EST_3B, "her coder")  # before mlx_lm is even imported
     from mlx_lm import generate, load
     if "m" not in _own:
         _own["m"], _own["t"] = load(OWN_BASE, adapter_path=OWN_ADAPTER)
@@ -96,6 +102,51 @@ def _ask_ollama(messages, model):
     return reply.get("message", {}).get("content", ""), reply.get("done_reason") == "length"
 
 
+LOCAL_GGUF = os.environ.get("SAMANTHA_GGUF") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "coder-3b-q4.gguf")
+
+
+def _room(what, size, **kwargs):
+    """True when ram_guard lets a model of `size` bytes load. A no leaves its sentence in REFUSED, except in tests and
+    headless runs, where a no is the rule and not news."""
+    ok, why = ram_guard.room_for(size, what, **kwargs)
+    if not ok and not (os.environ.get("SAMANTHA_HEADLESS") or os.environ.get("SAMANTHA_NO_LLM")):
+        REFUSED[:] = [why]
+    return ok
+
+
+def start_local(wait=90):
+    """On a Mac with no oMLX (an Intel Mac has no MLX at all), start llama.cpp's own OpenAI-style server on :8000 over
+    LOCAL_GGUF, once, in the background, and wait for it. True when a server answers. Never a download, never a website:
+    with no GGUF on disk or no llama_cpp installed it does nothing, and when ram_guard says there is no room it starts
+    nothing and leaves the reason in REFUSED."""
+    if _get(OMLX + "/v1/models") is not None:
+        return True
+    if not os.path.exists(LOCAL_GGUF):
+        return False
+    try:
+        import importlib.util
+        if not importlib.util.find_spec("llama_cpp"):
+            return False
+    except (ImportError, ValueError):
+        return False
+    # the one gate before a server starts: headless runs, a Mac under 16 GB, another model up, too little free memory.
+    # SAMANTHA_GGUF naming a model on purpose counts as the opt-in for the RAM rule, never for the free-memory one.
+    if not _room("her local model", ram_guard.file_bytes(LOCAL_GGUF, ram_guard.EST_3B), opt_in=bool(os.environ.get("SAMANTHA_GGUF"))):
+        return False
+    import subprocess
+    import time
+    logs = os.path.expanduser("~/Library/Logs/Samantha")
+    os.makedirs(logs, exist_ok=True)
+    with open(os.path.join(logs, "server.log"), "ab") as log:
+        subprocess.Popen([sys.executable, "-m", "llama_cpp.server", "--model", LOCAL_GGUF, "--host", "127.0.0.1", "--port", "8000",
+                          "--n_ctx", "8192", "--model_alias", MODEL], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(wait):
+        if _get(OMLX + "/v1/models") is not None:
+            return True
+        time.sleep(1)
+    return False
+
+
 def fallback(question):
     """(answer, model) from the biggest model on this Mac when her own chain has nothing: code questions, explanations,
     anything a page does not cover. None when no local server is up (one quick probe, no waiting on a dead port),
@@ -104,6 +155,9 @@ def fallback(question):
     if os.environ.get("SAMANTHA_NO_LLM"):
         return None
     why = None
+    REFUSED.clear()
+    if _get(OLLAMA + "/api/tags") is None:
+        start_local()  # an Intel Mac: her own llama.cpp server, started on first need
     own = [(_ask_own, OWN, None)] if _own_ready() else []  # hers first; the local servers only when she has no coder
     for ask, model, probe in own + [(_ask_omlx, MODEL, OMLX + "/v1/models"), (_ask_ollama, OLLAMA_MODEL, OLLAMA + "/api/tags")]:
         if probe and _get(probe) is None:
@@ -126,7 +180,7 @@ def fallback(question):
             return None
         if text:
             return text + (" (It hit its length limit, so this is cut short.)" if cut else ""), model
-    return why
+    return why or ((REFUSED[0], None) if REFUSED else None)  # no model answered because none was let in: say why, not "I found nothing"
 
 
 def labelled(llm):
@@ -149,6 +203,7 @@ def ask_llm(request):
     Ollama; claude, gpt or "an llm" means the biggest one here. Nothing leaves the Mac."""
     name, _, q = request.partition("\t") if "\t" in request else ("", "", request)
     name, q = name.strip(), q.strip()
+    REFUSED.clear()
     if not q:
         return 'Ask what? Say it like "ask qwen why the sky is blue".'
     if len(q) > LIMIT:
@@ -162,7 +217,7 @@ def ask_llm(request):
             here = ", ".join(sorted({m for _, m in models if "embed" not in m.lower()}))
             return f"I do not have a {name} model on this Mac." + (f" Running here: {here}." if here else " Start oMLX or Ollama first.")
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": q}]
-    why = "I could not reach a local model. Start oMLX or Ollama, then ask again."
+    why = "I could not reach a local model. Start oMLX or Ollama, then ask again." + (f" ({REFUSED[0]})" if REFUSED else "")
     for ask, model in tries:
         model = model or _ollama_default()
         try:

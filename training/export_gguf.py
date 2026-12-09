@@ -33,6 +33,8 @@ import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "app"))
+import ram_guard
 BASE_MODEL = "mlx-community/Qwen2.5-0.5B-Instruct-4bit"
 
 
@@ -61,6 +63,9 @@ def main():
     if not os.path.isdir(adapter_path):
         sys.exit(f"No adapter at {adapter_path}")
 
+    ok, why = ram_guard.room_for(ram_guard.EST_SMALL, "the GGUF export")  # mlx_lm fuse loads the base and writes it back as fp16
+    if not ok:
+        sys.exit(why)
     print(f"1/3 fusing {adapter_path} into {BASE_MODEL} (dequantized, fp16)...")
     if os.path.isdir(args.work_dir):
         shutil.rmtree(args.work_dir)

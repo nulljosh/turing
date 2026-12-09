@@ -6,6 +6,8 @@
 set -uo pipefail
 MODEL="${1:?model dir}"; OUT="${2:?output dir}"
 cd "$(dirname "$0")/.."
+# ram_guard (app/ram_guard.py): scoring loads the picker nine times over; on a Mac under 16 GB that needs SAMANTHA_ALLOW_LOCAL_MODEL=1 on purpose.
+python3 app/ram_guard.py --gate small "the picker" || { echo "Score on Kaggle instead: gh workflow run train.yml (docs/TRAINING.md)"; exit 1; }
 mkdir -p "$OUT"
 for n in "" 2 3 5 6 8 9 10 11; do
   SAMANTHA_HEADLESS=1 SAMANTHA_NO_LLM=1 ./.venv/bin/python eval/hands.py --model "$MODEL" --trained --test "eval/heldout${n}.jsonl" > "$OUT/h${n:-1}.out" 2>&1

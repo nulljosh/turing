@@ -5,7 +5,7 @@ the model as context, model answers from what it's actually given.
 Six training runs on 2026-09-13 confirmed a 0.5B LoRA on a few hundred
 examples reliably learns style but not facts. This is the fix: keep facts
 in brain's live index, let the model reason over retrieved context instead
-of trying to recall them from weights. See roadmap.md, run 6.
+of trying to recall them from weights. See docs/roadmap.md, run 6.
 """
 import difflib, hashlib, html, json, math, os, re, subprocess, sys, time, urllib.parse, urllib.request
 
@@ -17,6 +17,7 @@ import difflib, hashlib, html, json, math, os, re, subprocess, sys, time, urllib
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "app"))
 import library  # noqa: E402
+import ram_guard  # noqa: E402  (no model starts here without its say-so)
 import tools_llm  # noqa: E402  (the biggest model on this Mac answers what her own chain cannot)  (her offline library, the last stop in general_knowledge)
 
 BRAIN_ENV = os.path.expanduser("~/Documents/Code/brain/.env.local")
@@ -376,6 +377,9 @@ def ask(question):
     cached = _cache_get(cache_key)
     if cached is not None:
         return cached, [r["source"] for r in results]
+    ok, why = ram_guard.room_for(ram_guard.EST_SMALL, "her answer model")  # mlx_lm.generate below loads it in a fresh process
+    if not ok:
+        return why, []  # a plain reply, never cached
     out = subprocess.run(
         [
             os.path.join(REPO, ".venv/bin/mlx_lm.generate"),

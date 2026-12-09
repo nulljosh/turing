@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ask import search, try_extract, faq_match, general_knowledge, is_project_question, is_question, current_officeholder, _WHO_PREFIX, _QUESTION_PREFIX, _keywords, project_vocabulary, clock, arithmetic, convert, local_answer, NETWORK_DOWN, OUT_OF_SCOPE, UNREACHABLE, LOOKUP_FAILED, MODEL, ADAPTER, SYSTEM
 
 from util_words import memory_context
+import ram_guard
 
 HISTORY_TURNS = 3  # how many prior exchanges to keep as short-term memory
 
@@ -153,9 +154,11 @@ REPETITION = float(os.environ.get("SAMANTHA_REPETITION", "1.1"))  # 0 turns the 
 
 
 def _model():
-    """Her answer model and tokenizer, loaded on first use and kept. Raises OSError when MLX or the weights are not here."""
+    """Her answer model and tokenizer, loaded on first use and kept. Raises OSError when MLX or the weights are not here,
+    and ram_guard.NoRoom (an OSError carrying the reason) when the Mac has no room for it."""
     global _answerer
     if _answerer is None:
+        ram_guard.require(ram_guard.EST_SMALL, "her answer model")  # before mlx_lm is imported: a no is a NoRoom, an OSError with the reason
         try:
             from mlx_lm import load
             _answerer = load(MODEL, adapter_path=ADAPTER)
@@ -166,8 +169,8 @@ def _model():
 
 def generate(prompt, max_tokens=80, on_text=None):
     """Her model's reply to a prompt, streamed: on_text gets each safe piece as it is written. Stops at echoed scaffold."""
+    model, tok = _model()  # first: the ram_guard check runs before mlx_lm is imported
     from mlx_lm import stream_generate
-    model, tok = _model()
     prompt = tok.apply_chat_template([{"role": "user", "content": prompt}], add_generation_prompt=True, tokenize=False)
     text, shown = "", 0
     penalty = None
@@ -281,6 +284,8 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
             prompt = build_prompt(history, context, question, memory_context(question))
             try:
                 answer = clean(generate(prompt, on_text=on_text), question) or MODEL_DOWN
+            except ram_guard.NoRoom as e:
+                answer = str(e)  # "Not loading her answer model (1 GB): this Mac has 8 GB ...", the plain reason
             except (OSError, ImportError):
                 # the weights live in .venv on the Mac; without them, or if the model hangs, say so
                 answer = MODEL_DOWN

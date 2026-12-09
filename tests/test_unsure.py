@@ -48,7 +48,8 @@ class LoaderTests(unittest.TestCase):
         """_load_hands with a fake mlx_lm and the 1.5B at `big` (None: not on this Mac)."""
         fake = mock.MagicMock(load=load)
         with mock.patch.dict(sys.modules, {"mlx_lm": fake}), mock.patch.object(tools_agent, "_hands_model", return_value=big), \
-                mock.patch.object(tools_agent.os.path, "isdir", return_value=True):
+                mock.patch.object(tools_agent.ram_guard, "room_for", return_value=(True, "room")), \
+                mock.patch.object(tools_agent.os.path, "isdir", return_value=True):  # ram_guard says yes: the fake model is the test, not the Mac's memory
             return tools_agent._load_hands()
 
     def test_the_big_head_loads_first_and_asks_when_unsure(self):

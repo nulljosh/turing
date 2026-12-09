@@ -234,7 +234,8 @@ class Chain(unittest.TestCase):
             self.assertEqual(ask.ask("how big is the picker model"), ("The picker is a 1.5B model.", ["/turing/docs/FAQ.md"]))
         fake = mock.Mock(stdout="prompt echo\n==========\nShe runs on this Mac.\n==========\n")
         with mock.patch.object(ask, "search", return_value=rows), mock.patch.object(ask, "try_extract", return_value=None), \
-                mock.patch.object(ask.subprocess, "run", return_value=fake) as run:
+                mock.patch.object(ask.ram_guard, "room_for", return_value=(True, "room")), \
+                mock.patch.object(ask.subprocess, "run", return_value=fake) as run:  # ram_guard says yes: the fake generate is the test
             self.assertEqual(ask.ask("where does the model run"), ("She runs on this Mac.", ["/turing/docs/FAQ.md"]))
             self.assertEqual(ask.ask("where does the model run")[0], "She runs on this Mac.")
         self.assertEqual(run.call_count, 1)

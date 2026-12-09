@@ -12,8 +12,13 @@ sys.path.insert(0, os.path.join(REPO, "app"))
 sys.path.insert(0, os.path.join(REPO, "eval"))
 sys.path.insert(0, os.path.join(REPO, "training"))
 os.environ["SAMANTHA_HEADLESS"] = "1"
+import ram_guard
 import tools
 from gen_hands_data import SYSTEM
+
+ok, why = ram_guard.room_for(ram_guard.EST_SMALL, "the picker", headless_ok=True)  # sets SAMANTHA_HEADLESS itself, so only the RAM rules apply
+if not ok:
+    sys.exit(why)
 from mlx_lm import load, generate
 
 BASE = "mlx-community/Qwen2.5-0.5B-Instruct-4bit"

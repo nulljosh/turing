@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.join(REPO, "app"))
 sys.path.insert(0, os.path.join(REPO, "eval"))
 sys.path.insert(0, os.path.join(REPO, "training"))
 os.environ["SAMANTHA_HEADLESS"] = "1"
+import ram_guard
 import tools
 from gen_hands_data import SYSTEM
 
@@ -177,9 +178,13 @@ def main():
         print(f"{total}/{sum(n[1] for n in score.values())} passed, {wrong_tool} picked the wrong tool, {fired} of those get past the guard in tools.do(), {blocked} right picks refused by the guard, {asked} asked which")
         return
 
-    # Normal mode: run the model
-    from mlx_lm import load, generate
+    # Normal mode: run the model. ram_guard first: this script sets SAMANTHA_HEADLESS itself (headless_ok), so what stops it on a
+    # Mac under 16 GB is SAMANTHA_ALLOW_LOCAL_MODEL, and what stops it beside another model or without free memory is the rest.
     adapter, model_id = _flag("--adapter"), _flag("--model", BASE)
+    ok, why = ram_guard.room_for(ram_guard.file_bytes(model_id if os.path.isdir(model_id) else "", ram_guard.EST_SMALL), "the picker", headless_ok=True)
+    if not ok:
+        sys.exit(f"{why} Score it on a bigger Mac, or rescore saved picks with --rescore (no model).")
+    from mlx_lm import load, generate
     model, tok = load(model_id, adapter_path=os.path.join(REPO, adapter) if adapter else None)
     system = SYSTEM if (adapter or "--trained" in sys.argv) else untrained_system()  # --trained: a fully merged model that learned the short prompt
     constrain = "--constrain" in sys.argv

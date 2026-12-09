@@ -7,6 +7,7 @@ import re
 import urllib.request
 
 import intent
+import ram_guard
 import tools_registry
 import untrusted
 
@@ -66,10 +67,24 @@ def _fetch_in_background(snapshot_download):
     threading.Thread(target=lambda: snapshot_download(HANDS_REPO), daemon=True).start()
 
 
+def _hands_bytes():
+    """What loading her picker will take: the 1.5B's folder, else the 0.5B plus its adapter (an estimate: its weights live in
+    Hugging Face's cache), else the GGUF's size."""
+    big = _hands_model() if os.environ.get("SAMANTHA_HANDS") or os.path.isdir(HANDS_MODEL) else None
+    if big:
+        return ram_guard.file_bytes(big, ram_guard.EST_SMALL)
+    if os.path.isdir(HANDS_ADAPTER):
+        return ram_guard.file_bytes(HANDS_ADAPTER, 0) + ram_guard.EST_SMALL
+    return ram_guard.file_bytes(HANDS_GGUF, ram_guard.EST_SMALL)
+
+
 def _load_hands():
     """MLX when it's importable (Apple Silicon): the 1.5B first (_hands_model), else the 0.5B plus hands-adapter, also when the
     1.5B is broken or half there; otherwise llama-cpp-python over the GGUF export (training/export_gguf.py), same prompt and
-    decoding everywhere. Returns (backend, model, tok_or_none) or None when neither is here."""
+    decoding everywhere. Returns (backend, model, tok_or_none) or None when neither is here, or when ram_guard says there
+    is no room (tests, a Mac under 16 GB, another model running, too little free memory): then nothing is imported."""
+    if not ram_guard.room_for(_hands_bytes(), "her picker")[0]:
+        return None
     try:
         from mlx_lm import load
         big = _hands_model()
@@ -203,7 +218,7 @@ def pick(query):
     import tools  # here, not at the top: tools.py imports this module as it loads
     if _hands is None:
         loaded = _load_hands()
-        _hands = loaded or False
+        _hands = loaded or False  # also when ram_guard said no: that is final for this run, and she asks again after a restart
         if loaded:
             _hands_backend = loaded[0]
     if not _hands:

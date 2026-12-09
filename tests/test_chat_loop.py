@@ -72,10 +72,11 @@ class Generate(unittest.TestCase):
     def test_model_load_failure_is_an_oserror(self):
         """No MLX means OSError with the reason, and a loaded model is kept."""
         chat._answerer = None
-        with mock.patch.dict(sys.modules, {"mlx_lm": None}):
-            with self.assertRaises(OSError):
-                chat._model()
-        with mock.patch.dict(sys.modules, self.fake_mlx([])):
+        with mock.patch.object(chat.ram_guard, "room_for", return_value=(True, "room")):  # ram_guard says yes: the fake model is the test
+            with mock.patch.dict(sys.modules, {"mlx_lm": None}):
+                with self.assertRaises(OSError):
+                    chat._model()
+        with mock.patch.object(chat.ram_guard, "room_for", return_value=(True, "room")), mock.patch.dict(sys.modules, self.fake_mlx([])):
             self.assertEqual(chat._model(), ("model", "tok"))
             self.assertEqual(chat._model(), ("model", "tok"))
         chat._answerer = None

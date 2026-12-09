@@ -19,6 +19,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ram_guard  # noqa: E402
+
 MODEL = os.environ.get("SAMANTHA_WHISPER", "mlx-community/whisper-large-v3-turbo")
 MAX_SECONDS = 30  # one turn never records longer than this
 WAKE_SECONDS = 8  # idle chunks while waiting for a wake word are short: it's just a name plus one command
@@ -45,6 +48,7 @@ def record(path, seconds=MAX_SECONDS):
 
 def segments(path):
     """What was said in a recording as timed pieces, [(start seconds, end seconds, text)], silence and phantoms dropped."""
+    ram_guard.require(ram_guard.EST_WHISPER, "her ears")  # a NoRoom (an OSError with the reason) before mlx_whisper is imported
     import mlx_whisper
     got = mlx_whisper.transcribe(path, path_or_hf_repo=MODEL, language="en", condition_on_previous_text=False)
     return [(float(s["start"]), float(s["end"]), s["text"].strip()) for s in got.get("segments", [])
@@ -274,6 +278,12 @@ def converse(listen=None, say=None, show=print, turns=None, wake=None, confirm=N
     import harness
     import tools
 
+    if listen is None:  # the real microphone means the real Whisper: ask first, once, instead of failing on every turn
+        ok, why = ram_guard.room_for(ram_guard.EST_WHISPER, "her ears")
+        if not ok:
+            show(why)
+            return 0
+
     def mic():
         """One turn from the microphone: a short chunk while idle for a wake word, the full window otherwise."""
         with tempfile.TemporaryDirectory() as d:
@@ -321,6 +331,9 @@ def converse(listen=None, say=None, show=print, turns=None, wake=None, confirm=N
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        print(transcribe(sys.argv[1]) or "(heard nothing)")
+        try:
+            print(transcribe(sys.argv[1]) or "(heard nothing)")
+        except ram_guard.NoRoom as e:
+            sys.exit(str(e))
     else:
         converse()

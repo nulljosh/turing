@@ -32,6 +32,12 @@ def main():
         print("SKIP: llama-cpp-python not installed (pip install llama-cpp-python)")
         return
 
+    import ram_guard  # this loads a real model: a Mac under 16 GB, another model running or too little free memory skips it
+    ok, why = ram_guard.room_for(ram_guard.file_bytes(GGUF, ram_guard.EST_SMALL), "the GGUF picker", headless_ok=True)  # run with SAMANTHA_HEADLESS=1 by design
+    if not ok:
+        print(f"SKIP: {why}")
+        return
+
     from tools_agent import HANDS_SYSTEM, _generate_hands
     from llama_cpp import Llama
     import re
