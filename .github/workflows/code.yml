@@ -20,7 +20,7 @@ on:
     paths: ["app/code_cli.py", "eval/app_bench.py", "eval/app_tasks.py", ".github/workflows/code.yml"]
 
 concurrency:
-  group: code-${{ github.sha }}
+  group: code-${{ github.sha }}-${{ inputs.gguf }}
   cancel-in-progress: true
 
 permissions:

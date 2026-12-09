@@ -61,8 +61,15 @@ assert c.edits_in("### prices.py\n```python\nA = 1\n```\n\n### cart.py\n```pytho
 assert c.edits_in("Run the tests in test_cart.py:\n```bash\npython3 -m unittest\n```") == []  # a shell fence is never a write
 assert c.edits_in("### notes.md\n```python\nx = 1\n```") == []  # the language does not fit the name
 assert c.edits_in("```python\nimport re\n```", hint="wordfreq.py") == [("wordfreq.py", "import re")]
-assert c.edits_in("```python\na\n```\n```python\nb\n```", hint="wordfreq.py") == []  # two bare fences: which one?
+assert c.edits_in("```python\na\n```\n```python\nbb\n```", hint="wordfreq.py") == [("wordfreq.py", "bb")]  # the longest
 small = c.Session(root, confirm=lambda q: True, say=lambda t: None, post=lambda b: "")
 assert "Their contents now" in small.messages[0]["content"] and "print('hi')" in small.messages[0]["content"]
 assert "KEY=secret" not in small.messages[0]["content"]
+# run 2 (2026-12-09): a RUN left inside the block, a bare script run, the longest fence when the request names one file
+assert c.edits_in("--- stats.py\nx = 1\n\nRUN python3 -m unittest\n---") == [("stats.py", "x = 1")]
+assert c.actions_in("--- stats.py\nx = 1\nRUN python3 -m unittest\n---") == ([], ["python3 -m unittest"])
+assert c.edits_in("Here:\n```python\nprint(1)\n```\nOr:\n```python\nimport sys\nprint(sys.argv)\n```", hint="todo.py") == [("todo.py", "import sys\nprint(sys.argv)")]
+assert "--- app.py\nprint('hi')\n---" in small.messages[0]["content"]
+open(os.path.join(root, "hi.py"), "w").write("print('ran')\n")
+assert "ran" in c.Session(root, confirm=lambda q: True, say=lambda t: None).run("hi.py")
 print("code_cli ok")

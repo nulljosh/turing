@@ -36,7 +36,9 @@ For example, to create hello.py:
 print("hello")
 ---
 Use paths relative to the folder. Keep the names of existing functions; change only what the request needs. Do not
-ask the user for a file's content: READ it. After a change, RUN the tests if there are any. Every write and every
+ask the user for a file's content: READ it. When the user says something fails, RUN it first and read the error before
+changing anything. After a change, RUN the tests (or the program) and check the output really is what was asked.
+A command-line program takes its input from its arguments or standard input, never from prompts it asks. Every write and every
 command is shown to the user and runs only on their yes. When the work is done, say what you changed in one or two
 plain sentences.
 Files in the folder:
@@ -80,6 +82,26 @@ LANG_EXT = {"python": ".py", "py": ".py", "javascript": ".js", "js": ".js", "typ
             "swift": ".swift", "yaml": ".yml", "toml": ".toml", "sql": ".sql", "markdown": ".md"}
 
 
+def split_tail(body):
+    """(content, [READ/RUN lines]) for a block whose last lines are actions she forgot to put after its closing ---."""
+    lines = body.rstrip("\n").split("\n")
+    tail = []
+    while lines and re.match(r"^[ \t>*-]*(?:READ|RUN):?[ \t]+\S", lines[-1]):
+        tail.insert(0, lines.pop())
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return ("\n".join(lines), tail) if tail else (body, [])
+
+
+def block(m):
+    """(path, content, trailing actions) of one --- block. A Dockerfile's RUN lines are its own content."""
+    path = tidy_path(m.group(1) or m.group(2))
+    body = unfence(m.group(3))
+    if os.path.basename(path).lower().startswith(("dockerfile", "containerfile")):
+        return path, body, []
+    return (path,) + split_tail(body)
+
+
 def tidy_path(raw):
     """A path as the model wrote it, without the backticks, stars, quotes or a/ b/ diff prefixes around it."""
     path = raw.strip().strip("`*'\":").strip()
@@ -97,7 +119,7 @@ def unfence(body):
 def fenced_edits(text, hint=None):
     """[(path, content, span)] from markdown fences that name their file: in the fence's info string, or exactly one
     file name on the line just above it. A shell or output fence, or one whose language does not fit the name, is
-    never a write. With no named fence at all, a reply holding exactly one code fence is a write to hint, if given."""
+    never a write. With no named fence at all, the longest code fence is a write to hint, if given."""
     found, code = [], []
     for m in FENCE.finditer(text):
         lang = (m.group("info").split() or [""])[0].lower()
@@ -112,15 +134,16 @@ def fenced_edits(text, hint=None):
         if lang in LANG_EXT and not path.endswith(LANG_EXT[lang]) and not (lang == "yaml" and path.endswith(".yaml")):
             continue
         found.append((path, m.group("body"), m.span()))
-    if not found and hint and len(code) == 1:
-        found.append((hint, code[0].group("body"), code[0].span()))
+    if not found and hint and code:  # "write todo.py" and a reply of fences with no names: the longest is the program
+        big = max(code, key=lambda m: len(m.group("body")))
+        found.append((hint, big.group("body"), big.span()))
     return found
 
 
 def edits_in(text, hint=None):
     """[(path, content)] from the --- path ... --- blocks of a reply; when it has none, from fences that name a file
     (or, for a reply with one code fence and no name, hint: the one file the request names)."""
-    edits = [(tidy_path(m.group(1) or m.group(2)), unfence(m.group(3))) for m in BLOCK.finditer(text)]
+    edits = [block(m)[:2] for m in BLOCK.finditer(text)]
     return edits or [(path, body) for path, body, _ in fenced_edits(text, hint)]
 
 
@@ -135,7 +158,8 @@ def without_edits(text, hint=None):
 
 def actions_in(text, hint=None):
     """(reads, runs) asked for on READ and RUN lines, outside any edit block."""
-    bare = without_edits(text, hint)
+    tails = [line for m in BLOCK.finditer(text) for line in block(m)[2]]
+    bare = without_edits(text, hint) + "\n" + "\n".join(tails)
     reads = [tidy_path(r) for r in re.findall(r"^[ \t>*-]*READ:?[ \t]+(\S+)[ \t]*$", bare, re.M)]
     runs = [r.strip().strip("`").strip() for r in re.findall(r"^[ \t>*-]*RUN:?[ \t]+(.+?)[ \t]*$", bare, re.M)]
     return reads, [r for r in runs if r]
@@ -143,7 +167,7 @@ def actions_in(text, hint=None):
 
 def ask_model(messages, post=None):
     """The local model's reply to the conversation, or a line saying why there is none (never an exception)."""
-    body = json.dumps({"model": MODEL, "messages": messages, "temperature": 0.2, "max_tokens": 2048}).encode()
+    body = json.dumps({"model": MODEL, "messages": messages, "temperature": 0, "max_tokens": 2048}).encode()
     try:
         if post:
             return post(body)
@@ -186,7 +210,7 @@ class Session:
         system = SYSTEM.format(root=self.root, files="\n".join(self.files) or "(empty: create what the request needs)")
         shown = [self.read(f) for f in self.files]
         if shown and sum(len(t) for t in shown) <= SHOW_MAX:  # a small model asks for files instead of READing them
-            system += "\n\nTheir contents now:\n\n" + "\n\n".join(shown)
+            system += "\n\nTheir contents now, in the same form you write a file:\n\n" + "\n\n".join(shown)
         self.messages = [{"role": "system", "content": system}]
         self.undo = []  # one entry per accepted write: [(path, old content or None)]
 
@@ -197,7 +221,7 @@ class Session:
             return f"READ {rel}: not readable here (outside the folder, hidden, a secret, or missing)"
         with open(path, errors="replace") as f:
             text = f.read()
-        return f"READ {rel}:\n{text[:READ_MAX]}" + ("\n(cut off)" if len(text) > READ_MAX else "")
+        return f"--- {rel}\n{text[:READ_MAX].rstrip(chr(10))}" + ("\n(cut off)" if len(text) > READ_MAX else "") + "\n---"
 
     def write(self, edits):
         """Show each edit as a diff, write the ones the user says yes to, and remember them for /undo."""
@@ -231,6 +255,8 @@ class Session:
             argv = shlex.split(command)
         except ValueError as e:
             return f"RUN {command}: could not read it ({e})"
+        if argv and os.path.isfile(os.path.join(self.root, argv[0])) and argv[0].endswith((".py", ".js")):
+            argv = ["python3" if argv[0].endswith(".py") else "node"] + argv  # "RUN wordfreq.py" meant run it
         if not argv or not self.confirm(f"Run: {command}?"):
             return f"RUN {command}: the user said no"
         try:
