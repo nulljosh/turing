@@ -34,7 +34,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>Samantha</string>
 <key>CFBundleIconName</key><string>Samantha</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleShortVersionString</key><string>$(cat ../VERSION)</string>
+<key>CFBundleVersion</key><string>$(date +%Y%m%d%H%M%S)</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>PythonPath</key><string>$(cd .. && pwd)/.venv/bin/python</string>
 <key>ChatPipePath</key><string>$(cd .. && pwd)/app/chat_pipe.py</string>
