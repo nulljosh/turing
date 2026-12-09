@@ -1,0 +1,122 @@
+"""Run a training track on Kaggle (the coder or the tool and terminal head), the way nightly.py runs the picker.
+
+Each call: if the track's kernel is busy, do nothing. Otherwise log the finished round's score lines (the kernel prints
+lines starting with its PREFIX: CODER or AGENT) as one line in eval/kaggle-TRACK.log, then push the next round with a
+new seed. A refused push (the weekly GPU quota) marks the line, and the next call retries without logging again.
+`.github/workflows/train-track.yml` runs it; the log lives on the train-log branch.
+
+    python3 training/kaggle/track.py coder     # needs KAGGLE_API_TOKEN
+    python3 training/kaggle/track.py --check   # self-check, no network
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+TRACKS = {"coder": "CODER", "agent": "AGENT"}
+REFUSED = " (next round refused, retrying)"
+
+
+def kaggle(*args):
+    """Run the kaggle CLI, return its stdout ('' on failure)."""
+    done = subprocess.run(["kaggle", *args], capture_output=True, text=True, timeout=600)
+    return done.stdout if done.returncode == 0 else ""
+
+
+def log_path(track):
+    """Where a track's rounds are logged."""
+    return os.path.join(ROOT, "eval", f"kaggle-{track}.log")
+
+
+def summary(text, prefix):
+    """The kernel's score lines folded into one log field: 'base ... | tuned ... | train ...', or 'no scores'."""
+    found = re.findall(rf"{prefix} ((?:base|tuned|train|rows)[^\\\"\n]*)", text)
+    seen = []
+    for f in found:
+        f = f.strip()
+        if f not in seen:
+            seen.append(f)
+    return " | ".join(seen) or "no scores"
+
+
+def resume(lines):
+    """(lines, retry): a last line marked REFUSED is unmarked and its push retried, never logged twice."""
+    if lines and lines[-1].endswith(REFUSED):
+        return lines[:-1] + [lines[-1][: -len(REFUSED)]], True
+    return lines, False
+
+
+def head(track, seed):
+    """The lines put above the kernel: Kaggle script kernels have no environment of their own."""
+    return f'import os\nos.environ.setdefault("SEED", "{seed}")\nos.environ.setdefault("TRACK", "{track}")\n'
+
+
+def launch(track, seed):
+    """Push the track's kernel with this seed baked in; returns the CLI's output."""
+    src = os.path.join(HERE, track)
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "kernel.py"), "w") as f:
+            f.write(head(track, seed) + open(os.path.join(src, "kernel.py")).read())
+        shutil.copy(os.path.join(src, "kernel-metadata.json"), d)
+        return kaggle("kernels", "push", "-p", d)
+
+
+def main(track):
+    """Log the finished round if there is one, then start the next. Prints one line saying which."""
+    kernel = json.load(open(os.path.join(HERE, track, "kernel-metadata.json")))["id"]
+    path = log_path(track)
+    lines, retry = resume(open(path).read().splitlines() if os.path.exists(path) else [])
+    status = kaggle("kernels", "status", kernel)
+    if re.search(r"RUNNING|QUEUED", status):
+        return print("busy:", status.strip())
+    if status and lines and not retry:  # a finished round to log (the very first push has nothing to read)
+        with tempfile.TemporaryDirectory() as d:
+            kaggle("kernels", "output", kernel, "-p", d, "-o", "--file-pattern", r".*\.(log|json)$")
+            text = "".join(open(os.path.join(d, f), errors="replace").read() for f in os.listdir(d))
+        state = "error" if "ERROR" in status else "complete"
+        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} {summary(text, TRACKS[track])}")
+        print(lines[-1])
+    elif not status and lines and not retry:
+        return print("no answer from Kaggle (token or network): nothing logged")
+    seed = 200 + len(lines)
+    pushed = launch(track, seed).strip()
+    if "successfully pushed" in pushed:
+        found = re.search(r"[Vv]ersion (\d+)", pushed)
+        note = f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} launched seed={seed} v={found.group(1) if found else '?'}"
+        lines.append(note)
+    else:
+        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} push refused seed={seed}{REFUSED}")
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print(lines[-1], "->", pushed[:120])
+
+
+def demo():
+    """Self-check of the log parsing, the retry rule and the kernel head, no network."""
+    log = '{"data": "CODER rows=6000 seed=201 base=microsoft/Phi-4-mini-instruct\\n"}{"data": "CODER base humaneval+ 41.5% mbpp+ 52.0% n=164/378\\n"}' \
+          '{"data": "CODER tuned humaneval+ 45.1% mbpp+ 53.3% n=164/378\\n"}'
+    got = summary(log, "CODER")
+    assert got.startswith("rows=6000") and "base humaneval+ 41.5%" in got and "tuned humaneval+ 45.1%" in got, got
+    assert summary("nothing", "AGENT") == "no scores"
+    a = "2026-12-09 08:00 push refused seed=201" + REFUSED
+    assert resume([a]) == (["2026-12-09 08:00 push refused seed=201"], True) and resume(["x"]) == (["x"], False)
+    assert 'setdefault("SEED", "205")' in head("coder", 205)
+    for t in TRACKS:
+        meta = json.load(open(os.path.join(HERE, t, "kernel-metadata.json"))) if os.path.exists(os.path.join(HERE, t, "kernel-metadata.json")) else None
+        assert meta is None or (meta["is_private"] and meta["enable_gpu"] and meta["code_file"] == "kernel.py"), t
+    print("track ok")
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv or len(sys.argv) < 2:
+        demo()
+    elif sys.argv[1] in TRACKS:
+        main(sys.argv[1])
+    else:
+        sys.exit(f"unknown track {sys.argv[1]}: one of {', '.join(TRACKS)}")

@@ -1,5 +1,5 @@
 {
-  "version": "10.8.3",
+  "version": "10.9.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -474,6 +474,10 @@
       "tests/test_intent.py": {
         "total": 40,
         "documented": 40
+      },
+      "tests/test_kaggle_coder.py": {
+        "total": 6,
+        "documented": 6
       },
       "tests/test_kaggle_train.py": {
         "total": 3,

@@ -1,0 +1,58 @@
+name: train-track
+
+# The coder and tool tracks on Kaggle (training/kaggle/track.py): log the last round, start the next.
+# Run by hand per track for now; it shares Kaggle's 30 free GPU hours a week with the picker (train.yml).
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "coder or agent"
+        required: true
+        type: choice
+        options: [coder, agent]
+
+concurrency:
+  group: train-track-${{ inputs.track }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  round:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q kaggle six
+      - name: Skip green without a token
+        id: token
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          if [ -z "$KAGGLE_API_TOKEN" ]; then echo "::notice::No KAGGLE_API_TOKEN secret, nothing to train."; echo "ok=0" >> "$GITHUB_OUTPUT"; else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Bring back the round log from train-log
+        if: steps.token.outputs.ok == '1'
+        run: git fetch -q origin train-log && git show "origin/train-log:eval/kaggle-${{ inputs.track }}.log" > /tmp/l && cp /tmp/l "eval/kaggle-${{ inputs.track }}.log" || true
+      - name: Log the last round, start the next
+        if: steps.token.outputs.ok == '1'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: python3 training/kaggle/track.py "${{ inputs.track }}"
+      - name: Commit the log to the train-log branch
+        if: steps.token.outputs.ok == '1'
+        run: |
+          f="eval/kaggle-${{ inputs.track }}.log"
+          [ -f "$f" ] || exit 0
+          mv "$f" /tmp/track.log
+          git config user.name "turing-train"
+          git config user.email "turing-train@users.noreply.github.com"
+          git fetch -q origin train-log && git switch -q -c train-log origin/train-log
+          mkdir -p eval && cp /tmp/track.log "$f"
+          git add "$f"
+          git diff --cached --quiet && exit 0
+          git commit -qm "train: log a ${{ inputs.track }} round"
+          git push -q origin train-log
