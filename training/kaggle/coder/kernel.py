@@ -21,6 +21,8 @@ What one round does, in order:
    reads the rows before its slice, so a late seed reads more of a source, never more than the whole of it.
    evol_instruct is left out: it is the split most likely to hold MBPP-like prompts.
    Rows overlapping a benchmark prompt are dropped, then rows over MAXLEN tokens (dropped whole, never cut).
+   Then FIX_ROWS rows in her own `samantha code` format: a function from the far end of educational_instruct broken by
+   one token its asserts catch, her system prompt with the files, and the whole fixed file in a --- block.
 4. Loads BASE in 4-bit (bitsandbytes NF4, double quant, fp16 compute: a T4 has no bf16) on the first GPU.
 5. Scores the base and prints its CODER line (see Scoring).
 6. Trains a LoRA (r=RANK, alpha 2*RANK, dropout 0.05, every linear layer) for one pass: AdamW at LR, cosine with a
@@ -47,22 +49,15 @@ Printed lines, one of each (numbers made up; parse_log reads them, raw or JSON-e
 rows= counts rows kept after the filters, the train line's rows= those trained before any stop. n/a marks a dataset
 evalplus could not score. stop= is done, deadline or nan; a NaN round prints "CODER stopped: ..." and no tuned line.
 
-Time budget (estimates, not measured; the train line prints the real tok/s, retune ROWS from it):
-    setup: installs, benchmarks, data stream, 7.7 GB base download and 4-bit load        about 15 min
-    one scoring pass: 542 tasks in batches of 16, about 350 decode steps a batch at
-      about 0.1 s a step in 4-bit (about 20 min), plus evalplus execution (about 10 min)   about 30 min
-    training: about 400 trained tokens/s for a 3.8B 4-bit LoRA with checkpointing on a T4
-      (docs/TRAINING-DATA.md guesses 2 to 3M tokens an hour; this takes the low side).
-      6,000 rows x about 600 tokens = 3.6M tokens, +10 percent padding = 4.0M,
-      / 400 tok/s = 9,900 s                                                                about 2.75 h
-    total: 15 min + 2 x 30 min + 2.75 h                                                    about 4.0 h
+Time: round 1 (2026-12-09) trained 5,265 rows in 65.6 min at 477 tok/s, the whole round about 3 hours. FIX_ROWS
+fix-a-bug rows (training/fix_rows.py, put above this file by track.py) add a few minutes of test runs and their tokens.
 Deadline guard: training stops by start + BUDGET_MIN (285) - 1.25 x the base scoring time - 10 min, so a slow round
 trains fewer rows instead of passing 5 hours. SCORE_BASE=0 skips the base pass (constant for a fixed base) and keeps
 45 min back for the tuned pass instead.
 
 Settings come from the environment. A script kernel has none of its own, so a launcher prepends os.environ.setdefault
 lines, as training/kaggle/nightly.py does for the picker:
-    BASE (microsoft/Phi-4-mini-instruct, MIT)   SEED (0)    ROWS (6000)    MAXLEN (1024)   LR (2e-5)   RANK (16)
+    BASE (microsoft/Phi-4-mini-instruct, MIT)   SEED (0)    ROWS (6000)    MAXLEN (1536)   LR (2e-5)   RANK (16)
     MICRO (2)   ACCUM (8)   EVAL_N (0 = full)   GEN_BATCH (16)   GEN_MAX (512)   BUDGET_MIN (285)   SCORE_BASE (1)
     COMPUTE (fp16; fp32 if fp16 goes NaN)   OUT (/kaggle/working/coder-adapter)
 
@@ -84,7 +79,8 @@ import time
 BASE = os.environ.get("BASE", "microsoft/Phi-4-mini-instruct")
 SEED = int(os.environ.get("SEED", "0"))
 ROWS = int(os.environ.get("ROWS", "6000"))  # about 2.75 h of training on a T4, arithmetic in the docstring
-MAXLEN = int(os.environ.get("MAXLEN", "1024"))
+MAXLEN = int(os.environ.get("MAXLEN", "1536"))  # 1024 until her fix rows: her prompt and two files run about 900 tokens
+FIX_ROWS = int(os.environ.get("FIX_ROWS", "1000"))
 # 2e-5, not 1e-4: round 1 (seed 200, 2026-12-09) at 1e-4 took Phi-4-mini's HumanEval+ from 67.1 to 59.8 percent with
 # MBPP+ flat (54.8 to 55.3): an instruct model this tuned forgets at a hot rate. One change a round, so the next
 # round says whether the rate was it.
@@ -589,6 +585,10 @@ def main():
     problems = load_problems()
     grams = set().union(*(ngrams(p["prompt"]) for probs in problems.values() for p in probs.values()))
     chats, report = fetch_rows(SEED, ROWS, grams)
+    if FIX_ROWS and "fix_chats" in globals():  # training/fix_rows.py, bundled above by track.py
+        fixes, line = fix_chats(CODE_SYSTEM, SEED, FIX_ROWS, lambda text: overlaps(text, grams))  # noqa: F821
+        chats, report = chats + fixes, report + [line]
+        print("data", line, flush=True)
     model, tok = load_model(torch)
     examples = [e for e in (encode(tok, c, MAXLEN) for c in chats) if e]
     print(run_line(len(examples), SEED, BASE), flush=True)

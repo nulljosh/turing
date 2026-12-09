@@ -57,12 +57,25 @@ def head(track, seed):
     return f'import os\nos.environ.setdefault("SEED", "{seed}")\nos.environ.setdefault("TRACK", "{track}")\n'
 
 
+def bundle(track, seed):
+    """The one script Kaggle runs: the head, then for the coder her fix-a-bug row maker (training/fix_rows.py, up to its
+    __main__ block) with CODE_SYSTEM, app/code_cli.py's prompt word for word, then the kernel itself."""
+    text = head(track, seed)
+    if track == "coder":
+        sys.path.insert(0, os.path.join(ROOT, "app"))
+        os.environ.setdefault("SAMANTHA_HEADLESS", "1")
+        import code_cli
+        maker = open(os.path.join(ROOT, "training", "fix_rows.py")).read().split('\nif __name__ == "__main__":')[0]
+        text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\n" + maker + "\n\n"
+    return text + open(os.path.join(HERE, track, "kernel.py")).read()
+
+
 def launch(track, seed):
     """Push the track's kernel with this seed baked in; returns the CLI's output."""
     src = os.path.join(HERE, track)
     with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, "kernel.py"), "w") as f:
-            f.write(head(track, seed) + open(os.path.join(src, "kernel.py")).read())
+            f.write(bundle(track, seed))
         shutil.copy(os.path.join(src, "kernel-metadata.json"), d)
         return kaggle("kernels", "push", "-p", d)
 
@@ -125,6 +138,10 @@ def demo():
     a = "2026-12-09 08:00 push refused seed=201" + REFUSED
     assert resume([a]) == (["2026-12-09 08:00 push refused seed=201"], True) and resume(["x"]) == (["x"], False)
     assert 'setdefault("SEED", "205")' in head("coder", 205)
+    script = bundle("coder", 205)  # one file that compiles, with her prompt and the row maker above the kernel
+    compile(script, "kernel.py", "exec")
+    assert "CODE_SYSTEM = 'You are Samantha" in script and "def fix_chats(" in script and "def self_check(" in script
+    assert script.index("def fix_chats(") < script.index("def self_check(") and "fix_rows ok" in script
     for t in TRACKS:
         meta = json.load(open(os.path.join(HERE, t, "kernel-metadata.json"))) if os.path.exists(os.path.join(HERE, t, "kernel-metadata.json")) else None
         assert meta is None or (meta["is_private"] and meta["enable_gpu"] and meta["code_file"] == "kernel.py"), t

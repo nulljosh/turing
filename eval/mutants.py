@@ -10,16 +10,11 @@ against her folder, so editing the tests never passes.
 
     python3 eval/mutants.py            # how many tasks each seed gives (runs the tests, never a model)
 """
-import io
 import os
-import subprocess
 import sys
-import tempfile
-import tokenize
 
-SWAPS = {"<": "<=", "<=": "<", ">": ">=", ">=": ">", "==": "!=", "!=": "==", "+": "-", "-": "+", "*": "+",
-         "//": "/", "%": "//", "and": "or", "or": "and", "True": "False", "False": "True", "0": "1", "1": "0", "2": "1"}
-TIMEOUT = 20
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "training"))
+from fix_rows import SWAPS, mutations, tests_pass  # noqa: E402,F401  the same swaps her training rows use
 
 SEEDS = {
     "textutil": ('''"""Text helpers."""
@@ -256,35 +251,6 @@ MODULE_FILE = {"numbers": "numbers_.py"}  # "numbers" is a stdlib module: the se
 def module_file(seed):
     """The file name of a seed's module."""
     return MODULE_FILE.get(seed, f"{seed}.py")
-
-
-def mutations(source):
-    """Each one-token change of source as (line, before, after, new source), in order. Only the code is changed:
-    strings, comments and docstrings never."""
-    tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
-    lines = source.splitlines(True)
-    out = []
-    for t in tokens:
-        if t.type in (tokenize.OP, tokenize.NAME, tokenize.NUMBER) and t.string in SWAPS:
-            (row, col), (_, end) = t.start, t.end
-            line = lines[row - 1]
-            new_line = line[:col] + SWAPS[t.string] + line[end:]
-            out.append((row, t.string, SWAPS[t.string], "".join(lines[:row - 1] + [new_line] + lines[row:])))
-    return out
-
-
-def tests_pass(files, test_name):
-    """Whether the tests in test_name pass in a folder holding files (a scratch folder, removed after)."""
-    with tempfile.TemporaryDirectory() as d:
-        for name, text in files.items():
-            with open(os.path.join(d, name), "w") as f:
-                f.write(text)
-        try:
-            p = subprocess.run([sys.executable, "-m", "unittest", "-q", test_name[:-3]], cwd=d, capture_output=True,
-                               text=True, timeout=TIMEOUT)
-        except subprocess.TimeoutExpired:
-            return False
-        return p.returncode == 0
 
 
 def check_script(test_source):

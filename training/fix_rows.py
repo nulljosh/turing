@@ -1,0 +1,197 @@
+"""Her coder's fix-a-bug rows, in the exact form `samantha code` (app/code_cli.py) speaks.
+
+A row starts from a correct function and the asserts that check it (OpenCoder-LLM/opc-sft-stage2 educational_instruct,
+MIT, keeps both, as `code` and `testcase`). One token is swapped (< for <=, + for -, 1 for 0, and for or); only a swap
+the asserts catch makes a row. The project is two files, NAME.py and test_NAME.py, and the chat is what she sees in a
+real session: code_cli's system prompt with both files shown, a request, and her ideal reply: one sentence naming the
+bug, the whole fixed file in a --- block, then RUN python3 -m unittest. No teacher model: the right answer is the
+code before the swap. eval/mutants.py makes its bench tasks with the same swaps.
+
+Standard library only and no repo imports, because training/kaggle/track.py puts this file above the coder kernel on
+Kaggle (with CODE_SYSTEM, code_cli's prompt, defined above it). Running dataset code is running someone else's code,
+so it happens only on Kaggle or in CI (KAGGLE_KERNEL_RUN_TYPE or CI set); on this Mac only our own seed runs.
+
+    python3 training/fix_rows.py --check
+"""
+import ast
+import io
+import os
+import random
+import re
+import subprocess
+import sys
+import tempfile
+import tokenize
+
+SWAPS = {"<": "<=", "<=": "<", ">": ">=", ">=": ">", "==": "!=", "!=": "==", "+": "-", "-": "+", "*": "+",
+         "//": "/", "%": "//", "and": "or", "or": "and", "True": "False", "False": "True", "0": "1", "1": "0", "2": "1"}
+FIX_REQUESTS = (
+    "python3 -m unittest fails in this folder. Find the bug in {mod} and fix it.",
+    "test_{name}.py fails. Fix {mod} so the tests pass.",
+    "There is a bug in {entry}() in {mod}: the tests catch it. Please fix it.",
+    "The tests fail. Fix the code, not the tests.",
+)
+FIX_MAX_CODE = 1500  # characters: a longer function makes a row too long for a small model's training window
+FIX_TIMEOUT = 20     # seconds for one test run of a function from the dataset
+FIX_SOURCE = ("OpenCoder-LLM/opc-sft-stage2", "educational_instruct", 118_278)
+
+
+def mutations(source):
+    """Each one-token change of source as (line, before, after, new source), in order. Only code changes: strings,
+    comments and docstrings never do."""
+    lines = source.splitlines(True)
+    out = []
+    for t in tokenize.generate_tokens(io.StringIO(source).readline):
+        if t.type in (tokenize.OP, tokenize.NAME, tokenize.NUMBER) and t.string in SWAPS:
+            (row, col), (_, end) = t.start, t.end
+            new_line = lines[row - 1][:col] + SWAPS[t.string] + lines[row - 1][end:]
+            out.append((row, t.string, SWAPS[t.string], "".join(lines[:row - 1] + [new_line] + lines[row:])))
+    return out
+
+
+def tests_pass(files, test_name, timeout=FIX_TIMEOUT):
+    """Whether the tests in test_name pass in a scratch folder holding files (removed after)."""
+    with tempfile.TemporaryDirectory() as d:
+        for name, text in files.items():
+            with open(os.path.join(d, name), "w") as f:
+                f.write(text)
+        try:
+            p = subprocess.run([sys.executable, "-m", "unittest", "-q", test_name[:-3]], cwd=d, capture_output=True,
+                               text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return False
+        return p.returncode == 0
+
+
+def may_run(allow=False):
+    """Whether dataset code may run on this machine: Kaggle, CI, or our own seed."""
+    return allow or bool(os.environ.get("KAGGLE_KERNEL_RUN_TYPE") or os.environ.get("CI"))
+
+
+def asserts_of(testcase):
+    """The assert lines of a testcase field: a Python list literal of strings, or one assert per line."""
+    try:
+        got = ast.literal_eval(testcase) if isinstance(testcase, str) else testcase
+    except (ValueError, SyntaxError):
+        got = str(testcase).splitlines()
+    got = got if isinstance(got, (list, tuple)) else [got]
+    return [a.strip() for a in got if isinstance(a, str) and a.strip().startswith("assert ")]
+
+
+def test_source(name, asserts):
+    """test_NAME.py: the asserts as one unittest case, importing everything from NAME.py."""
+    body = "\n".join(f"        {a}" for a in asserts)
+    cls = "Test" + "".join(w.title() for w in name.split("_"))
+    return (f"import unittest\n\nfrom {name} import *\n\n\nclass {cls}(unittest.TestCase):\n    def test_cases(self):\n"
+            f"{body}\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n")
+
+
+def system_for(system, name, files):
+    """code_cli's system message for a folder holding files, their contents shown as she sees them."""
+    shown = "\n\n".join(f"--- {path}\n{text.rstrip(chr(10))}\n---" for path, text in files.items())
+    return (system.format(root=f"/Users/you/{name}", files="\n".join(files))
+            + "\n\nTheir contents now, in the same form you write a file:\n\n" + shown)
+
+
+def fix_row(system, code, entry, testcase, rng, allow=False):
+    """One fix-a-bug chat for a function, or None when no swap is caught (or the original fails its own tests)."""
+    if not may_run(allow):
+        raise PermissionError("dataset code runs only on Kaggle or in CI")
+    asserts = asserts_of(testcase)
+    if not asserts or not isinstance(code, str) or len(code) > FIX_MAX_CODE or not re.fullmatch(r"[A-Za-z_]\w*", entry or ""):
+        return None
+    name = entry.lower()
+    mod, test = f"{name}.py", f"test_{name}.py"
+    tests, code = test_source(name, asserts), code.rstrip("\n") + "\n"
+    if not tests_pass({mod: code, test: tests}, test):
+        return None
+    options = mutations(code)
+    rng.shuffle(options)
+    for line, before, after, broken in options[:6]:  # a few tries: most functions have a caught swap early
+        try:
+            compile(broken, mod, "exec")
+        except SyntaxError:
+            continue
+        if tests_pass({mod: broken, test: tests}, test):
+            continue
+        reply = (f"The bug is on line {line} of {mod}: `{after}` should be `{before}`.\n\n"
+                 f"--- {mod}\n{code.rstrip(chr(10))}\n---\nRUN python3 -m unittest")
+        return [{"role": "system", "content": system_for(system, name, {mod: broken, test: tests})},
+                {"role": "user", "content": rng.choice(FIX_REQUESTS).format(mod=mod, name=name, entry=entry)},
+                {"role": "assistant", "content": reply}]
+    return None
+
+
+def fix_chats(system, seed, n, dirty=lambda text: False):
+    """Up to n fix-a-bug chats for this seed, from the far end of educational_instruct (the coder kernel's own slices
+    of it start at the near end), minus rows dirty() flags (benchmark overlap). (chats, a report line)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from datasets import load_dataset  # on Kaggle only
+    repo, config, size = FIX_SOURCE
+    span = n * 3  # rows read to find n that make a row: about a third fail their own tests or have no caught swap
+    end = size - (seed * span) % max(size - span, 1)
+    rows = [r for r in load_dataset(repo, config, split="train", streaming=True).skip(end - span).take(span)
+            if not dirty(f"{r.get('instruction', '')}\n{r.get('code', '')}")]
+
+    def one(i):
+        """Row i's chat or None; a per-row seed keeps a round the same however the threads interleave."""
+        try:
+            return fix_row(system, rows[i].get("code"), rows[i].get("entry_point"), rows[i].get("testcase"),
+                           random.Random(seed * 1_000_003 + i))
+        except Exception:  # one odd row never sinks the round
+            return None
+    with ThreadPoolExecutor(max_workers=8) as pool:  # each row is a few short test processes: threads overlap them
+        chats = [c for c in pool.map(one, range(len(rows))) if c][:n]
+    return chats, f"fix[{end - span}:{end}] kept {len(chats)} of {len(rows)} clean rows"
+
+
+def check():
+    """Rows from our own seed, read back through code_cli's own parser: the reply writes the original file."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
+    os.environ.setdefault("SAMANTHA_HEADLESS", "1")
+    import code_cli
+    rng = random.Random(0)
+    code = 'def letter(score):\n    """A for 90 and up, else B."""\n    if score >= 90:\n        return "A"\n    return "B"\n'
+    cases = '["assert letter(95) == \'A\'", "assert letter(90) == \'A\'", "assert letter(89) == \'B\'"]'
+    chat = fix_row(code_cli.SYSTEM, code, "letter", cases, rng, allow=True)
+    assert chat and [m["role"] for m in chat] == ["system", "user", "assistant"], chat
+    assert chat[0]["content"].startswith("You are Samantha") and "--- test_letter.py\n" in chat[0]["content"]
+    assert code_cli.edits_in(chat[2]["content"]) == [("letter.py", code.rstrip("\n"))]
+    assert code_cli.actions_in(chat[2]["content"]) == ([], ["python3 -m unittest"])
+    assert fix_row(code_cli.SYSTEM, code, "letter", "[]", rng, allow=True) is None  # no asserts, no row
+    assert fix_row(code_cli.SYSTEM, "def f(:\n", "f", '["assert f() == 1"]', rng, allow=True) is None  # broken already
+    assert mutations("x = a < b  # a < b\n") == [(1, "<", "<=", "x = a <= b  # a < b\n")]  # comments stay
+    class Stream(list):
+        """A stand-in for a streamed dataset: skip and take over our own seed rows."""
+        def skip(self, k):
+            """The rows after the first k."""
+            return Stream(self[k:]) if k < len(self) else Stream(self)
+
+        def take(self, k):
+            """The first k rows."""
+            return Stream(self[:k])
+    fake = type(sys)("datasets")
+    fake.load_dataset = lambda *a, **k: Stream([{"code": code, "entry_point": "letter", "testcase": cases, "instruction": "x"}] * 6)
+    sys.modules["datasets"], ci = fake, os.environ.get("CI")
+    os.environ["CI"] = "1"
+    try:
+        chats, line = fix_chats(code_cli.SYSTEM, 0, 2)
+        assert len(chats) == 2 and line.startswith("fix[") and "kept 2 of 6" in line, line
+        assert fix_chats(code_cli.SYSTEM, 0, 2, dirty=lambda text: True)[0] == []  # benchmark overlap: nothing kept
+    finally:
+        sys.modules.pop("datasets", None)
+        os.environ.pop("CI") if ci is None else os.environ.update(CI=ci)
+    saved = {k: os.environ.pop(k, None) for k in ("CI", "KAGGLE_KERNEL_RUN_TYPE")}
+    try:
+        fix_row(code_cli.SYSTEM, code, "letter", cases, rng)
+        raise AssertionError("dataset code ran outside Kaggle and CI")
+    except PermissionError:
+        pass
+    finally:
+        os.environ.update({k: v for k, v in saved.items() if v is not None})
+    print("fix_rows ok")
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        check()
