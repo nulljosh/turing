@@ -34,3 +34,4 @@
 2026-12-07 08:03 complete base=Qwen/Qwen3.5-2B sft=97.0 dpo=97.0
 2026-12-08 10:54 complete base=Qwen/Qwen2.5-1.5B-Instruct sft=97.5 dpo=97.5
 2026-12-09 01:51 complete base=Qwen/Qwen3.5-0.8B sft=85.0 dpo=86.0
+2026-12-09 07:04 complete base=google/gemma-4-E2B-it sft=97.5 dpo=97.5 test=easy v=? next=v61
