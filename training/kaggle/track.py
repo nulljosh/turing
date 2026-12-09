@@ -1,9 +1,9 @@
 """Run a training track on Kaggle (the coder or the tool and terminal head), the way nightly.py runs the picker.
 
 Each call: if the track's kernel is busy, do nothing. Otherwise log the finished round's score lines (the kernel prints
-lines starting with its PREFIX: CODER or AGENT) as one line in eval/kaggle-TRACK.log, then push the next round with a
-new seed. A refused push (the weekly GPU quota) marks the line, and the next call retries without logging again.
-`.github/workflows/train-track.yml` runs it; the log lives on the train-log branch.
+lines starting with its PREFIX: CODER or AGENT) as one line in eval/kaggle-TRACK.log, then, on the track's day, push
+the next round with a new seed. A refused push (quota, or Kaggle's 2 GPU sessions) is a note the next call replaces.
+`rotate.py` runs it from `.github/workflows/train.yml`; the log lives on the train-log branch.
 
     python3 training/kaggle/track.py coder     # needs KAGGLE_API_TOKEN
     python3 training/kaggle/track.py --check   # self-check, no network
@@ -67,34 +67,40 @@ def launch(track, seed):
         return kaggle("kernels", "push", "-p", d)
 
 
-def main(track):
-    """Log the finished round if there is one, then start the next. Prints one line saying which."""
+def main(track, may_launch=True):
+    """Log the track's finished round if one is waiting, then push the next when may_launch (rotate.py: its day).
+    Never pushes over a running kernel. Prints one line saying which; returns True only when a round was pushed."""
     kernel = json.load(open(os.path.join(HERE, track, "kernel-metadata.json")))["id"]
     path = log_path(track)
     lines, retry = resume(open(path).read().splitlines() if os.path.exists(path) else [])
+    if retry:
+        lines = lines[:-1]  # a refused push is only a note: the retry replaces it
     status = kaggle("kernels", "status", kernel)
     if re.search(r"RUNNING|QUEUED", status):
-        return print("busy:", status.strip())
-    if status and lines and not retry:  # a finished round to log (the very first push has nothing to read)
+        return print(f"{track} busy:", status.strip())
+    now = time.strftime("%Y-%m-%d %H:%M", time.gmtime())
+    logged = False
+    if lines and " launched " in lines[-1]:  # the round it pushed has finished
+        if not status:
+            return print(f"{track}: no answer from Kaggle (token or network), nothing logged")
         with tempfile.TemporaryDirectory() as d:
             kaggle("kernels", "output", kernel, "-p", d, "-o", "--file-pattern", r".*\.(log|json)$")
             text = "".join(open(os.path.join(d, f), errors="replace").read() for f in os.listdir(d))
-        state = "error" if "ERROR" in status else "complete"
-        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} {summary(text, TRACKS[track])}")
+        lines.append(f"{now} {'error' if 'ERROR' in status else 'complete'} {summary(text, TRACKS[track])}")
+        logged = True
         print(lines[-1])
-    elif not status and lines and not retry:
-        return print("no answer from Kaggle (token or network): nothing logged")
-    seed = 200 + len(lines)
-    pushed = launch(track, seed).strip()
-    if "successfully pushed" in pushed:
+    if may_launch:
+        seed = 200 + sum(" launched " in line for line in lines)
+        pushed = launch(track, seed).strip()
         found = re.search(r"[Vv]ersion (\d+)", pushed)
-        note = f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} launched seed={seed} v={found.group(1) if found else '?'}"
-        lines.append(note)
-    else:
-        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} push refused seed={seed}{REFUSED}")
+        ok = "successfully pushed" in pushed
+        lines.append(f"{now} launched seed={seed} v={found.group(1) if found else '?'}" if ok else f"{now} push refused seed={seed}{REFUSED}")
+        print(lines[-1], "->", pushed[:120])
+    elif not logged:
+        return print(f"{track}: nothing finished, not its day")
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")
-    print(lines[-1], "->", pushed[:120])
+    return may_launch and ok
 
 
 def demo():

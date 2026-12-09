@@ -1,4 +1,4 @@
-"""Train forever on Kaggle, no Claude and no Mac: run by .github/workflows/train.yml every few hours.
+"""Train forever on Kaggle, no Claude and no Mac: run by .github/workflows/train.yml through rotate.py on the picker's days.
 
 Each run: if the Kaggle kernel is still busy, do nothing. Otherwise read the finished run's log, append one line to
 eval/kaggle-nightly.log (when it ran, base, seed, the in-kernel SFT and DPO scores), then push the next round with
@@ -31,6 +31,7 @@ KERNEL = json.load(open(os.path.join(HERE, "kernel-metadata.json")))["id"]
 # ponytail: a fixed rotation; add a base here when one earns a slot. Gemma 4 E2B (Apache, built-in function calling) is
 # the best new candidate; a base the Kaggle image cannot load just logs an error round and the rotation moves on.
 REFUSED = " (next round refused, retrying)"
+WAIT = " (logged, waiting for its day)"  # rotate.py: the round is logged, the next one waits for the picker's day
 BASES = ["google/gemma-4-E2B-it", "Qwen/Qwen3.5-2B", "Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen3.5-0.8B"]
 
 
@@ -94,13 +95,21 @@ def launch(base, seed):
 def resume(lines):
     """(lines, retry): when the last line says Kaggle refused the next round, drop that note and retry the push
     without logging the old run again (its output is still the last finished run, so it would log twice)."""
-    if lines and lines[-1].endswith(REFUSED):
-        return lines[:-1] + [lines[-1][: -len(REFUSED)]], True
+    for mark in (REFUSED, WAIT):
+        if lines and lines[-1].endswith(mark):
+            return lines[:-1] + [lines[-1][: -len(mark)]], True
     return lines, False
 
 
-def main():
-    """Log the finished round, start the next one. Prints one line saying which."""
+def write(lines):
+    """Save the round log."""
+    with open(LOG, "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def main(may_launch=True):
+    """Log the finished round, then start the next one when may_launch (rotate.py says it is the picker's day).
+    Prints one line saying which; returns True only when a round was pushed."""
     status = kaggle("kernels", "status", KERNEL)
     if not status:
         return print("no answer from Kaggle (token or network): nothing logged")
@@ -116,6 +125,10 @@ def main():
         best = " best" if is_best(lines, tag, line_score(f"sft={sft} dpo={dpo}")) else ""
         lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} test={tag} v={ran}{best}")
         print(lines[-1])
+    if not may_launch:
+        if not retry:
+            write(lines[:-1] + [lines[-1] + WAIT])
+        return print("picker: not its day, next round waits")
     base, seed = next_round(lines)
     pushed = launch(base, seed).strip()
     if "successfully pushed" not in pushed:
@@ -123,9 +136,9 @@ def main():
     else:
         found = re.search(r"[Vv]ersion (\d+)", pushed)
         lines[-1] += f" next=v{found.group(1) if found else '?'}"
-    with open(LOG, "w") as f:
-        f.write("\n".join(lines) + "\n")
+    write(lines)
     print("launched" if not lines[-1].endswith(REFUSED) else "not launched", base, "seed", seed, "->", pushed[:120])
+    return not lines[-1].endswith(REFUSED)
 
 
 def demo():
@@ -138,6 +151,7 @@ def demo():
     a = "2026-12-02 13:52 complete base=x sft=96.0 dpo=96.0"
     assert resume([a]) == ([a], False) and resume(["b", a + REFUSED]) == (["b", a], True)
     assert next_round(resume([a + REFUSED])[0]) == next_round([a])  # a retry pushes the same base and seed
+    assert resume([a + WAIT]) == ([a], True)  # a round logged on another track's day is not logged again
     assert test_tag('{"data": "test set hard-1a2b3c4d\\n"}') == "hard-1a2b3c4d" and test_tag("x") == "easy"
     h = "2026-12-10 01:00 complete base=x sft=60.0 dpo=62.5 test=hard-1 v=58 best next=v59"
     assert line_score(h) == 62.5 and line_score("base=x sft=None dpo=None") is None

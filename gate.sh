@@ -33,6 +33,8 @@ python3 scripts/stats.py --check || { echo "FAIL docs coverage below 100 percent
 
 # The laws in docs/SAFETY.md, checked against every tool.
 python3 eval/laws.py || { echo "FAIL a law in docs/SAFETY.md is broken"; exit 1; }
+# a workflow that does not parse fails every CI run silently (v10.8.3 to v10.10.0 never deployed): parse them all
+ruby -ryaml -e 'Dir[".github/workflows/*.yml"].each { |f| YAML.load_file(f) }' || { echo "FAIL a workflow in .github/workflows does not parse"; exit 1; }
 
 HANDS_PASSED=""
 HANDS_PAST=""

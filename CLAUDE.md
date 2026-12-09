@@ -27,7 +27,7 @@ Work on main. Run `./gate.sh` before a push. Semver is honest: patch for a fix, 
 - A broken tool is a reply in chat, never a crash.
 
 ## Training
-`.github/workflows/train.yml` runs a Kaggle round every 8 hours (free T4, about 30 GPU hours a week). `training/kaggle/refresh_data.py` refreshes the dataset first, and `nightly.py` logs each round, its hard-set score and the best round to the `train-log` branch. Details in `docs/TRAINING.md`. The token is the `KAGGLE_API_TOKEN` secret; never print or commit it.
+`.github/workflows/train.yml` runs `training/kaggle/rotate.py` every 6 hours: one Kaggle round a day, the track set by weekday (coder 3 days, picker 2, tools 2; free T4, about 30 GPU hours a week, 2 sessions at once). `training/kaggle/refresh_data.py` refreshes the dataset first, and `nightly.py` logs each round, its hard-set score and the best round to the `train-log` branch. Details in `docs/TRAINING.md`. The token is the `KAGGLE_API_TOKEN` secret; never print or commit it.
 
 ## Site
 Tokens at the top of `web/landing.css`. One accent, silver (#d3d6db dark, #3a3d44 light): no reds, oranges or yellows. Every section keeps its `<h2>`. Stats come from `stats.json`, and `eval/a11y.py` must stay clean. Every model run and voice character spends from the Worker's daily `Budget`; a new paid call must too.

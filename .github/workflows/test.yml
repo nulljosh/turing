@@ -62,6 +62,7 @@ jobs:
       - run: python3 training/kaggle/nightly.py --check
       - run: python3 training/kaggle/refresh_data.py --check
       - run: python3 training/kaggle/track.py --check
+      - run: python3 training/kaggle/rotate.py --check
       - run: python3 tests/test_kaggle_coder.py
       - run: python3 tests/test_kaggle_agent.py
       - run: python3 scripts/gen_book.py --check
@@ -109,7 +110,8 @@ jobs:
       # here (it's gitignored, built on a Mac by training/export_gguf.py); the real 20-case
       # comparison against MLX's own picks runs on the Mac in ./gate.sh --full.
       # the build alone took 146 s of a 5 minute run, for a test that skips without the GGUF (never on a runner)
-      - run: if [ -f models/samantha-hands.gguf ]; then pip install -q llama-cpp-python; else echo "no GGUF here: llama-cpp-python not built"; fi
+      - run: |
+          if [ -f models/samantha-hands.gguf ]; then pip install -q llama-cpp-python; else echo "no GGUF here, llama-cpp-python not built"; fi
       - run: python3 tests/test_gguf_parity.py
 
   # eval/score.py is deliberately not run here: it needs the actual Qwen
