@@ -62,7 +62,7 @@ trains fewer rows instead of passing 5 hours. SCORE_BASE=0 skips the base pass (
 
 Settings come from the environment. A script kernel has none of its own, so a launcher prepends os.environ.setdefault
 lines, as training/kaggle/nightly.py does for the picker:
-    BASE (microsoft/Phi-4-mini-instruct, MIT)   SEED (0)    ROWS (6000)    MAXLEN (1024)   LR (1e-4)   RANK (16)
+    BASE (microsoft/Phi-4-mini-instruct, MIT)   SEED (0)    ROWS (6000)    MAXLEN (1024)   LR (2e-5)   RANK (16)
     MICRO (2)   ACCUM (8)   EVAL_N (0 = full)   GEN_BATCH (16)   GEN_MAX (512)   BUDGET_MIN (285)   SCORE_BASE (1)
     COMPUTE (fp16; fp32 if fp16 goes NaN)   OUT (/kaggle/working/coder-adapter)
 
@@ -85,7 +85,10 @@ BASE = os.environ.get("BASE", "microsoft/Phi-4-mini-instruct")
 SEED = int(os.environ.get("SEED", "0"))
 ROWS = int(os.environ.get("ROWS", "6000"))  # about 2.75 h of training on a T4, arithmetic in the docstring
 MAXLEN = int(os.environ.get("MAXLEN", "1024"))
-LR = float(os.environ.get("LR", "1e-4"))
+# 2e-5, not 1e-4: round 1 (seed 200, 2026-12-09) at 1e-4 took Phi-4-mini's HumanEval+ from 67.1 to 59.8 percent with
+# MBPP+ flat (54.8 to 55.3): an instruct model this tuned forgets at a hot rate. One change a round, so the next
+# round says whether the rate was it.
+LR = float(os.environ.get("LR", "2e-5"))
 RANK = int(os.environ.get("RANK", "16"))
 MICRO = int(os.environ.get("MICRO", "2"))
 ACCUM = int(os.environ.get("ACCUM", "8"))  # 16 rows a step
