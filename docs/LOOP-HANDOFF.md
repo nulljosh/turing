@@ -18,6 +18,7 @@ A self-paced `/loop` in a Claude Code session that works down "Next, in order" o
 
 ## Next, in order
 
+0. **Kaggle slots (2026-12-09 07:28 UTC):** picker round 61 and coder round 1 hold Kaggle's 2 GPU sessions. The agent track's first push was refused ("Maximum batch GPU session count of 2"); when a slot frees, run `gh workflow run train-track.yml -f track=agent`. Then set a fixed weekly rotation inside the 30 GPU hours: the picker every 8 hours alone would use more than that.
 1. Read round 61's hard score once it lands; it is the baseline every later picker round is compared with.
 2. Wire the coder and agent kernels into GitHub Actions: a workflow per track (or a track argument for nightly.py) that pushes the kernel, logs its score lines to `train-log`, and shares the 30 GPU hours a week with the picker in a fixed rotation.
 3. Commit the sealed coder set once its writer reports 40 of 40 references passing, unread.
