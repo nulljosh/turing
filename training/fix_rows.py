@@ -202,7 +202,7 @@ def live(n, base="Qwen/Qwen3-4B-Instruct-2507", maxlen=1536):
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(base)
     chats, line = fix_chats(code_cli.SYSTEM, 0, n)
-    sizes = sorted(len(tok.apply_chat_template(c, tokenize=True)) for c in chats)
+    sizes = sorted(len(tok(tok.apply_chat_template(c, tokenize=False), add_special_tokens=False)["input_ids"]) for c in chats)
     fit = sum(x <= maxlen for x in sizes)
     print(line)
     print(f"tokens: min {sizes[0] if sizes else 0} median {sizes[len(sizes) // 2] if sizes else 0} max {sizes[-1] if sizes else 0}; "

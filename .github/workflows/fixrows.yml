@@ -21,6 +21,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q datasets transformers
+      - run: pip install -q datasets transformers jinja2
       - run: python3 training/fix_rows.py --check
       - run: python3 training/fix_rows.py --live 60
