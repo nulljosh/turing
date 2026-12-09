@@ -210,9 +210,21 @@ def test_command(root):
     return f"node {js[0]}" if js else None
 
 
-def ask_model(messages, post=None):
+def example_runs(request, root):
+    """Commands the user quoted in the request (`python3 todo.py add buy milk`) whose program is now in the folder: the
+    request's own examples, run after a change she never checked. No pipes or redirects (a plain argv)."""
+    runs = []
+    for cmd in re.findall(r"`([^`\n]+)`", request):
+        argv = cmd.split()
+        if len(argv) >= 2 and re.fullmatch(r"python3?|node|ruby|sh|bash", argv[0]) and not re.search(r"[|<>;&]", cmd) \
+                and safe(root, argv[1]) and os.path.isfile(os.path.join(root, argv[1])):
+            runs.append(cmd.strip())
+    return list(dict.fromkeys(runs))[:3]
+
+
+def ask_model(messages, post=None, temperature=0):
     """The local model's reply to the conversation, or a line saying why there is none (never an exception)."""
-    body = json.dumps({"model": MODEL, "messages": messages, "temperature": 0, "max_tokens": 2048}).encode()
+    body = json.dumps({"model": MODEL, "messages": messages, "temperature": temperature, "max_tokens": 2048}).encode()
     try:
         if post:
             return post(body)
@@ -262,14 +274,25 @@ class Session:
     def __init__(self, root, confirm, say, post=None):
         """Start in root with its file list in the system message."""
         self.root, self.confirm, self.say, self.post = os.path.realpath(root), confirm, say, post
+        self.messages = [{"role": "system", "content": self.system()}]
+        self.undo = []  # one entry per accepted write: [(path, old content or None)]
+        self.request = ""  # the request being worked on: tests change only when it asks
+
+    def system(self):
+        """The system message: the rules, the folder's files and, for a small project, their contents as they are now."""
         self.files = list_files(self.root)
         system = SYSTEM.format(root=self.root, files="\n".join(self.files) or "(empty: create what the request needs)")
         shown = [self.read(f) for f in self.files]
         if shown and sum(len(t) for t in shown) <= SHOW_MAX:  # a small model asks for files instead of READing them
             system += "\n\nTheir contents now, in the same form you write a file:\n\n" + "\n\n".join(shown)
-        self.messages = [{"role": "system", "content": system}]
-        self.undo = []  # one entry per accepted write: [(path, old content or None)]
-        self.request = ""  # the request being worked on: tests change only when it asks
+        return system
+
+    def fresh_start(self, request, failing):
+        """Drop a conversation stuck in a loop: the files as they are now, the request, and the last failure. A small
+        model that has repeated itself twice repeats itself a third time; a clean context and some sampling may not."""
+        note = (f"\n\nAn earlier try at this still fails:\n{failing[-1500:]}\nRead the code above line by line, find the "
+                "real cause, and write the fixed file.") if failing else ""
+        self.messages = [{"role": "system", "content": self.system()}, {"role": "user", "content": request + note}]
 
     def read(self, rel):
         """A file's text for the model, capped, or why it cannot be read."""
@@ -346,9 +369,9 @@ class Session:
         self.messages.append({"role": "user", "content": request})
         self.request = request
         hint = request_file(request)  # "write todo.py": the one file a bare code fence must be
-        reply, last = "", None
+        reply, last, failing, warm, restarted = "", None, "", 0, False
         for _ in range(ROUNDS):
-            reply = ask_model(trim(self.messages), self.post)
+            reply = ask_model(trim(self.messages), self.post, warm)
             self.messages.append({"role": "assistant", "content": reply})
             edits = edits_in(reply, hint)
             reads, runs = actions_in(reply, hint)
@@ -358,13 +381,19 @@ class Session:
             runs = runs or shell_runs(reply)
             if edits and not runs:  # a small model rarely checks her own work: run the project's tests for her
                 test = test_command(self.root)
-                runs = [test] if test else []
+                runs = [test] if test else example_runs(request, self.root)
             dropped = runs[RUNS_MAX:]
             results = [self.read(r) for r in reads] + self.write(edits) + [self.run(c) for c in runs[:RUNS_MAX]]
             if dropped:
                 results.append(f"({len(dropped)} more commands not run: at most {RUNS_MAX} from one reply.)")
             if not results:
                 return words
+            failing = next((r for r in reversed(results) if r.startswith("RUN ") and " exit 0\n" not in r), failing)
+            stuck = reply == last or any(r.endswith("unchanged, it already holds exactly that") for r in results)
+            if stuck and failing and not restarted:
+                self.fresh_start(request, failing)
+                warm, restarted, last = 0.7, True, None
+                continue
             if reply == last:
                 results.append("(You sent exactly the same reply as last time and it did not help. Read the latest error "
                                "again, then change the code differently, or say plainly that you are stuck.)")
