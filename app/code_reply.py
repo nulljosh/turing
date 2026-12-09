@@ -12,7 +12,8 @@ BLOCK = re.compile(r"^---[ \t]*(?:([^\s-][^\n]*)|\n([\w./-]+\.\w{1,6}|Makefile|D
 # (a reply that ends inside a block, its closing --- never written, still writes the file: Qwen3-4B, 2026-12-09)
 # a small model often writes markdown instead: a fenced block, its file named on the line above it ("### cart.py",
 # "1. **Create the `todo.py` file:**") or in the fence's info string ("```python todo.py")
-FENCE = re.compile(r"^```(?P<info>[^\n]*)\n(?P<body>.*?)\n```[ \t]*$", re.M | re.S)
+FENCE = re.compile(r"^(?P<indent>[ \t]{0,4})```(?P<info>[^\n]*)\n(?P<body>.*?)\n(?P=indent)```[ \t]*$", re.M | re.S)
+# (a fence may be indented under a list item, "1. **Create `todo.py`:**" then "   ```python": run 9, 2026-12-09)
 NAME = re.compile(r"(?<![\w/.-])([\w/-][\w./-]*\.(?:py|js|mjs|ts|tsx|jsx|json|html|css|md|txt|sh|go|rs|c|h|cpp|java|rb|toml|yml|yaml|swift|sql|csv))(?![\w])")
 SHELL = {"bash", "sh", "shell", "console", "zsh", "text", "plaintext", "output", "terminal", "diff"}
 LANG_EXT = {"python": ".py", "py": ".py", "javascript": ".js", "js": ".js", "typescript": ".ts", "ts": ".ts", "html": ".html",
@@ -46,12 +47,27 @@ def tidy_path(raw):
     return path[2:] if path[:2] in ("a/", "b/") and "/" in path[2:] + "/" else path
 
 
+def fence_body(m):
+    """A FENCE match's code, with the fence's own indent taken off every line that has it."""
+    indent = m.group("indent")
+    if not indent:
+        return m.group("body")
+    return "\n".join(line[len(indent):] if line.startswith(indent) else line.lstrip(" \t")
+                     for line in m.group("body").split("\n"))
+
+
 def unfence(body):
-    """A block's content without a ```lang ... ``` fence wrapped around the whole of it."""
-    lines = body.split("\n")
-    if len(lines) >= 2 and lines[0].lstrip().startswith("```") and lines[-1].strip() == "```":
-        return "\n".join(lines[1:-1])
-    return body
+    """A block's content without a ```lang ... ``` fence wrapped around it, or half of one: an opening fence line at the
+    top or a lone ``` at the bottom is never code (a stray ``` wrote line 26 of sortlines.py, run 11)."""
+    lines, cut = body.split("\n"), False
+    if lines and lines[0].lstrip().startswith("```"):
+        lines, cut = lines[1:], True
+    tail = len(lines)
+    while tail and not lines[tail - 1].strip():
+        tail -= 1
+    if tail and lines[tail - 1].strip() == "```":
+        lines, cut = lines[:tail - 1], True
+    return "\n".join(lines) if cut else body
 
 
 def fenced_edits(text, hint=None):
@@ -71,10 +87,10 @@ def fenced_edits(text, hint=None):
         path = tidy_path(names.pop())
         if lang in LANG_EXT and not path.endswith(LANG_EXT[lang]) and not (lang == "yaml" and path.endswith(".yaml")):
             continue
-        found.append((path, m.group("body"), m.span()))
+        found.append((path, fence_body(m), m.span()))
     if not found and hint and code:  # "write todo.py" and a reply of fences with no names: the longest is the program
         big = max(code, key=lambda m: len(m.group("body")))
-        found.append((hint, big.group("body"), big.span()))
+        found.append((hint, fence_body(big), big.span()))
     return found
 
 
@@ -116,7 +132,7 @@ def shell_runs(text):
     for m in FENCE.finditer(text):
         if m.group("info").strip().lower() not in SHELL_RUN:
             continue
-        for line in m.group("body").splitlines():
+        for line in fence_body(m).splitlines():
             line = re.sub(r"^\s*\$\s*", "", line).strip()
             if line and not line.startswith(("#", "cd ")) and not re.search(r"[|<>;&]", line) \
                     and re.match(r"(python3?|node|npm|npx|pytest|go|cargo|make|ruby|swift|sh|bash)\b", line):

@@ -19,7 +19,7 @@ import tempfile
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in,  # noqa: E402,F401
+from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
                         fenced_edits, shell_runs, split_tail, tidy_path, unfence, without_edits)  # tests use them too
 
 LLM_URL = os.environ.get("SAMANTHA_LLM_URL", "http://localhost:8000/v1/chat/completions")

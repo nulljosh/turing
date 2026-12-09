@@ -179,4 +179,10 @@ s11 = c.Session(todo, confirm=lambda q: True, say=lambda t: None,
 s11.ask(req)  # wrong output twice: her tries start, and the one that prints `1. buy milk` wins
 assert "' '.join(sys.argv[2:])" in open(os.path.join(todo, "todo.py")).read()
 shutil.rmtree(todo)
+# run 11 (2026-12-09): her whole todo.py sat in a fence indented under a numbered step, and nothing was written
+step = ("1. **Create the `todo.py` file**:\n   ```python\n   import sys\n\n   def main():\n       print(sys.argv)\n   ```\n\n"
+        "2. **Create the `todo.json` file**:\n   ```json\n   []\n   ```\n")
+assert c.edits_in(step, "todo.py") == [("todo.py", "import sys\n\ndef main():\n    print(sys.argv)"), ("todo.json", "[]")], c.edits_in(step, "todo.py")
+assert c.shell_runs("Run it:\n  ```bash\n  python3 todo.py list\n  ```") == ["python3 todo.py list"]
+assert c.edits_in("--- sort.py\nimport sys\nprint(1)\n```\n---") == [("sort.py", "import sys\nprint(1)")]  # half a fence
 print("code_cli ok")
