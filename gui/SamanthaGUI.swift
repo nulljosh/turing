@@ -115,10 +115,12 @@ final class Samantha: ObservableObject {
         out.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
             guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
-            Task { @MainActor in self?.feed(text) }
+            let me = self  // a constant, so the Task can capture it under Swift 5.9 too
+            Task { @MainActor in me?.feed(text) }
         }
         p.terminationHandler = { [weak self] proc in
-            Task { @MainActor in self?.status = "Samantha stopped (exit \(proc.terminationStatus)). Relaunch the app." }
+            let me = self
+            Task { @MainActor in me?.status = "Samantha stopped (exit \(proc.terminationStatus)). Relaunch the app." }
         }
         do {
             try p.run()
@@ -356,7 +358,20 @@ struct ChatView: View {
         }
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .animation(.spring(duration: 0.35), value: samantha.pending == nil)
-        .onAppear { samantha.start(); samantha.morningBrief() }
+        .onAppear {
+            samantha.start(); samantha.morningBrief()
+            // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing
+            if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
+                let queue = DemoQueue(CommandLine.arguments[i + 1].split(separator: "|").map(String.init))
+                Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { t in
+                    Task { @MainActor in
+                        guard !samantha.busy, samantha.pending == nil else { return }
+                        if queue.items.isEmpty { t.invalidate(); return }
+                        samantha.send(queue.items.removeFirst())
+                    }
+                }
+            }
+        }
     }
 
     /// A fresh chat: her icon and a greeting for the time of day, the same first screen as the phone.
@@ -390,8 +405,8 @@ struct ChatView: View {
                 .padding(14)
                 .animation(.easeOut(duration: 0.2), value: samantha.transcript.count)
             }
-            .onChange(of: samantha.transcript.count) { _, _ in scrollToEnd(proxy) }
-            .onChange(of: samantha.busy) { _, _ in scrollToEnd(proxy) }
+            .onChange(of: samantha.transcript.count) { _ in scrollToEnd(proxy) }  // one-argument form: runs on macOS 13
+            .onChange(of: samantha.busy) { _ in scrollToEnd(proxy) }
         }
     }
 
@@ -415,7 +430,7 @@ struct ChatView: View {
                 .focused($fieldFocused)
                 .onSubmit(submit)
                 .onAppear { fieldFocused = true }
-                .onChange(of: inputDisabled) { _, disabled in if !disabled { fieldFocused = true } }
+                .onChange(of: inputDisabled) { disabled in if !disabled { fieldFocused = true } }
             Button("Send", action: submit).disabled(text.isEmpty || inputDisabled)
         }.padding(10)
     }
@@ -483,6 +498,9 @@ func runSelfCheck() -> Never {
     print("SamanthaGUI ok")
     exit(0)
 }
+
+/// The --demo questions still to ask; a class so the timer's Task can take one off without a captured var.
+final class DemoQueue { var items: [String]; init(_ items: [String]) { self.items = items } }
 
 @main
 struct SamanthaGUIApp: App {

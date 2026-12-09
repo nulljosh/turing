@@ -8,7 +8,16 @@ rm -rf "$APP" && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # her flower as a Liquid Glass icon (Samantha.icon, made in Icon Composer); actool also writes the .icns older macOS reads
 # actool wants absolute output paths: with relative ones it writes nothing and says nothing (the dist app shipped without an icon until 2026-10-11)
 xcrun actool "$PWD/Samantha.icon" --compile "$PWD/$APP/Contents/Resources" --app-icon Samantha --platform macosx --target-device mac \
-  --minimum-deployment-target 13.0 --output-partial-info-plist "$PWD/$APP/Contents/Resources/icon.plist" >/dev/null 2>&1 || echo "no actool: built without her icon"
+  --minimum-deployment-target 13.0 --output-partial-info-plist "$PWD/$APP/Contents/Resources/icon.plist" >/dev/null 2>&1 || true
+# Xcode 15 (macOS 13) can't compile an Icon Composer .icon: build the .icns from the site's 512 px icon instead
+if [ ! -f "$APP/Contents/Resources/Samantha.icns" ]; then
+  SET=$(mktemp -d)/Samantha.iconset && mkdir -p "$SET"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s ../web/icon-512.png --out "$SET/icon_${s}x${s}.png" >/dev/null
+    d=$((s * 2)); [ $d -le 512 ] && sips -z $d $d ../web/icon-512.png --out "$SET/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$SET" -o "$APP/Contents/Resources/Samantha.icns" || echo "no icon: iconutil failed"
+fi
 [ -f "$APP/Contents/Resources/Samantha.icns" ] || echo "warning: her icon did not compile"
 rm -f "$APP/Contents/Resources/icon.plist"
 mkdir -p "$APP/Contents/Resources/Fonts" && cp ../web/fonts/*.ttf "$APP/Contents/Resources/Fonts/"

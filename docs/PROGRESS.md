@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-09: v10.12.0 The Mac app builds and runs on macOS 13 Ventura and Intel Macs (her RAM guard keeps the model off there and her tools answer), gets its icon without Xcode 26, and takes `--demo` questions for QA. Full gate green.
 - 2026-12-09: v10.11.1 The hero video sits on a flat graphite desktop with a ten-icon stock dock, not the Golden Gate and thirty icons. README gains badges, what she does and her scores.
 - 2026-12-09: v10.11.0 The landing wears the Turing Book's look: ink outlines, hard shadows, buttons that press down, and dither and scanlines over the hero video and screenshots, in light and dark.
 - 2026-12-09: v10.10.5 The Turing Book's pages turn like an animator would draw them: the page lifts before it turns, rises in an arc, bends a little, darkens as it tilts from the light, then overshoots and settles. Reduced motion still turns instantly.
