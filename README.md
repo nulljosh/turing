@@ -26,7 +26,7 @@
 | Knowledge sweep | 62 / 65 (was 47) |
 | Confidently wrong answers | 0 (was 18) |
 | Picker on unseen requests | 75% (was 6%) |
-| Coding bench: fix a bug or build an app | 6 to 8 / 11 (was 1 / 6) |
+| Coding bench: fix a bug or build an app | 5 to 6 / 11, each passing 2 of 3 runs (was 1 / 6) |
 | Multi-step task | 5.3 s (was minutes) |
 | Memory for the hands model | 3.5 GB (was 7.6) |
 

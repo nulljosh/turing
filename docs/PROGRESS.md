@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-09: v10.14.0 Her coding harness shows her the values inside a failing test, as a debugger would, and fixes a dozen more things her transcripts showed (output written over a file, tests unlocked by "not the tests", a wrong exact output called done). The coding bench is seeded, gives every run its own machine (an hour down to about 15 minutes) and gains a harder tier of five tasks. The landing's screenshots lose the Golden Gate wallpaper.
 - 2026-12-09: v10.13.0 She codes: `samantha code` fixes a bug or builds a small app on its own in 6 to 8 of 11 projects on the new coding bench (her first run: 1 of 6). Stuck, she tries four fixes and keeps one that passes the tests; the tests run for her and stay locked; her edits parse however the model writes them. Her own coder now trains on 1,000 fix-a-bug rows a round in her own format, and a bug factory makes 41 more test tasks.
 - 2026-12-09: v10.12.3 The Turing Book gets four painted spot illustrations (Samantha, privacy, asking first, what's next), made with Higgsfield in the brand's greys, in web/book-art/.
 - 2026-12-09: v10.12.2 The Turing Book grows up: a 14-page field guide for any age, with how she works, privacy, asking first, getting started, things to try and older Macs.

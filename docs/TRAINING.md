@@ -818,3 +818,9 @@ If eval scores look bad and the model answers in a completely different project'
 ## 8.0 (2026-11-18)
 
 The nightly Kaggle round on Qwen2.5-1.5B beat run 23 on every pooled dev count (4069 right, 168 wrong, 83 past the guard, 117 refused, against 4052, 169, 91, 127). It missed 8.0 on sealed heldout12 because the guard refused 9.3 percent of right picks. The guard was then fixed on the dev sets only (refused 117 to 57, past the guard unchanged, the same rows), and a fresh sealed set, heldout15, was written blind from the tool list by a separate writer and committed unread. Read once, it scored 395/420 right, 0.3 percent refused and 3 past the guard: all three bars met. That round ships as run 29.
+
+## Her coder (2026-12-09)
+
+The app ships a stock coder today, Qwen2.5-Coder-3B. Her own coder trains on Kaggle three days a week: a QLoRA on Qwen3-4B-Instruct-2507, 3,000 general coding rows and 2,000 of her own fix rows in the exact form `samantha code` uses (a broken file and its tests, then the whole fixed file and a test run; a quarter are build rows, only the tests in the folder). Each round scores itself on HumanEval+ and MBPP+, and `code.yml` with `adapter=kaggle` scores it on the app bench. It replaces the stock coder only when it beats untrained Qwen3-4B there, which passes 10 of 11.
+
+The bench is a dev set, read and tuned against: 11 tasks in two tiers, plus a harder tier of 5, each task run 3 times from fixed seeds and passed on 2. Fixes to the harness come from reading its transcripts, never from training on its tasks.

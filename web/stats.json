@@ -1,5 +1,5 @@
 {
-  "version": "10.13.0",
+  "version": "10.14.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -28,8 +28,16 @@
         "documented": 13
       },
       "app/code_cli.py": {
-        "total": 33,
-        "documented": 33
+        "total": 32,
+        "documented": 32
+      },
+      "app/code_reply.py": {
+        "total": 13,
+        "documented": 13
+      },
+      "app/code_trace.py": {
+        "total": 2,
+        "documented": 2
       },
       "app/face.py": {
         "total": 8,
@@ -284,8 +292,8 @@
         "documented": 3
       },
       "eval/app_bench.py": {
-        "total": 7,
-        "documented": 7
+        "total": 10,
+        "documented": 10
       },
       "eval/basic_questions.py": {
         "total": 1,
@@ -668,8 +676,8 @@
         "documented": 7
       },
       "training/fix_rows.py": {
-        "total": 13,
-        "documented": 13
+        "total": 15,
+        "documented": 15
       },
       "training/gen_hands_data.py": {
         "total": 6,
