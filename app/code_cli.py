@@ -143,6 +143,27 @@ def argv_of(command, root):
     return argv
 
 
+def printed_where(root, argv, out):
+    """Where a program's own message came from, when it failed without a traceback: the script line that holds the
+    message's text and the condition above it, so a 3B can see which test sent it there. "" when nothing matches."""
+    script = argv[1] if len(argv) > 1 and argv[0] in ("python3", "python", "node") else ""
+    path = os.path.join(root, script)
+    if not script or "Traceback" in out or not os.path.isfile(path):
+        return ""
+    src = open(path, errors="replace").read().splitlines()
+    for said in [x.strip() for x in out.splitlines() if len(x.strip()) >= 8][-3:]:
+        for n, line in enumerate(src):
+            if not any(q + said + q in line for q in "\"'`"):  # the whole literal, not a longer message holding it
+                continue
+            depth = len(line) - len(line.lstrip())
+            for m in range(n - 1, max(n - 6, -1), -1):
+                up = src[m].strip()
+                if up and len(src[m]) - len(src[m].lstrip()) < depth and up.split()[0] in ("if", "elif", "else:", "except", "while"):
+                    return f"\n(That message is printed by {script} line {n + 1}, under line {m + 1}: `{up}`)"
+            return f"\n(That message is printed by {script} line {n + 1})"
+    return ""
+
+
 def checks(root, request):
     """The commands that say whether work in root is right: its tests, else the request's own quoted examples."""
     test = test_command(root)
@@ -348,10 +369,11 @@ class Session:
         try:
             p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, timeout=RUN_TIMEOUT)
             out = (p.stdout + p.stderr)[-4000:]
+            where = printed_where(self.root, argv, out) if p.returncode else ""
             if p.returncode and len(argv) > 2 and argv[0] in ("python3", "python", "node"):  # how the words arrived
                 got = argv[1:] if argv[0] != "node" else ["node"] + argv[1:]
                 out += f"\n({'sys.argv' if argv[0] != 'node' else 'process.argv'} was {got!r}: {len(got)} items)"
-            return f"RUN {command}: exit {p.returncode}\n{out}"
+            return f"RUN {command}: exit {p.returncode}\n{out}{where}"
         except FileNotFoundError:
             return f"RUN {command}: no such program"
         except subprocess.TimeoutExpired:

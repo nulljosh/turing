@@ -201,4 +201,12 @@ for t in (0.8, 0, 0.7):
     c.ask_model([], post=lambda body: (sent.append(json.loads(body)), "ok")[1], temperature=t)
 c.SEED = None
 assert [x.get("seed") for x in sent] == [1000, None, 1001], sent
+# run 13 (2026-12-09): her todo.py printed its own usage for `add buy milk` three tries running; say which test sent it
+src = 'import sys\nif len(sys.argv) < 2:\n    print("Usage: todo.py add <item> | list")\nif len(sys.argv) != 3:\n    print("Usage: todo.py add <item>")\n    sys.exit(1)\n'
+where = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(where, "todo.py"), "w").write(src)
+said = c.Session(where, confirm=lambda q: True, say=lambda t: None, post=None).run("python3 todo.py add buy milk")
+assert said.endswith("(That message is printed by todo.py line 5, under line 4: `if len(sys.argv) != 3:`)"), said
+assert c.printed_where(where, ["python3", "todo.py"], "Traceback (most recent call last):\nUsage: todo.py add <item>") == ""
+shutil.rmtree(where)
 print("code_cli ok")
