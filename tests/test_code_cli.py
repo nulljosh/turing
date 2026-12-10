@@ -236,4 +236,15 @@ assert "no flags, before your change: alpha | alpha | bravo | charlie | delta" i
 assert "(NOT the same as before)" in told and "--reverse, now: delta | charlie | bravo | alpha | alpha" in told, told
 assert "Nothing was run" not in told
 shutil.rmtree(flags)
+# run 13 (fix_slugify): node's internal frames buried the one line that shows the input; quote it as Python would
+trace = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(trace, "test.js"), "w").write("const assert = require('assert');\nassert.strictEqual(' a '.trim() + 'x', 'b');\n")
+noisy = (f"node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values\n\n"
+         f"    at Object.<anonymous> ({os.path.realpath(trace)}/test.js:2:8)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14)\n"
+         "    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION'\n}\n\nNode.js v24\n")
+tidy = c.tidy_trace(os.path.realpath(trace), noisy)
+assert "node:internal" not in tidy and "generatedMessage" not in tidy and "throw new" not in tidy, tidy
+assert tidy.endswith("(test.js line 2: `assert.strictEqual(' a '.trim() + 'x', 'b');`)\n"), tidy
+assert c.tidy_trace(trace, "Traceback (most recent call last):\n") == "Traceback (most recent call last):\n"
+shutil.rmtree(trace)
 print("code_cli ok")

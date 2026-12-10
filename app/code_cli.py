@@ -164,6 +164,25 @@ def printed_where(root, argv, out):
     return ""
 
 
+def tidy_trace(root, out):
+    """Node's output, for a 3B: its own internal stack frames dropped, and the failing line of the first frame in the
+    folder quoted, as a Python traceback would show it. fix_slugify (run 13) never saw that test.js line 5 passes
+    '  Many   spaces here ', and blamed trim()."""
+    if not re.search(r"^\s+at .*node:internal", out, re.M):
+        return out
+    out = re.sub(r"^\s+at (?:.*\()?node:internal[^\n]*\n?", "", out, flags=re.M)
+    out = re.sub(r"^node:[\w/]+:\d+\n[^\n]*\n\s*\^\n+", "", out, flags=re.M)  # where node threw, inside node
+    out = re.sub(r"^\s+generatedMessage:.*?^\}\n?", "", out, flags=re.M | re.S)  # the error object, said twice
+    for path, line in re.findall(r"(/[^\s():]+\.[cm]?js):(\d+):\d+", out):
+        rel = os.path.relpath(os.path.realpath(path), root)
+        if not rel.startswith("..") and os.path.isfile(path):
+            with open(path, errors="replace") as f:
+                src = f.read().splitlines()
+            if 0 < int(line) <= len(src):
+                return out.rstrip() + f"\n({rel} line {line}: `{src[int(line) - 1].strip()[:200]}`)\n"
+    return out
+
+
 def asked_for(request, out):
     """Whether a run's output is one the request itself quotes (`No such file: notes.txt`): an exit 1 that says what
     the user asked it to say for that case is the program working, not failing."""
@@ -417,7 +436,7 @@ class Session:
         try:
             p = subprocess.run(argv, cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                timeout=RUN_TIMEOUT)  # a program waiting on stdin gets end of input, not her terminal
-            out = (p.stdout + p.stderr)[-4000:]
+            out = tidy_trace(self.root, p.stdout + p.stderr)[-4000:]
             where = printed_where(self.root, argv, out) if p.returncode else ""
             if p.returncode and len(argv) > 2 and argv[0] in ("python3", "python", "node") and not argv[1].startswith("-"):  # how the words arrived (not -m unittest)
                 got = argv[1:] if argv[0] != "node" else ["node"] + argv[1:]
