@@ -3,7 +3,10 @@
 The set (40 tasks, 30 Python and 10 JavaScript) was written blind and is never read before its scored run. This
 scorer opens it only when it runs, and prints task ids and pass or fail, never a prompt or a test. Each prompt goes to
 the model alone (no harness, no tries, temperature 0); the reply's code is saved as answer.py or answer.mjs and the
-task's own test runs on it from the set's folder, as its README says: exit 0 is a pass.
+task's own test runs on it, as its README says: exit 0 is a pass. Bar 2 says every answer runs in her own sandbox, so
+each test runs the way app/tools_code.py runs her scripts: a fresh folder (a copy of the set and the answer), HOME
+there, no proxies, her 20 second cap, and a Python answer starts with her GUARD (no network) under her memory cap.
+Node keeps the folder, the time cap and a 256 MB heap (its address space outgrows her RLIMIT_AS).
 
     python3 eval/coder40.py --url URL [--model NAME] [--set DIR] [--out DIR] [--sandboxed]
 
@@ -14,6 +17,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,9 +25,10 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "app"))
 import code_cli  # noqa: E402
+import tools_code  # noqa: E402
 
 SET = os.path.join(HERE, "sealed", "coder40")
-TEST_TIMEOUT = 60
+TEST_TIMEOUT = tools_code.TIMEOUT  # her sandbox's cap
 SYSTEM = ("You are a careful programmer. Answer with the complete program or module in one fenced code block: "
           "everything the task asks for, and nothing that needs input it did not mention.")
 EXT = {"python": ".py", "javascript": ".mjs"}
@@ -40,21 +45,40 @@ def code_of(reply, lang):
     return reply if not blocks else max((b for _, b in blocks), key=len)
 
 
-def run_one(task, folder, post=None):
-    """One task: ask, save the answer, run its test. A dict with id, lang and passed only (no task text)."""
-    reply = code_cli.ask_model([{"role": "system", "content": SYSTEM}, {"role": "user", "content": task["prompt"]}], post)
+def guarded(code):
+    """A Python answer behind her sandbox's GUARD, any `from __future__` lines kept first, where Python needs them."""
+    lines = code.splitlines()
+    future = [ln for ln in lines if ln.startswith("from __future__")]
+    rest = [ln for ln in lines if not ln.startswith("from __future__")]
+    return "\n".join(future + [tools_code.GUARD, ""] + rest) + "\n"
+
+
+def sandboxed(task, folder, code):
+    """Run the task's test on code in her sandbox (see the module docstring). True on exit 0."""
     work = tempfile.mkdtemp(prefix="coder40-")
-    answer = os.path.join(work, "answer" + EXT[task["lang"]])
-    with open(answer, "w") as f:
-        f.write(code_of(reply, task["lang"]))
-    runner = [sys.executable] if task["lang"] == "python" else ["node"]
+    py = task["lang"] == "python"
     try:
-        p = subprocess.run(runner + [task["test"], answer], cwd=folder, capture_output=True, text=True,
-                           stdin=subprocess.DEVNULL, timeout=TEST_TIMEOUT)
-        passed = p.returncode == 0
+        shutil.copytree(folder, os.path.join(work, "set"), ignore=shutil.ignore_patterns("__pycache__"))
+        answer = os.path.join(work, "answer" + EXT[task["lang"]])
+        with open(answer, "w") as f:
+            f.write(guarded(code) if py else code)
+        env = {k: v for k, v in os.environ.items() if "proxy" not in k.lower()}
+        env["HOME"], env["PYTHONDONTWRITEBYTECODE"] = work, "1"
+        runner = [sys.executable] if py else ["node", "--max-old-space-size=256"]
+        p = subprocess.run(runner + [task["test"], answer], cwd=os.path.join(work, "set"), env=env, capture_output=True,
+                           text=True, stdin=subprocess.DEVNULL, timeout=TEST_TIMEOUT,
+                           preexec_fn=tools_code._cap_memory if py else None)
+        return p.returncode == 0
     except (OSError, subprocess.TimeoutExpired):
-        passed = False
-    return {"id": task["id"], "lang": task["lang"], "passed": passed}
+        return False
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def run_one(task, folder, post=None):
+    """One task: ask, then run its test on the answer in her sandbox. A dict with id, lang and passed only (no task text)."""
+    reply = code_cli.ask_model([{"role": "system", "content": SYSTEM}, {"role": "user", "content": task["prompt"]}], post)
+    return {"id": task["id"], "lang": task["lang"], "passed": sandboxed(task, folder, code_of(reply, task["lang"]))}
 
 
 def score_line(results, model):
