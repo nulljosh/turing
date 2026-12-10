@@ -169,9 +169,12 @@ half = "import sys, json, os\nf = 'todo.json'\nitems = json.load(open(f)) if os.
        "else:\n    print('\\n'.join(f'{i}. {x}' for i, x in enumerate(items, 1)))\n"
 assert c.passes(todo, [("todo.py", half)], req)[0] is False  # stores "buy": runs fine, wrong output
 assert c.passes(todo, [("todo.py", half.replace("sys.argv[2]", "' '.join(sys.argv[2:])"))], req)[0] is True
-s10 = c.Session(todo, confirm=lambda q: True, say=lambda t: None, post=lambda b, it=iter([f"--- todo.py\n{half}---", "Done."]): next(it))
+bodies10 = []
+s10 = c.Session(todo, confirm=lambda q: True, say=lambda t: None,
+                post=lambda b, it=iter([f"--- todo.py\n{half}---", "Done."]): (bodies10.append(b), next(it, "Done."))[1])
 s10.ask(req)
-assert "It did not." in s10.messages[3]["content"], s10.messages[3]["content"]
+assert "It did not." in json.loads(bodies10[1])["messages"][-1]["content"], bodies10[1]
+assert len(bodies10) > 2, "she said done with a wrong output: her tries start instead of the session ending"
 fixed10 = half.replace("sys.argv[2]", "' '.join(sys.argv[2:])")
 os.remove(os.path.join(todo, "todo.json"))
 s11 = c.Session(todo, confirm=lambda q: True, say=lambda t: None,
@@ -206,7 +209,8 @@ src = 'import sys\nif len(sys.argv) < 2:\n    print("Usage: todo.py add <item> |
 where = tempfile.mkdtemp(dir=os.path.expanduser("~"))
 open(os.path.join(where, "todo.py"), "w").write(src)
 said = c.Session(where, confirm=lambda q: True, say=lambda t: None, post=None).run("python3 todo.py add buy milk")
-assert said.endswith("(That message is printed by todo.py line 5, under line 4: `if len(sys.argv) != 3:`)"), said
+assert said.endswith("(That message is printed by todo.py line 5, under line 4: `if len(sys.argv) != 3:`, and len(sys.argv) "
+                     "is 4 here)"), said
 assert c.printed_where(where, ["python3", "todo.py"], "Traceback (most recent call last):\nUsage: todo.py add <item>") == ""
 shutil.rmtree(where)
 # run 13: `node counter.js notes.txt` with no notes.txt printed `No such file: notes.txt`, exactly as asked, and was
@@ -234,7 +238,14 @@ s14.ask("Add --reverse to sortlines.py. Without flags it must work exactly as it
 told = seen14[1]["messages"][-1]["content"]
 assert "no flags, before your change: alpha | alpha | bravo | charlie | delta" in told, told
 assert "(NOT the same as before)" in told and "--reverse, now: delta | charlie | bravo | alpha | alpha" in told, told
-assert "Nothing was run" not in told
+assert "Nothing was run" not in told and "must still print what it printed before" in told
+# run 14: she read that and said it worked; a changed default now fails, and a try that keeps it wins
+open(os.path.join(flags, "sortlines.py"), "w").write(plain)
+kept = 'import sys\nprint("\\n".join(sorted(sys.stdin.read().splitlines(), reverse="--reverse" in sys.argv)))'
+s15 = c.Session(flags, confirm=lambda q: True, say=lambda t: None,
+                post=lambda b, it=iter([f"--- sortlines.py\n{broke}\n---", "It works.", f"--- sortlines.py\n{kept}\n---"]): next(it, "Done."))
+s15.ask("Add --reverse to sortlines.py. Without flags it must work exactly as it does now.")
+assert open(os.path.join(flags, "sortlines.py")).read().strip() == kept
 shutil.rmtree(flags)
 # run 13 (fix_slugify): node's internal frames buried the one line that shows the input; quote it as Python would
 trace = tempfile.mkdtemp(dir=os.path.expanduser("~"))

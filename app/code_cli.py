@@ -159,7 +159,10 @@ def printed_where(root, argv, out):
             for m in range(n - 1, max(n - 6, -1), -1):
                 up = src[m].strip()
                 if up and len(src[m]) - len(src[m].lstrip()) < depth and up.split()[0] in ("if", "elif", "else:", "except", "while"):
-                    return f"\n(That message is printed by {script} line {n + 1}, under line {m + 1}: `{up}`)"
+                    count = len(argv) - 1 if argv[0] != "node" else len(argv)  # what the program's own argv holds
+                    name = "sys.argv" if argv[0] != "node" else "process.argv"
+                    value = f", and len({name}) is {count} here" if name in up else ""  # run 14: the 3B never did 4 != 3
+                    return f"\n(That message is printed by {script} line {n + 1}, under line {m + 1}: `{up}`{value})"
             return f"\n(That message is printed by {script} line {n + 1})"
     return ""
 
@@ -227,6 +230,12 @@ def flag_check(rel, old, new, request):
         return f"(Tried {rel} on the lines {shown} on standard input:\n" + "\n".join(lines) + ")"
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+
+
+def flag_kept(tried):
+    """Whether flag_check's sample runs held: the same output without flags as before, and every flag ran. True when
+    nothing was tried."""
+    return not tried or ("(NOT the same as before)" not in tried and not re.search(r", now: exit \d", tried))
 
 
 def checks(root, request):
@@ -356,7 +365,8 @@ class Session:
     def tries(self, request, failing, hint):
         """Sample up to TRIES fixes from a clean context, each checked in a scratch copy; the edits of the first that
         passes, or None. A 3B model that loops at temperature 0 often has the right fix one sample away."""
-        if not failing or not small_enough(self.root) or not checks(self.root, request):
+        by_flags = not checks(self.root, request) and any(flag_check(r, o, o, request) for r, o in self.before.items())
+        if not failing or not small_enough(self.root) or not (checks(self.root, request) or by_flags):
             return None
         if not self.confirm(f"Try up to {TRIES} other fixes in a scratch copy, running the checks on each?"):
             return None
@@ -369,7 +379,10 @@ class Session:
             convo = [{"role": "system", "content": system}, {"role": "user", "content": request + note + asks[n % 2]}]
             edits = edits_in(ask_model(convo, self.post, 0.8), hint)
             edits = [(rel, new) for rel, new in edits if not (is_test(rel) and rel in self.start_files)]
-            ok, _ = passes(self.root, edits, request, self.start_files | self.written) if edits else (False, "")
+            if by_flags:  # no tests and no quoted commands: the sample runs before and after are the check
+                ok = bool(edits) and all(flag_kept(flag_check(rel, self.before.get(rel), new, request)) for rel, new in edits)
+            else:
+                ok, _ = passes(self.root, edits, request, self.start_files | self.written) if edits else (False, "")
             if ok:
                 self.say(f"(try {n + 1} of {TRIES} passed the checks)")
                 return edits
@@ -488,9 +501,11 @@ class Session:
                 runs = [test] if test else example_runs(request, self.root)
             dropped = runs[RUNS_MAX:]
             results += [self.run(c) for c in runs[:RUNS_MAX]]
+            flagged = []  # this turn's sample runs of a changed stdin program
             for rel in [rel for rel, _ in edits if f"{rel}: written" in results]:
                 with open(os.path.join(self.root, rel), errors="replace") as f:
                     tried = flag_check(rel, self.before.get(rel), f.read(), request)
+                flagged += [tried] if tried else []
                 results += [tried] if tried else []
                 runs = runs or ([rel] if tried else [])  # the sample run was her check: no "nothing was run"
             wrong = []
@@ -501,16 +516,23 @@ class Session:
             results += [w.rsplit("\n", 1)[1] for w in wrong]
             if dropped:
                 results.append(f"({len(dropped)} more commands not run: at most {RUNS_MAX} from one reply.)")
-            if not results:
-                return words
+            if not results and not (failing and not restarted):
+                return words  # done, and nothing known to fail (she says done while it fails: her tries start)
             ran = [r for r in results if r.startswith("RUN ") and "no such program" not in r]
             if ran:  # the newest runs say whether something still fails: a pass clears an old failure
                 bad = [r for r in ran if not re.search(r" exit [05]\n", r) and not asked_for(request, r.split("\n", 1)[-1])]
                 results += [f"(`{r.split(':', 1)[0][4:]}` printed what the request asks for in that case: not a failure.)"
                             for r in ran if not re.search(r" exit [05]\n", r) and r not in bad]
                 failing = bad[-1] if bad else (wrong[-1] if wrong else "")  # a wrong output fails too
+            broke = [t for t in flagged if not flag_kept(t)]
+            if broke:  # hard_flags (run 14) read "NOT the same as before" and said it worked: a changed default fails
+                failing = broke[-1]
+                results.append("(Without flags it must still print what it printed before, and every flag must run: "
+                               "fix that.)")
+            elif flagged and not ran:
+                failing = ""
             stuck = reply == last or any(r.endswith("unchanged, it already holds exactly that") for r in results)
-            if failing and not restarted and (stuck or turn >= 1):
+            if failing and not restarted and (stuck or turn >= 1 or not results):
                 restarted, last = True, None
                 won = self.tries(request, failing, hint)
                 if won:  # the winner goes through the same diff, yes and run as any change
