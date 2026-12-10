@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import shutil
+import re
 import subprocess
 import sys
 import tempfile
@@ -103,16 +104,24 @@ def score_line(results, model):
     return line
 
 
+def one_run(task, k, post=None, log=None):
+    """Run k (from 1) of a repeated task: it samples from seeds 1000 * k on, so the same harness and model repeat it,
+    whether the runs go one after another (repeated) or one runner each (code.yml, --run k)."""
+    code_cli.SEED, code_cli.DRAWS[0] = 1000 * k, 0
+    return {**run_task(task, post=post, log=log), "run": k}
+
+
 def repeated(task, n, post=None, log=None):
     """A task run n times, as one result: passed when most runs pass (a tie fails), every run's transcript kept under
     "tries". A 3B model sampling its fixes swings two or three tasks between single runs (4, 8 and 6 of 11 on one
     harness, 2026-12-09), so a single run cannot say whether a change helped."""
-    runs = []
-    for i in range(n):  # run i samples from seeds 1000 * (i + 1) on: the same harness and model give the same runs
-        code_cli.SEED, code_cli.DRAWS[0] = 1000 * (i + 1), 0
-        runs.append(run_task(task, post=post, log=log))
-    if n == 1:
-        return runs[0]
+    runs = [one_run(task, i + 1, post=post, log=log) for i in range(n)]
+    return runs[0] if n == 1 else combined(runs)
+
+
+def combined(runs):
+    """Several runs of one task as one result: passed when most pass, the first passing run's transcript on top."""
+    n = len(runs)
     wins = sum(r["passed"] for r in runs)
     best = next((r for r in runs if r["passed"]), runs[0])
     return {**best, "passed": wins * 2 > n, "wins": wins, "repeat": n,
@@ -121,11 +130,17 @@ def repeated(task, n, post=None, log=None):
 
 def print_score(folder, model):
     """The score line for the task results in folder (one runner per task writes one each, code.yml adds them up)."""
-    results = []
+    results, runs = [], {}
     for name in sorted(os.listdir(folder)):
         if name.endswith(".json"):
             with open(os.path.join(folder, name)) as f:
-                results.append(json.load(f))
+                r = json.load(f)
+            if re.search(r"\.run\d+\.json$", name):  # one runner a run (--run k): the runs of a task meet here
+                runs.setdefault(r["name"], []).append(r)
+            else:
+                results.append(r)
+    results += [combined(sorted(rs, key=lambda r: r["run"])) for rs in runs.values()]
+    results.sort(key=lambda r: r["name"])
     for r in results:
         wins = f" won {r['wins']}/{r['repeat']}" if r.get("repeat") else ""
         print(f"{'PASS' if r['passed'] else 'FAIL'} {r['name']} ({r['kind']}){wins} {r['seconds']}s turns={r['turns']} writes={r['writes']} runs={r['runs']}")
@@ -143,6 +158,7 @@ def main(argv=None):
     ap.add_argument("--sandboxed", action="store_true", help="this machine is a throwaway box: run model-written code here")
     ap.add_argument("--score", default="", help="only add up the task results (*.json) already in this folder")
     ap.add_argument("--repeat", type=int, default=1, help="run each task this many times; it passes when most runs do")
+    ap.add_argument("--run", type=int, default=0, help="only run K of a repeated task (one runner a run; --score adds them)")
     ap.add_argument("--mutants", default="", help="run eval/mutants.py's tasks instead: comma-separated seeds, or all")
     a = ap.parse_args(argv)
     if a.score:
@@ -158,11 +174,12 @@ def main(argv=None):
     else:
         tasks = app_tasks.TASKS
     tasks = [t for t in tasks if not names or t["name"] in names]
-    results = [repeated(t, a.repeat, log=lambda line: print(line, flush=True)) for t in tasks]
+    say = lambda line: print(line, flush=True)  # noqa: E731
+    results = [one_run(t, a.run, log=say) if a.run else repeated(t, a.repeat, log=say) for t in tasks]
     if a.out:
         os.makedirs(a.out, exist_ok=True)
         for r in results:
-            with open(os.path.join(a.out, f"{r['name']}.json"), "w") as f:
+            with open(os.path.join(a.out, f"{r['name']}" + (f".run{r['run']}" if a.run else "") + ".json"), "w") as f:
                 json.dump(r, f, indent=1)
     line = score_line(results, a.model)
     if a.out:

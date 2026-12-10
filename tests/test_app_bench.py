@@ -166,4 +166,16 @@ finally:
 b.repeated(T["fix_median"], 2, post=lambda body: "Done.")
 assert b.code_cli.SEED == 2000, b.code_cli.SEED  # the second run samples from seed 2000 on
 b.code_cli.SEED = None
+# one runner a run (code.yml --run k): run k samples from seed 1000 * k, and --score adds a task's runs up as repeated
+r2 = b.one_run(T["fix_median"], 2, post=lambda body: "Done.")
+assert r2["run"] == 2 and b.code_cli.SEED == 2000
+b.code_cli.SEED = None
+split = tempfile.mkdtemp()
+for k, ok in ((1, True), (2, False), (3, True)):
+    json.dump({**r2, "run": k, "passed": ok}, open(os.path.join(split, f"fix_median.run{k}.json"), "w"))
+json.dump({**r2, "name": "mut-x", "tier": "mutant", "passed": True}, open(os.path.join(split, "mut-x.json"), "w"))
+with contextlib.redirect_stdout(io.StringIO()) as shown:
+    assert b.print_score(split, "m") == 0
+assert "PASS fix_median (fix) won 2/3" in shown.getvalue() and " runs 3/4 " in shown.getvalue(), shown.getvalue()
+shutil.rmtree(split)
 print("app_bench ok")

@@ -4,8 +4,9 @@ name: code
 # tasks (eval/app_tasks.py, a dev set, not sealed), every write and command said yes to, inside temp folders on these
 # throwaway runners. Her local model is served here by llama.cpp's prebuilt server, the same GGUF `samantha code` ships
 # with: never on the Mac (an 8 GB Mac froze twice under a model; app/ram_guard.py refuses there).
-# One runner per task, all at once, each task three times (a task passes when two of its runs do), then `score` adds
-# them up into the APPBENCH line.
+# One runner per task and run, all at once: each task runs three times (seeds 1000, 2000, 3000; it passes when two
+# runs do), then `score` adds them up into the APPBENCH line. Three runs on one runner took over half an hour for
+# app_todo alone; one each, the bench is as slow as its slowest single run.
 # The score is a reading, never red: only a broken bench or a server that will not start fails a job.
 on:
   workflow_dispatch:
@@ -83,8 +84,9 @@ jobs:
       fail-fast: false
       matrix:
         task: ${{ fromJSON(inputs.set == 'mutants' && '["mut-grades","mut-lists","mut-numbers","mut-search","mut-stack","mut-textutil"]' || '["fix_median","fix_slugify","fix_cart","app_todo","app_wordfreq","app_temp","hard_config","hard_flags","hard_guess","hard_wc","hard_bank"]') }}
+        run: ${{ fromJSON(inputs.set == 'mutants' && '[0]' || '[1,2,3]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120  # three runs of a task, each with up to six tries
+    timeout-minutes: 60  # one run of a task, with up to six tries
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -135,10 +137,11 @@ jobs:
       - name: Bench
         env:
           TASK: ${{ matrix.task }}
+          RUN: ${{ matrix.run }}
         run: |
           case "$TASK" in
             mut-*) set -- --mutants "${TASK#mut-}" ;;
-            *) set -- --only "$TASK" --repeat 3 ;;  # three runs, majority wins: one run swings two or three tasks
+            *) set -- --only "$TASK" --run "$RUN" ;;  # one of three runs, majority wins: one run swings two or three tasks
           esac
           python3 eval/app_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --out bench-out "$@"
       - name: Server log tail
@@ -147,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: app-bench-${{ matrix.task }}
+          name: app-bench-${{ matrix.task }}-${{ matrix.run }}
           path: bench-out/*.json
 
   score:
