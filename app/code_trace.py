@@ -95,7 +95,8 @@ def trace(root, out):
         return ""
     try:
         p = subprocess.run([sys.executable, "-c", TRACER, ids[0]], cwd=root, capture_output=True, text=True,
-                           stdin=subprocess.DEVNULL, timeout=TRACE_TIMEOUT)
+                           stdin=subprocess.DEVNULL, timeout=TRACE_TIMEOUT,
+                           env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
     except (OSError, subprocess.TimeoutExpired):
         return ""
     seen = p.stdout.strip()

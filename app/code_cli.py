@@ -30,6 +30,7 @@ RUNS_MAX = 8         # commands run from one reply; the rest are dropped with a 
 READ_MAX = 12000     # characters of one file shown to the model
 CONTEXT_MAX = 24000  # characters of conversation kept, oldest dropped first
 RUN_TIMEOUT = 120
+FRESH = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")  # no .pyc: a file rewritten in the same second at the same size ran stale
 TRIES = 6            # fixes sampled in scratch copies once she is stuck, each checked by the tests; the first to pass wins
 TRY_FILES, TRY_BYTES = 300, 5_000_000  # a project bigger than this is never copied for tries
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist", ".build", "models", "data"}
@@ -227,7 +228,7 @@ def flag_check(rel, old, new, request):
             with open(os.path.join(scratch, os.path.basename(rel)), "w") as f:
                 f.write(text)
             try:
-                p = subprocess.run(["python3", os.path.basename(rel), *args], cwd=scratch, input=SAMPLE, capture_output=True,
+                p = subprocess.run(["python3", os.path.basename(rel), *args], cwd=scratch, input=SAMPLE, env=FRESH, capture_output=True,
                                    text=True, timeout=RUN_TIMEOUT)
             except (OSError, subprocess.TimeoutExpired):
                 return None
@@ -284,7 +285,7 @@ def passes(root, edits, request, keep=None):
         out, expect = [], expected_outputs(request)
         for command in commands:
             try:
-                p = subprocess.run(argv_of(command, scratch), cwd=scratch, capture_output=True, text=True, timeout=RUN_TIMEOUT)
+                p = subprocess.run(argv_of(command, scratch), cwd=scratch, env=FRESH, capture_output=True, text=True, timeout=RUN_TIMEOUT)
             except (ValueError, OSError, subprocess.TimeoutExpired) as e:
                 return False, f"{command}: {e}"
             out.append(f"{command}: exit {p.returncode}\n{(p.stdout + p.stderr)[-1500:]}")
@@ -461,7 +462,7 @@ class Session:
         if not argv or not self.confirm(f"Run: {command}?"):
             return f"RUN {command}: the user said no"
         try:
-            p = subprocess.run(argv, cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            p = subprocess.run(argv, cwd=self.root, stdin=subprocess.DEVNULL, env=FRESH, capture_output=True, text=True,
                                timeout=RUN_TIMEOUT)  # a program waiting on stdin gets end of input, not her terminal
             out = tidy_trace(self.root, p.stdout + p.stderr)[-4000:]
             where = printed_where(self.root, argv, out) if p.returncode else ""
