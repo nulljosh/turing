@@ -4,6 +4,7 @@ Her own form is a `--- path` line, the whole file, then `---`. A small model oft
 block with its file named nearby) or puts commands in a shell fence, so those are read too. Pure text in, lists out:
 nothing here touches a file or runs anything.
 """
+import json
 import os
 import re
 
@@ -104,11 +105,32 @@ def fenced_edits(text, hint=None):
         path = tidy_path(names.pop())
         if lang in LANG_EXT and not path.endswith(LANG_EXT[lang]) and not (lang == "yaml" and path.endswith(".yaml")):
             continue
+        if lang not in LANG_EXT and (ran_above(above, path) or not parses(path, fence_body(m))):
+            continue  # "`python3 app.py` now prints:" over a bare fence is its output, never app.py
         found.append((path, fence_body(m), m.span()))
     if not found and hint and code:  # "write todo.py" and a reply of fences with no names: the longest is the program
         big = max(code, key=lambda m: len(m.group("body")))
-        found.append((hint, fence_body(big), big.span()))
+        if (big.group("info").split() or [""])[0].lower() in LANG_EXT or parses(hint, fence_body(big)):
+            found.append((hint, fence_body(big), big.span()))
     return found
+
+
+def ran_above(line, path):
+    """Whether the line above a fence names path as a program run, not a file shown: "`python3 app.py` prints"."""
+    return bool(re.search(r"(?:python3?|node|ruby|sh|bash|RUN)\s+(?:-\S+\s+)*" + re.escape(path) + r"\b", line))
+
+
+def parses(path, body):
+    """Whether body can be path's whole content: Python that compiles and JSON that loads. Other kinds pass. A bare
+    fence of output ("mean 13.0 spread 7") once replaced app.py (harder_rename, run 14)."""
+    try:
+        if path.endswith(".py"):
+            compile(body, path, "exec")
+        elif path.endswith(".json"):
+            json.loads(body)
+    except (SyntaxError, ValueError):
+        return False
+    return True
 
 
 def edits_in(text, hint=None):

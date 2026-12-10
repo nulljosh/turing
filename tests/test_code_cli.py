@@ -274,4 +274,15 @@ assert "s[n // 2] = 3, s[n // 2 + 1] = 4" in ran14, ran14
 open(os.path.join(med, "stats.py"), "w").write("def median(xs):\n    s = sorted(xs)\n    n = len(s)\n    return (s[n // 2 - 1] + s[n // 2]) / 2\n")
 assert "Traced" not in c.Session(med, confirm=lambda q: True, say=lambda t: None, post=None).run("python3 -m unittest")
 shutil.rmtree(med)
+# run 14 (harder_inventory): "fix the code, not the tests" unlocked test_report.py; only asking for test changes does
+assert not c.tests_asked("python3 -m unittest fails. Fix the code, not the tests.")
+assert not c.tests_asked("node test.js fails. Fix slugify.js so the tests pass.") and not c.tests_asked("make the tests pass")
+assert c.tests_asked("Rename calc to average everywhere it is used, tests too.") and c.tests_asked("Add a test for --reverse.")
+assert c.tests_asked("Update the tests for the new name.")
+# run 14 (harder_json): "`node range.js --json 3 9 4` prints `{...}`" is an exact output, as "like `X`" is
+assert c.expected_outputs('`node range.js --json 3 9` prints `{"min":3,"max":9}` instead.') == {"node range.js --json 3 9": '{"min":3,"max":9}'}
+# run 14 (harder_rename): "The output of `python3 app.py` is now as expected:" over a bare fence of output wrote app.py
+said14 = "The output of `python3 app.py` is now as expected:\n\n```\nmean 13.0 spread 7\n```\n"
+assert c.edits_in(said14) == [] and c.edits_in(said14, "app.py") == [], c.edits_in(said14, "app.py")
+assert c.edits_in("Here is app.py:\n```\nprint(1)\n```") == [("app.py", "print(1)")]  # code under a plain name still writes
 print("code_cli ok")

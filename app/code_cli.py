@@ -119,6 +119,17 @@ def example_runs(request, root):
     return list(dict.fromkeys(runs))[:3]
 
 
+def tests_asked(request):
+    """Whether the request asks to change the tests themselves ("tests too", "update the tests"). "Fix the code, not
+    the tests" and "fix it so the tests pass" do not: harder_inventory (run 14) rewrote test_report.py on "not the
+    tests", once any mention of tests unlocked them."""
+    if re.search(r"\b(?:not|never|don't|do not)\s+(?:\w+\s+){0,2}tests?\b", request, re.I):
+        return False
+    return bool(re.search(r"\btests? too\b|\b(?:and|including|plus) (?:the |its |their )?tests?\b|"
+                          r"\b(?:add|write|update|change|edit|fix|rename|extend)\s+(?:a |an |the |some |new |more |its |my )?"
+                          r"(?:unit )?tests?\b", request, re.I))
+
+
 def expected_outputs(request):
     """{command: what its output must hold} from a request that shows it: "`python3 todo.py list` prints every item
     numbered from 1 like `1. buy milk`" expects `1. buy milk` from that list. A "like `X`" belongs to the nearest command
@@ -132,6 +143,8 @@ def expected_outputs(request):
             last = span.strip()
         elif last and re.search(r"\blike\s*$", request[:m.start()]) and not re.fullmatch(r"[\d\s.,:/-]+", span):
             out.setdefault(last, span)  # numbers alone ("like `3 12 64`") show a format, not an answer
+        elif last and re.search(r"`\s+(?:prints|outputs|shows|writes)\s*$", request[:m.start()]):
+            out.setdefault(last, span)  # "`node range.js --json 3 9 4` prints `{...}`": exactly that (harder_json)
     return out
 
 
@@ -415,7 +428,7 @@ class Session:
                 done.append(f"{rel}: refused (outside the folder, hidden, or a secret)")
                 continue
             old = open(path, errors="replace").read() if os.path.isfile(path) else None
-            if old is not None and is_test(rel) and rel in self.start_files and not re.search(r"\btests?\b", self.request, re.I):
+            if old is not None and is_test(rel) and rel in self.start_files and not tests_asked(self.request):
                 # only the user's tests are locked: one she wrote this request she may fix (run 12 looped on hers)
                 done.append(f"{rel}: not written. The tests stay as they are: change the code until they pass.")
                 continue
