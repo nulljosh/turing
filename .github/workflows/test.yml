@@ -48,6 +48,7 @@ jobs:
       # the app bench's plumbing and every task's check, with a scripted model (the real one runs in code.yml)
       - run: python3 tests/test_app_bench.py
       - run: python3 tests/test_harder_tasks.py  # the harder tier's checks, the same way
+      - run: python3 tests/test_coder40.py  # the sealed set's scorer, on a made-up set
       # edge cases: empty, huge, unicode, negative, half-finished and offline input, never a crash
       - run: python3 tests/test_edges.py
       # ask_llm against fake local servers: never a real model call in CI
