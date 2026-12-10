@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "app"))
 import app_tasks  # noqa: E402
+import harder_tasks  # noqa: E402
 import code_cli  # noqa: E402
 
 CHECK_TIMEOUT = 90
@@ -172,7 +173,7 @@ def main(argv=None):
         import mutants  # eval/mutants.py: runs each seed's tests to find the mutants they catch
         tasks = mutants.tasks(None if a.mutants == "all" else [m.strip() for m in a.mutants.split(",")])
     else:
-        tasks = app_tasks.TASKS
+        tasks = app_tasks.TASKS + (harder_tasks.HARDER if names else [])  # the harder tier only by name, until S+
     tasks = [t for t in tasks if not names or t["name"] in names]
     say = lambda line: print(line, flush=True)  # noqa: E731
     results = [one_run(t, a.run, log=say) if a.run else repeated(t, a.repeat, log=say) for t in tasks]

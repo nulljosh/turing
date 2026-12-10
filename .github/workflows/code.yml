@@ -20,16 +20,16 @@ on:
         required: false
         default: ""
       set:
-        description: "basic: the 11 hand-written tasks; mutants: eval/mutants.py's machine-made fix tasks, one runner a seed"
+        description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; mutants: eval/mutants.py's fix tasks, one runner a seed"
         required: false
         default: basic
         type: choice
-        options: [basic, mutants]
+        options: [basic, harder, mutants]
   schedule:
     - cron: "43 10 * * *"
   push:
     branches: [main]
-    paths: ["app/code_cli.py", "app/code_reply.py", "eval/app_bench.py", "eval/app_tasks.py", ".github/workflows/code.yml"]
+    paths: ["app/code_cli.py", "app/code_reply.py", "eval/app_bench.py", "eval/app_tasks.py", "eval/harder_tasks.py", ".github/workflows/code.yml"]
 
 concurrency:
   group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}
@@ -83,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: ${{ fromJSON(inputs.set == 'mutants' && '["mut-grades","mut-lists","mut-numbers","mut-search","mut-stack","mut-textutil"]' || '["fix_median","fix_slugify","fix_cart","app_todo","app_wordfreq","app_temp","hard_config","hard_flags","hard_guess","hard_wc","hard_bank"]') }}
+        task: ${{ fromJSON(inputs.set == 'mutants' && '["mut-grades","mut-lists","mut-numbers","mut-search","mut-stack","mut-textutil"]' || inputs.set == 'harder' && '["harder_inventory","harder_csv","harder_json","harder_due","harder_rename"]' || '["fix_median","fix_slugify","fix_cart","app_todo","app_wordfreq","app_temp","hard_config","hard_flags","hard_guess","hard_wc","hard_bank"]') }}
         run: ${{ fromJSON(inputs.set == 'mutants' && '[0]' || '[1,2,3]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60  # one run of a task, with up to six tries
