@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 
-ROOT = os.path.expanduser("~/Documents/Code")
+ROOT = os.environ.get("CODER_ROOT") or os.path.expanduser("~/Documents/Code")  # CI: .github/workflows/own-code.yml
 EXT = {".py", ".swift", ".js", ".mjs", ".ts", ".html", ".css", ".c", ".h", ".sh", ".rs", ".go", ".kt"}
 SKIP_DIRS = re.compile(r"(^|/)(vault|_attic|_external|node_modules|build|dist|vendor|\.venv|third_party|sealed)(/|$)")
 SKIP_FILES = re.compile(r"(\.min\.(js|css)$|lock|_weights\.h$|_golden\.h$|generated|\.pb\.)", re.I)

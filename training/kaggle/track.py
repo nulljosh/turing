@@ -36,7 +36,7 @@ def log_path(track):
 
 def summary(text, prefix):
     """The kernel's score lines folded into one log field: 'base ... | tuned ... | train ...', or 'no scores'."""
-    found = re.findall(rf"{prefix} ((?:base|tuned|train|rows)[^\\\"\n]*)", text)
+    found = re.findall(rf"{prefix} ((?:base|tuned|train|rows|heldout)[^\\\"\n]*)", text)
     seen = []
     for f in found:
         f = f.strip()
@@ -59,7 +59,8 @@ def head(track, seed):
 
 def bundle(track, seed):
     """The one script Kaggle runs: the head, then for the coder her fix-a-bug row maker (training/fix_rows.py, up to its
-    __main__ block) with CODE_SYSTEM, app/code_cli.py's prompt word for word, then the kernel itself."""
+    __main__ block) with CODE_SYSTEM, app/code_cli.py's prompt word for word, and training/heldout.py (11.0 bar 3), then the
+    kernel itself."""
     text = head(track, seed)
     if track == "coder":
         sys.path.insert(0, os.path.join(ROOT, "app"))
@@ -67,6 +68,7 @@ def bundle(track, seed):
         import code_cli
         maker = open(os.path.join(ROOT, "training", "fix_rows.py")).read().split('\nif __name__ == "__main__":')[0]
         text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\n" + maker + "\n\n"
+        text += open(os.path.join(ROOT, "training", "heldout.py")).read().split('\nif __name__ == "__main__":')[0] + "\n\n"
     return text + open(os.path.join(HERE, track, "kernel.py")).read()
 
 

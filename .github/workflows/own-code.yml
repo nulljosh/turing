@@ -1,0 +1,65 @@
+name: own-code
+
+# 11.0 bar 3's data (training/heldout.py): Joshua's public repos, cloned here and never on a Mac, cut into chunks by
+# training/coder_data.py (a file's split is fixed by a hash of its path, so test files never reach training) and kept
+# as the private Kaggle dataset joshuatrommel/turing-own-code, which the coder kernel trains on and is scored on.
+# Labs is the root and every other repo sits inside it, as on the Mac Mini. Private repos are left out.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 9 * * 6"
+
+concurrency:
+  group: own-code
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q kaggle six
+      - name: Skip green without a token
+        id: token
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          if [ -z "$KAGGLE_API_TOKEN" ]; then echo "::notice::No KAGGLE_API_TOKEN secret, nothing to build."; echo "ok=0" >> "$GITHUB_OUTPUT"; else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Clone the public repos
+        if: steps.token.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          r="$RUNNER_TEMP/code"
+          git clone -q --depth 1 https://github.com/nulljosh/labs "$r"
+          for n in $(gh repo list nulljosh -L 300 --visibility public --source --no-archived --json name -q '.[].name' | sort); do
+            case "$n" in labs|vault|jt-*|.*|_*) continue ;; esac
+            git clone -q --depth 1 "https://github.com/nulljosh/$n" "$r/$n" || echo "::warning::clone failed: $n"
+          done
+          ls "$r" | wc -l
+      - name: Build the splits
+        if: steps.token.outputs.ok == '1'
+        run: |
+          d="$RUNNER_TEMP/own-code"
+          CODER_ROOT="$RUNNER_TEMP/code" python3 training/coder_data.py "$d"
+          wc -l "$d"/*.jsonl
+          echo '{"title": "turing-own-code", "id": "joshuatrommel/turing-own-code", "licenses": [{"name": "other"}]}' > "$d/dataset-metadata.json"
+      - name: Keep it as a private Kaggle dataset
+        if: steps.token.outputs.ok == '1'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          d="$RUNNER_TEMP/own-code"
+          if kaggle datasets status joshuatrommel/turing-own-code >/dev/null 2>&1; then
+            kaggle datasets version -p "$d" -m "own code $(date -u +%F)"
+          else
+            kaggle datasets create -p "$d"
+          fi
+          for i in $(seq 30); do s=$(kaggle datasets status joshuatrommel/turing-own-code 2>&1); echo "$s"; echo "$s" | grep -qi ready && break; sleep 20; done

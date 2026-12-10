@@ -595,12 +595,14 @@ def main():
         print("data", line, flush=True)
     model, tok = load_model(torch)
     examples = [e for e in (encode(tok, c, MAXLEN) for c in chats) if e]
-    print(run_line(len(examples), SEED, BASE), flush=True)
-    print(f"{len(chats) - len(examples)} of {len(chats)} rows dropped: over MAXLEN={MAXLEN} tokens or no answer", flush=True)
+    own = own_examples(tok, SEED, OWN_ROWS, MAXLEN) if "own_examples" in globals() else ([], "no own code")  # noqa: F821, heldout.py
+    print(run_line(len(examples) + len(own[0]), SEED, BASE), f"\n{len(chats) - len(examples)} of {len(chats)} rows dropped: over MAXLEN={MAXLEN} tokens or no answer\ndata {own[1]}", flush=True)
+    examples, report = examples + own[0], report + [own[1]]
     if not examples:
         sys.exit("no training rows: every source failed or every row was dropped")
     began = time.time()
     base = score("base", model, tok, problems, torch) if SCORE_BASE else None
+    held = globals().get("heldout") and heldout("base", model, tok, torch)  # noqa: F821, 11.0 bar 3 (training/heldout.py)
     deadline = train_deadline(start, BUDGET_MIN, time.time() - began if SCORE_BASE else 45 * 60)
     print(f"training may run {max(0.0, deadline - time.time()) / 60:.0f} min (BUDGET_MIN={BUDGET_MIN:.0f})", flush=True)
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -618,10 +620,10 @@ def main():
     print(summary, flush=True)
     if stop == "nan":
         sys.exit(f"loss went NaN on {BASE}: stopped early, nothing saved")
-    tuned = score("tuned", model, tok, problems, torch)
+    tuned, held = score("tuned", model, tok, problems, torch), [held, globals().get("heldout") and heldout("tuned", model, tok, torch)]  # noqa: F821
     save(model, {"base_model": BASE, "seed": SEED, "rows": len(examples), "maxlen": MAXLEN, "lr": LR, "rank": RANK,
                  "eval_n": EVAL_N, "train": parse_log(summary)["train"], "base": parse_score_line(base) if base else None,
-                 "tuned": parse_score_line(tuned), "data": report, "minutes": round((time.time() - start) / 60, 1)})
+                 "tuned": parse_score_line(tuned), "heldout": held, "data": report, "minutes": round((time.time() - start) / 60, 1)})
 
 
 def self_check():
