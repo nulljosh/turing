@@ -21,6 +21,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
                         fenced_edits, shell_runs, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+from code_trace import trace as traced  # noqa: E402
 
 LLM_URL = os.environ.get("SAMANTHA_LLM_URL", "http://localhost:8000/v1/chat/completions")
 MODEL = os.environ.get("SAMANTHA_CODE_MODEL") or os.environ.get("SAMANTHA_BIG_MODEL", "Qwen3.5-9B-OptiQ-4bit")  # the local server's alias
@@ -451,6 +452,8 @@ class Session:
                                timeout=RUN_TIMEOUT)  # a program waiting on stdin gets end of input, not her terminal
             out = tidy_trace(self.root, p.stdout + p.stderr)[-4000:]
             where = printed_where(self.root, argv, out) if p.returncode else ""
+            if p.returncode and "unittest" in argv:  # the same tests again, under a tracer: the values a debugger shows
+                where += traced(self.root, p.stdout + p.stderr)
             if p.returncode and len(argv) > 2 and argv[0] in ("python3", "python", "node") and not argv[1].startswith("-"):  # how the words arrived (not -m unittest)
                 got = argv[1:] if argv[0] != "node" else ["node"] + argv[1:]
                 out += f"\n({'sys.argv' if argv[0] != 'node' else 'process.argv'} was {got!r}: {len(got)} items)"

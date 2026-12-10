@@ -263,4 +263,15 @@ told14 = "Fixed:\n\n```python\n--- stats.py\ndef median(xs):\n    return 1\n```\
 assert c.edits_in(told14) == [("stats.py", "def median(xs):\n    return 1")], c.edits_in(told14)
 assert c.actions_in(told14) == ([], ["python3 -m unittest"]), c.actions_in(told14)
 assert c.edits_in("--- a.py\n```python\nx = 1\n```\n---") == [("a.py", "x = 1")]  # a fence of its own, unfence's job
+# run 14 (fix_median): `3.5 != 2.5` nine times, never seeing s[n // 2] is 3; a failing unittest run now shows its values
+med = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(med, "stats.py"), "w").write("def median(xs):\n    s = sorted(xs)\n    n = len(s)\n    return (s[n // 2] + s[n // 2 + 1]) / 2\n")
+open(os.path.join(med, "test_stats.py"), "w").write("import unittest\nfrom stats import median\nclass T(unittest.TestCase):\n"
+                                                   "    def test_even(self):\n        self.assertEqual(median([4, 1, 3, 2]), 2.5)\n")
+ran14 = c.Session(med, confirm=lambda q: True, say=lambda t: None, post=None).run("python3 -m unittest")
+assert "stats.py line 4, in median, returned 3.5" in ran14 and "s = [1, 2, 3, 4]" in ran14, ran14
+assert "s[n // 2] = 3, s[n // 2 + 1] = 4" in ran14, ran14
+open(os.path.join(med, "stats.py"), "w").write("def median(xs):\n    s = sorted(xs)\n    n = len(s)\n    return (s[n // 2 - 1] + s[n // 2]) / 2\n")
+assert "Traced" not in c.Session(med, confirm=lambda q: True, say=lambda t: None, post=None).run("python3 -m unittest")
+shutil.rmtree(med)
 print("code_cli ok")
