@@ -27,9 +27,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/app"
 cp "$DEV_APP/Contents/MacOS/SamanthaGUI" "$APP/Contents/MacOS/SamanthaGUI"
 
 # Bundle app code and its public resources in the same layout as the checkout.
-# Private data, adapters, and caches are never included.
+# Private data, training adapters, and caches are never included. The one exception is her coder's GGUF LoRA
+# (11.0 bar 1): when models/samantha-coder-lora.gguf exists it ships, and app/coder_fetch.py fetches its base on first need.
 mkdir -p "$APP/Contents/Resources/app/app" "$APP/Contents/Resources/app/docs"
 cp "$ROOT"/app/*.py "$APP/Contents/Resources/app/app/"
+if [ -f "$ROOT/models/samantha-coder-lora.gguf" ]; then
+  mkdir -p "$APP/Contents/Resources/app/models" && cp "$ROOT/models/samantha-coder-lora.gguf" "$APP/Contents/Resources/app/models/"
+fi
 cp "$ROOT/requirements.txt" "$ROOT/VERSION" "$APP/Contents/Resources/app/"
 cp "$ROOT/docs/FAQ.md" "$APP/Contents/Resources/app/docs/"
 cp launcher.sh "$APP/Contents/Resources/launcher.sh"

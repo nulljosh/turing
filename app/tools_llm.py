@@ -116,12 +116,19 @@ def _room(what, size, **kwargs):
 
 def start_local(wait=90):
     """On a Mac with no oMLX (an Intel Mac has no MLX at all), start llama.cpp's own OpenAI-style server on :8000 over
-    LOCAL_GGUF, once, in the background, and wait for it. True when a server answers. Never a download, never a website:
+    LOCAL_GGUF (or her own coder, base plus adapter, once app/coder_fetch.py has its base), once, in the background, and
+    wait for it. True when a server answers. Never a website, and a download only through coder_fetch, in the background:
     with no GGUF on disk or no llama_cpp installed it does nothing, and when ram_guard says there is no room it starts
     nothing and leaves the reason in REFUSED."""
     if _get(OMLX + "/v1/models") is not None:
         return True
-    if not os.path.exists(LOCAL_GGUF):
+    import coder_fetch  # 11.0 bar 1: her own coder when the app carries its adapter, its base fetched in the background
+    own = coder_fetch.serve_args()
+    note = None if own else coder_fetch.start()  # returns at once: a chat never waits on the download
+    model = own or ["--model", LOCAL_GGUF]
+    if not os.path.exists(model[1]):
+        if note:
+            REFUSED[:] = [note]
         return False
     try:
         import importlib.util
@@ -131,14 +138,15 @@ def start_local(wait=90):
         return False
     # the one gate before a server starts: headless runs, a Mac under 16 GB, another model up, too little free memory.
     # SAMANTHA_GGUF naming a model on purpose counts as the opt-in for the RAM rule, never for the free-memory one.
-    if not _room("her local model", ram_guard.file_bytes(LOCAL_GGUF, ram_guard.EST_3B), opt_in=bool(os.environ.get("SAMANTHA_GGUF"))):
+    size = ram_guard.file_bytes(model[1], ram_guard.EST_3B) + (ram_guard.file_bytes(own[3], 0) if own else 0)
+    if not _room("her local model", size, opt_in=bool(os.environ.get("SAMANTHA_GGUF"))):
         return False
     import subprocess
     import time
     logs = os.path.expanduser("~/Library/Logs/Samantha")
     os.makedirs(logs, exist_ok=True)
     with open(os.path.join(logs, "server.log"), "ab") as log:
-        subprocess.Popen([sys.executable, "-m", "llama_cpp.server", "--model", LOCAL_GGUF, "--host", "127.0.0.1", "--port", "8000",
+        subprocess.Popen([sys.executable, "-m", "llama_cpp.server", *model, "--host", "127.0.0.1", "--port", "8000",
                           "--n_ctx", "8192", "--model_alias", MODEL], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
     for _ in range(wait):
         if _get(OMLX + "/v1/models") is not None:
