@@ -39,6 +39,10 @@
         "total": 2,
         "documented": 2
       },
+      "app/coder_fetch.py": {
+        "total": 12,
+        "documented": 12
+      },
       "app/face.py": {
         "total": 8,
         "documented": 8
@@ -307,6 +311,10 @@
         "total": 15,
         "documented": 15
       },
+      "eval/coder40.py": {
+        "total": 7,
+        "documented": 7
+      },
       "eval/constrain.py": {
         "total": 4,
         "documented": 4
@@ -426,6 +434,10 @@
       "tests/test_coder.py": {
         "total": 47,
         "documented": 47
+      },
+      "tests/test_coder_fetch.py": {
+        "total": 4,
+        "documented": 4
       },
       "tests/test_dev.py": {
         "total": 76,
@@ -691,6 +703,10 @@
         "total": 3,
         "documented": 3
       },
+      "training/heldout.py": {
+        "total": 10,
+        "documented": 10
+      },
       "training/kaggle_train.py": {
         "total": 13,
         "documented": 13
@@ -721,7 +737,7 @@
       "before": 0,
       "after": 169
     },
-    "actions_eval": "77/77",
+    "actions_eval": "295/295",
     "knowledge_sweep": {
       "before": "47/65",
       "after": "62/65"
@@ -737,7 +753,7 @@
     "project_eval": "29/29",
     "coding_bench": {
       "before": "1/6",
-      "after": "6-8/11"
+      "after": "6-7/11"
     },
     "chat_tests": "18/18",
     "faq_paraphrase": "13/16",

@@ -14,12 +14,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 # Fixed measured results from eval runs (tools and actions re-measured 2026-09-21, the rest 2026-09-20). Update these when re-running evals.
 MEASURED = {
     "tools": {"before": 0, "after": 30},
-    "actions_eval": "77/77",
+    "actions_eval": "295/295",  # eval/actions.py, model-free, re-run 2026-12-09 (the set grew from 77)
     "knowledge_sweep": {"before": "47/65", "after": "62/65"},  # eval/basic_questions.py 2026-09-21
     "confidently_wrong": {"before": 18, "after": 0},
     "picker_unseen_percent": {"before": 6, "after": 75},  # regex router 30/463, her own picker 692/834, eval/hands.py
     "project_eval": "29/29",
-    "coding_bench": {"before": "1/6", "after": "6-8/11"},  # eval/app_bench.py in code.yml, 2026-12-09: first run, then runs with tries (8, 6)
+    "coding_bench": {"before": "1/6", "after": "6-7/11"},  # eval/app_bench.py in code.yml, seeded 3-run majority, 2026-12-09: 6, 5, 6, 7
     "chat_tests": "18/18",
     "faq_paraphrase": "13/16",
     "multistep_latency_seconds": {"before": "minutes (8B)", "after": 5.3},
