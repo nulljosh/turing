@@ -209,4 +209,31 @@ said = c.Session(where, confirm=lambda q: True, say=lambda t: None, post=None).r
 assert said.endswith("(That message is printed by todo.py line 5, under line 4: `if len(sys.argv) != 3:`)"), said
 assert c.printed_where(where, ["python3", "todo.py"], "Traceback (most recent call last):\nUsage: todo.py add <item>") == ""
 shutil.rmtree(where)
+# run 13: `node counter.js notes.txt` with no notes.txt printed `No such file: notes.txt`, exactly as asked, and was
+# called a failure; she then read argv[1] (her own script) to make it "pass"
+wc = "Write counter.js: `node counter.js notes.txt` prints counts. A missing file prints `No such file: notes.txt` and exits 1."
+assert c.asked_for(wc, "No such file: notes.txt\n") and not c.asked_for(wc, "Usage: counter.js FILE\n")
+assert not c.asked_for(wc, "No such file: notes.txt\nTraceback (most recent call last):\n")
+js = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+counter = "const fs = require('fs');\nconst f = process.argv[2];\nif (!fs.existsSync(f)) { console.log('No such file: ' + f); process.exit(1); }\nconsole.log('1 1 1');"
+seen13 = []
+s13 = c.Session(js, confirm=lambda q: True, say=lambda t: None,
+                post=lambda b, it=iter([f"--- counter.js\n{counter}\n---", "Done."]): (seen13.append(json.loads(b)), next(it))[1])
+assert s13.ask(wc) == "Done." and len(seen13) == 2, len(seen13)
+assert "not a failure" in seen13[1]["messages"][-1]["content"]
+shutil.rmtree(js)
+# run 13 (hard_flags): adding --reverse she dropped the plain sort, and nothing she could run would show it
+flags = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+plain = 'import sys\nfor line in sorted(sys.stdin.read().splitlines()):\n    print(line)\n'
+open(os.path.join(flags, "sortlines.py"), "w").write(plain)
+broke = 'import sys\nlines = sys.stdin.read().splitlines()\nif "--reverse" in sys.argv:\n    lines.sort(reverse=True)\nprint("\\n".join(lines))'
+seen14 = []
+s14 = c.Session(flags, confirm=lambda q: True, say=lambda t: None,
+                post=lambda b, it=iter([f"--- sortlines.py\n{broke}\n---", "Done."]): (seen14.append(json.loads(b)), next(it))[1])
+s14.ask("Add --reverse to sortlines.py. Without flags it must work exactly as it does now.")
+told = seen14[1]["messages"][-1]["content"]
+assert "no flags, before your change: alpha | alpha | bravo | charlie | delta" in told, told
+assert "(NOT the same as before)" in told and "--reverse, now: delta | charlie | bravo | alpha | alpha" in told, told
+assert "Nothing was run" not in told
+shutil.rmtree(flags)
 print("code_cli ok")

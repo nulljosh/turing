@@ -164,6 +164,52 @@ def printed_where(root, argv, out):
     return ""
 
 
+def asked_for(request, out):
+    """Whether a run's output is one the request itself quotes (`No such file: notes.txt`): an exit 1 that says what
+    the user asked it to say for that case is the program working, not failing."""
+    if "Traceback (most recent call last)" in out or re.search(r"^\s+at .+:\d+:\d+\)?$", out, re.M):
+        return False  # a crash that happens to echo the text is still a crash
+    return any(len(q) >= 8 and re.search(r"[A-Za-z]", q) and not re.match(r"(python3?|node|ruby|sh|bash)\s", q)
+               and q in out for q in re.findall(r"`([^`\n]+)`", request))
+
+
+SAMPLE = "delta\nalpha\ncharlie\nalpha\nbravo\n"  # unsorted, with a repeat: what a line filter's flags change
+
+
+def flag_check(rel, old, new, request):
+    """For a stdin program she changed to add the request's --flags: its output on a sample, before and after without
+    flags, then with each flag. Run 13 (hard_flags) dropped the plain sort when adding --reverse, with nothing to run
+    that would show it. "" when it does not apply or the old program fails on the sample."""
+    flags = list(dict.fromkeys(re.findall(r"(?<![\w-])--[a-z][\w-]*", request)))[:3]
+    if not flags or not rel.endswith(".py") or not old or "stdin" not in old:
+        return ""
+    sets = [[]] + [[f] for f in flags] + ([flags] if len(flags) > 1 else [])
+    scratch = tempfile.mkdtemp(prefix="samantha-flags-")
+    try:
+        def output(text, args):
+            """The program text's output on the sample with args, joined; "exit N: ..." when it fails."""
+            with open(os.path.join(scratch, os.path.basename(rel)), "w") as f:
+                f.write(text)
+            try:
+                p = subprocess.run(["python3", os.path.basename(rel), *args], cwd=scratch, input=SAMPLE, capture_output=True,
+                                   text=True, timeout=RUN_TIMEOUT)
+            except (OSError, subprocess.TimeoutExpired):
+                return None
+            said = " | ".join(x for x in p.stdout.splitlines() if x.strip())[:200]
+            return said if p.returncode == 0 else f"exit {p.returncode}: {(p.stdout + p.stderr).strip()[-200:]}"
+        before = output(old, [])
+        if before is None or before.startswith("exit "):
+            return ""
+        lines = [f"no flags, before your change: {before}"]
+        for args in sets:
+            got = output(new, args)
+            lines.append(f"{' '.join(args) or 'no flags'}, now: {got}" + ("  (NOT the same as before)" if not args and got != before else ""))
+        shown = ", ".join(SAMPLE.split())
+        return f"(Tried {rel} on the lines {shown} on standard input:\n" + "\n".join(lines) + ")"
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 def checks(root, request):
     """The commands that say whether work in root is right: its tests, else the request's own quoted examples."""
     test = test_command(root)
@@ -200,7 +246,7 @@ def passes(root, edits, request, keep=None):
             except (ValueError, OSError, subprocess.TimeoutExpired) as e:
                 return False, f"{command}: {e}"
             out.append(f"{command}: exit {p.returncode}\n{(p.stdout + p.stderr)[-1500:]}")
-            if p.returncode != 0 or (command in expect and expect[command] not in p.stdout):
+            if (p.returncode != 0 and not asked_for(request, p.stdout + p.stderr)) or (command in expect and expect[command] not in p.stdout):
                 return False, "\n".join(out)
         return True, "\n".join(out)
     finally:
@@ -277,6 +323,7 @@ class Session:
         self.undo = []  # one entry per accepted write: [(path, old content or None)]
         self.request = ""  # the request being worked on: tests change only when it asks
         self.start_files, self.written = set(), set()  # this request's files at its start, and the ones she wrote
+        self.before = {}  # each file as it was before her first write this request
 
     def system(self):
         """The system message: the rules, the folder's files and, for a small project, their contents as they are now."""
@@ -352,6 +399,7 @@ class Session:
                 f.write(new + "\n")
             stale_bytecode(path)
             self.written.add(rel)
+            self.before.setdefault(rel, old)
             back.append((path, old))
             done.append(f"{rel}: written")
         if back:
@@ -367,10 +415,11 @@ class Session:
         if not argv or not self.confirm(f"Run: {command}?"):
             return f"RUN {command}: the user said no"
         try:
-            p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, timeout=RUN_TIMEOUT)
+            p = subprocess.run(argv, cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                               timeout=RUN_TIMEOUT)  # a program waiting on stdin gets end of input, not her terminal
             out = (p.stdout + p.stderr)[-4000:]
             where = printed_where(self.root, argv, out) if p.returncode else ""
-            if p.returncode and len(argv) > 2 and argv[0] in ("python3", "python", "node"):  # how the words arrived
+            if p.returncode and len(argv) > 2 and argv[0] in ("python3", "python", "node") and not argv[1].startswith("-"):  # how the words arrived (not -m unittest)
                 got = argv[1:] if argv[0] != "node" else ["node"] + argv[1:]
                 out += f"\n({'sys.argv' if argv[0] != 'node' else 'process.argv'} was {got!r}: {len(got)} items)"
             return f"RUN {command}: exit {p.returncode}\n{out}{where}"
@@ -393,7 +442,7 @@ class Session:
 
     def ask(self, request):
         """Work on one request: model turns with reads, writes and runs fed back, at most ROUNDS. Her last words."""
-        self.request, self.start_files, self.written = request, set(list_files(self.root)), set()
+        self.request, self.start_files, self.written, self.before = request, set(list_files(self.root)), set(), {}
         hint = request_file(request)  # "write todo.py": the one file a bare code fence must be
         reply, last, failing, warm, restarted = "", None, "", 0, False
         test = test_command(self.root)
@@ -420,6 +469,11 @@ class Session:
                 runs = [test] if test else example_runs(request, self.root)
             dropped = runs[RUNS_MAX:]
             results += [self.run(c) for c in runs[:RUNS_MAX]]
+            for rel in [rel for rel, _ in edits if f"{rel}: written" in results]:
+                with open(os.path.join(self.root, rel), errors="replace") as f:
+                    tried = flag_check(rel, self.before.get(rel), f.read(), request)
+                results += [tried] if tried else []
+                runs = runs or ([rel] if tried else [])  # the sample run was her check: no "nothing was run"
             wrong = []
             for cmd, want in expected_outputs(request).items():  # the request said what this prints: say when it does not
                 got = next((r for r in results if r.startswith(f"RUN {cmd}:")), None)
@@ -432,7 +486,9 @@ class Session:
                 return words
             ran = [r for r in results if r.startswith("RUN ") and "no such program" not in r]
             if ran:  # the newest runs say whether something still fails: a pass clears an old failure
-                bad = [r for r in ran if not re.search(r" exit [05]\n", r)]
+                bad = [r for r in ran if not re.search(r" exit [05]\n", r) and not asked_for(request, r.split("\n", 1)[-1])]
+                results += [f"(`{r.split(':', 1)[0][4:]}` printed what the request asks for in that case: not a failure.)"
+                            for r in ran if not re.search(r" exit [05]\n", r) and r not in bad]
                 failing = bad[-1] if bad else (wrong[-1] if wrong else "")  # a wrong output fails too
             stuck = reply == last or any(r.endswith("unchanged, it already holds exactly that") for r in results)
             if failing and not restarted and (stuck or turn >= 1):
