@@ -258,4 +258,9 @@ assert "node:internal" not in tidy and "generatedMessage" not in tidy and "throw
 assert tidy.endswith("(test.js line 2: `assert.strictEqual(' a '.trim() + 'x', 'b');`)\n"), tidy
 assert c.tidy_trace(trace, "Traceback (most recent call last):\n") == "Traceback (most recent call last):\n"
 shutil.rmtree(trace)
+# run 14 (fix_median): "```python", "--- stats.py", the file, "```", then prose and a made-up RUN result, no closing ---
+told14 = "Fixed:\n\n```python\n--- stats.py\ndef median(xs):\n    return 1\n```\n\nNow, let's run it.\n\nRUN python3 -m unittest: exit 0\nAll tests passed!"
+assert c.edits_in(told14) == [("stats.py", "def median(xs):\n    return 1")], c.edits_in(told14)
+assert c.actions_in(told14) == ([], ["python3 -m unittest"]), c.actions_in(told14)
+assert c.edits_in("--- a.py\n```python\nx = 1\n```\n---") == [("a.py", "x = 1")]  # a fence of its own, unfence's job
 print("code_cli ok")

@@ -35,10 +35,27 @@ def split_tail(body):
 def block(m):
     """(path, content, trailing actions) of one --- block. A Dockerfile's RUN lines are its own content."""
     path = tidy_path(m.group(1) or m.group(2))
-    body = unfence(m.group(3))
+    body, after = fence_closed(m.group(3))
+    body = unfence(body)
     if os.path.basename(path).lower().startswith(("dockerfile", "containerfile")):
         return path, body, []
-    return (path,) + split_tail(body)
+    content, tail = split_tail(body)
+    return path, content, tail + after
+
+
+def fence_closed(body):
+    """(code, [READ/RUN lines after it]) for a block opened inside a fence: "```python", "--- stats.py", the file,
+    "```", then prose and no closing ---. The first bare ``` with no ``` opening it in the block ends the file; what
+    follows is her prose (fix_median, run 14, wrote "Now, let's fix the file..." into stats.py as line 13)."""
+    lines = body.split("\n")
+    for i, line in enumerate(lines):
+        if line.strip().startswith("```") and line.strip() != "```":
+            return body, []  # the block opens a fence of its own: unfence() deals with it
+        if line.strip() == "```":
+            acts = [re.sub(r":\s*exit \d+\s*$", "", x.strip()) for x in lines[i + 1:]
+                    if re.match(r"^[ \t>*-]*(?:READ|RUN):?[ \t]+\S", x)]
+            return "\n".join(lines[:i]), acts
+    return body, []
 
 
 def tidy_path(raw):
