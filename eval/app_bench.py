@@ -107,7 +107,10 @@ def repeated(task, n, post=None, log=None):
     """A task run n times, as one result: passed when most runs pass (a tie fails), every run's transcript kept under
     "tries". A 3B model sampling its fixes swings two or three tasks between single runs (4, 8 and 6 of 11 on one
     harness, 2026-12-09), so a single run cannot say whether a change helped."""
-    runs = [run_task(task, post=post, log=log) for _ in range(n)]
+    runs = []
+    for i in range(n):  # run i samples from seeds 1000 * (i + 1) on: the same harness and model give the same runs
+        code_cli.SEED, code_cli.DRAWS[0] = 1000 * (i + 1), 0
+        runs.append(run_task(task, post=post, log=log))
     if n == 1:
         return runs[0]
     wins = sum(r["passed"] for r in runs)

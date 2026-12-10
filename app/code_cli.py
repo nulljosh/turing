@@ -193,9 +193,16 @@ def small_enough(root):
     return 0 < len(files) <= TRY_FILES and size <= TRY_BYTES
 
 
+SEED = None  # the bench sets it: each sampled reply then draws seed SEED, SEED + 1, ..., so a rerun repeats its samples
+DRAWS = [0]
+
+
 def ask_model(messages, post=None, temperature=0):
     """The local model's reply to the conversation, or a line saying why there is none (never an exception)."""
-    body = json.dumps({"model": MODEL, "messages": messages, "temperature": temperature, "max_tokens": 2048}).encode()
+    ask = {"model": MODEL, "messages": messages, "temperature": temperature, "max_tokens": 2048}
+    if SEED is not None and temperature:
+        ask["seed"], DRAWS[0] = SEED + DRAWS[0], DRAWS[0] + 1
+    body = json.dumps(ask).encode()
     try:
         if post:
             return post(body)

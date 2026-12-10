@@ -194,4 +194,11 @@ s12 = c.Session(own, confirm=lambda q: True, say=lambda t: None,
 s12.ask("add a --reverse flag to sortlines.py")
 assert open(os.path.join(own, "test_sortlines.py")).read().rstrip() == "import unittest", "her own test stayed locked"
 shutil.rmtree(own)
+# a seeded bench run: sampled replies draw SEED, SEED + 1, ...; a greedy one sends no seed
+sent = []
+c.SEED, c.DRAWS[0] = 1000, 0
+for t in (0.8, 0, 0.7):
+    c.ask_model([], post=lambda body: (sent.append(json.loads(body)), "ok")[1], temperature=t)
+c.SEED = None
+assert [x.get("seed") for x in sent] == [1000, None, 1001], sent
 print("code_cli ok")

@@ -163,4 +163,7 @@ try:
 finally:
     os.environ.clear()
     os.environ.update(env)
+b.repeated(T["fix_median"], 2, post=lambda body: "Done.")
+assert b.code_cli.SEED == 2000, b.code_cli.SEED  # the second run samples from seed 2000 on
+b.code_cli.SEED = None
 print("app_bench ok")
