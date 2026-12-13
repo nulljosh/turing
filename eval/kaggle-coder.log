@@ -1,3 +1,4 @@
 2026-12-09 07:27 launched seed=200 v=1
 2026-12-09 20:06 complete rows=5265 seed=200 base=microsoft/Phi-4-mini-instruct | base humaneval+ 67.1% mbpp+ 54.8% n=164/378 | train rows=5265 steps=330/330 tokens=1877174 minutes=65.6 tok/s=477 stop=done | tuned humaneval+ 59.8% mbpp+ 55.3% n=164/378
 2026-12-13 04:39 launched seed=201 v=2
+2026-12-13 21:54 complete rows=5649 seed=201 base=Qwen/Qwen3-4B-Instruct-2507 | base humaneval+ 77.4% mbpp+ 64.3% n=164/378 | heldout bar tok=1.830 byte=0.5143 phi_tokens=168149 | heldout base tok=1.626 byte=0.4654 chunks=264 tokens=171221 bytes=598260 | train rows=5649 steps=354/354 tokens=3039346 minutes=137.1 tok/s=369 stop=done | tuned humaneval+ 72.6% mbpp+ 66.1% n=164/378 | heldout tuned tok=1.453 byte=0.4158 chunks=264 tokens=171221 bytes=598260
