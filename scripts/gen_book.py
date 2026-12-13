@@ -157,7 +157,7 @@ p {{ margin: 0 0 .7em; }}
 a {{ color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px; }}
 .controls {{ display: flex; align-items: center; gap: 14px; }}
 .controls button {{ font: 700 17px/1 "Samantha Sans", system-ui, sans-serif; color: var(--ink); background: #fff; border: 3px solid var(--ink);
-  border-radius: 12px; padding: 10px 18px; box-shadow: 3px 4px 0 var(--ink); cursor: pointer; }}
+  border-radius: 12px; padding: 10px 18px; box-shadow: 3px 4px 0 var(--ink); cursor: pointer; white-space: nowrap; }}
 .controls button:active {{ transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }}
 .controls button:disabled {{ opacity: .35; cursor: default; }}
 .controls button:focus-visible, a:focus-visible {{ outline: 3px solid #d3d6db; box-shadow: 0 0 0 6px #3a3d44; outline-offset: 3px; }}
@@ -167,6 +167,11 @@ a {{ color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px;
 @media (min-width: 900px) {{ .stage.open {{ transform: translateX(50%); }}
   /* a spread: the big picture is on the left page, so the right page is only words, set larger and centered */
   .leaf.words .panel {{ display: none; }} .leaf.words .face {{ justify-content: center; font-size: clamp(16px, calc(var(--w) * .05), 26px); }} .leaf.words h2 {{ font-size: 1.6em; }} .leaf.words .num {{ margin-top: 0; position: absolute; right: 8%; bottom: 5%; }} }}
+/* a phone: the page is as tall as the screen allows, with a smaller picture, so no words are cut; a page that still runs over scrolls */
+@media (max-width: 480px) {{ main {{ gap: 20px; }} .stage {{ --w: 92vw; }} .book {{ aspect-ratio: auto; height: min(calc(100svh - 112px), 138vw); }}
+  .face {{ overflow-y: auto; }} .art {{ width: 34%; }} .art.painted {{ width: 46%; }} .panel {{ padding: 4%; }}
+  .controls {{ gap: 8px; }} .controls button {{ font-size: 15px; padding: 14px 11px; }} .count {{ min-width: 3.4em; }} }}
+@media (max-width: 360px) {{ .controls {{ gap: 4px; }} .controls button {{ font-size: 14px; padding: 14px 8px; }} }}
 @media (max-width: 899px) {{ .leaf.turned {{ opacity: 0; transition: z-index 0s .42s, opacity .2s .75s; }} }}
 /* Disney's principles on a sheet of paper: anticipation (it lifts against the turn), an arc (it rises off the book), slow in and
    slow out, a little squash and stretch (a bend at the top of the arc), follow-through (it overshoots and settles) and a
@@ -238,7 +243,7 @@ const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenE
 if (enter) {  // phones without the API (iPhone Safari) never see the button
   full.hidden = false;
   full.onclick = () => isFull() ? leave.call(document) : enter.call(root);
-  const sync = () => { full.textContent = isFull() ? 'Exit full screen' : 'Full screen'; full.setAttribute('aria-pressed', isFull()); };
+  const sync = () => { full.textContent = isFull() ? 'Exit' : 'Full screen'; full.setAttribute('aria-pressed', isFull()); };
   document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
   document.addEventListener('keydown', e => { if (e.key === 'f' && !e.metaKey && !e.ctrlKey) full.click(); });
 }

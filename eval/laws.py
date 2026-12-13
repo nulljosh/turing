@@ -251,7 +251,8 @@ def broken():
     # Law 13: she runs on the Mac. Nothing under app/ or gui/ calls Turing's own website (its hosted model is for the
     # landing page's visitors and the Joshua Tree Pi, never for her).
     for top in ("app", "gui"):
-        for dirpath, _, files in os.walk(os.path.join(REPO, top)):
+        for dirpath, dirs, files in os.walk(os.path.join(REPO, top)):
+            dirs[:] = [d for d in dirs if d != "dist"]  # gui/dist is a built copy of app/, gitignored and often older than it
             for f in files:
                 if f.endswith((".py", ".swift", ".sh", ".js")):
                     path = os.path.join(dirpath, f)

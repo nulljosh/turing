@@ -158,5 +158,5 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] Make a book like Joshua Tree.
 
 ## Ingested 2026-12-13
-- [ ] (Note "Turing") "Qa mobile layout for book."
-- [ ] (Note "Turing") "Research cybersecurity, add ideas to roadmap." Feeds 14.0, security reviewer.
+- [x] (Note "Turing") "Qa mobile layout for book." Done 2026-12-13: the buttons wrapped onto two lines and text was cut off on small phones. Pages now fill the screen, buttons stay on one line, checked at 320, 375, 390 and 430 wide.
+- [x] (Note "Turing") "Research cybersecurity, add ideas to roadmap." Already here as 14.0, security reviewer, with its bars (2026-12-09).
