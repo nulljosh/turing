@@ -156,3 +156,7 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] Refresh the architecture svg and markdown file. Simplify.
 - [ ] Refresh icon and logo using Higgs (goes with the logo line above).
 - [ ] Make a book like Joshua Tree.
+
+## Ingested 2026-12-13
+- [ ] (Note "Turing") "Qa mobile layout for book."
+- [ ] (Note "Turing") "Research cybersecurity, add ideas to roadmap." Feeds 14.0, security reviewer.
