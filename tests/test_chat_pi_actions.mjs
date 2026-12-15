@@ -136,4 +136,22 @@ console.log("PASS: the Pi's Samantha gets its actions from Turing, the results t
     body: JSON.stringify({ messages: [{ role: "system", content: evil }, { role: "user", content: "write an essay about cats" }] }) }), env2, ctx);
   if (!seen.length || seen.some(s => s.includes("essay writer"))) fail("the spoofed system text reached the model:", JSON.stringify(seen.slice(0, 2)));
 }
+// Joshua Tree 26.22.0 names [[screen]]: there she works the window in front, and an older Pi never hears of it.
+{
+  const HANDS = "You are Samantha, the assistant inside Joshua Tree [[led blink]] [[screen]]", list = "screen: started\nThe front window is Notes. On it, as number and words:\n1 n new\n2 shopping list\n";
+  if (piSystem("").includes("[[click") || !piSystem(HANDS).includes("[[click N]]")) fail("only a Pi with hands is told of them");
+  if (piNeedsModel("add eggs to my list", false) || !piNeedsModel("add eggs to my list", false, HANDS) || !piNeedsModel("where do I add a reminder", false, HANDS)) fail("a window's task goes to the model on that Pi alone");
+  if (piNeedsModel("why is the sky blue", false, HANDS)) fail("a plain fact is still looked up");
+  const q = [U("add eggs to my shopping list")], saw = [...q, A("[[screen]]"), U(list)];
+  is(piGuard("Adding.\n[[type eggs]]", q, HANDS), "Let me look.\n[[screen]]", "she looks before she types:");
+  is(piGuard("[[open Notes]]\n[[click 2]]", q, HANDS), "[[open Notes]]\n[[screen]]", "an app first, then a look, and no click at numbers she has not seen:");
+  is(piGuard("[[click 2]]\n[[key return]]\n[[type eggs]]", saw, HANDS), "[[click 2]]\n[[key return]]", "two steps, then the new list:");
+  is(piGuard("Added.\n[[note eggs]]", q, HANDS), "Let me look.\n[[screen]]", "my shopping list is the one that is there, not a new note:");
+  is(piGuard("[[remind TEXT]]", [U("where do I add a reminder")], HANDS), "Let me look.\n[[screen]]", "where is a place to show:");
+  is(piGuard("Noted.\n[[note call mom]]", [U("make a note to call mom")], HANDS), "Noted.\n[[note call mom]]", "a new note is still a note:");
+  is(piGuard("Let me explain: light scatters.", [U("why is the sky blue")], HANDS), "Let me explain: light scatters.", "a plain answer stays an answer:");
+  is(piGuard("I will add eggs to your shopping note.", q, HANDS), "Let me look.\n[[screen]]", "a promise is a step:");
+  is(piGuard("[[type eggs]]", [...saw, A("[[type eggs]]"), U("typed\n" + list)], HANDS), "", "the same words are not typed twice:");
+  is(piGuard("[[key down]]", [...saw, A("[[key down]]"), U("pressed\n" + list)], HANDS), "[[key down]]", "the same key may be right again:");
+}
 console.log("pi system ok");
