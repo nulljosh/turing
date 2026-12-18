@@ -15,27 +15,30 @@ struct ChatView: View {
                     if let w = store.working { WorkingRow(text: w) }
                     Color.clear.frame(height: 1).id("end").onAppear { atEnd = true }.onDisappear { atEnd = false }
                 }
-                .padding(.horizontal, 18).padding(.top, 12)
+                .padding(.horizontal, 18).padding(.vertical, 12)
             }
             .scrollDismissesKeyboard(.interactively)
             .overlay(alignment: .bottom) {
                 if !atEnd {
-                    Button { withAnimation { proxy.scrollTo("end", anchor: .bottom) } } label: {
+                    Button { withAnimation { toEnd(proxy) } } label: {
                         Image(systemName: "arrow.down").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 40, height: 40).glass(Circle())
                     }
                     .buttonStyle(Press()).accessibilityLabel("Scroll to the newest message").padding(.bottom, 10).transition(.scale.combined(with: .opacity))
                 }
             }
             .animation(.snappy(duration: 0.2), value: atEnd)
-            .onAppear { proxy.scrollTo("end", anchor: .bottom) }
-            .onChange(of: store.current.id) { _, _ in proxy.scrollTo("end", anchor: .bottom) }
-            .onChange(of: store.current.messages.count) { _, _ in withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
-            .onChange(of: store.working) { _, _ in withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+            .onAppear { toEnd(proxy) }
+            .onChange(of: store.current.id) { _, _ in toEnd(proxy) }
+            .onChange(of: store.current.messages.count) { _, _ in withAnimation { toEnd(proxy) } }
+            .onChange(of: store.working) { _, _ in withAnimation { toEnd(proxy) } }
             // while she streams, keep up only if you have not scrolled away to read
-            .onChange(of: store.current.messages.last?.text) { _, _ in if atEnd { proxy.scrollTo("end", anchor: .bottom) } }
+            .onChange(of: store.current.messages.last?.text) { _, _ in if atEnd { toEnd(proxy) } }
             .sensoryFeedback(.impact(weight: .light), trigger: store.busy) { was, now in was && !now }
         }
     }
+
+    /// The marker sits above the 12 points of air at the end, so aim a little past it: her buttons clear the composer.
+    private func toEnd(_ proxy: ScrollViewProxy) { proxy.scrollTo("end", anchor: UnitPoint(x: 0.5, y: 0.97)) }
 }
 
 struct MessageRow: View {
@@ -65,7 +68,8 @@ struct MessageRow: View {
                 if let model = message.model {
                     Text("Answered by \(model)").font(Theme.small).foregroundStyle(Theme.muted)
                 }
-                if !writing { ReplyActions(message: message, isLast: isLast) }
+                // the row holds its place while she writes, so the page never jumps when she finishes
+                ReplyActions(message: message, isLast: isLast).opacity(writing ? 0 : 1).disabled(writing).accessibilityHidden(writing)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -178,7 +182,7 @@ struct ConfirmSheet: View {
         }
         .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .presentationDetents([.height(290), .medium])
+        .presentationDetents([.height(264), .medium])
         .presentationDragIndicator(.visible)
     }
 

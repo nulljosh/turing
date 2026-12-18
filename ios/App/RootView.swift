@@ -86,7 +86,7 @@ struct HomeView: View {
                     Spacer(minLength: 24)
                     Mark(size: 76)
                     Text(greeting).font(Theme.greeting).foregroundStyle(Theme.ink).padding(.top, 18)
-                    Text(store.pairing.isSet ? "Ask me anything. It stays between this iPhone and your Mac." : "Ask me anything. It stays on this iPhone.").font(Theme.body).foregroundStyle(Theme.muted).padding(.top, 6)
+                    Text(store.macPaired ? "Ask me anything. It stays between this iPhone and your Mac." : "Ask me anything. It stays on this iPhone.").font(Theme.body).foregroundStyle(Theme.muted).padding(.top, 6)
                     Spacer(minLength: 24)
                     if !store.model.isReady { ModelCard().padding(.bottom, 12) }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {

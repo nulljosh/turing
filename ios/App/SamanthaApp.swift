@@ -43,12 +43,11 @@ final class Store {
 
     /// The small line under her name: what answers when you ask.
     var whereSheRuns: String {
-        if macPaired { return "With your Mac" }
-        return model.isReady ? "On this iPhone" : "Exact tools"
+        macPaired ? "With your Mac" : "On this iPhone"
     }
 
     private var bridge: BridgeClient { useMock ? MockClient() : RealClient(pairing: pairing) }
-    private var macPaired: Bool { useMock || pairing.isSet }
+    var macPaired: Bool { useMock || pairing.isSet }
 
     func newChat() {
         if !current.messages.isEmpty { ChatStore.save(current); reloadChats() }

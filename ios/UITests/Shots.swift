@@ -73,12 +73,12 @@ final class Shots: XCTestCase {
         XCTAssertTrue(app.buttons["Download"].exists, "a fresh chat offers her download until the models are here")
         app.buttons["Time in Tokyo"].tap()
         sleep(2)
-        XCTAssertTrue(app.staticTexts["time_in(tokyo)"].exists, "a starter runs and says which tool answered")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "time_in(tokyo")).firstMatch.exists, "a starter runs and says which tool answered")
         for label in ["Copy", "Read aloud", "Ask again"] { XCTAssertTrue(app.buttons[label].exists, "\(label) missing under her reply") }
 
         app.buttons["Chats"].tap()
         sleep(1)
-        app.buttons["Settings"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
         sleep(1)
         shot("settings")
     }
