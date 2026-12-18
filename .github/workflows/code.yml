@@ -24,11 +24,11 @@ on:
         required: false
         default: ""
       set:
-        description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; mutants: eval/mutants.py's fix tasks; coder40: the SEALED set, 11.0 bar 2, read once"
+        description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; mutants: eval/mutants.py's fix tasks; js: 558 public JavaScript problems, the model alone; coder40: the SEALED set, 11.0 bar 2, read once"
         required: false
         default: basic
         type: choice
-        options: [basic, harder, mutants, coder40]
+        options: [basic, harder, mutants, js, coder40]
   schedule:
     - cron: "43 10 * * *"
   push:
@@ -96,8 +96,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: ${{ fromJSON(inputs.set == 'coder40' && '["coder40"]' || inputs.set == 'mutants' && '["mut-grades","mut-lists","mut-numbers","mut-search","mut-stack","mut-textutil"]' || inputs.set == 'harder' && '["harder_inventory","harder_csv","harder_json","harder_due","harder_rename"]' || '["fix_median","fix_slugify","fix_cart","app_todo","app_wordfreq","app_temp","hard_config","hard_flags","hard_guess","hard_wc","hard_bank"]') }}
-        run: ${{ fromJSON((inputs.set == 'mutants' || inputs.set == 'coder40') && '[0]' || '[1,2,3]') }}
+        task: ${{ fromJSON(inputs.set == 'coder40' && '["coder40"]' || inputs.set == 'js' && '["js-0","js-1","js-2","js-3","js-4","js-5","js-6","js-7","js-8","js-9","js-10","js-11"]' || inputs.set == 'mutants' && '["mut-grades","mut-lists","mut-numbers","mut-search","mut-stack","mut-textutil"]' || inputs.set == 'harder' && '["harder_inventory","harder_csv","harder_json","harder_due","harder_rename"]' || '["fix_median","fix_slugify","fix_cart","app_todo","app_wordfreq","app_temp","hard_config","hard_flags","hard_guess","hard_wc","hard_bank"]') }}
+        run: ${{ fromJSON((inputs.set == 'mutants' || inputs.set == 'js' || inputs.set == 'coder40') && '[0]' || '[1,2,3]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60  # one run of a task, with up to six tries
     steps:
@@ -156,6 +156,10 @@ jobs:
             python3 eval/coder40.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --out bench-out
             exit 0
           fi
+          case "$TASK" in js-*)
+            python3 eval/js_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#js-}/12" --out bench-out
+            exit 0 ;;
+          esac
           case "$TASK" in
             mut-*) set -- --mutants "${TASK#mut-}" ;;
             *) set -- --only "$TASK" --run "$RUN" ;;  # one of three runs, majority wins: one run swings two or three tasks
@@ -186,6 +190,8 @@ jobs:
         run: |
           if [ -f bench-out/coder40.json ]; then
             python3 -c "import json; print(json.load(open('bench-out/coder40.json'))['line'])" | tee bench.txt
+          elif ls bench-out/js-*.json >/dev/null 2>&1; then
+            python3 eval/js_bench.py --score bench-out --model coder | tee bench.txt
           else
             python3 eval/app_bench.py --score bench-out --model coder | tee bench.txt
           fi
