@@ -1,0 +1,47 @@
+"""A stand-in for app/chat_pipe.py: the same JSON lines, scripted answers, no model. For pictures of the Mac app on GitHub."""
+import json
+import sys
+import time
+
+ANSWERS = [
+    ("palindrome", ["thinking"], 'Here it is.\n```python\ndef is_palindrome(word):\n    """True when a word reads the same both ways."""\n'
+     '    word = word.lower()\n    return word == word[::-1]\n```\nTry `is_palindrome("Racecar")`, which gives True.'
+     " (Answered by Samantha's coder on this Mac.)"),
+    ("tokyo", ["time_in(tokyo)"], "It is 4:12 AM on Saturday in Tokyo."),
+    ("christmas", ["days_until(christmas)"], "7 days until December 25."),
+    ("find", ["find_file(lease)"], "Two files match:\n- **lease-2026.pdf**, in Documents\n- **lease-draft.pages**, in Desktop"),
+]
+
+
+def say(**line):
+    """One protocol line out."""
+    print(json.dumps(line), flush=True)
+
+
+def main():
+    """Read asks, play the script. A 'remind' or 'trash' asks first, as the real one does."""
+    say(mode={"voice": False, "face": False})
+    for raw in sys.stdin:
+        msg = json.loads(raw)
+        if "yes" in msg:
+            say(answer="Done, the reminder is in." if msg["yes"] else "Left it alone.")
+            continue
+        ask = msg["ask"].lower()
+        time.sleep(0.3)
+        if "remind" in ask:
+            say(confirm={"name": "new_reminder", "args": ["call dad", "5:00 PM"], "note": ""})
+            continue
+        for word, steps, answer in ANSWERS:
+            if word in ask:
+                for step in steps:
+                    say(working=step)
+                say(answer=answer)
+                break
+        else:
+            if "slow" in ask:
+                time.sleep(60)
+            say(answer="I can do that.")
+
+
+if __name__ == "__main__":
+    main()

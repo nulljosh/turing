@@ -127,6 +127,7 @@ Once she is trained, `app/ask.py` and `app/chat.py` handle questions. Before ans
 | `training/run_lora_capped.py` | Utility to run LoRA training with memory caps, protecting against OOM crashes on the 16GB machine. |
 | `training/train_resilient.sh` | Wrapper script for resilient training runs (retries on crash, memory limits), run from the repo root; `LORA_ARGS` passes extra mlx_lm.lora flags. |
 | `training/kaggle_train.py` | LoRA-trains a bigger picker (1.5B by default) on a free Kaggle or Colab GPU from the same hands-data rows, masks the prompt, merges and saves one folder to download; steps in docs/TRAINING.md. Pure helpers are tested without torch. |
+| `scripts/mac-shots.sh` | Pictures of the Mac app's screens, light and dark, on GitHub's Mac (`apps.yml`), with `tests/mock_pipe.py` answering in place of her models. |
 | `scripts/train.sh` | The `train` command: starts a Kaggle round through train.yml (`train coder`, `picker`, `agent` or `auto`) and shows the last runs and scores (`train status`). Never trains on the Mac. |
 | `scripts/hf_publish.sh` | Refreshes her Hugging Face page (trommatic/samantha-hands-gguf): fills the version into scripts/hf_card.md and uploads it as the model card, plus the GGUF with `--model`. Run after every release. |
 | `scripts/hf_card.md` | The Hugging Face model card template: what she does, the measured numbers, the limits. `__VERSION__` is filled in by scripts/hf_publish.sh. |
