@@ -92,7 +92,7 @@ final class Store {
     private func run(_ line: String) async {
         defer {
             busy = false; working = nil; ChatStore.save(current); reloadChats()
-            if voiceTurn, let last = current.messages.last, last.role == .assistant { Voice.shared.say(last.text, id: last.id) }
+            if voiceTurn, !Task.isCancelled, let last = current.messages.last, last.role == .assistant { Voice.shared.say(last.text, id: last.id) }
             voiceTurn = false
         }
         let twins = Twins.shared

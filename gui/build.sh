@@ -22,7 +22,14 @@ fi
 [ -f "$APP/Contents/Resources/Samantha.icns" ] || echo "warning: her icon did not compile"
 rm -f "$APP/Contents/Resources/icon.plist"
 mkdir -p "$APP/Contents/Resources/Fonts" && cp ../web/fonts/*.ttf "$APP/Contents/Resources/Fonts/"
-swiftc -O -parse-as-library SamanthaGUI.swift Highlight.swift Typeface.swift RichText.swift -o "$APP/Contents/MacOS/SamanthaGUI"
+# The target is spelled out: without it swiftc stamps the building Mac's own macOS as the oldest it runs on, and the
+# download from 2026-11-26 opened on macOS 27.3 only. ARCHS="arm64 x86_64" builds for both kinds of Mac (the download does).
+BINS=""
+for A in ${ARCHS:-$(uname -m)}; do
+  swiftc -O -parse-as-library -target "$A-apple-macos13.0" SamanthaGUI.swift Highlight.swift Typeface.swift RichText.swift -o "build/gui-$A"
+  BINS="$BINS build/gui-$A"
+done
+lipo -create $BINS -output "$APP/Contents/MacOS/SamanthaGUI" && rm -f $BINS
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
