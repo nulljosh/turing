@@ -1,5 +1,5 @@
 {
-  "version": "10.14.0",
+  "version": "10.14.1",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -335,6 +335,10 @@
         "total": 8,
         "documented": 8
       },
+      "eval/js_bench.py": {
+        "total": 8,
+        "documented": 8
+      },
       "eval/jt_chat.py": {
         "total": 4,
         "documented": 4
@@ -350,6 +354,10 @@
       "eval/mutants.py": {
         "total": 3,
         "documented": 3
+      },
+      "eval/program_bench.py": {
+        "total": 12,
+        "documented": 12
       },
       "eval/run_eval.py": {
         "total": 1,
@@ -718,6 +726,10 @@
       "training/prep_data.py": {
         "total": 5,
         "documented": 5
+      },
+      "training/self_rows.py": {
+        "total": 8,
+        "documented": 8
       }
     },
     "house_docs": {
