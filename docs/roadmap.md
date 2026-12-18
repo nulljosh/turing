@@ -36,14 +36,14 @@ Read beside ChatGPT, Claude, Gemini, Perplexity, Pi, Locally AI, Enclave, Privat
 | Gap | Where | Who has it | Size | Status |
 |---|---|---|---|---|
 | Her pictures show the window, not an empty desktop; short copy; nothing unreadable or cut off on a phone | landing | Plank, Keyrate | S | shipped 10.14.1 |
-| Her own look: white, black and silver like the site, her glasses icon, a send button you can see in the dark | iPhone, Mac | all | S | open |
-| Something to tap on an empty screen: four things she can do right now | iPhone, Mac | Perplexity, Pi, ChatGPT | S | open |
-| Replies with real headings, lists and code | iPhone, Mac | all | M | open |
-| Copy, read aloud, share and ask again under every reply; stop while she writes | iPhone, Mac | ChatGPT, Perplexity | S | open |
-| Past chats you can find and reopen: by day, with search. The Mac saves them and never shows them | iPhone, Mac | ChatGPT, Claude, Elephas | M | open |
-| First run: what she is, then her download with progress on the home screen, not in Settings | iPhone | Locally AI, PocketPal | M | open |
-| A full voice screen: her listening, your words, one button to stop | iPhone | ChatGPT, Claude, Pi, Enclave | M | open |
-| Ask from anywhere: a hotkey window on the Mac, Siri and Shortcuts on the iPhone | iPhone, Mac | Private LLM, Elephas | M | open |
+| Her own look: white, black and silver like the site, her glasses icon, a send button you can see in the dark | iPhone, Mac | all | S | shipped 10.15.0 |
+| Something to tap on an empty screen: four things she can do right now | iPhone, Mac | Perplexity, Pi, ChatGPT | S | shipped 10.15.0 |
+| Replies with real headings, lists and code | iPhone, Mac | all | M | shipped 10.15.0 |
+| Copy, read aloud, share and ask again under every reply; stop while she writes | iPhone, Mac | ChatGPT, Perplexity | S | shipped 10.15.0 |
+| Past chats you can find and reopen: by day, with search. The Mac saves them and never shows them | iPhone, Mac | ChatGPT, Claude, Elephas | M | shipped 10.15.0 |
+| First run: what she is, then her download with progress on the home screen, not in Settings | iPhone | Locally AI, PocketPal | M | shipped 10.15.0 |
+| A full voice screen: her listening, your words, one button to stop | iPhone | ChatGPT, Claude, Pi, Enclave | M | shipped 10.15.0 |
+| Ask from anywhere: a hotkey window on the Mac, Siri and Shortcuts on the iPhone | iPhone, Mac | Private LLM, Elephas | M | shipped 10.15.0 |
 
 ### Majors
 

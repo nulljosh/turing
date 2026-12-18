@@ -48,7 +48,9 @@ jobs:
           mkdir -p shots; F=0
           for T in light dark; do
             xcrun simctl ui "$D" appearance $T
-            TEST_RUNNER_SHOTS_PREFIX=$T TEST_RUNNER_SHOTS_DIR="$PWD/shots" xcodebuild test-without-building -scheme Samantha -destination "platform=iOS Simulator,id=$D" -derivedDataPath build -only-testing:SamanthaUITests/Shots > "test-$T.log" 2>&1 || F=1
+            walk() { TEST_RUNNER_SHOTS_PREFIX=$T TEST_RUNNER_SHOTS_DIR="$PWD/shots" xcodebuild test-without-building -scheme Samantha -destination "platform=iOS Simulator,id=$D" -derivedDataPath build -only-testing:SamanthaUITests/Shots > "test-$T.log" 2>&1; }
+            # a fresh simulator sometimes times out launching the app; only that gets a second try, never a failed check
+            walk || { grep -q "Timed out while acquiring background assertion" "test-$T.log" && walk; } || F=1
             grep -hE "Test Case.*(passed|failed)|error:" "test-$T.log" | sort -u | head -20 || true
           done
           ls shots | wc -l; exit $F

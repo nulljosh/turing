@@ -4,6 +4,10 @@
 
 The gap table is in `docs/roadmap.md` ("Screens, next to the best"). Row 1, the landing, shipped as 10.14.1. Rows 2 to 9 are written on branch `apps-ui`, not merged. `apps.yml` photographs both apps on GitHub, light and dark (`gh run download <run> -n mac-shots` or `ios-shots`); the iPhone job needs macos-26 for Swift 6.3. Mac pictures of rows 2 to 6 look right in both themes. Left: read the iPhone pictures, check the voice screen, Siri and the Control-Option-Space hotkey (second commit), then merge, bump the minor, rebuild the Mac download with `gui/package.sh`, and put her real window on the landing.
 
+## Whole programs, 2026-12-18 (run 50379468976, before any training)
+
+Her coder passes 46 of 149: 21 of 64 contest problems and 25 of 85 classes. Every problem's own right answers pass on the same machine, so the misses are hers. On 27 of the 43 contest misses she works the problem out in code comments until her 2,048 tokens are gone and never finishes the program. 52 of the 60 class misses are complete and valid Python that fails a test. She already fixes 40 of 41 planted bugs, so round 7 practises whole programs: her own passing answers, plan first, short comments, always a finished program.
+
 ## What the loop is
 
 A self-paced `/loop` in a Claude Code session that works down "Next, in order" one small slice per wake and goes quiet when there is nothing safe to do. A slice is done when it is tagged, released, deployed and checked live. The loop runs to the end of the work list, never to a version number, and a bar never moves after a measurement.

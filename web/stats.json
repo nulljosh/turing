@@ -1,5 +1,5 @@
 {
-  "version": "10.14.1",
+  "version": "10.15.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -390,6 +390,10 @@
       "eval/web_parity.py": {
         "total": 1,
         "documented": 1
+      },
+      "tests/mock_pipe.py": {
+        "total": 2,
+        "documented": 2
       },
       "tests/test_app_bench.py": {
         "total": 2,

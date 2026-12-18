@@ -86,14 +86,14 @@ struct ModelCard: View {
             case .downloading(let f):
                 HStack { Text("Downloading").font(Theme.title); Spacer(); Text("\(Int(f * 100))%").font(Theme.body).monospacedDigit().foregroundStyle(Theme.muted) }
                 ProgressView(value: f).tint(Theme.accent)
-                Text("Keep the app open. My exact tools work while you wait.").font(Typeface.sized(15, relativeTo: .subheadline)).foregroundStyle(Theme.muted)
+                Text("Keep the app open. My exact tools work while you wait.").font(Typeface.sized(15, relativeTo: .subheadline)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             case .failed(let why):
                 Text("The download stopped").font(Theme.title)
                 Text(why).font(Typeface.sized(15, relativeTo: .subheadline)).foregroundStyle(Theme.muted).lineLimit(3)
                 button("Try again")
             default:
                 Text("Get my models").font(Theme.title)
-                Text("About 2 GB, once. Then I can chat and write with no network.").font(Typeface.sized(15, relativeTo: .subheadline)).foregroundStyle(Theme.muted)
+                Text("About 2 GB, once. Then I can chat and write with no network.").font(Typeface.sized(15, relativeTo: .subheadline)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                 button("Download")
             }
         }
