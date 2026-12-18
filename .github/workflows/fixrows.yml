@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["training/fix_rows.py", ".github/workflows/fixrows.yml"]
+    paths: ["training/fix_rows.py", "training/self_rows.py", ".github/workflows/fixrows.yml"]
 
 permissions:
   contents: read
@@ -24,3 +24,6 @@ jobs:
       - run: pip install -q datasets transformers jinja2
       - run: python3 training/fix_rows.py --check
       - run: python3 training/fix_rows.py --live 60
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python3 training/self_rows.py --check
+      - run: python3 training/self_rows.py --live  # her own answers (round 6 on), sampled from a tiny Qwen on the CPU

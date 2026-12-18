@@ -14,6 +14,7 @@ fix_rows.py (asserts_of, build_row, may_run, test_source and tests_pass come fro
 only on Kaggle or in CI.
 
     python3 training/self_rows.py --check
+    python3 training/self_rows.py --live     # CI only (.github/workflows/fixrows.yml): real tasks, a tiny model on the CPU
 """
 import os
 import random
@@ -66,8 +67,8 @@ def sample(model, tok, tasks, torch, tries):
     """TRIES sampled replies for each task, as one list per task. A reply ends where its code block closes, so no row
     teaches her to stop mid-sentence and no time goes to the explanation after."""
     prompts = [tok.apply_chat_template([{"role": "user", "content": t}], add_generation_prompt=True, tokenize=False) for t in tasks]
-    enc = tok(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda:0")
-    with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+    enc = tok(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16, enabled=model.device.type == "cuda"):
         ids = model.generate(**enc, max_new_tokens=768, stop_strings=["\n```\n"], tokenizer=tok, do_sample=True, temperature=0.8, top_p=0.95,
                              num_return_sequences=tries, use_cache=True, pad_token_id=tok.pad_token_id)
     texts = tok.batch_decode(ids[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
@@ -123,6 +124,28 @@ def self_chats(system, seed, dirty, ask, limit=None, minutes=None, rows=None, al
                    f"{right} of {answers} answers passed")
 
 
+def live(base="Qwen/Qwen2.5-Coder-0.5B-Instruct"):
+    """The whole path on a throwaway runner: real tasks, a tiny Qwen sampled on the CPU, its code run. Exit 1 when no
+    answer passes or no row of either form comes out, so a Kaggle round never finds that out on GPU time."""
+    if not may_run():
+        raise PermissionError("no model here: CI only")
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
+    os.environ.setdefault("SAMANTHA_HEADLESS", "1")
+    import code_cli
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(base)
+    tok.padding_side, tok.pad_token = "left", tok.pad_token or tok.eos_token
+    model = AutoModelForCausalLM.from_pretrained(base).eval()
+    chats, line = self_chats(code_cli.SYSTEM, 0, lambda text: False, lambda tasks: sample(model, tok, tasks, torch, SELF_TRIES),
+                             limit=16, minutes=8)
+    print(line)
+    for c in chats[:2]:
+        print("--- a row ---\n" + c[-2]["content"] + "\n>>>\n" + c[-1]["content"])
+    forms = {len(c) for c in chats}
+    return 0 if forms == {2, 3} else 1
+
+
 def check():
     """No network, no model: canned replies to our own task."""
     good = "Here it is.\n```python\ndef double(n):\n    return n * 2\n```"
@@ -152,4 +175,7 @@ def check():
 
 
 if __name__ == "__main__":
-    check() if "--check" in sys.argv else sys.exit(__doc__)
+    if "--check" in sys.argv:
+        check()
+    else:
+        sys.exit(live() if "--live" in sys.argv else __doc__)
