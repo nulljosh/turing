@@ -30,6 +30,7 @@ final class Store {
     var working: String? = nil           // "time_in(tokyo)" while she runs a tool
     var pendingConfirm: (name: String, args: [String], note: String?)? = nil
     var busy = false
+    var voiceOpen = false                // the full voice screen
     var voiceTurn = false                // asked by voice, so the answer is spoken
     var error: String? = nil
     #if DEBUG

@@ -23,6 +23,7 @@ struct RootView: View {
                 Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { close() }.accessibilityHidden(true).transition(.opacity)
                 Sidebar(onClose: close, onSettings: { close(); settings = true }).transition(.move(edge: .leading))
             }
+            if store.voiceOpen { VoiceView().zIndex(3).transition(.move(edge: .bottom)) }
         }
         .sheet(isPresented: $settings) { SettingsView() }
         .sheet(isPresented: Binding(get: { store.pendingConfirm != nil }, set: { if !$0 { store.answerConfirm(false) } })) {
@@ -125,14 +126,12 @@ struct Composer: View {
     @Environment(Store.self) private var store
     @State private var text = ""
     @FocusState private var focused: Bool
-    private var voice = Voice.shared
 
     var body: some View {
-        VStack(spacing: 8) {
-            if let p = voice.problem { Text(p).font(Theme.small).foregroundStyle(Theme.muted).multilineTextAlignment(.center) }
+        Group {
             HStack(alignment: .bottom, spacing: 8) {
                 // No plus button until it does something (attachments come with her eyes); a dead control is worse than none.
-                TextField(voice.listening ? "Listening" : "Ask Samantha", text: $text, axis: .vertical)
+                TextField("Ask Samantha", text: $text, axis: .vertical)
                     .font(Theme.body)
                     .textFieldStyle(.plain)
                     .lineLimit(1...6)
@@ -141,8 +140,7 @@ struct Composer: View {
                     .frame(minHeight: 36)
                     .onSubmit(send)
                 if store.busy { round("stop.fill", "Stop", filled: true) { store.stop() } }
-                // Mic: tap to talk, tap again to send what she heard. Her answer is read back to you.
-                else if voice.listening { round("arrow.up", "Stop and send", filled: true, action: talk) }
+                // Mic: the voice screen, where she listens, answers out loud and listens again.
                 else if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { round("mic", "Talk", filled: false, action: talk) }
                 else { round("arrow.up", "Send", filled: true, action: send) }
             }
@@ -150,8 +148,6 @@ struct Composer: View {
             .glass(RoundedRectangle(cornerRadius: 25, style: .continuous))
         }
         .padding(.horizontal, 12).padding(.bottom, 8).padding(.top, 6)
-        .onChange(of: voice.heard) { _, heard in if voice.listening { text = heard } }
-        .onChange(of: text) { _, _ in if !voice.listening { voice.problem = nil } }
     }
 
     private func round(_ symbol: String, _ label: String, filled: Bool, action: @escaping () -> Void) -> some View {
@@ -165,14 +161,8 @@ struct Composer: View {
     }
 
     private func talk() {
-        if voice.listening {
-            let line = voice.stop()
-            text = ""
-            store.send(line, byVoice: true)
-        } else {
-            focused = false
-            voice.start()
-        }
+        focused = false
+        withAnimation(.snappy(duration: 0.3)) { store.voiceOpen = true }
     }
 
     private func send() {

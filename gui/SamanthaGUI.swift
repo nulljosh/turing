@@ -2,6 +2,7 @@
 // One file, no Xcode project, matching menubar/PaintBar.swift's pattern.
 // Build: ./build.sh   Self-check: ./build/Samantha.app/Contents/MacOS/SamanthaGUI --check
 import SwiftUI
+import Carbon.HIToolbox
 import Foundation
 
 /// One line she sent back, parsed. Pure, so --check can exercise it with no process, no model.
@@ -463,7 +464,7 @@ struct ChatView: View {
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .animation(.spring(duration: 0.35), value: samantha.pending == nil)
         .onAppear {
-            samantha.start(); samantha.morningBrief()
+            samantha.start(); samantha.morningBrief(); Hotkey.register()
             // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing
             if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
                 let queue = DemoQueue(CommandLine.arguments[i + 1].split(separator: "|").map(String.init))
@@ -513,7 +514,7 @@ struct ChatView: View {
                 ProgressView().controlSize(.small).padding(.top, 14)
                 Text(samantha.status).font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 8)
             } else {
-                Text("Ask me anything, or tell me to do something on this Mac.").font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 6)
+                Text("Ask me anything, or tell me to do something on this Mac. From any app, press \u{2303}\u{2325}Space.").font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 6)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                     ForEach(starters) { s in
                         // a line that ends in a space is yours to finish; a whole one is sent
@@ -576,6 +577,7 @@ struct ChatView: View {
                 .focused($fieldFocused)
                 .onSubmit(submit)
                 .onAppear { fieldFocused = true }
+                .onReceive(NotificationCenter.default.publisher(for: .summoned)) { _ in fieldFocused = true }
                 .onChange(of: inputDisabled) { disabled in if !disabled { fieldFocused = true } }
             Button(action: submit) {
                 Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(empty ? Look.muted : Look.onAccent)
@@ -662,6 +664,25 @@ struct Vibrancy: NSViewRepresentable {
     }
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
+
+/// Control-Option-Space from any app: she comes to the front with the cursor in her field; again, and she is gone.
+enum Hotkey {
+    private static var ref: EventHotKeyRef?
+
+    static func register() {
+        var kind = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in DispatchQueue.main.async { Hotkey.toggle() }; return noErr }, 1, &kind, nil, nil)
+        RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey | optionKey), EventHotKeyID(signature: 0x534D5448, id: 1), GetApplicationEventTarget(), 0, &ref)
+    }
+
+    static func toggle() {
+        if NSApp.isActive { NSApp.hide(nil); return }
+        NSApp.unhide(nil); NSApp.activate(ignoringOtherApps: true)
+        NSApp.windows.first { $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
+        NotificationCenter.default.post(name: .summoned, object: nil)
+    }
+}
+extension Notification.Name { static let summoned = Notification.Name("samantha.summoned") }
 
 /// The --demo questions still to ask; a class so the timer's Task can take one off without a captured var.
 final class DemoQueue { var items: [String]; init(_ items: [String]) { self.items = items } }

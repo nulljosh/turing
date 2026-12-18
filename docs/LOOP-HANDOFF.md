@@ -1,5 +1,9 @@
 # Turing loop handoff (2026-12-09 21:00 MST, after v10.14.0: the loop runs to 11.0)
 
+## Screens loop, 2026-12-18 (`/loop /mobbin on the landing page and ios/mac apps until A+`)
+
+The gap table is in `docs/roadmap.md` ("Screens, next to the best"). Row 1, the landing, shipped as 10.14.1. Rows 2 to 9 are written on branch `apps-ui`, not merged. `apps.yml` photographs both apps on GitHub, light and dark (`gh run download <run> -n mac-shots` or `ios-shots`); the iPhone job needs macos-26 for Swift 6.3. Mac pictures of rows 2 to 6 look right in both themes. Left: read the iPhone pictures, check the voice screen, Siri and the Control-Option-Space hotkey (second commit), then merge, bump the minor, rebuild the Mac download with `gui/package.sh`, and put her real window on the landing.
+
 ## What the loop is
 
 A self-paced `/loop` in a Claude Code session that works down "Next, in order" one small slice per wake and goes quiet when there is nothing safe to do. A slice is done when it is tagged, released, deployed and checked live. The loop runs to the end of the work list, never to a version number, and a bar never moves after a measurement.

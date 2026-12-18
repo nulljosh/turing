@@ -29,7 +29,9 @@ final class Shots: XCTestCase {
         }
         sleep(2)
         shot("talk")
-        if app.buttons["Stop and send"].exists { app.buttons["Stop and send"].tap(); sleep(2) }
+        XCTAssertTrue(app.buttons["Close voice"].exists, "the mic opens the voice screen")
+        app.buttons["Close voice"].tap()
+        sleep(1)
 
         let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
         field.tap()

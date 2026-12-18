@@ -6,10 +6,11 @@ import Speech
 @Observable
 final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     static let shared = Voice()
+    var level: Float = 0               // how loud you are right now, 0 to 1
     var reading: UUID?                 // the reply being read out loud
     var listening = false
     var heard = ""                     // the live transcript while the mic is open
-    var problem: String? = nil {      // shown above the composer for a few seconds, then gone
+    var problem: String? = nil {      // shown on the voice screen for a few seconds, then gone
         didSet { if let p = problem { DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if self.problem == p { self.problem = nil } } } }
     }
 
@@ -56,7 +57,13 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         // No microphone (a Mac mini, a simulator): installing a tap on a zero-channel input crashes, so say so instead.
         guard format.channelCount > 0, format.sampleRate > 0 else { problem = "No microphone found. Plug one in and try again."; return }
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buf, _ in req.append(buf) }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buf, _ in
+            req.append(buf)
+            guard let samples = buf.floatChannelData?[0], buf.frameLength > 0 else { return }
+            let sum = (0..<Int(buf.frameLength)).reduce(Float(0)) { $0 + samples[$1] * samples[$1] }
+            let loud = min(1, sqrt(sum / Float(buf.frameLength)) * 9)
+            DispatchQueue.main.async { self?.level = loud }
+        }
         engine.prepare()
         try engine.start()
         listening = true
@@ -75,7 +82,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         request?.endAudio()
         task?.cancel()
         request = nil; task = nil
-        listening = false
+        listening = false; level = 0
         #if os(iOS)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         #endif

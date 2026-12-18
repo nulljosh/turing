@@ -45,6 +45,12 @@ final class Twins {
         return s.isEmpty || s == "undefined" ? nil : s
     }
 
+    /// One line answered with no model and no network, or nil when she would need either. What Siri and Shortcuts get.
+    func answer(_ line: String) -> String? {
+        if case .tool(let tool, let arg) = route(line), runsHere(tool) { return run(tool, arg) }
+        return exact(line)
+    }
+
     /// The remembered facts that bear on a question, up to three, to hand the on-phone model (the Mac does the same in chat.py).
     func memoryContext(_ question: String) -> [String] {
         (samantha?.invokeMethod("memoryContext", withArguments: [question])?.toArray() as? [String]) ?? []
