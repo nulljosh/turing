@@ -90,20 +90,22 @@ def read_outputs(folder):
                    for root, _, files in sorted(os.walk(folder)) for f in sorted(files) if f.endswith((".log", ".json")))
 
 
-def main(track, may_launch=True):
+def main(track, may_launch=True, beside=False):
     """Log the track's finished round if one is waiting, then push the next when may_launch (rotate.py: its day).
-    Never pushes over a running kernel. Prints one line saying which; returns True only when a round was pushed."""
+    Never pushes over a running kernel unless beside is set (a round asked for by hand: the running one finishes as its
+    own Kaggle version, its scores stay there, and the log follows the new one). Prints one line saying which; returns True only when a round was pushed."""
     kernel = json.load(open(os.path.join(HERE, track, "kernel-metadata.json")))["id"]
     path = log_path(track)
     lines, retry = resume(open(path).read().splitlines() if os.path.exists(path) else [])
     if retry:
         lines = lines[:-1]  # a refused push is only a note: the retry replaces it
     status = kaggle("kernels", "status", kernel)
-    if re.search(r"RUNNING|QUEUED", status):
+    running = bool(re.search(r"RUNNING|QUEUED", status))
+    if running and not (beside and may_launch):
         return print(f"{track} busy:", status.strip())
     now = time.strftime("%Y-%m-%d %H:%M", time.gmtime())
     logged = False
-    if lines and " launched " in lines[-1]:  # the round it pushed has finished
+    if not running and lines and " launched " in lines[-1]:  # the round it pushed has finished
         if not status:
             return print(f"{track}: no answer from Kaggle (token or network), nothing logged")
         with tempfile.TemporaryDirectory() as d:

@@ -14,6 +14,11 @@ on:
         default: auto
         type: choice
         options: [auto, picker, coder, agent]
+      again:
+        description: "a second round of that track today, beside a running one"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: train
@@ -64,8 +69,10 @@ jobs:
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           TRACK: ${{ inputs.track }}
+          AGAIN: ${{ inputs.again }}
         run: |
           t="${TRACK:-auto}"; [ "$t" = auto ] && t=""
+          [ -n "$t" ] && [ "$AGAIN" = true ] && t="$t again"
           python3 training/kaggle/rotate.py $t
       - name: Commit the logs to the train-log branch
         if: steps.token.outputs.ok == '1'

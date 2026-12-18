@@ -8,6 +8,7 @@ on which date, so a dropped cron run or a refused push is retried at the next wa
 
     python3 training/kaggle/rotate.py           # needs KAGGLE_API_TOKEN; run by .github/workflows/train.yml
     python3 training/kaggle/rotate.py coder     # push the coder now, whatever the day (still once, never over a running kernel)
+    python3 training/kaggle/rotate.py coder again   # a second round today, beside a running one (Kaggle runs 2 at once)
     python3 training/kaggle/rotate.py --today   # print today's track
     python3 training/kaggle/rotate.py --check   # self-check, no network
 """
@@ -39,24 +40,29 @@ def week_hours():
     return sum(HOURS[t] for t in ROTATION)
 
 
-def run(name, may_launch):
+def may_push(name, want, done, again=False):
+    """Whether this track may push now: only the wanted one, and once a day unless a second round was asked for."""
+    return name == want and (again or name not in done)
+
+
+def run(name, may_launch, beside=False):
     """Log and maybe push one track; a broken track prints why and never stops the others."""
     try:
-        return nightly.main(may_launch) if name == "picker" else tracks.main(name, may_launch)
+        return nightly.main(may_launch) if name == "picker" else tracks.main(name, may_launch, beside)
     except Exception as e:  # noqa: BLE001 (a Kaggle CLI timeout or bad output must not block the other tracks)
         print(f"{name}: failed: {type(e).__name__}: {e}")
         return False
 
 
-def main(force=None):
-    """Log every track's finished round, push today's (or the forced) track once."""
+def main(force=None, again=False):
+    """Log every track's finished round, push today's (or the forced) track once; again pushes a forced track a second time."""
     date = datetime.datetime.now(datetime.timezone.utc).date()
     want = force or today_track(date)
     lines = open(STATE).read().splitlines() if os.path.exists(STATE) else []
     done = pushed_on(lines, date.isoformat())
     print(f"{date} is {today_track(date)}'s day" + (f", {force} forced" if force else "") + (f"; pushed today: {', '.join(sorted(done))}" if done else ""))
     for name in ("picker", "coder", "agent"):
-        if run(name, name == want and name not in done):
+        if run(name, may_push(name, want, done, again), again and name == force):
             lines.append(f"{date.isoformat()} {name}")
     with open(STATE, "w") as f:
         f.write("\n".join(lines) + "\n")
@@ -69,6 +75,8 @@ def demo():
     assert sorted(ROTATION.count(t) for t in HOURS) == [2, 2, 3]
     assert pushed_on(["2026-12-09 coder", "2026-12-08 picker", "junk"], "2026-12-09") == {"coder"}
     assert pushed_on([], "2026-12-09") == set()
+    assert may_push("coder", "coder", set()) and not may_push("coder", "coder", {"coder"}) and not may_push("agent", "coder", set(), True)
+    assert may_push("coder", "coder", {"coder"}, again=True)
     assert week_hours() <= WEEKLY_GPU_HOURS, week_hours()
     print(f"rotate ok ({week_hours():.1f} GPU hours a week)")
 
@@ -80,6 +88,6 @@ if __name__ == "__main__":
     elif arg == "--today":
         print(today_track(datetime.datetime.now(datetime.timezone.utc).date()))
     elif arg in (None, "picker", *tracks.TRACKS):
-        main(arg)
+        main(arg, bool(arg) and sys.argv[2:] == ["again"])
     else:
         sys.exit(f"unknown track {arg}: one of picker, {', '.join(tracks.TRACKS)}")
