@@ -36,4 +36,11 @@ for T in light dark; do
   shot confirm 5 --demo "remind me to call dad at 5pm"
   shot working 4 --demo "take it slow"
 done
+# Control-Option-Space from another app brings her to the front, and again puts her away
+front() { osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true'; }
+press() { osascript -e 'tell application "System Events" to key code 49 using {control down, option down}'; sleep 3; }
+"$APP/Contents/MacOS/SamanthaGUI" > "$OUT/hotkey.log" 2>&1 & PID=$!
+sleep 6; osascript -e 'tell application "Finder" to activate'; sleep 2; BEFORE=$(front); press; SHOWN=$(front); press; AWAY=$(front)
+if [ "$BEFORE" != $PID ] && [ "$SHOWN" = $PID ] && [ "$AWAY" != $PID ]; then echo "QA PASS hotkey"; else echo "QA FAIL hotkey: app $PID, in front before $BEFORE, after $SHOWN, after again $AWAY"; FAIL=1; fi
+kill $PID 2>/dev/null
 exit $FAIL
