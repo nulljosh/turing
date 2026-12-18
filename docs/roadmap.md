@@ -30,6 +30,21 @@ Not data centres or training data: the gaps we can actually close. Each round pi
 
 - **4.18, edit a video.** Trim a clip, cut a section out, mute it, make a GIF, change the speed: shipped 7.5 to 7.21. Captions from an .srt shipped 7.22 as a track you turn on (Homebrew's ffmpeg has no libass, so nothing burns in). Left: write the .srt from her own transcript (Whisper's timed segments). ffmpeg on the Mac, every write asks first and saves a new file beside the original.
 
+### Screens, next to the best (set 2026-12-18)
+Read beside ChatGPT, Claude, Gemini, Perplexity, Pi, Locally AI, Enclave, Private LLM, PocketPal and Elephas (store pictures), and Plank and Keyrate for the landing. One row per gap, what people touch daily first. `apps.yml` takes the pictures of both apps, light and dark. Skipped: accounts, cloud models, model shops, image generation.
+
+| Gap | Where | Who has it | Size | Status |
+|---|---|---|---|---|
+| Her pictures show the window, not an empty desktop; short copy; nothing unreadable or cut off on a phone | landing | Plank, Keyrate | S | shipped 10.14.1 |
+| Her own look: white, black and silver like the site, her glasses icon, a send button you can see in the dark | iPhone, Mac | all | S | open |
+| Something to tap on an empty screen: four things she can do right now | iPhone, Mac | Perplexity, Pi, ChatGPT | S | open |
+| Replies with real headings, lists and code | iPhone, Mac | all | M | open |
+| Copy, read aloud, share and ask again under every reply; stop while she writes | iPhone, Mac | ChatGPT, Perplexity | S | open |
+| Past chats you can find and reopen: by day, with search. The Mac saves them and never shows them | iPhone, Mac | ChatGPT, Claude, Elephas | M | open |
+| First run: what she is, then her download with progress on the home screen, not in Settings | iPhone | Locally AI, PocketPal | M | open |
+| A full voice screen: her listening, your words, one button to stop | iPhone | ChatGPT, Claude, Pi, Enclave | M | open |
+| Ask from anywhere: a hotkey window on the Mac, Siri and Shortcuts on the iPhone | iPhone, Mac | Private LLM, Elephas | M | open |
+
 ### Majors
 
 - **5.0, her own head (shipped 2026-10-04, bar missed on purpose).** Her 1.5B picker is the default on a Mac and is public on Hugging Face (trommatic/samantha-hands-1.5b-mlx). Leaks are under 10 on every set; right commands left undone are 5.0 percent on heldout4 and 4.2 on heldout6, against under 2. 5.1 closes that: a training round on the cue-word and argument-drift shapes, then one read of the sealed heldout7. Phrase-only tools stay on their exact routes, as Laws 1 and 2 require.
