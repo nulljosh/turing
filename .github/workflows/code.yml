@@ -19,6 +19,10 @@ on:
         description: "Her own coder: kaggle = the latest output of joshuatrommel/samantha-coder-train, as a GGUF LoRA over gguf (its base)"
         required: false
         default: ""
+      version:
+        description: "Which Kaggle round's adapter (its version number, e.g. 4); empty = the latest, which has no output while a round is running"
+        required: false
+        default: ""
       set:
         description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; mutants: eval/mutants.py's fix tasks; coder40: the SEALED set, 11.0 bar 2, read once"
         required: false
@@ -32,7 +36,7 @@ on:
     paths: ["app/code_cli.py", "app/code_reply.py", "eval/app_bench.py", "eval/app_tasks.py", "eval/harder_tasks.py", ".github/workflows/code.yml"]
 
 concurrency:
-  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}
+  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}-${{ inputs.version }}
   cancel-in-progress: true
 
 permissions:
@@ -56,9 +60,12 @@ jobs:
       - name: Fetch the adapter from Kaggle
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          ROUND: ${{ inputs.version }}
         run: |
+          case "$ROUND" in *[!0-9]*) echo "version must be a number"; exit 1 ;; esac
           pip install -q kaggle six
-          kaggle kernels output joshuatrommel/samantha-coder-train -p ~/out -o --file-pattern 'coder-adapter/.*'
+          kaggle kernels output "joshuatrommel/samantha-coder-train${ROUND:+/$ROUND}" -p ~/out -o --page-size 200 --file-pattern '(coder-adapter|eval-[a-z]+-[a-z]+)/.*'
+          mkdir -p ~/evals && cp -r ~/out/eval-* ~/evals/ 2>/dev/null || true
           rm -rf ~/.kaggle
           a=$(dirname "$(find ~/out -name adapter_config.json | head -1)")
           [ -n "$a" ] && [ "$a" != . ] || { echo "no adapter in the latest output"; exit 1; }
@@ -76,6 +83,12 @@ jobs:
         with:
           name: lora-gguf
           path: lora/
+      - uses: actions/upload-artifact@v4  # her HumanEval+ and MBPP+ answers, base and tuned, to see which tasks a round lost
+        if: always()
+        with:
+          name: kaggle-evals
+          path: ~/evals/
+          if-no-files-found: ignore
 
   task:
     needs: adapter
