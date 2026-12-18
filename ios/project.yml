@@ -29,6 +29,8 @@ targets:
       - path: App
       # the code colors and the reply splitter, one file for the Mac app and this one
       - path: ../gui/Highlight.swift
+      # headings and lists in her replies, one file for the Mac app and this one
+      - path: ../gui/RichText.swift
       # her typeface: the registration and the text styles, one file for the Mac app and this one
       - path: ../gui/Typeface.swift
       # Samantha Sans, three weights, registered at launch (scripts/gen_font.py draws them)

@@ -22,7 +22,7 @@ fi
 [ -f "$APP/Contents/Resources/Samantha.icns" ] || echo "warning: her icon did not compile"
 rm -f "$APP/Contents/Resources/icon.plist"
 mkdir -p "$APP/Contents/Resources/Fonts" && cp ../web/fonts/*.ttf "$APP/Contents/Resources/Fonts/"
-swiftc -O -parse-as-library SamanthaGUI.swift Highlight.swift Typeface.swift -o "$APP/Contents/MacOS/SamanthaGUI"
+swiftc -O -parse-as-library SamanthaGUI.swift Highlight.swift Typeface.swift RichText.swift -o "$APP/Contents/MacOS/SamanthaGUI"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

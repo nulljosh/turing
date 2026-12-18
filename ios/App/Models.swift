@@ -7,6 +7,7 @@ struct Message: Identifiable, Codable, Equatable {
     var role: Role
     var text: String
     var model: String? = nil   // "Qwen3.5-9B on this Mac" when a bigger model answered, so the app can say so
+    var tool: String? = nil    // "time_in(tokyo)" when an exact tool answered, shown above the reply
 }
 
 struct Chat: Identifiable, Codable, Equatable {
@@ -20,6 +21,14 @@ struct Chat: Identifiable, Codable, Equatable {
         if let first = messages.first(where: { $0.role == .user })?.text {
             title = String(first.prefix(48))
         }
+    }
+}
+
+/// Past chats under the day they were started, newest first.
+func chatSections(_ chats: [Chat]) -> [(title: String, chats: [Chat])] {
+    chats.sorted { $0.created > $1.created }.reduce(into: []) { out, chat in
+        let title = daySection(chat.created)
+        if out.last?.title == title { out[out.count - 1].chats.append(chat) } else { out.append((title, [chat])) }
     }
 }
 

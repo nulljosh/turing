@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    runs-on: macos-15
+    runs-on: macos-26   # mlx-swift needs Swift 6.3, which macos-15's Xcode 26.3 hasn't got
     timeout-minutes: 45
     defaults:
       run:

@@ -7,6 +7,9 @@ ANSWERS = [
     ("palindrome", ["thinking"], 'Here it is.\n```python\ndef is_palindrome(word):\n    """True when a word reads the same both ways."""\n'
      '    word = word.lower()\n    return word == word[::-1]\n```\nTry `is_palindrome("Racecar")`, which gives True.'
      " (Answered by Samantha's coder on this Mac.)"),
+    ("tofino", ["thinking"], "## A weekend in Tofino\nIt will rain, so pack for wet first.\n\n**Wear**\n- A shell jacket and real boots\n- Wool socks, "
+     "two pairs\n  - and one dry pair you never touch\n\n**Carry**\n1. Water and a towel\n2. A paper map, the signal drops past Ucluelet\n\n"
+     "> Check the tide table before you walk the beach. (Answered by Qwen3.5-9B on this Mac.)"),
     ("tokyo", ["time_in(tokyo)"], "It is 4:12 AM on Saturday in Tokyo."),
     ("christmas", ["days_until(christmas)"], "7 days until December 25."),
     ("find", ["find_file(lease)"], "Two files match:\n- **lease-2026.pdf**, in Documents\n- **lease-draft.pages**, in Desktop"),

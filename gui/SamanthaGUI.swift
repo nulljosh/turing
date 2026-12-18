@@ -74,8 +74,40 @@ func loadChat(from file: URL) -> [String] {
     return lines
 }
 
+/// One past chat on disk: chats/<time>.json, the same list of lines as the open one.
+struct SavedChat: Identifiable {
+    let file: URL, date: Date, lines: [String]
+    var id: URL { file }
+    /// The first thing you said.
+    var title: String { lines.first { $0.hasPrefix("You: ") }.map { String($0.dropFirst(5)) } ?? "Morning brief" }
+
+    func matches(_ query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        return q.isEmpty || lines.contains { $0.localizedCaseInsensitiveContains(q) }
+    }
+
+    /// Every chat in `folder`, newest first.
+    static func all(in folder: URL) -> [SavedChat] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        return files.filter { $0.pathExtension == "json" }.compactMap { f in
+            let lines = loadChat(from: f)
+            let day = (try? f.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast
+            return lines.isEmpty ? nil : SavedChat(file: f, date: stampDate(f) ?? day, lines: lines)
+        }.sorted { $0.date > $1.date }
+    }
+
+    /// The time in "2026-12-18T09-30-00Z.json", as newChat() writes it.
+    static func stampDate(_ file: URL) -> Date? {
+        let parts = file.deletingPathExtension().lastPathComponent.split(separator: "T", maxSplits: 1)
+        return parts.count == 2 ? ISO8601DateFormatter().date(from: parts[0] + "T" + parts[1].replacingOccurrences(of: "-", with: ":")) : nil
+    }
+}
+
 @MainActor
 final class Samantha: ObservableObject {
+    @Published var saved: [SavedChat] = SavedChat.all(in: chatDir.appendingPathComponent("chats"))
+    /// The past chat on screen, so it is kept under its own name and day, after a relaunch too.
+    @Published var openFile: URL? = UserDefaults.standard.url(forKey: "openFile") { didSet { UserDefaults.standard.set(openFile, forKey: "openFile") } }
     @Published var transcript: [String] = loadChat(from: chatDir.appendingPathComponent("chat.json"))
     @Published var busy = false
     @Published var pending: (name: String, args: [String], note: String)?
@@ -177,14 +209,39 @@ final class Samantha: ObservableObject {
         stdin.write(askLine("morning brief").data(using: .utf8)!)
     }
 
-    /// File > New Chat: the current chat is kept as chats/<time>.json, then the window starts empty.
+    /// The chat on screen goes to chats/: under its own name when it came from there, under the time now when it is new.
+    private func keep() {
+        guard !transcript.isEmpty else { return }
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        saveChat(transcript, to: openFile ?? chatDir.appendingPathComponent("chats/\(stamp).json"))
+        saved = SavedChat.all(in: chatDir.appendingPathComponent("chats"))
+    }
+
+    /// File > New Chat: the current chat is kept, then the window starts empty.
     func newChat() {
         guard !busy, !transcript.isEmpty else { return }
-        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
-        saveChat(transcript, to: chatDir.appendingPathComponent("chats/\(stamp).json"))
-        transcript = []
+        keep()
+        transcript = []; openFile = nil
         try? FileManager.default.removeItem(at: chatDir.appendingPathComponent("chat.json"))
     }
+
+    /// A past chat back on screen, ready to go on with.
+    func open(_ file: URL) {
+        guard !busy, pending == nil else { return }
+        keep()
+        transcript = loadChat(from: file); openFile = file
+        saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))
+    }
+
+    /// To the Trash, not gone: you can put it back.
+    func trash(_ chat: SavedChat) {
+        guard !busy, (try? FileManager.default.trashItem(at: chat.file, resultingItemURL: nil)) != nil else { return }
+        if openFile == chat.file { transcript = []; openFile = nil; try? FileManager.default.removeItem(at: chatDir.appendingPathComponent("chat.json")) }
+        saved.removeAll { $0.file == chat.file }
+    }
+
+    /// Your last line, asked once more.
+    func again() { if let last = transcript.last(where: { $0.hasPrefix("You: ") }) { send(String(last.dropFirst(5))) } }
 
     /// The Voice and Face buttons: the same /voice and /face switches the terminal chat understands.
     func toggle(_ which: String) { send("/\(which)") }
@@ -196,14 +253,33 @@ final class Samantha: ObservableObject {
     }
 }
 
-/// One line, styled the way Messages.app tells "you" from "her": a tool step recedes to secondary and monospace,
-/// a real turn gets a bubble aligned to whichever side spoke.
+/// The window's colors, the same tokens as the top of web/landing.css.
+private enum Look {
+    static let muted = Color(light: 0x5F6368, dark: 0x9A9A9A)
+    static let accent = Color(light: 0x2A2C31, dark: 0xD3D6DB)
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x111111)
+    static let card = Color.primary.opacity(0.06)
+    static let column: CGFloat = 720   // her text never runs wider than you can read
+}
+
+/// Anything tappable that is not a system button gives a little under the pointer.
+private struct Press: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
+    }
+}
+
+/// One line of the chat: a tool step small and monospaced, your words in a bubble on the right, hers plain on the page.
 private struct MessageRow: View {
     let line: String
+    let isLast: Bool
+    let again: () -> Void
+    @State private var hover = false
+    @State private var copied = false
 
     private var isWorking: Bool { line.hasPrefix("  [") }
     private var isYou: Bool { line.hasPrefix("You: ") }
-    private var body_: String {
+    private var words: String {
         isYou ? String(line.dropFirst(5)) : (line.hasPrefix("Samantha: ") ? String(line.dropFirst(10)) : line)
     }
 
@@ -211,32 +287,40 @@ private struct MessageRow: View {
         if isWorking {
             // "time_in(tokyo)", quietly, no brackets: what she is doing, not a log line
             Text(line.trimmingCharacters(in: CharacterSet(charactersIn: " []")))
-                .font(.caption.monospaced()).foregroundStyle(.tertiary)
+                .font(.system(size: 12, design: .monospaced)).foregroundStyle(Look.muted).lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if isYou {
             HStack {
-                Spacer(minLength: 40)
-                Text(body_).font(Typeface.font(.body)).padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(Color.primary.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Spacer(minLength: 80)
+                Text(words).font(Typeface.sized(14)).lineSpacing(2).textSelection(.enabled).padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(Color.primary.opacity(0.09), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
+            .padding(.top, 10)
         } else {
-            // Her replies: prose with inline Markdown, every fenced block as real code with its own Copy button,
+            // Her replies: prose with headings and lists, every fenced block as real code with its own Copy button,
             // and "(Answered by X on this Mac.)" as a small line under the reply instead of a sentence inside it.
-            let (text, model) = splitModelLabel(body_)
+            let (text, model) = splitModelLabel(words)
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(replySegments(text).enumerated()), id: \.offset) { _, seg in
-                    if let lang = seg.lang {
-                        CodeBlock(code: seg.text, lang: lang)
-                    } else {
-                        Text(inlineMarkdown(seg.text)).font(Typeface.font(.body)).textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    if let lang = seg.lang { CodeBlock(code: seg.text, lang: lang) } else { Prose(text: seg.text, size: 14, line: 4) }
                 }
-                if let model { Text("Answered by \(model) on this Mac").font(Typeface.font(.caption)).foregroundStyle(.secondary) }
+                HStack(spacing: 2) {
+                    tool(copied ? "checkmark" : "doc.on.doc", "Copy") {
+                        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string); copied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                    }
+                    if isLast { tool("arrow.clockwise", "Ask again", again) }
+                    if let model { Text("Answered by \(model) on this Mac").font(Typeface.sized(12)).foregroundStyle(Look.muted).padding(.leading, 6) }
+                }
+                .padding(.leading, -7).opacity(hover || isLast || model != nil ? 1 : 0)
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .contentShape(Rectangle()).onHover { hover = $0 }
         }
+    }
+
+    private func tool(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Look.muted).frame(width: 28, height: 24).contentShape(Rectangle()) }
+            .buttonStyle(Press()).help(label).accessibilityLabel(label)
     }
 }
 
@@ -257,7 +341,7 @@ private struct CodeBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(lang.isEmpty ? "code" : lang).font(Typeface.font(.caption)).foregroundStyle(.secondary)
+                Text(lang.isEmpty ? "code" : lang).font(Typeface.sized(12)).foregroundStyle(Look.muted)
                 Spacer()
                 Button {
                     NSPasteboard.general.clearContents()
@@ -265,65 +349,95 @@ private struct CodeBlock: View {
                     copied = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                 } label: {
-                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc").font(Typeface.font(.caption))
+                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc").font(Typeface.sized(12)).foregroundStyle(Look.muted)
                 }
-                .buttonStyle(.borderless).help("Copy this code")
+                .buttonStyle(Press()).help("Copy this code")
             }
-            .padding(.horizontal, 10).padding(.vertical, 6)
+            .padding(.horizontal, 14).padding(.vertical, 9)
             Divider()
             ScrollView(.horizontal, showsIndicators: false) {
-                Text(highlight(code, lang: lang)).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
-                    .fixedSize(horizontal: true, vertical: false).padding(10)
+                Text(highlight(code, lang: lang)).font(.system(size: 13, design: .monospaced)).lineSpacing(3).textSelection(.enabled)
+                    .fixedSize(horizontal: true, vertical: false).padding(14)
             }
         }
-        .background(.regularMaterial)
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(nsColor: .separatorColor)))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Look.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
 /// Three dots that pulse while she is thinking, so a wait reads as alive, not frozen.
 private struct TypingIndicator: View {
-    @State private var phase = 0
-    @State private var timer: Timer?
-
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<3, id: \.self) { i in
-                Circle().frame(width: 6, height: 6).foregroundStyle(.secondary)
-                    .opacity(phase == i ? 1 : 0.3)
-                    .animation(.easeInOut(duration: 0.4), value: phase)
-            }
+        TimelineView(.periodic(from: .now, by: 0.4)) { t in
+            let on = Int(t.date.timeIntervalSinceReferenceDate / 0.4) % 3
+            HStack(spacing: 5) { ForEach(0..<3, id: \.self) { i in Circle().frame(width: 6, height: 6).opacity(on == i ? 1 : 0.3) } }
+                .foregroundStyle(Look.muted).frame(height: 20)
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .onAppear {
-            timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { _ in phase = (phase + 1) % 3 }
-        }
-        .onDisappear {
-            timer?.invalidate()
-            timer = nil
-        }
+        .accessibilityLabel("Samantha is working")
     }
 }
 
-/// The confirm prompt, native-material, spring in and out: it appears exactly when a write needs a yes.
-private struct ConfirmBar: View {
+/// Before anything is written, sent or deleted: what she is about to do, and your yes or no.
+private struct ConfirmCard: View {
     let pending: (name: String, args: [String], note: String)
     let reply: (Bool) -> Void
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Run \(pending.name)(\(pending.args.joined(separator: ", ")))?").font(Typeface.font(.callout))
-                if !pending.note.isEmpty { Text(pending.note).font(Typeface.font(.caption)).foregroundStyle(.secondary) }
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("May I do this?").font(Typeface.sized(13)).foregroundStyle(Look.muted)
+                Text(pending.name.replacingOccurrences(of: "_", with: " ").capitalized(with: nil)).font(Typeface.sized(16, weight: .semibold))
+                ForEach(Array(pending.args.enumerated()), id: \.offset) { _, arg in
+                    Text(arg).font(.system(size: 13, design: .monospaced)).foregroundStyle(Look.muted).lineLimit(6).textSelection(.enabled)
+                }
+                if !pending.note.isEmpty { Text(pending.note).font(Typeface.sized(12)).foregroundStyle(Look.muted) }
             }
-            Spacer()
-            Button("No") { reply(false) }.keyboardShortcut(.cancelAction)
-            Button("Yes") { reply(true) }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+            HStack(spacing: 8) {
+                Spacer()
+                choice("No", back: Color.primary.opacity(0.09), front: .primary) { reply(false) }.keyboardShortcut(.cancelAction)
+                choice("Yes, do it", back: Look.accent, front: Look.onAccent) { reply(true) }.keyboardShortcut(.defaultAction)
+            }
         }
-        .padding(12).background(.thinMaterial)
+        .padding(16).frame(maxWidth: Look.column)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+        .padding(.horizontal, 20).padding(.bottom, 4)
         .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private func choice(_ label: String, back: Color, front: Color, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(label).font(Typeface.sized(13, weight: .semibold)).foregroundStyle(front).padding(.horizontal, 18).frame(height: 32).background(back, in: Capsule()) }
+            .buttonStyle(Press())
+    }
+}
+
+/// Past chats by day, with a search that looks inside them.
+private struct ChatList: View {
+    @ObservedObject var samantha: Samantha
+    @State private var query = ""
+
+    private var sections: [(title: String, chats: [SavedChat])] {
+        samantha.saved.filter { $0.matches(query) }.reduce(into: []) { out, chat in
+            let title = daySection(chat.date)
+            if out.last?.title == title { out[out.count - 1].chats.append(chat) } else { out.append((title, [chat])) }
+        }
+    }
+
+    var body: some View {
+        List(selection: Binding(get: { samantha.openFile }, set: { if let f = $0, f != samantha.openFile { samantha.open(f) } })) {
+            ForEach(sections, id: \.title) { section in
+                Section(section.title) {
+                    ForEach(section.chats) { chat in
+                        Text(chat.title).font(Typeface.sized(13)).lineLimit(1).padding(.vertical, 2).tag(chat.file)
+                            .contextMenu { Button("Move to Trash") { samantha.trash(chat) } }
+                    }
+                }
+            }
+        }
+        .overlay {
+            if sections.isEmpty { Text(query.isEmpty ? "Your chats will be here." : "Nothing about \(query).").font(Typeface.sized(12)).foregroundStyle(Look.muted).multilineTextAlignment(.center).padding() }
+        }
+        .searchable(text: $query, placement: .sidebar, prompt: "Search chats")
+        .disabled(samantha.busy)
     }
 }
 
@@ -332,31 +446,20 @@ struct ChatView: View {
     @State private var text = ""
     @FocusState private var fieldFocused: Bool  // a disabled field drops focus; it comes back when she is done (QA 2026-10-11)
     private var inputDisabled: Bool { samantha.busy || samantha.pending != nil }
+    private let starters = [
+        Starter(symbol: "doc.text.magnifyingglass", title: "Find a file", ask: "find "),
+        Starter(symbol: "bell", title: "Set a reminder", ask: "remind me to "),
+        Starter(symbol: "chevron.left.forwardslash.chevron.right", title: "Write some code", ask: "write a python function that "),
+        Starter(symbol: "sun.max", title: "What's on today", ask: "morning brief"),
+    ]
 
     var body: some View {
-        VStack(spacing: 0) {
-            if samantha.transcript.isEmpty && !samantha.busy { emptyState } else { transcriptView }
-            if let pending = samantha.pending {
-                ConfirmBar(pending: pending, reply: samantha.reply)
-            }
-            Divider()
-            inputBar
-            // Only while something is worth saying: setup, or a stopped process. "Ready" says nothing, so it shows nothing.
-            if samantha.status != "Ready" && !samantha.status.hasPrefix("Setting up") { Text(samantha.status).font(Typeface.font(.caption2)).foregroundStyle(.tertiary).padding(.bottom, 6) }
-        }
-        .frame(minWidth: 420, minHeight: 480)
+        NavigationSplitView {
+            ChatList(samantha: samantha).navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+        } detail: { chat }
+        .frame(minWidth: 680, minHeight: 480)
         .font(Typeface.font(.body))
-        .toolbar {
-            ToolbarItemGroup {
-                Toggle(isOn: Binding(get: { samantha.voiceOn }, set: { _ in samantha.toggle("voice") })) {
-                    Label("Voice", systemImage: "waveform")
-                }.help("Say her replies out loud").disabled(inputDisabled)
-                Toggle(isOn: Binding(get: { samantha.faceOn }, set: { _ in samantha.toggle("face") })) {
-                    Label("Face", systemImage: "person.crop.square")
-                }.help("Show her face").disabled(inputDisabled)
-            }
-        }
-        .background(Vibrancy().ignoresSafeArea())  // the frosted, see-through window Ventura's own apps use
+        .tint(Look.accent)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .animation(.spring(duration: 0.35), value: samantha.pending == nil)
         .onAppear {
@@ -375,37 +478,78 @@ struct ChatView: View {
         }
     }
 
-    /// A fresh chat: her icon and a greeting for the time of day, the same first screen as the phone.
-    private var emptyState: some View {
-        let hour = Calendar.current.component(.hour, from: Date())
-        return VStack(spacing: 12) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 72, height: 72)
-            Text(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening").font(Typeface.font(.title2, weight: .semibold))
-            if samantha.status.hasPrefix("Setting up") {
-                ProgressView().controlSize(.small)
-                Text(samantha.status).foregroundStyle(.secondary)
-            } else {
-                Text("Ask me anything, or tell me to do something on this Mac.").foregroundStyle(.secondary)
+    private var chat: some View {
+        VStack(spacing: 0) {
+            if samantha.transcript.isEmpty && !samantha.busy { emptyState } else { transcriptView }
+            if let pending = samantha.pending { ConfirmCard(pending: pending, reply: samantha.reply) }
+            inputBar
+            // Only while something is worth saying: setup, or a stopped process. "Ready" says nothing, so it shows nothing.
+            if samantha.status != "Ready" && !samantha.status.hasPrefix("Setting up") { Text(samantha.status).font(Typeface.sized(12)).foregroundStyle(Look.muted).padding(.bottom, 10) }
+        }
+        .navigationTitle("Samantha")
+        .toolbar {
+            ToolbarItemGroup {
+                Toggle(isOn: Binding(get: { samantha.voiceOn }, set: { _ in samantha.toggle("voice") })) {
+                    Label("Voice", systemImage: "waveform")
+                }.help("Say her replies out loud").disabled(inputDisabled)
+                Toggle(isOn: Binding(get: { samantha.faceOn }, set: { _ in samantha.toggle("face") })) {
+                    Label("Face", systemImage: "person.crop.square")
+                }.help("Show her face").disabled(inputDisabled)
+                Button { samantha.newChat() } label: { Label("New Chat", systemImage: "square.and.pencil") }
+                    .help("New chat").disabled(inputDisabled || samantha.transcript.isEmpty)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Vibrancy().ignoresSafeArea())  // the frosted, see-through window Ventura's own apps use
+    }
+
+    /// A fresh chat: her icon, a greeting for the time of day, and four things to start with.
+    private var emptyState: some View {
+        let hour = Calendar.current.component(.hour, from: Date())
+        return VStack(spacing: 0) {
+            Spacer()
+            Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 96, height: 96)
+            Text(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening").font(Typeface.sized(28, weight: .semibold, relativeTo: .largeTitle)).padding(.top, 10)
+            if samantha.status.hasPrefix("Setting up") {
+                ProgressView().controlSize(.small).padding(.top, 14)
+                Text(samantha.status).font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 8)
+            } else {
+                Text("Ask me anything, or tell me to do something on this Mac.").font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 6)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                    ForEach(starters) { s in
+                        // a line that ends in a space is yours to finish; a whole one is sent
+                        Button { if s.ask.hasSuffix(" ") { text = s.ask; fieldFocused = true } else { samantha.send(s.ask) } } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: s.symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(Look.muted).frame(width: 22)
+                                Text(s.title).font(Typeface.sized(13, weight: .medium))
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 14).frame(height: 46).background(Look.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).contentShape(Rectangle())
+                        }
+                        .buttonStyle(Press())
+                    }
+                }
+                .frame(maxWidth: 440).padding(.top, 28)
+            }
+            Spacer(); Spacer()
+        }
+        .padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var transcriptView: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 8) {
+                LazyVStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(samantha.transcript.enumerated()), id: \.offset) { i, line in
-                        MessageRow(line: line).id(i)
+                        MessageRow(line: line, isLast: i == samantha.transcript.count - 1 && !samantha.busy, again: samantha.again).id(i)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
-                    if samantha.busy {
-                        HStack { TypingIndicator(); Spacer() }.id("typing")
-                    }
+                    if samantha.busy && samantha.pending == nil { TypingIndicator().id("typing") }
                 }
-                .padding(14)
+                .padding(.horizontal, 20).padding(.vertical, 16)
+                .frame(maxWidth: Look.column + 40).frame(maxWidth: .infinity)
                 .animation(.easeOut(duration: 0.2), value: samantha.transcript.count)
             }
+            .onAppear { scrollToEnd(proxy) }
             .onChange(of: samantha.transcript.count) { _ in scrollToEnd(proxy) }  // one-argument form: runs on macOS 13
             .onChange(of: samantha.busy) { _ in scrollToEnd(proxy) }
         }
@@ -425,20 +569,24 @@ struct ChatView: View {
     }
 
     private var inputBar: some View {
-        HStack {
-            TextField("Talk to Samantha", text: $text)
-                .textFieldStyle(.plain).font(.system(size: 14)).disabled(inputDisabled)
-                .padding(.horizontal, 14).padding(.vertical, 9)  // a roomy pill, not the cramped stock box
-                .background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().stroke(Color.primary.opacity(fieldFocused ? 0.35 : 0.12), lineWidth: 1))
+        let empty = text.trimmingCharacters(in: .whitespaces).isEmpty
+        return HStack(spacing: 8) {
+            TextField("Ask Samantha", text: $text)
+                .textFieldStyle(.plain).font(Typeface.sized(14)).disabled(inputDisabled)
                 .focused($fieldFocused)
                 .onSubmit(submit)
                 .onAppear { fieldFocused = true }
                 .onChange(of: inputDisabled) { disabled in if !disabled { fieldFocused = true } }
-            Button(action: submit) { Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).frame(width: 30, height: 30) }
-                .buttonStyle(.plain).foregroundStyle(.white).background(Color.primary.opacity(text.isEmpty ? 0.25 : 0.85), in: Circle())
-                .disabled(text.isEmpty || inputDisabled).help("Send")
-        }.padding(.horizontal, 14).padding(.vertical, 12)
+            Button(action: submit) {
+                Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(empty ? Look.muted : Look.onAccent)
+                    .frame(width: 30, height: 30).background(empty ? Color.primary.opacity(0.09) : Look.accent, in: Circle())
+            }
+            .buttonStyle(Press()).disabled(empty || inputDisabled).help("Send").accessibilityLabel("Send")
+        }
+        .padding(.leading, 18).padding(.trailing, 7).frame(height: 44)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(fieldFocused ? 0.3 : 0.12)))
+        .frame(maxWidth: Look.column).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
     }
 }
 
@@ -475,6 +623,8 @@ private struct CustomizeSheet: View {
 
 /// No process, no model: prove the pure parsing and encoding, the exact same way PaintBar's --check works.
 func runSelfCheck() -> Never {
+    precondition(proseSelfTest(), "headings, lists or day titles (gui/RichText.swift) failed their self-test")
+    precondition(SavedChat.stampDate(URL(fileURLWithPath: "/x/2026-12-18T09-30-00Z.json")) == ISO8601DateFormatter().date(from: "2026-12-18T09:30:00Z"))
     precondition(highlightSelfTest(), "code colors (gui/Highlight.swift) failed its self-test")
     precondition(Typeface.available, "Samantha Sans did not load: the fonts are missing from the app's Resources/Fonts")
     precondition(parseLine("{\"answer\": \"hi\"}") == .answer("hi"))
@@ -527,6 +677,7 @@ struct SamanthaGUIApp: App {
 
     var body: some Scene {
         WindowGroup("Samantha") { ChatView(samantha: samantha) }
+            .defaultSize(width: 1000, height: 680)
             .commands {
                 CommandGroup(replacing: .newItem) { Button("New Chat") { samantha.newChat() }.keyboardShortcut("n") }
                 CommandMenu("Customize") {

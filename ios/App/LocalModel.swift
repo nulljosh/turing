@@ -39,6 +39,7 @@ final class LocalModel {
                 Task { @MainActor in self?.state = .downloading(0.5 + progress.fractionCompleted / 2) }
             }
             state = .ready
+            UserDefaults.standard.set(true, forKey: "modelsHere")
         } catch {
             state = .failed(error.localizedDescription)
         }

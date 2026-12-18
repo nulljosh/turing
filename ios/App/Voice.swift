@@ -4,8 +4,9 @@ import AVFoundation
 import Speech
 
 @Observable
-final class Voice {
+final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     static let shared = Voice()
+    var reading: UUID?                 // the reply being read out loud
     var listening = false
     var heard = ""                     // the live transcript while the mic is open
     var problem: String? = nil {      // shown above the composer for a few seconds, then gone
@@ -17,6 +18,12 @@ final class Voice {
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private let speaker = AVSpeechSynthesizer()
+
+    override private init() { super.init(); speaker.delegate = self }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { DispatchQueue.main.async { self.reading = nil } }
+
+    /// Stops reading.
+    func hush() { speaker.stopSpeaking(at: .immediate); reading = nil }
 
     /// Opens the mic after asking once for speech and microphone access.
     func start() {
@@ -33,7 +40,7 @@ final class Voice {
 
     private func open() throws {
         guard let recognizer, recognizer.isAvailable else { problem = "Dictation is not available right now."; return }
-        speaker.stopSpeaking(at: .immediate)
+        hush()
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
@@ -76,7 +83,8 @@ final class Voice {
     }
 
     /// Reads a reply out loud, without code blocks or Markdown marks.
-    func say(_ text: String) {
+    func say(_ text: String, id: UUID? = nil) {
+        hush()
         let plain = text.replacingOccurrences(of: "```[\\s\\S]*?```", with: " There is code on screen. ", options: .regularExpression)
             .replacingOccurrences(of: "[*_`#>]", with: "", options: .regularExpression)
         guard !plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -86,6 +94,7 @@ final class Voice {
         #endif
         let u = AVSpeechUtterance(string: plain)
         u.voice = AVSpeechSynthesisVoice(language: Locale.current.identifier.replacingOccurrences(of: "_", with: "-"))
+        reading = id
         speaker.speak(u)
     }
 }

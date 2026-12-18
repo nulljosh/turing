@@ -1,24 +1,39 @@
-// The conversation: her text plain on the paper, yours in a soft bubble on the right, a quiet row while she works.
+// The conversation: her text plain on the page, yours in a soft bubble on the right, a quiet row while she works.
 import SwiftUI
 
 struct ChatView: View {
     @Environment(Store.self) private var store
+    @State private var atEnd = true
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 24) {
                     ForEach(store.current.messages) { m in
                         MessageRow(message: m, isLast: m.id == store.current.messages.last?.id)
                     }
                     if let w = store.working { WorkingRow(text: w) }
-                    Color.clear.frame(height: 1).id("end")
+                    Color.clear.frame(height: 1).id("end").onAppear { atEnd = true }.onDisappear { atEnd = false }
                 }
-                .padding(.horizontal, 16).padding(.top, 8)
+                .padding(.horizontal, 18).padding(.top, 12)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: store.current.messages.count) { _, _ in withAnimation { proxy.scrollTo("end") } }
-            .onChange(of: store.working) { _, _ in withAnimation { proxy.scrollTo("end") } }
+            .overlay(alignment: .bottom) {
+                if !atEnd {
+                    Button { withAnimation { proxy.scrollTo("end", anchor: .bottom) } } label: {
+                        Image(systemName: "arrow.down").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 40, height: 40).glass(Circle())
+                    }
+                    .buttonStyle(Press()).accessibilityLabel("Scroll to the newest message").padding(.bottom, 10).transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.snappy(duration: 0.2), value: atEnd)
+            .onAppear { proxy.scrollTo("end", anchor: .bottom) }
+            .onChange(of: store.current.id) { _, _ in proxy.scrollTo("end", anchor: .bottom) }
+            .onChange(of: store.current.messages.count) { _, _ in withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+            .onChange(of: store.working) { _, _ in withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+            // while she streams, keep up only if you have not scrolled away to read
+            .onChange(of: store.current.messages.last?.text) { _, _ in if atEnd { proxy.scrollTo("end", anchor: .bottom) } }
+            .sensoryFeedback(.impact(weight: .light), trigger: store.busy) { was, now in was && !now }
         }
     }
 }
@@ -27,44 +42,68 @@ struct MessageRow: View {
     @Environment(Store.self) private var store
     let message: Message
     let isLast: Bool
+    private var writing: Bool { isLast && store.busy }
 
     var body: some View {
         if message.role == .user {
             HStack {
-                Spacer(minLength: 48)
+                Spacer(minLength: 56)
                 Text(message.text)
-                    .font(Theme.body).foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(Theme.bubble)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .font(Theme.body).lineSpacing(3).foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 16).padding(.vertical, 11)
+                    .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .contextMenu { Button("Copy", systemImage: "doc.on.doc") { copyToClipboard(message.text) } }
             }
         } else {
-            VStack(alignment: .leading, spacing: 8) {
-                // Prose with inline Markdown; every ``` fence becomes a code block with its own Copy button.
+            VStack(alignment: .leading, spacing: 12) {
+                if let tool = message.tool { Text(tool).font(Theme.call).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle) }
+                // Prose with headings and lists; every ``` fence becomes a code block with its own Copy button.
                 ForEach(Array(replySegments(message.text).enumerated()), id: \.offset) { _, seg in
-                    if let lang = seg.lang {
-                        CodeBlock(code: seg.text, lang: lang)
-                    } else {
-                        Text(inlineMarkdown(seg.text))
-                            .font(Theme.body).lineSpacing(Theme.bodyLine).foregroundStyle(Theme.ink)
-                            .textSelection(.enabled)
-                    }
+                    if let lang = seg.lang { CodeBlock(code: seg.text, lang: lang) }
+                    else { Prose(text: seg.text).foregroundStyle(Theme.ink) }
                 }
                 if let model = message.model {
                     Text("Answered by \(model)").font(Theme.small).foregroundStyle(Theme.muted)
                 }
-                if isLast {
-                    HStack(spacing: 18) {
-                        Button { copyToClipboard(message.text) } label: { Image(systemName: "doc.on.doc") }
-                            .accessibilityLabel("Copy")
-                        Button { store.retry() } label: { Image(systemName: "arrow.clockwise") }
-                            .accessibilityLabel("Retry")
-                    }
-                    .font(.subheadline).foregroundStyle(Theme.muted)
-                }
+                if !writing { ReplyActions(message: message, isLast: isLast) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// Copy, read aloud, share, and ask again on the newest reply. Each target is 44 points wide, the symbols line up with her text.
+struct ReplyActions: View {
+    @Environment(Store.self) private var store
+    let message: Message
+    let isLast: Bool
+    @State private var copied = false
+    private var voice: Voice { .shared }
+    private var reading: Bool { voice.reading == message.id }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            icon(copied ? "checkmark" : "doc.on.doc", "Copy") {
+                copyToClipboard(message.text); copied = true
+                Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
+            }
+            icon(reading ? "stop.circle" : "speaker.wave.2", reading ? "Stop reading" : "Read aloud") {
+                if reading { voice.hush() } else { voice.say(message.text, id: message.id) }
+            }
+            ShareLink(item: message.text) { face("square.and.arrow.up") }.accessibilityLabel("Share")
+            if isLast { icon("arrow.clockwise", "Ask again") { store.retry() } }
+        }
+        .buttonStyle(Press()).padding(.leading, -12).padding(.vertical, -8)
+        .sensoryFeedback(.success, trigger: copied) { _, now in now }
+    }
+
+    private func icon(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { face(symbol) }.accessibilityLabel(label)
+    }
+
+    private func face(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.muted)
+            .contentTransition(.symbolEffect(.replace)).frame(width: 42, height: 40).contentShape(Rectangle())
     }
 }
 
@@ -85,33 +124,33 @@ struct CodeBlock: View {
                     Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
                 } label: {
                     Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc").font(Theme.small)
+                        .padding(.vertical, 10).padding(.leading, 16).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).foregroundStyle(Theme.muted).accessibilityLabel("Copy code")
+                .buttonStyle(Press()).foregroundStyle(Theme.muted).accessibilityLabel("Copy code")
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .padding(.horizontal, 14)
             Divider().overlay(Theme.line)
             ScrollView(.horizontal, showsIndicators: false) {
-                Text(highlight(code, lang: lang)).font(.system(.subheadline, design: .monospaced)).foregroundStyle(Theme.ink)
-                    .textSelection(.enabled).fixedSize(horizontal: true, vertical: false).padding(12)
+                Text(highlight(code, lang: lang)).font(.system(.subheadline, design: .monospaced)).lineSpacing(3).foregroundStyle(Theme.ink)
+                    .textSelection(.enabled).fixedSize(horizontal: true, vertical: false).padding(14)
             }
         }
-        .background(Theme.field)
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
+/// What she is doing right now: the tool she is running, or three quiet dots.
 struct WorkingRow: View {
     let text: String
 
     var body: some View {
-        HStack(spacing: 8) {
-            ProgressView().controlSize(.small)
-            Text("Working: \(text)").font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1)
+        HStack(spacing: 10) {
+            Image(systemName: "ellipsis").font(.system(.title3, weight: .bold)).symbolEffect(.variableColor.iterative, options: .repeating)
+            if text != "thinking" { Text(text).font(Theme.call).lineLimit(1).truncationMode(.middle) }
         }
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Theme.bubble)
-        .clipShape(Capsule())
+        .foregroundStyle(Theme.muted).frame(minHeight: 28)
+        .accessibilityElement(children: .ignore).accessibilityLabel("Working: \(text)")
     }
 }
 
@@ -120,25 +159,33 @@ struct ConfirmSheet: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("She wants to run").font(Theme.small).foregroundStyle(Theme.muted)
-            Text(store.pendingConfirm.map { "\($0.name)(\($0.args.joined(separator: ", ")))" } ?? "")
-                .font(.system(.body, design: .monospaced, weight: .medium)).foregroundStyle(Theme.ink)
-            if let note = store.pendingConfirm?.note { Text(note).font(Theme.body).foregroundStyle(Theme.muted) }
-            HStack(spacing: 12) {
-                Button("No") { store.answerConfirm(false) }
-                    .frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.bubble).foregroundStyle(Theme.ink)
-                    .clipShape(Capsule())
-                Button("Yes, do it") { store.answerConfirm(true) }
-                    .frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.accent).foregroundStyle(.white)
-                    .clipShape(Capsule())
+        VStack(alignment: .leading, spacing: 14) {
+            Text("May I do this on your Mac?").font(Typeface.sized(20, weight: .semibold, relativeTo: .title3)).foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(store.pendingConfirm?.name.replacingOccurrences(of: "_", with: " ").capitalized(with: nil) ?? "").font(Theme.title).foregroundStyle(Theme.ink)
+                ForEach(Array((store.pendingConfirm?.args ?? []).enumerated()), id: \.offset) { _, arg in
+                    Text(arg).font(.system(.callout, design: .monospaced)).foregroundStyle(Theme.muted).lineLimit(4)
+                }
+                if let note = store.pendingConfirm?.note, !note.isEmpty { Text(note).font(Theme.small).foregroundStyle(Theme.muted) }
             }
-            .font(Theme.title)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                choice("No", back: Theme.bubble, front: Theme.ink) { store.answerConfirm(false) }
+                choice("Yes, do it", back: Theme.accent, front: Theme.onAccent) { store.answerConfirm(true) }
+            }
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.paper)
-        .presentationDetents([.height(220)])
+        .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .presentationDetents([.height(290), .medium])
         .presentationDragIndicator(.visible)
+    }
+
+    private func choice(_ label: String, back: Color, front: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(Theme.title).foregroundStyle(front).frame(maxWidth: .infinity, minHeight: 50).background(back, in: Capsule())
+        }
+        .buttonStyle(Press())
     }
 }

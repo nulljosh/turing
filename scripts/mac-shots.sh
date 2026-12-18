@@ -14,20 +14,24 @@ let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as?
 for w in all where w["kCGWindowOwnerName"] as? String == "Samantha" && w["kCGWindowLayer"] as? Int == 0 { print(w["kCGWindowNumber"] as? Int ?? 0) }
 S
 swiftc -O "$RUNNER_TEMP/win.swift" -o "$RUNNER_TEMP/win" || exit 1
+# past chats for the sidebar, dated by their file names
+past() { mkdir -p ~/.samantha/chats; python3 -c 'import json,sys; json.dump(["You: "+sys.argv[1],"Samantha: Done."],open(sys.argv[2],"w"))' "$2" ~/.samantha/chats/"$(date -u -v-"$1"d +%Y-%m-%d)T18-0$1-00Z.json"; }
+past 0 "what's 15% of 240"; past 1 "caption talk.mp4"; past 2 "make a logo for a surf school"; past 5 "write a script to today.py"; past 9 "plan a weekend in tofino"
 shot() {
   local name=$1 wait=$2; shift 2
   rm -rf ~/.samantha/chat.json
-  "$APP/Contents/MacOS/SamanthaGUI" "$@" > "$OUT/$name.log" 2>&1 & local pid=$!
+  "$APP/Contents/MacOS/SamanthaGUI" $([ $T = dark ] && echo "-AppleInterfaceStyle Dark") "$@" > "$OUT/$name.log" 2>&1 & local pid=$!
   sleep 3; osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' 2>/dev/null
   sleep "$wait"; local id; id=$("$RUNNER_TEMP/win" | head -1)
-  if [ -n "$id" ] && screencapture -x -l"$id" "$OUT/mac-$name-$T.png"; then echo "QA PASS $name $T"; else echo "QA FAIL $name $T: no window"; FAIL=1; fi
+  if [ -n "$id" ] && screencapture -x -o -l"$id" "$OUT/mac-$name-$T.png"; then echo "QA PASS $name $T"; else echo "QA FAIL $name $T: no window"; FAIL=1; fi
   kill $pid 2>/dev/null; wait $pid 2>/dev/null
 }
 for T in light dark; do
-  [ $T = dark ] && defaults write -g AppleInterfaceStyle Dark || defaults delete -g AppleInterfaceStyle 2>/dev/null
+  osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $T = dark ] && echo true || echo false)"
   DAY="$(date +%Y)-$(date +%-m)-$(date +%-d)"; defaults write com.heyitsmejosh.samantha.gui briefDay "$DAY"
   shot home 2
   shot chat 11 --demo "what time is it in tokyo|find my lease|how many days until christmas"
+  shot rich 5 --demo "plan a weekend in tofino"
   shot code 5 --demo "write a python function that checks for a palindrome"
   shot confirm 5 --demo "remind me to call dad at 5pm"
   shot working 4 --demo "take it slow"

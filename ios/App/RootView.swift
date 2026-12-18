@@ -1,29 +1,27 @@
-// The one screen: a top bar, the home greeting or the conversation, the composer, and the history drawer over it.
+// The one screen: the bar, the home greeting or the conversation, the composer, and the history drawer over it.
 import SwiftUI
 
 struct RootView: View {
     @Environment(Store.self) private var store
     @State private var drawer = false
     @State private var settings = false
-    @State private var splash = true
 
     var body: some View {
-        @Bindable var store = store
         ZStack(alignment: .leading) {
-            if splash {
-                Splash().zIndex(2).transition(.opacity)
-                    .task { try? await Task.sleep(for: .seconds(1.8)); withAnimation(.easeOut(duration: 0.4)) { splash = false } }
+            NavigationStack {
+                Group { if store.current.messages.isEmpty { HomeView() } else { ChatView() } }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.paper)
+                    .safeAreaInset(edge: .bottom, spacing: 0) { Composer() }
+                    .toolbar { bar }
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
             }
-            VStack(spacing: 0) {
-                TopBar(onMenu: { hideKeyboard(); withAnimation(.easeOut(duration: 0.22)) { drawer = true } }, onNew: { store.newChat() })
-                if store.current.messages.isEmpty { HomeView() } else { ChatView() }
-                Composer()
-            }
-            .background(Theme.paper)
+            .tint(Theme.ink)
             if drawer {
-                Color.black.opacity(0.25).ignoresSafeArea().onTapGesture { withAnimation(.easeIn(duration: 0.18)) { drawer = false } }
-                Sidebar(onClose: { withAnimation(.easeIn(duration: 0.18)) { drawer = false } }, onSettings: { drawer = false; settings = true })
-                    .transition(.move(edge: .leading))
+                Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { close() }.accessibilityHidden(true).transition(.opacity)
+                Sidebar(onClose: close, onSettings: { close(); settings = true }).transition(.move(edge: .leading))
             }
         }
         .sheet(isPresented: $settings) { SettingsView() }
@@ -34,20 +32,25 @@ struct RootView: View {
             Button("OK") { store.error = nil }
         } message: { Text(store.error ?? "") }
     }
-}
 
-/// Her mark and her name for a second while the app comes up.
-struct Splash: View {
-    var body: some View {
-        VStack(spacing: 14) {
-            Mark(size: 112)
-            Text("Samantha").font(.system(.largeTitle, weight: .semibold))
-            Text("Runs on this phone.").font(.subheadline).foregroundStyle(.secondary)
+    private func close() { withAnimation(.snappy(duration: 0.22)) { drawer = false } }
+
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button { hideKeyboard(); withAnimation(.snappy(duration: 0.25)) { drawer = true } } label: { Image(systemName: "line.3.horizontal") }
+                .accessibilityLabel("Chats")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.paper)
-        .ignoresSafeArea()
-        .accessibilityIdentifier("splash")
+        ToolbarItem(placement: .principal) {
+            VStack(spacing: 0) {
+                Text("Samantha").font(Typeface.sized(16, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(store.whereSheRuns).font(Typeface.sized(11, relativeTo: .caption2)).foregroundStyle(Theme.muted)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { store.newChat() } label: { Image(systemName: "square.and.pencil") }
+                .accessibilityLabel("New chat").disabled(store.busy || store.current.messages.isEmpty)
+        }
     }
 }
 
@@ -58,32 +61,17 @@ func hideKeyboard() {
     #endif
 }
 
-struct TopBar: View {
-    var onMenu: () -> Void
-    var onNew: () -> Void
-
-    var body: some View {
-        HStack {
-            Button(action: onMenu) { Image(systemName: "line.3.horizontal").font(.system(.title3, weight: .medium)) }
-                .accessibilityLabel("Chats")
-            Spacer()
-            Text("Samantha").font(Theme.title)
-            Spacer()
-            Button(action: onNew) { Image(systemName: "square.and.pencil").font(.system(.title3, weight: .medium)) }
-                .accessibilityLabel("New chat")
-        }
-        .foregroundStyle(Theme.ink)
-        .padding(.horizontal, 16)
-        .frame(height: 48)
-        .background(Theme.paper)
-    }
-}
-
+/// An empty chat: who she is, four things that work with no model and no network, and her download until it is here.
 struct HomeView: View {
     @Environment(Store.self) private var store
+    private let starters = [
+        Starter(symbol: "clock", title: "Time in Tokyo", ask: "What time is it in Tokyo"),
+        Starter(symbol: "calendar", title: "Days until Christmas", ask: "How many days until Christmas"),
+        Starter(symbol: "arrow.left.arrow.right", title: "5 miles in km", ask: "Convert 5 miles to km"),
+        Starter(symbol: "percent", title: "15% of 240", ask: "What's 15% of 240"),
+    ]
     private var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        switch hour {
+        switch Calendar.current.component(.hour, from: Date()) {
         case 5..<12: return "Good morning"
         case 12..<17: return "Good afternoon"
         default: return "Good evening"
@@ -91,21 +79,48 @@ struct HomeView: View {
     }
 
     var body: some View {
-        VStack(spacing: 14) {
-            Spacer()
-            Mark(size: 72)
-            Text(greeting).font(Theme.greeting).foregroundStyle(Theme.ink)
-            Text(store.model.isReady ? "Ask me anything. I run on this phone." : "Ask me anything. My exact tools work now; download my models in Settings for the rest.")
-                .font(Theme.body).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            Spacer()
-            Spacer()
+        GeometryReader { box in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 24)
+                    Mark(size: 76)
+                    Text(greeting).font(Theme.greeting).foregroundStyle(Theme.ink).padding(.top, 18)
+                    Text(store.pairing.isSet ? "Ask me anything. It stays between this iPhone and your Mac." : "Ask me anything. It stays on this iPhone.").font(Theme.body).foregroundStyle(Theme.muted).padding(.top, 6)
+                    Spacer(minLength: 24)
+                    if !store.model.isReady { ModelCard().padding(.bottom, 12) }
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                        ForEach(starters) { s in
+                            Button { store.send(s.ask) } label: {
+                                VStack(alignment: .leading, spacing: 14) {
+                                    Image(systemName: s.symbol).font(.system(.body, weight: .medium)).foregroundStyle(Theme.muted)
+                                    Text(s.title).font(Typeface.sized(15, weight: .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            }
+                            .buttonStyle(Press())
+                        }
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16).padding(.bottom, 10)
+                .frame(minHeight: box.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
     }
 }
 
-/// A pill at the bottom that grows with the text: plus on the left, send on the right.
+/// Anything tappable that is not a system button gives a little under the finger.
+struct Press: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.97 : 1).opacity(configuration.isPressed ? 0.75 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// A pill at the bottom that grows with the text: the mic, then send once there is text, then stop while she answers.
 struct Composer: View {
     @Environment(Store.self) private var store
     @State private var text = ""
@@ -113,45 +128,40 @@ struct Composer: View {
     private var voice = Voice.shared
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            // No plus button until it does something (attachments come with her eyes); a dead control is worse than none.
-            TextField("Ask Samantha", text: $text, axis: .vertical)
-                .font(Theme.body)
-                .lineLimit(1...6)
-                .focused($focused)
-                .foregroundStyle(Theme.ink)
-                .frame(minHeight: 36)
-                .onSubmit(send)
-            if text.trimmingCharacters(in: .whitespaces).isEmpty || voice.listening {
+        VStack(spacing: 8) {
+            if let p = voice.problem { Text(p).font(Theme.small).foregroundStyle(Theme.muted).multilineTextAlignment(.center) }
+            HStack(alignment: .bottom, spacing: 8) {
+                // No plus button until it does something (attachments come with her eyes); a dead control is worse than none.
+                TextField(voice.listening ? "Listening" : "Ask Samantha", text: $text, axis: .vertical)
+                    .font(Theme.body)
+                    .textFieldStyle(.plain)
+                    .lineLimit(1...6)
+                    .focused($focused)
+                    .foregroundStyle(Theme.ink)
+                    .frame(minHeight: 36)
+                    .onSubmit(send)
+                if store.busy { round("stop.fill", "Stop", filled: true) { store.stop() } }
                 // Mic: tap to talk, tap again to send what she heard. Her answer is read back to you.
-                Button(action: talk) {
-                    Image(systemName: voice.listening ? "stop.fill" : "mic").font(.system(.callout, weight: .semibold))
-                        .foregroundStyle(voice.listening ? Theme.paper : Theme.ink)
-                        .frame(width: 32, height: 32).background(voice.listening ? Theme.ink : Color.clear).clipShape(Circle())
-                }
-                .disabled(store.busy)
-                .accessibilityLabel(voice.listening ? "Stop and send" : "Talk")
-            } else {
-                Button(action: send) {
-                    Image(systemName: "arrow.up").font(.system(.callout, weight: .bold)).foregroundStyle(.white)
-                        .frame(width: 32, height: 32).background(Theme.accent).clipShape(Circle())
-                }
-                .opacity(store.busy ? 0.4 : 1)
-                .disabled(store.busy)
-                .accessibilityLabel("Send")
+                else if voice.listening { round("arrow.up", "Stop and send", filled: true, action: talk) }
+                else if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { round("mic", "Talk", filled: false, action: talk) }
+                else { round("arrow.up", "Send", filled: true, action: send) }
             }
+            .padding(.leading, 18).padding(.trailing, 7).padding(.vertical, 7)
+            .glass(RoundedRectangle(cornerRadius: 25, style: .continuous))
         }
-        .padding(.leading, 6).padding(.trailing, 8).padding(.vertical, 6)
-        .background(Theme.field)
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.line, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 12).padding(.bottom, 8).padding(.top, 6)
-        .background(Theme.paper)
         .onChange(of: voice.heard) { _, heard in if voice.listening { text = heard } }
         .onChange(of: text) { _, _ in if !voice.listening { voice.problem = nil } }
-        .overlay(alignment: .top) {
-            if let p = voice.problem { Text(p).font(Theme.small).foregroundStyle(Theme.muted).offset(y: -18) }
+    }
+
+    private func round(_ symbol: String, _ label: String, filled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: symbol == "stop.fill" ? 13 : 16, weight: .semibold))
+                .foregroundStyle(filled ? Theme.onAccent : Theme.ink)
+                .frame(width: 36, height: 36).background(filled ? Theme.accent : .clear, in: Circle())
+                .contentShape(Circle().inset(by: -4))
         }
+        .buttonStyle(Press()).accessibilityLabel(label)
     }
 
     private func talk() {
@@ -166,6 +176,7 @@ struct Composer: View {
     }
 
     private func send() {
+        guard !store.busy else { return }
         let line = text
         text = ""
         store.send(line)

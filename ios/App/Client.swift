@@ -130,6 +130,8 @@ struct MockClient: BridgeClient {
                 try? await Task.sleep(for: .milliseconds(900))
                 let answer = text.lowercased().contains("haiku")
                     ? "Rain on the window,\nthe kettle hums its one note,\nevening settles in."
+                    : text.lowercased().contains("pack")
+                    ? "## A weekend in Tofino\nIt will rain, so pack for wet first.\n\n**Wear**\n- A shell jacket and real boots\n- Wool socks, two pairs\n  - and one dry pair you never touch\n\n**Carry**\n1. Water and a towel\n2. A paper map, the signal drops past Ucluelet\n\n> Check the tide table before you walk the beach."
                     : text.lowercased().contains("python")
                     ? "Here is one that uses a slice:\n```python\ndef reverse_string(text):\n    return text[::-1]\n```\nCall it as reverse_string(\"hello\") to get \"olleh\"."
                     : "I am the stand-in Mac, so that one gets a stand-in answer. Pair a real Mac for the real thing."

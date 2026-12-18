@@ -12,6 +12,7 @@ struct SamanthaApp: App {
             RootView()
                 .font(Theme.body)
                 .environment(store)
+                .task { await store.wakeModels() }
                 .onOpenURL { url in
                     if let p = Pairing.from(url: url) { store.pairing = p; p.save() }
                 }
@@ -36,6 +37,14 @@ final class Store {
     #else
     var useMock = false  // the scripted stand-in never ships
     #endif
+
+    private var turn: Task<Void, Never>?
+
+    /// The small line under her name: what answers when you ask.
+    var whereSheRuns: String {
+        if macPaired { return "With your Mac" }
+        return model.isReady ? "On this iPhone" : "Exact tools"
+    }
 
     private var bridge: BridgeClient { useMock ? MockClient() : RealClient(pairing: pairing) }
     private var macPaired: Bool { useMock || pairing.isSet }
@@ -68,15 +77,21 @@ final class Store {
         current.messages.append(Message(role: .user, text: line))
         if current.messages.count == 1 { current.retitle() }
         busy = true; error = nil; voiceTurn = byVoice
-        Task { await run(line) }
+        turn = Task { await run(line) }
     }
+
+    /// Once downloaded, her models load again on every launch without being asked.
+    func wakeModels() async { if !useMock, UserDefaults.standard.bool(forKey: "modelsHere") { await model.load() } }
+
+    /// The stop button: whatever she has written stays.
+    func stop() { turn?.cancel(); pendingConfirm = nil }
 
     /// Exact tools first (instant, offline), then her models on the phone, then the Mac when it is paired.
     @MainActor
     private func run(_ line: String) async {
         defer {
             busy = false; working = nil; ChatStore.save(current); reloadChats()
-            if voiceTurn, let last = current.messages.last, last.role == .assistant { Voice.shared.say(last.text) }
+            if voiceTurn, let last = current.messages.last, last.role == .assistant { Voice.shared.say(last.text, id: last.id) }
             voiceTurn = false
         }
         let twins = Twins.shared
@@ -84,7 +99,7 @@ final class Store {
         case .tool(let tool, let arg) where twins.runsHere(tool):
             working = "\(tool)(\(arg))"
             try? await Task.sleep(for: .milliseconds(150))
-            reply(twins.run(tool, arg) ?? "That did not work.", model: nil)
+            reply(twins.run(tool, arg) ?? "That did not work.", model: nil, tool: working)
             return
         case .tool, .agent:
             if macPaired { await askMac(line) } else { reply("That one needs your Mac. Pair it in Settings and ask again.", model: nil) }
@@ -97,7 +112,7 @@ final class Store {
         } else if macPaired {
             await askMac(line)
         } else {
-            reply("I can answer that once my models are on this phone. Download them in Settings, or pair your Mac.", model: nil)
+            reply("I can answer that once my models are on this iPhone. Start a new chat and tap Download, or pair your Mac in Settings.", model: nil)
         }
     }
 
@@ -109,7 +124,7 @@ final class Store {
             if let (tool, arg) = try await model.pick(line) {
                 if Twins.shared.runsHere(tool) {
                     working = "\(tool)(\(arg))"
-                    reply(Twins.shared.run(tool, arg) ?? "That did not work.", model: nil)
+                    reply(Twins.shared.run(tool, arg) ?? "That did not work.", model: nil, tool: working)
                     return
                 }
                 if macPaired { await askMac(line); return }
@@ -124,7 +139,7 @@ final class Store {
             }
             if let i = current.messages.firstIndex(where: { $0.id == message.id }) { current.messages[i].model = "Qwen2.5 1.5B on this phone" }
         } catch {
-            self.error = error.localizedDescription
+            if !Task.isCancelled { self.error = error.localizedDescription }
         }
     }
 
@@ -132,24 +147,25 @@ final class Store {
     @MainActor
     private func askMac(_ line: String) async {
         do {
+            var tool: String?
             for try await event in bridge.ask(line) {
                 switch event {
-                case .working(let w): working = w
+                case .working(let w): working = w; tool = w.contains("(") ? w : tool
                 case .confirm(let name, let args, let note): hideKeyboard(); pendingConfirm = (name, args, note); working = nil
                 case .mode: break
                 case .answer(let a):
                     working = nil
                     let (text, model) = split(a)
-                    reply(text, model: model.map { "\($0) on your Mac" })
+                    reply(text, model: model.map { "\($0) on your Mac" }, tool: tool)
                 }
             }
         } catch {
-            self.error = error.localizedDescription
+            if !Task.isCancelled { self.error = error.localizedDescription }
         }
     }
 
-    private func reply(_ text: String, model: String?) {
-        current.messages.append(Message(role: .assistant, text: text, model: model))
+    private func reply(_ text: String, model: String?, tool: String? = nil) {
+        current.messages.append(Message(role: .assistant, text: text, model: model, tool: tool))
     }
 
     /// The last user line, asked again.

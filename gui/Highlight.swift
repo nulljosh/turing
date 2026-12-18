@@ -5,7 +5,7 @@
 import SwiftUI
 
 /// A reply split on its ``` fences. `lang` is nil for prose, the fence's language ("" when unnamed) for code.
-/// A fence left open (a reply cut short) still counts as code. Markdown headers become plain bold lines.
+/// A fence left open (a reply cut short) still counts as code. Headings and lists are gui/RichText.swift's.
 func replySegments(_ text: String) -> [(lang: String?, text: String)] {
     text.components(separatedBy: "```").enumerated().compactMap { i, part in
         if i % 2 == 1 {
@@ -15,8 +15,7 @@ func replySegments(_ text: String) -> [(lang: String?, text: String)] {
             let code = (isLang && lines.count > 1 ? String(lines[1]) : part).trimmingCharacters(in: .newlines)
             return code.isEmpty ? nil : (isLang ? first : "", code)
         }
-        let prose = part.replacingOccurrences(of: #"(?m)^#{1,6}\s+(.+)$"#, with: "**$1**", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let prose = part.trimmingCharacters(in: .whitespacesAndNewlines)
         return prose.isEmpty ? nil : (nil, prose)
     }
 }

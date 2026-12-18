@@ -16,8 +16,7 @@ final class Shots: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--mock"]
         app.launch()
-        shot("splash")
-        sleep(2)
+        sleep(3)
         shot("home")
 
         // Voice: an empty composer shows the mic; tapping it asks for access, then listens.
@@ -45,7 +44,7 @@ final class Shots: XCTestCase {
 
         // A run of her exact tools (answered on the phone) and one plain question (the stand-in Mac answers it).
         for (i, q) in ["flip 3 coins", "what's 15% of 240", "how many days until christmas", "convert 5 miles to km",
-                       "reverse the word samantha", "write a haiku about rain"].enumerated() {
+                       "what should i pack for tofino", "write a python function that reverses a string"].enumerated() {
             field.tap()
             field.typeText(q)
             app.buttons["Send"].tap()
@@ -67,10 +66,17 @@ final class Shots: XCTestCase {
         if app.buttons["No"].exists { app.buttons["No"].tap() }
         sleep(1)
 
+        app.buttons["New chat"].tap()
+        sleep(1)
+        XCTAssertTrue(app.buttons["Download"].exists, "a fresh chat offers her download until the models are here")
+        app.buttons["Time in Tokyo"].tap()
+        sleep(2)
+        XCTAssertTrue(app.staticTexts["time_in(tokyo)"].exists, "a starter runs and says which tool answered")
+        for label in ["Copy", "Read aloud", "Ask again"] { XCTAssertTrue(app.buttons[label].exists, "\(label) missing under her reply") }
+
         app.buttons["Chats"].tap()
         sleep(1)
-        let pair = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pair' OR label CONTAINS 'Mac'")).firstMatch
-        if pair.exists { pair.tap() }
+        app.buttons["Settings"].firstMatch.tap()
         sleep(1)
         shot("settings")
     }
