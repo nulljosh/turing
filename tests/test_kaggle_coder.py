@@ -67,8 +67,8 @@ oss = k.to_messages({"instruction": "Sum a list", "response": "sum(xs)", "prompt
 assert oss[0]["content"] == "Sum a list" and oss[1]["content"] == "sum(xs)"
 assert k.to_messages({"instruction": "x", "output": "  "}) is None and k.to_messages({"output": "y"}) is None
 assert k.split_rows(10, [1, 1, 1]) == [4, 3, 3] and k.split_rows(6000, [0.35, 0.30, 0.35]) == [2100, 1800, 2100]
-counts = k.split_rows(k.ROWS, [s[3] for s in k.SOURCES])
-assert sum(counts) == k.ROWS
+counts = k.split_rows(3000, [s[3] for s in k.SOURCES])
+assert sum(counts) == 3000
 
 # slices: the same seed reads the same rows, different seeds in a lap read different rows that never overlap
 for (name, _, _, _, size), n in zip(k.SOURCES, counts):

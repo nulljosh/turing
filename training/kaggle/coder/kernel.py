@@ -10,7 +10,8 @@ What one round does, in order:
    quietly and with --no-deps, so nothing replaces the image's torch or transformers. A pin that fails is retried unpinned.
 2. Loads HumanEval+ (164 tasks) and MBPP+ (378) through evalplus and builds a 10-word overlap filter from their prompts
    (docs/TRAINING-DATA.md asks for a decontamination pass before every round).
-3. Streams this round's rows from Hugging Face with `datasets` (streaming=True, then skip and take: nothing is stored,
+3. Since round 6, no generic rows (ROWS=0): she samples answers to real tasks and learns the ones that pass their tests
+   (training/self_rows.py, SELF_MIN minutes). With ROWS set, streams this round's rows from Hugging Face with `datasets` (streaming=True, then skip and take: nothing is stored,
    no source is read past the end of this round's slice):
        OpenCoder-LLM/opc-sft-stage2, educational_instruct   MIT      118,278 rows   35 percent of ROWS
        OpenCoder-LLM/opc-sft-stage2, package_instruct       MIT      170,943 rows   30 percent
@@ -58,7 +59,7 @@ trains fewer rows instead of passing 5 hours. SCORE_BASE=0 skips the base pass (
 
 Settings come from the environment. A script kernel has none of its own, so a launcher prepends os.environ.setdefault
 lines, as training/kaggle/nightly.py does for the picker:
-    BASE (Qwen/Qwen3-4B-Instruct-2507, Apache-2.0)   SEED (0)    ROWS (3000)    MAXLEN (1536)   LR (2e-5)   RANK (16)
+    BASE (Qwen/Qwen3-4B-Instruct-2507, Apache-2.0)   SEED (0)    ROWS (0)    MAXLEN (1536)   LR (2e-5)   RANK (16)
     MICRO (2)   ACCUM (8)   EVAL_N (0 = full)   GEN_BATCH (16)   GEN_MAX (512)   BUDGET_MIN (285)   SCORE_BASE (1)
     COMPUTE (fp16; fp32 if fp16 goes NaN)   OUT (/kaggle/working/coder-adapter)
 
@@ -81,8 +82,8 @@ import time
 # against Phi-4-mini's 5 of 11 (Qwen2.5-Coder-3B, what she ships today: 6 to 8). Round 1 trained Phi-4-mini.
 BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
-ROWS = int(os.environ.get("ROWS", "3000"))  # was 6000: round 1's generic rows cost Phi 7 HumanEval+ points, so fewer
-# of them and more of hers, each checked by running its tests (FIX_ROWS: a quarter build rows, the rest fix rows)
+ROWS = int(os.environ.get("ROWS", "0"))  # other models' answers, 3,000 a round until round 5: rounds 2 to 4 came out flat
+# (HumanEval+ down 8 to 11 tasks, MBPP+ up 6 or 7), so training/self_rows.py's own passing answers take their place
 MAXLEN = int(os.environ.get("MAXLEN", "1536"))  # 1024 until her fix rows: her prompt and two files run about 900 tokens
 FIX_ROWS = int(os.environ.get("FIX_ROWS", "2000"))
 # 2e-5, not 1e-4: round 1 (seed 200, 2026-12-09) at 1e-4 took Phi-4-mini's HumanEval+ from 67.1 to 59.8 percent with
@@ -372,6 +373,8 @@ def fetch_rows(seed, total, grams):
     prompt. A source that fails is logged and skipped, so one outage does not sink the round. Returns (chats, report)."""
     from datasets import load_dataset
     chats, report = [], []
+    if total <= 0:
+        return chats, report
     for (name, repo, config, _, size), n in zip(SOURCES, split_rows(total, [s[3] for s in SOURCES])):
         start, end = slice_for(seed, n, size)
         kept = dirty = bad = 0
@@ -453,6 +456,15 @@ def one_prompt(model, tok, prompt, torch):
     except torch.cuda.OutOfMemoryError:
         torch.cuda.empty_cache()
         return ""
+
+
+def own_answers(model, tok, torch, tasks):
+    """Her sampled replies for a batch of tasks (self_rows.sample); a batch that runs out of memory answers nothing."""
+    try:
+        return sample(model, tok, tasks, torch, SELF_TRIES)  # noqa: F821, self_rows.py
+    except torch.cuda.OutOfMemoryError:
+        torch.cuda.empty_cache()
+        return [[""] for _ in tasks]
 
 
 def clean(text, entry_point):
@@ -594,6 +606,14 @@ def main():
         chats, report = chats + fixes, report + [line]
         print("data", line, flush=True)
     model, tok = load_model(torch)
+    if "self_chats" in globals():  # training/self_rows.py, bundled above by track.py: her own answers that pass their tests
+        try:
+            mine, line = self_chats(SEED, lambda text: overlaps(text, grams), functools.partial(own_answers, model, tok, torch))  # noqa: F821
+        except Exception as e:  # said in the round's log line; her fix rows and our code still train
+            mine, line = [], f"self failed: {type(e).__name__}: {e}"
+        chats, report = chats + mine, report + [line]
+        print(f"CODER {line}", flush=True)
+        torch.cuda.empty_cache()
     examples = [e for e in (encode(tok, c, MAXLEN) for c in chats) if e]
     own = own_examples(tok, SEED, OWN_ROWS, MAXLEN) if "own_examples" in globals() else ([], "no own code")  # noqa: F821, heldout.py
     print(run_line(len(examples) + len(own[0]), SEED, BASE), f"\n{len(chats) - len(examples)} of {len(chats)} rows dropped: over MAXLEN={MAXLEN} tokens or no answer\ndata {own[1]}", flush=True)
@@ -630,8 +650,8 @@ def self_check():
     """Assert the pure helpers on small cases. Standard library only: safe on the 8 GB Mac, it loads no model."""
     assert mask_prompt([1, 2], [1, 2, 3]) == [-100, -100, 3]
     assert build_example([1], [1, 2, 3], 2) is None and build_example([1], [1, 2], 2) == {"input_ids": [1, 2], "labels": [-100, 2]}
-    counts = split_rows(ROWS, [s[3] for s in SOURCES])
-    assert sum(counts) == ROWS and all(c > 0 for c in counts), counts
+    counts = split_rows(3000, [s[3] for s in SOURCES])
+    assert sum(counts) == 3000 and all(c > 0 for c in counts), counts
     for (_, _, _, _, size), n in zip(SOURCES, counts):
         a, b = slice_for(0, n, size), slice_for(1, n, size)
         assert a == slice_for(0, n, size) and a[1] <= b[0] and b[1] <= size, (a, b)

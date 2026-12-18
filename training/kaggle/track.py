@@ -36,7 +36,7 @@ def log_path(track):
 
 def summary(text, prefix):
     """The kernel's score lines folded into one log field: 'base ... | tuned ... | train ...', or 'no scores'."""
-    found = re.findall(rf"{prefix} ((?:base|tuned|train|rows|heldout)[^\\\"\n]*)", text)
+    found = re.findall(rf"{prefix} ((?:base|tuned|train|rows|heldout|self)[^\\\"\n]*)", text)
     seen = []
     for f in found:
         f = f.strip()
@@ -59,8 +59,8 @@ def head(track, seed):
 
 def bundle(track, seed):
     """The one script Kaggle runs: the head, then for the coder her fix-a-bug row maker (training/fix_rows.py, up to its
-    __main__ block) with CODE_SYSTEM, app/code_cli.py's prompt word for word, and training/heldout.py (11.0 bar 3), then the
-    kernel itself."""
+    __main__ block) with CODE_SYSTEM, app/code_cli.py's prompt word for word, training/self_rows.py (her own answers that
+    pass their tests) and training/heldout.py (11.0 bar 3), then the kernel itself."""
     text = head(track, seed)
     if track == "coder":
         sys.path.insert(0, os.path.join(ROOT, "app"))
@@ -68,7 +68,8 @@ def bundle(track, seed):
         import code_cli
         maker = open(os.path.join(ROOT, "training", "fix_rows.py")).read().split('\nif __name__ == "__main__":')[0]
         text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\n" + maker + "\n\n"
-        text += open(os.path.join(ROOT, "training", "heldout.py")).read().split('\nif __name__ == "__main__":')[0] + "\n\n"
+        for part in ("self_rows.py", "heldout.py"):
+            text += open(os.path.join(ROOT, "training", part)).read().split('\nif __name__ == "__main__":')[0] + "\n\n"
     return text + open(os.path.join(HERE, track, "kernel.py")).read()
 
 
@@ -142,7 +143,7 @@ def demo():
     assert 'setdefault("SEED", "205")' in head("coder", 205)
     script = bundle("coder", 205)  # one file that compiles, with her prompt and the row maker above the kernel
     compile(script, "kernel.py", "exec")
-    assert "CODE_SYSTEM = 'You are Samantha" in script and "def fix_chats(" in script and "def self_check(" in script
+    assert "CODE_SYSTEM = 'You are Samantha" in script and "def fix_chats(" in script and "def self_check(" in script and "def self_chats(" in script
     assert script.index("def fix_chats(") < script.index("def self_check(") and "fix_rows ok" in script
     for t in TRACKS:
         meta = json.load(open(os.path.join(HERE, t, "kernel-metadata.json"))) if os.path.exists(os.path.join(HERE, t, "kernel-metadata.json")) else None
