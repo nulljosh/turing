@@ -905,7 +905,7 @@
   }
 
   function startDemo() {
-    statusEl.textContent = 'Live demo. She controls the stand-in Mac and this page. Ask her to draw anything: an image model on Cloudflare imagines it and she rebuilds it from 30,000 squares. A 70B on Cloudflare stands in for the small models on her Mac.';
+    statusEl.textContent = 'Live demo. Ask her to draw anything. A 70B and an image model on Cloudflare stand in for the small models on her Mac.';
     say(null, [], "I'm Samantha. Tell me to do something, to the Mac up there or to this page, or ask me something. Type anything.");
     // No buttons. The reel shows what she does, and the same lines feed the input's native autocomplete.
     var suggest = $('chat-suggest');
