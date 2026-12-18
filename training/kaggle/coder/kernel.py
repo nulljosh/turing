@@ -83,7 +83,7 @@ import time
 BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
 ROWS = int(os.environ.get("ROWS", "0"))  # other models' answers, 3,000 a round until round 5: rounds 2 to 4 came out flat
-# (HumanEval+ down 8 to 11 tasks, MBPP+ up 6 or 7), so training/self_rows.py's own passing answers take their place
+# (HumanEval+ down 8 to 11 tasks, MBPP+ up 6 or 7): their terse code taught her to drop her comments and edge cases, so training/self_rows.py's own passing answers take their place
 MAXLEN = int(os.environ.get("MAXLEN", "1536"))  # 1024 until her fix rows: her prompt and two files run about 900 tokens
 FIX_ROWS = int(os.environ.get("FIX_ROWS", "2000"))
 # 2e-5, not 1e-4: round 1 (seed 200, 2026-12-09) at 1e-4 took Phi-4-mini's HumanEval+ from 67.1 to 59.8 percent with
@@ -602,13 +602,13 @@ def main():
     grams = set().union(*(ngrams(p["prompt"]) for probs in problems.values() for p in probs.values()))
     chats, report = fetch_rows(SEED, ROWS, grams)
     if FIX_ROWS and "fix_chats" in globals():  # training/fix_rows.py, bundled above by track.py
-        fixes, line = fix_chats(CODE_SYSTEM, SEED, FIX_ROWS, lambda text: overlaps(text, grams))  # noqa: F821
+        fixes, line = fix_chats(CODE_SYSTEM, SEED, FIX_ROWS, lambda text: overlaps(text, grams), builds="self_chats" not in globals())  # noqa: F821
         chats, report = chats + fixes, report + [line]
         print("data", line, flush=True)
     model, tok = load_model(torch)
     if "self_chats" in globals():  # training/self_rows.py, bundled above by track.py: her own answers that pass their tests
         try:
-            mine, line = self_chats(SEED, lambda text: overlaps(text, grams), functools.partial(own_answers, model, tok, torch))  # noqa: F821
+            mine, line = self_chats(CODE_SYSTEM, SEED, lambda text: overlaps(text, grams), functools.partial(own_answers, model, tok, torch))  # noqa: F821
         except Exception as e:  # said in the round's log line; her fix rows and our code still train
             mine, line = [], f"self failed: {type(e).__name__}: {e}"
         chats, report = chats + mine, report + [line]

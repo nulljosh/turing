@@ -149,9 +149,10 @@ def fix_row(system, code, entry, testcase, rng, allow=False):
     return None
 
 
-def fix_chats(system, seed, n, dirty=lambda text: False):
+def fix_chats(system, seed, n, dirty=lambda text: False, builds=True):
     """Up to n fix-a-bug chats for this seed, from the far end of educational_instruct (the coder kernel's own slices
-    of it start at the near end), minus rows dirty() flags (benchmark overlap). (chats, a report line)."""
+    of it start at the near end), minus rows dirty() flags (benchmark overlap). builds=False makes fix rows only: the dataset's terse
+    code is then shown and repaired, never written from nothing. (chats, a report line)."""
     from concurrent.futures import ThreadPoolExecutor
     from datasets import load_dataset  # on Kaggle only
     repo, config, size = FIX_SOURCE
@@ -165,15 +166,15 @@ def fix_chats(system, seed, n, dirty=lambda text: False):
         threads interleave."""
         r, rng = rows[i], random.Random(seed * 1_000_003 + i)
         try:
-            if i % BUILD_EVERY == BUILD_EVERY - 1:
+            if builds and i % BUILD_EVERY == BUILD_EVERY - 1:
                 return build_row(system, r.get("code"), r.get("entry_point"), r.get("testcase"), r.get("instruction"), rng)
             return fix_row(system, r.get("code"), r.get("entry_point"), r.get("testcase"), rng)
         except Exception:  # one odd row never sinks the round
             return None
     with ThreadPoolExecutor(max_workers=8) as pool:  # each row is a few short test processes: threads overlap them
         chats = [c for c in pool.map(one, range(len(rows))) if c][:n]
-    builds = sum(not c[2]["content"].startswith("The bug is") for c in chats)
-    return chats, f"fix[{end - span}:{end}] kept {len(chats)} of {len(rows)} clean rows ({builds} build rows)"
+    made = sum(not c[2]["content"].startswith("The bug is") for c in chats)
+    return chats, f"fix[{end - span}:{end}] kept {len(chats)} of {len(rows)} clean rows ({made} build rows)"
 
 
 def check():
@@ -214,6 +215,7 @@ def check():
     try:
         chats, line = fix_chats(code_cli.SYSTEM, 0, 4)  # rows 0-2 fix, row 3 a build
         assert len(chats) == 4 and line.startswith("fix[") and "kept 4 of" in line and "(1 build rows)" in line, line
+        assert "(0 build rows)" in fix_chats(code_cli.SYSTEM, 0, 4, builds=False)[1]
         assert fix_chats(code_cli.SYSTEM, 0, 2, dirty=lambda text: True)[0] == []  # benchmark overlap: nothing kept
     finally:
         sys.modules.pop("datasets", None)
