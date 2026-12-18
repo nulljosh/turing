@@ -13,6 +13,10 @@ Standard library only at import, because training/kaggle/track.py puts this file
 fix_rows.py (asserts_of, build_row, may_run, test_source and tests_pass come from there). Her answers are model-written code, so they run
 only on Kaggle or in CI.
 
+Since round 7 a share of the clock (JS_MIN) goes to the same thing in JavaScript: training/js_rows.py turns a task's
+asserts into node ones. Those rows stay plain chats, because her harness form runs Python's unittest. A task whose
+function shares its name with a benchmark problem (taken) is never used, in either language.
+
     python3 training/self_rows.py --check
     python3 training/self_rows.py --live     # CI only (.github/workflows/fixrows.yml): real tasks, a tiny model on the CPU
 """
@@ -22,12 +26,14 @@ import re
 import sys
 import time
 
-if "tests_pass" not in globals():  # run or imported on its own, not bundled above the kernel
+if "js_task" not in globals():  # run or imported on its own, not bundled above the kernel
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from fix_rows import asserts_of, build_row, may_run, test_source, tests_pass
+    from js_rows import js_passes, js_task, node_path
 
 SELF_ROWS = int(os.environ.get("SELF_ROWS", "1000"))   # at most this many; the clock usually stops it first
-SELF_MIN = float(os.environ.get("SELF_MIN", "70"))     # minutes of sampling, taken from the round's budget
+SELF_MIN = float(os.environ.get("SELF_MIN", "40"))     # minutes of Python sampling, taken from the round's budget
+JS_MIN = float(os.environ.get("JS_MIN", "30"))         # minutes of JavaScript sampling, the same way; 0 turns it off
 SELF_TRIES = int(os.environ.get("SELF_TRIES", "4"))
 SELF_BATCH = 8                                         # tasks at once, TRIES answers each
 SELF_SOURCE = ("OpenCoder-LLM/opc-sft-stage2", "educational_instruct", 118_278)
@@ -35,8 +41,8 @@ SELF_SPAN = 4000                                       # tasks set aside for a s
 
 
 def code_in(reply):
-    """The longest Python (or unlabelled) fenced block of a reply, or None: an answer cut off mid-block never counts."""
-    blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)\n```", reply, re.S)
+    """The longest Python, JavaScript or unlabelled fenced block of a reply, or None: an answer cut off mid-block never counts."""
+    blocks = re.findall(r"```(?:python|py|javascript|js)?[ \t]*\n(.*?)\n```", reply, re.S)
     return max(blocks, key=len) if blocks else None
 
 
@@ -47,6 +53,22 @@ def passes(reply, entry, asserts):
         return False
     name = f"task_{entry.lower()}"
     return tests_pass({f"{name}.py": code + "\n", f"test_{name}.py": test_source(name, asserts)}, f"test_{name}.py")
+
+
+def plain_name(name):
+    """A function name as the benchmark filter compares it: lower case, no underscores."""
+    return (name or "").replace("_", "").lower()
+
+
+def as_task(row, language):
+    """(prompt, task, entry, tests) for a dataset row in one language, or None when it has no usable task or tests."""
+    task, entry, asserts = (row.get("instruction") or "").strip(), row.get("entry_point"), asserts_of(row.get("testcase"))
+    if not task or len(task) > 1500 or not asserts or not entry:
+        return None
+    if language == "javascript":
+        made = js_task(task, entry, asserts)
+        return made and (f"{made[0]}\n\nName the function {entry}.", made[0], entry, made[1])
+    return f"{task}\n\nName the function {entry}.", task, entry, tuple(asserts)
 
 
 def choose(tried, rng, limit):
@@ -82,9 +104,9 @@ def as_chat(system, pick, harness, rng, allow=False):
     return made or [{"role": "user", "content": prompt}, {"role": "assistant", "content": reply}]
 
 
-def self_chats(system, seed, dirty, ask, limit=None, minutes=None, rows=None, allow=False):
+def self_chats(system, seed, dirty, ask, limit=None, minutes=None, rows=None, allow=False, language="python", taken=()):
     """(chats, a report line) for this seed. system is code_cli's prompt. ask(tasks) returns her replies for each task; dirty(text) flags benchmark
-    overlap. Stops at the clock or when the tasks she sometimes fails fill half of limit."""
+    overlap and taken holds the benchmarks' function names (plain_name). Stops at the clock or when the tasks she sometimes fails fill half of limit."""
     from concurrent.futures import ThreadPoolExecutor
     if not may_run(allow):
         raise PermissionError("model-written code runs only on Kaggle or in CI")
@@ -92,7 +114,8 @@ def self_chats(system, seed, dirty, ask, limit=None, minutes=None, rows=None, al
     if rows is None:
         from datasets import load_dataset
         repo, config, size = SELF_SOURCE
-        start = (seed * SELF_SPAN) % (size // 2 - SELF_SPAN)  # the near half: fix_rows.py reads from the far end
+        near = size // 4  # the near half holds both languages, a quarter each; fix_rows.py reads from the far end
+        start = (seed * SELF_SPAN) % (near - SELF_SPAN) + (near if language == "javascript" else 0)
         rows = load_dataset(repo, config, split="train", streaming=True).skip(start).take(SELF_SPAN)
     until, tried, batch, stream = time.time() + minutes * 60, [], [], iter(rows)
     sometimes = 0
@@ -100,26 +123,27 @@ def self_chats(system, seed, dirty, ask, limit=None, minutes=None, rows=None, al
         while time.time() < until and sometimes * 2 < limit:
             batch = []
             for r in stream:
-                task, asserts = (r.get("instruction") or "").strip(), asserts_of(r.get("testcase"))
-                if task and len(task) <= 1500 and asserts and r.get("entry_point") and not dirty(f"{task}\n{r.get('code', '')}"):
-                    batch.append((f"{task}\n\nName the function {r['entry_point']}.", task, r["entry_point"], tuple(asserts)))
+                made = as_task(r, language)
+                if made and plain_name(made[2]) not in taken and not dirty(f"{r['instruction']}\n{r.get('code', '')}"):
+                    batch.append(made)
                 if len(batch) == SELF_BATCH:
                     break
             if not batch:
                 break
             replies = ask([b[0] for b in batch])
-            jobs = [[pool.submit(passes, reply, b[2], b[3]) for reply in got] for b, got in zip(batch, replies)]
+            test = (lambda reply, entry, tests: js_passes(code_in(reply), tests)) if language == "javascript" else passes
+            jobs = [[pool.submit(test, reply, b[2], b[3]) for reply in got] for b, got in zip(batch, replies)]
             for b, got, checks in zip(batch, replies, jobs):
                 oks = [c.result() for c in checks]
                 tried.append((b, list(zip(got, oks))))
                 sometimes += 0 < sum(oks) < len(oks)
         rng = random.Random(seed)
         picks, some, always = choose(tried, rng, limit)
-        chats = list(pool.map(lambda i: as_chat(system, picks[i], i % 2, random.Random(seed * 1_000_003 + i), allow), range(len(picks))))
+        chats = list(pool.map(lambda i: as_chat(system, picks[i], i % 2 and language == "python", random.Random(seed * 1_000_003 + i), allow), range(len(picks))))
     harness = sum(len(c) == 3 for c in chats)
     answers = sum(len(a) for _, a in tried)
     right = sum(ok for _, a in tried for _, ok in a)
-    return chats, (f"self kept {len(chats)} of {len(tried)} tasks ({some} sometimes right, {always} always right, "
+    return chats, (f"self {language} kept {len(chats)} of {len(tried)} tasks ({some} sometimes right, {always} always right, "
                    f"{harness} in her code form), "
                    f"{right} of {answers} answers passed")
 
@@ -137,13 +161,15 @@ def live(base="Qwen/Qwen2.5-Coder-0.5B-Instruct"):
     tok = AutoTokenizer.from_pretrained(base)
     tok.padding_side, tok.pad_token = "left", tok.pad_token or tok.eos_token
     model = AutoModelForCausalLM.from_pretrained(base).eval()
-    chats, line = self_chats(code_cli.SYSTEM, 0, lambda text: False, lambda tasks: sample(model, tok, tasks, torch, SELF_TRIES),
-                             limit=16, minutes=8)
-    print(line)
-    for c in chats[:2]:
-        print("--- a row ---\n" + c[-2]["content"] + "\n>>>\n" + c[-1]["content"])
-    forms = {len(c) for c in chats}
-    return 0 if forms == {2, 3} else 1
+    forms = {}
+    for language in ("python", "javascript"):
+        chats, line = self_chats(code_cli.SYSTEM, 0, lambda text: False, lambda tasks: sample(model, tok, tasks, torch, SELF_TRIES),
+                                 limit=16, minutes=6, language=language)
+        print(line)
+        for c in chats[:2]:
+            print("--- a row ---\n" + c[-2]["content"] + "\n>>>\n" + c[-1]["content"])
+        forms[language] = {len(c) for c in chats}
+    return 0 if forms == {"python": {2, 3}, "javascript": {2}} else 1
 
 
 def check():
@@ -161,8 +187,16 @@ def check():
     chats, line = self_chats(system, 1, lambda text: False, ask, limit=10, minutes=1, rows=rows, allow=True)
     assert chats[0][1]["content"] == good and chats[0][0]["content"].startswith("mixed"), chats
     assert chats[1][2]["content"] == "--- double.py\ndef double(n):\n    return n * 2\n---\nRUN python3 -m unittest", chats[1]
-    assert "kept 2 of 4 tasks (1 sometimes right, 1 always right, 1 in her code form), 5 of 8 answers passed" in line, line
+    assert "self python kept 2 of 4 tasks (1 sometimes right, 1 always right, 1 in her code form), 5 of 8 answers passed" in line, line
     assert self_chats(system, 1, lambda text: True, ask, limit=10, minutes=1, rows=rows, allow=True)[0] == []
+    assert self_chats(system, 1, lambda text: False, ask, limit=10, minutes=1, rows=rows, allow=True, taken={"double"})[0] == []
+    if node_path():
+        js = {k: [r.replace("```python\ndef double(n):\n    return n", "```javascript\nconst double2 = n => n") for r in v] for k, v in replies.items()}
+        two = [dict(r, entry_point="double2", testcase='["assert double2(3) == 6", "assert double2(5) == 10"]') for r in rows]
+        chats, line = self_chats(system, 1, lambda text: False, lambda tasks: [js[t.split(":")[0]] for t in tasks], limit=10, minutes=1,
+                                 rows=two, allow=True, language="javascript")
+        assert len(chats) == 2 and {len(c) for c in chats} == {2} and "Write it in JavaScript." in chats[0][0]["content"], (chats, line)
+        assert line.startswith("self javascript kept 2 of 4 tasks"), line
     saved = {k: os.environ.pop(k, None) for k in ("CI", "KAGGLE_KERNEL_RUN_TYPE")}
     try:
         self_chats(system, 1, lambda text: False, ask, rows=rows)

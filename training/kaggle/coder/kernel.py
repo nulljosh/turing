@@ -114,6 +114,7 @@ PINS = (  # (module, pip spec): installed only when the module is missing; every
     ("bitsandbytes", "bitsandbytes==0.50.2"), ("peft", "peft==0.17.1"), ("evalplus", "evalplus==0.3.1"),
     ("wget", "wget==3.2"), ("tempdir", "tempdir==0.7.1"), ("appdirs", "appdirs==1.4.4"), ("termcolor", "termcolor==2.4.0"),
     ("fire", "fire==0.7.1"), ("tree_sitter", "tree-sitter==0.23.2"), ("tree_sitter_python", "tree-sitter-python==0.23.6"),
+    ("nodejs_wheel", "nodejs-wheel-binaries==22.20.0"),  # node, to run her JavaScript (training/js_rows.py)
     ("rich", "rich==13.9.4"), ("psutil", "psutil==6.1.1"), ("tqdm", "tqdm==4.67.1"),
 )
 # evalplus's chat prompt (evalplus/codegen.py and provider/utility.py, 0.3.1), kept word for word so scores compare
@@ -607,12 +608,15 @@ def main():
         print("data", line, flush=True)
     model, tok = load_model(torch)
     if "self_chats" in globals():  # training/self_rows.py, bundled above by track.py: her own answers that pass their tests
-        try:
-            mine, line = self_chats(CODE_SYSTEM, SEED, lambda text: overlaps(text, grams), functools.partial(own_answers, model, tok, torch))  # noqa: F821
-        except Exception as e:  # said in the round's log line; her fix rows and our code still train
-            mine, line = [], f"self failed: {type(e).__name__}: {e}"
-        chats, report = chats + mine, report + [line]
-        print(f"CODER {line}", flush=True)
+        taken = {plain_name(p["entry_point"]) for probs in problems.values() for p in probs.values()}  # noqa: F821
+        for language, minutes in (("python", SELF_MIN), ("javascript", JS_MIN if node_path() else 0)):  # noqa: F821
+            try:
+                mine, line = self_chats(CODE_SYSTEM, SEED, lambda text: overlaps(text, grams), functools.partial(own_answers, model, tok, torch),  # noqa: F821
+                                        minutes=minutes, language=language, taken=taken) if minutes else ([], f"self {language} off (no minutes, or no node)")
+            except Exception as e:  # said in the round's log line; her other rows still train
+                mine, line = [], f"self {language} failed: {type(e).__name__}: {e}"
+            chats, report = chats + mine, report + [line]
+            print(f"CODER {line}", flush=True)
         torch.cuda.empty_cache()
     examples = [e for e in (encode(tok, c, MAXLEN) for c in chats) if e]
     own = own_examples(tok, SEED, OWN_ROWS, MAXLEN) if "own_examples" in globals() else ([], "no own code")  # noqa: F821, heldout.py
