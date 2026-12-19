@@ -34,7 +34,8 @@ WORKER = '''"""One vLLM on one GPU: answers its share of the tasks until the clo
 import json, os, sys, time
 from vllm import LLM, SamplingParams
 tasks, out, minutes, tries, seed = json.load(open(sys.argv[1])), sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
-llm = LLM(model=sys.argv[6], dtype="half", max_model_len=4096, gpu_memory_utilization=0.92, seed=seed, enable_prefix_caching=True)
+llm = LLM(model=sys.argv[6], dtype="half", max_model_len=4096, gpu_memory_utilization=0.92, seed=seed, enable_prefix_caching=True,
+          max_num_seqs=48)  # about what a T4 can hold: the default of 256 kept throwing half-written answers away
 until, tokens, began = time.time() + minutes * 60, 0, time.time()
 params = SamplingParams(n=tries, temperature=0.8, top_p=0.95, max_tokens=1536)
 with open(out, "w") as f:
@@ -60,6 +61,16 @@ def new_lines(handle, rest):
     text = rest + handle.read()
     whole, _, rest = text.rpartition("\n")
     return [json.loads(line) for line in whole.split("\n") if line], rest
+
+
+def tested(task, reply, finished):
+    """Whether a finished answer passes its tests. One that cannot even be written down or run is wrong, never the end of the round."""
+    try:
+        reply.encode()  # a character cut in half cannot be written to a file, or learned from
+        return bool(finished and right(task, block(reply)))  # noqa: F821, training/practice.py
+    except Exception as e:  # noqa: BLE001, seen 2026-12-18: one bad character threw away 75 minutes of answers
+        print(f"answer not tested: {type(e).__name__}: {str(e)[:120]}", flush=True)
+        return False
 
 
 def install():
@@ -97,7 +108,7 @@ def answer(python, tasks, gpus):
                 got, rests[k] = new_lines(f, rests[k])
                 for line in got:
                     task = tasks[line["i"]]
-                    jobs.append((task, [(r, ok, pool.submit(right, task, block(r) if ok else None)) for r, ok in line["replies"]]))  # noqa: F821
+                    jobs.append((task, [(r, ok, pool.submit(tested, task, r, ok)) for r, ok in line["replies"]]))
             time.sleep(5 if running else 0)
         for k, p in enumerate(procs):
             print(f"worker {k} exit {p.returncode}\n" + open(f"{WORK}/worker-{k}.txt").read()[-1500:], flush=True)
