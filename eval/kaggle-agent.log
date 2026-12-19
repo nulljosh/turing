@@ -5,3 +5,4 @@
 2026-12-19 00:00 launched seed=202 v=3
 2026-12-19 04:19 complete rows=5472 seed=202 base=Qwen/Qwen3.5-2B | base when2call 38.2% tool 96.0% nl2sh 17.3% n=500/300 | tuned when2call 65.0% tool 97.9% nl2sh 14.0% n=500/300
 2026-12-19 05:06 launched seed=203 v=4
+2026-12-19 12:28 complete rows=5265 seed=203 base=Qwen/Qwen3.5-2B | base when2call 38.2% tool 96.0% nl2sh 17.3% n=500/300 | base bfcl 89.7% simple 89.0% multiple 91.0% n=400/200 | tuned when2call 72.2% tool 95.9% nl2sh 18.3% n=500/300 | tuned bfcl 83.7% simple 80.5% multiple 90.0% n=400/200
