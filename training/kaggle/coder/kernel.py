@@ -602,16 +602,16 @@ def main():
     problems = load_problems()
     grams = set().union(*(ngrams(p["prompt"]) for probs in problems.values() for p in probs.values()))
     chats, report = fetch_rows(SEED, ROWS, grams)
-    if FIX_ROWS and "fix_chats" in globals():  # training/fix_rows.py, bundled above by track.py
+    taken = {p["entry_point"].replace("_", "").lower() for probs in problems.values() for p in probs.values()}
+    practice, fixed, mine_line = practice_chats(lambda text: overlaps(text, grams), taken) if "practice_chats" in globals() else ([], 0, "no practice")  # noqa: F821
+    if FIX_ROWS and fixed < 300 and "fix_chats" in globals():  # training/fix_rows.py, bundled above by track.py
         fixes, line = fix_chats(CODE_SYSTEM, SEED, FIX_ROWS, lambda text: overlaps(text, grams), builds="self_chats" not in globals())  # noqa: F821
         chats, report = chats + fixes, report + [line]
         print("data", line, flush=True)
     model, tok = load_model(torch)
-    taken = {p["entry_point"].replace("_", "").lower() for probs in problems.values() for p in probs.values()}
-    practice, line = practice_chats(lambda text: overlaps(text, grams), taken) if "practice_chats" in globals() else ([], "no practice")  # noqa: F821
-    if practice:  # training/practice.py: her right answers from the practice round, made on its own GPU time
-        chats, report = chats + practice, report + [line]
-        print(f"CODER {line}", flush=True)
+    if practice:  # training/practice.py: her right answers, and her own bugs to fix, made on the practice round's GPU time
+        chats, report = chats + practice, report + [mine_line]
+        print(f"CODER {mine_line}", flush=True)
     elif "self_chats" in globals():  # no practice round to read: training/self_rows.py, her answers sampled here, slowly
         try:
             mine, line = self_chats(CODE_SYSTEM, SEED, lambda text: overlaps(text, grams), functools.partial(own_answers, model, tok, torch))  # noqa: F821

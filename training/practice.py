@@ -6,6 +6,11 @@ and most contest misses never finish: she works the problem out in code comments
 the tasks are asked with one more sentence (PLAN: a short plan first, then the whole program), and a kept answer is
 learned without that sentence, so planning first and finishing become her own habit.
 
+Every row is in her own words. Round 6 still had 2,000 fix rows of the dataset's terse code, and her JavaScript answers
+lost a quarter of their length and a third of their comments, with the planning those comments held. So the fix rows
+are made here too (fix_rows_of: one token broken in a right answer of hers), and of her right answers one with comments
+is kept when there is one.
+
 Tasks, all with tests, none from a benchmark or a dev set:
 - contest: deepmind/code_contests, train split only (CC BY 4.0), rated up to 1400. The valid and test splits are
   eval/program_bench.py's dev set; their names are dropped here too.
@@ -35,12 +40,13 @@ import urllib.request
 
 if "as_chat" not in globals():  # run or imported on its own, not bundled above a kernel
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from fix_rows import may_run
+    from fix_rows import fix_row, may_run
     from js_rows import js_assert, js_passes, js_task
     from self_rows import as_chat
 
-SHARES = {"contest": 0.32, "class": 0.26, "python": 0.17, "js": 0.25}  # of the tasks asked
-KEEP = {"contest": 500, "class": 450, "python": 400, "js": 450}        # at most this many rows of a kind
+SHARES = {"contest": 0.26, "class": 0.22, "python": 0.32, "js": 0.20}  # of the tasks asked
+KEEP = {"contest": 500, "class": 450, "python": 500, "js": 450}        # at most this many rows of a kind
+FIXES, FIXES_A_TASK = 1500, 4                                          # fix rows made from her right python answers
 MAX_RATING, MAX_CASES, MAX_ASK, MAX_REPLY = 1400, 12, 2400, 3800       # a longer row would not fit the trainer's window
 RUN_SECONDS = 10
 PRO = "You are a careful programmer. Answer with the complete program in one fenced code block."
@@ -160,13 +166,15 @@ def right(task, code):
 
 def choose_rows(tried, rng):
     """Rows from [(task, [(reply, finished, passed), ...])]. A task she gets right only sometimes teaches most, so those
-    come first, then at most as many she always gets right. Of a task's right answers the middle one by length is kept."""
+    come first, then at most as many she always gets right. Of a task's right answers the middle one by length is kept,
+    among those with comments when there are any."""
     rows = []
     for kind, most in KEEP.items():
         some, always = [], []
         for task, answers in tried:
             good = sorted((r.strip() for r, _, ok in answers if ok and len(r) <= MAX_REPLY), key=len)
             if task["kind"] == kind and good:
+                good = [r for r in good if re.search(r"^\s*(#|//)|\S\s+(#|//) ", block(r) or "", re.M)] or good
                 (always if all(ok for _, _, ok in answers) else some).append((task, good[len(good) // 2]))
         rng.shuffle(some)
         rng.shuffle(always)
@@ -181,6 +189,30 @@ def chat_for(system, task, reply, i, allow=False):
         pick = ((task["learn"][-1]["content"], task["task"], task["entry"], tuple(task["tests"])), reply)
         return as_chat(system, pick, i % 2, random.Random(i), allow)
     return task["learn"] + [{"role": "assistant", "content": reply}]
+
+
+def fix_rows_of(system, tried, seed, pool=None, allow=False):
+    """Fix-a-bug rows in her `samantha code` form whose whole code is hers: one token of a right python answer broken so
+    the tests catch it, and the reply that names the line and writes the file back. Up to FIXES_A_TASK a task."""
+    jobs = []
+    for task, answers in tried:
+        if task["kind"] == "python":
+            good = sorted({block(r) for r, _, ok in answers if ok} - {None}, key=len, reverse=True)
+            jobs += [(good[k % len(good)], task["entry"], tuple(task["tests"]), seed * 1_000_003 + len(jobs) + k) for k in range(FIXES_A_TASK if good else 0)]
+    random.Random(seed).shuffle(jobs)
+
+    def one(job):
+        """One row, or None when no broken token is caught."""
+        try:
+            return job[1], fix_row(system, job[0], job[1], job[2], random.Random(job[3]), allow)
+        except Exception:  # one odd answer never sinks the round
+            return job[1], None
+    seen, out = set(), []
+    for entry, chat in (pool.map if pool else map)(one, jobs[:FIXES * 2]):
+        if chat and chat[0]["content"] not in seen:  # the same bug in the same answer once
+            seen.add(chat[0]["content"])
+            out.append((entry, chat))
+    return out[:FIXES]
 
 
 def report(tried, rows):
@@ -198,15 +230,15 @@ def report(tried, rows):
 
 
 def practice_chats(dirty, taken=(), root="/kaggle/input"):
-    """(chats, a report line) from the newest practice round Kaggle mounted, minus rows that overlap a benchmark prompt
-    (dirty) or share a benchmark function's name (taken, lower case without underscores); ([], a line) without one."""
+    """(chats, how many are fix rows, a report line) from the newest practice round Kaggle mounted, minus rows that overlap
+    a benchmark prompt (dirty) or share a benchmark function's name (taken, lower case without underscores)."""
     found = sorted(glob.glob(os.path.join(root, "**", "practice-rows.jsonl"), recursive=True))
     if not found:
-        return [], "no practice rows"
+        return [], 0, "no practice rows"
     rows = [json.loads(line) for line in open(found[0]) if line.strip()]
     good = [r for r in rows if (r["entry"] or "").replace("_", "").lower() not in taken and not dirty(r["messages"][-2]["content"])]
-    kinds = " ".join(f"{k} {sum(r['kind'] == k for r in good)}" for k in KEEP)
-    return [r["messages"] for r in good], f"self practice kept {len(good)} of {len(rows)} rows ({kinds})"
+    kinds = " ".join(f"{k} {sum(r['kind'] == k for r in good)}" for k in [*KEEP, "fix"])
+    return [r["messages"] for r in good], sum(r["kind"] == "fix" for r in good), f"self practice kept {len(good)} of {len(rows)} rows ({kinds})"
 
 
 # ---- reading the public task sets: Kaggle and CI only ----
@@ -333,12 +365,16 @@ def check():
     assert lines[0] == "PRACTICE self contest plan tasks 1 answers 2 finished 1 passed 1 solved 1" and lines[-1].startswith("PRACTICE rows=2 contest 1"), lines
     chats = [chat_for("Root {root}, files:\n{files}", t, r, i, allow=True) for i, (t, r) in enumerate(rows)]
     assert chats[0][-1]["content"] == "```python\na\n```" and chats[1][-1]["content"].startswith("--- twice.py"), chats
+    made = fix_rows_of("Root {root}, files:\n{files}", [(py, [("```python\ndef twice(n):\n    # doubled\n    return n * 2\n```", True, True)])], 1, allow=True)
+    assert made and made[0][0] == "twice" and "# doubled" in made[0][1][2]["content"] and made[0][1][2]["content"].startswith("The bug is on line"), made
+    two = [(py, [("```python\nlonger = 1\nx = 2\n```", True, True), ("```python\nx = 1  # one\n```", True, True), ("no", False, False)])]
+    assert choose_rows(two, random.Random(0))[0][1] == "```python\nx = 1  # one\n```"
     with tempfile.TemporaryDirectory() as d:
-        assert practice_chats(lambda text: False, root=d) == ([], "no practice rows")
+        assert practice_chats(lambda text: False, root=d) == ([], 0, "no practice rows")
         with open(os.path.join(d, "practice-rows.jsonl"), "w") as f:
             f.writelines(json.dumps({"kind": t["kind"], "entry": t.get("entry"), "messages": c}) + "\n" for (t, _), c in zip(rows, chats))
-        got, line = practice_chats(lambda text: False, root=d)
-        assert got == chats and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0)", line
+        got, fixes, line = practice_chats(lambda text: False, root=d)
+        assert got == chats and fixes == 0 and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0 fix 0)", line
         assert len(practice_chats(lambda text: False, {"twice"}, d)[0]) == 1 and practice_chats(lambda text: True, root=d)[0] == []
     print("practice ok")
 

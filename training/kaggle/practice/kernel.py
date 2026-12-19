@@ -24,7 +24,7 @@ import time
 BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
 PRACTICE_MIN = float(os.environ.get("PRACTICE_MIN", "75"))
-TASKS = int(os.environ.get("TASKS", "4000"))  # more than the clock allows; a round stops at PRACTICE_MIN
+TASKS = int(os.environ.get("TASKS", "5000"))  # more than the clock allows; a round stops at PRACTICE_MIN
 TRIES = int(os.environ.get("TRIES", "4"))
 WORK = "/kaggle/working"
 SCRATCH = "/tmp/practice"
@@ -104,6 +104,7 @@ def answer(python, tasks, gpus):
 
 def main():
     """Install, read the tasks, answer, test, pick, write."""
+    from concurrent.futures import ThreadPoolExecutor
     os.makedirs(SCRATCH, exist_ok=True)
     began = time.time()
     gpus = len([x for x in subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.splitlines() if x.startswith("GPU")])
@@ -116,13 +117,17 @@ def main():
     snapshot_download(BASE)
     print(f"tasks and model in after {(time.time() - began) / 60:.1f} min", flush=True)
     tried = answer(python, tasks, gpus)
+    print(f"answered and tested after {(time.time() - began) / 60:.1f} min", flush=True)
     rows = choose_rows(tried, random.Random(SEED))  # noqa: F821
     if not rows:
         sys.exit("no right answers: the workers' logs say why")
     with open(f"{WORK}/practice-rows.jsonl", "w") as f:
         for i, (task, reply) in enumerate(rows):
             f.write(json.dumps({"kind": task["kind"], "entry": task.get("entry"), "messages": chat_for(CODE_SYSTEM, task, reply, i)}) + "\n")  # noqa: F821
-    lines = report(tried, rows) + [f"PRACTICE train minutes={(time.time() - began) / 60:.0f}"]  # noqa: F821
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            fixes = fix_rows_of(CODE_SYSTEM, tried, SEED, pool)  # noqa: F821
+        f.writelines(json.dumps({"kind": "fix", "entry": entry, "messages": chat}) + "\n" for entry, chat in fixes)
+    lines = report(tried, rows) + [f"PRACTICE rows fix {len(fixes)}", f"PRACTICE train minutes={(time.time() - began) / 60:.0f}"]  # noqa: F821
     print("\n".join(lines), flush=True)
     with open(f"{WORK}/practice-report.txt", "w") as f:
         f.write("\n".join(lines) + "\n")
