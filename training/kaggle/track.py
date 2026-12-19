@@ -92,6 +92,11 @@ def read_outputs(folder):
                    for root, _, files in sorted(os.walk(folder)) for f in sorted(files) if f.endswith((".log", ".json")))
 
 
+def plain(text):
+    """The words of a Kaggle .log, which is a JSON list of {"data": ...} pieces; other text comes back as it is."""
+    return "".join(json.loads(f'"{d}"') for d in re.findall(r'"data":\s*"((?:[^"\\]|\\.)*)"', text)) or text
+
+
 def main(track, may_launch=True, beside=False):
     """Log the track's finished round if one is waiting, then push the next when may_launch (rotate.py: its day).
     Never pushes over a running kernel unless beside is set (a round asked for by hand: the running one finishes as its
@@ -103,6 +108,10 @@ def main(track, may_launch=True, beside=False):
         lines = lines[:-1]  # a refused push is only a note: the retry replaces it
     status = kaggle("kernels", "status", kernel)
     running = bool(re.search(r"RUNNING|QUEUED", status))
+    if "ERROR" in status:  # the end of its log, every time we look, until the next round replaces it
+        with tempfile.TemporaryDirectory() as d:
+            kaggle("kernels", "output", kernel, "-p", d, "-o", "--file-pattern", r".*\.log$")
+            print(f"{track} failed on Kaggle, and this is how it ended:\n{plain(read_outputs(d))[-6000:]}")
     if running and not (beside and may_launch):
         return print(f"{track} busy:", status.strip())
     now = time.strftime("%Y-%m-%d %H:%M", time.gmtime())
@@ -137,6 +146,7 @@ def demo():
     got = summary(log, "CODER")
     assert got.startswith("rows=6000") and "base humaneval+ 41.5%" in got and "tuned humaneval+ 45.1%" in got, got
     assert summary("nothing", "AGENT") == "no scores"
+    assert plain('[{"stream_name":"stderr","time":1.2,"data":"no \\"GPU\\"\\n"},{"data":"end"}]') == 'no "GPU"\nend' and plain("x") == "x"
     with tempfile.TemporaryDirectory() as d:  # a kernel's output with a folder in it, as the coder's has
         os.makedirs(os.path.join(d, "coder-adapter"))
         open(os.path.join(d, "coder-adapter", "adapter_config.json"), "w").write("{}")
