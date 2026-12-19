@@ -161,6 +161,71 @@ def actions_in(text, hint=None):
     return reads, list(dict.fromkeys(r for r in runs if r))
 
 
+HANDS = """
+
+This request is about the files themselves, so do it with commands: RUN mv, cp, rm, mkdir, tar, chmod or git, one command a
+line. Writing a file adds or replaces that one file and never moves or deletes another. Afterwards RUN ls or find and check
+the result is what was asked."""
+
+
+ON_FILES = re.compile(r"\b(renam\w*|mov(e|ing)|delet\w*|remov\w*|archiv\w*|(un)?pack|(un)?zip|tidy|sort out|copy|copies|executable|permissions?|git|put|"
+                      r"(biggest|largest|smallest|newest|oldest) files?)\b", re.I)
+A_FILE = re.compile(r"\b(files?|folders?|director(y|ies)|repository|logs?|pdfs?|photos?|pictures|notes|reports)\b|\b\w+/(\s|[.,?]|$)|(^|\s)\.\w{2,5}\b|\w\.(sh|txt|csv|md|log|json|pdf|jpe?g|png|zip|gz|env|conf|ini|ya?ml)\b", re.I)
+ON_CODE = re.compile(r"\b(function|class|method|variable|module|bugs?|fix|crash\w*|refactor\w*|app|program|button|feature|page|form|parser|"
+                     r"(write|make|create|build) (me )?(a|an) [\w -]*(script|tool|command|game|api|site))\b|\w\.(py|m?js|ts|tsx|swift|go|rs|rb|c|cpp|html|css)\b", re.I)
+
+
+def about_files(request):
+    """Whether a request is for work on files as they are (move, rename, delete, pack, permissions, git), not on code. "Add a
+    delete button" and "write a script that renames photos" are code: told to use mv and rm for those, she would not write them."""
+    text = request or ""
+    return bool(ON_FILES.search(text) and A_FILE.search(text) and not ON_CODE.search(text))
+
+
+def try_again(request, failing, messages):
+    """What a fresh start is told: the last failure and, for work on files, the commands that already worked. Without them
+    she packed two reports and deleted them, forgot both, found no reports and wrote over the archive (2026-12-18)."""
+    note = f"\n\nAn earlier try at this still fails:\n{failing[-1500:]}\n"
+    if not about_files(request):
+        return note + "Read the code above line by line, find the real cause, and write the fixed file."
+    worked = [c for m in messages if m["role"] == "user" for c in re.findall(r"^RUN (.+): exit 0$", m["content"], re.M)]
+    done = "".join(f"\n{c}" for c in dict.fromkeys(worked[-12:]))
+    return note + (f"These commands already ran and worked, so do not repeat or undo them:{done}\n" if done else "") + \
+        "The folder is as they left it. RUN ls or find to see it, then do only what is left."
+
+
+def loses_files(command):
+    """Whether a command line can delete, move or overwrite something: rm, mv, find -delete, git reset, a > redirect."""
+    bare = re.sub(r"\d?>\s*(/dev/null|&\d)", "", command)
+    return bool(re.search(r"\b(rm|rmdir|mv|truncate|dd|shred)\b|-delete\b|\bgit\s+(rm|reset|clean|checkout|restore)\b|(?<![-=>])>(?![>=])", bare))
+
+
+def in_order(run, commands):
+    """One reply's commands run in order, their results. After one fails (or is refused), a later one that deletes, moves or
+    overwrites is not run: she packed two reports with a wrong path, and the next line deleted the only copies of them
+    (term_archive, 2026-12-18)."""
+    out, failed = [], ""
+    for command in commands:
+        if failed and loses_files(command):
+            out.append(f"RUN {command}: not run, because `{failed}` before it did not work. Put that right first.")
+            continue
+        out.append(run(command))
+        failed = failed or ("" if re.search(r": exit [05]\n", out[-1]) else command)
+    return out
+
+
+def shell_signs(command):
+    """The pipes, redirects and chains a command line uses outside its quotes, e.g. ["|", ">"]: it needs a shell. Without
+    one they reach the program as plain words: "grep x a.log | sort" looks for files named | and sort, "rm *.tmp" for one
+    file called *.tmp. (A pattern given to find or a test runner is theirs to match.) Refusing such a line with a hint was
+    worse: she sent the whole list again, and packing the files she had just deleted emptied the archive (2026-12-18)."""
+    bare = re.sub(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"", "_", command)
+    found = re.findall(r"\|\|?|&&?|;|>>?|<|\$\(|`", bare)
+    if re.match(r"(cat|chmod|cp|du|grep|gzip|head|ls|mv|rm|sed|sort|tail|tar|touch|wc|zip)\b", bare):
+        found += re.findall(r"\*", bare)
+    return list(dict.fromkeys(found))
+
+
 SHELL_RUN = {"bash", "sh", "shell", "console", "zsh", "terminal", ""}
 
 

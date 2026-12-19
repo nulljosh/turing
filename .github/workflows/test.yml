@@ -78,6 +78,8 @@ jobs:
       - run: python3 training/self_rows.py --check
       - run: python3 training/practice.py --check
       - run: python3 training/kaggle/practice/kernel.py --check
+      - run: python3 training/shell_practice.py --check
+      - run: sudo "$(which python3)" training/shell_practice.py --check  # as root, as on Kaggle: the commands then run as nobody
       - run: python3 tests/test_kaggle_agent.py
       - run: python3 scripts/gen_book.py --check
       - run: python3 tests/test_ram_guard.py
