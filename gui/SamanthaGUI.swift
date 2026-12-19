@@ -782,15 +782,21 @@ struct Vibrancy: NSViewRepresentable {
 /// Control-Option-Space from any app: she comes to the front with the cursor in her field; again, and she is gone.
 enum Hotkey {
     private static var ref: EventHotKeyRef?
+    private static let trace = CommandLine.arguments.contains("--trace")  // scripts/mac-shots.sh: what each press saw, on stderr
 
+    /// Once only: the window can appear again (hidden and back), and a second handler would hide her and show her in one press.
     static func register() {
+        guard ref == nil else { return }
         var kind = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in DispatchQueue.main.async { Hotkey.toggle() }; return noErr }, 1, &kind, nil, nil)
         RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey | optionKey), EventHotKeyID(signature: 0x534D5448, id: 1), GetApplicationEventTarget(), 0, &ref)
     }
 
     static func toggle() {
-        if NSApp.isActive { NSApp.hide(nil); return }
+        // isActive can trail what is on screen, so the system is asked too
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid()
+        if trace { FileHandle.standardError.write("press: active \(NSApp.isActive), front \(front), hidden \(NSApp.isHidden)\n".data(using: .utf8)!) }
+        if !NSApp.isHidden && (NSApp.isActive || front) { NSApp.hide(nil); return }
         NSApp.unhide(nil); NSApp.activate(ignoringOtherApps: true)
         NSApp.windows.first { $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
         NotificationCenter.default.post(name: .summoned, object: nil)
