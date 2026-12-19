@@ -14,7 +14,9 @@
   "dataset_sources": [
     "joshuatrommel/turing-own-code"
   ],
-  "kernel_sources": [],
+  "kernel_sources": [
+    "joshuatrommel/samantha-coder-practice"
+  ],
   "competition_sources": [],
   "model_sources": [],
   "machine_shape": "NvidiaTeslaT4"
