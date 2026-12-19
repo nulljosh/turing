@@ -161,6 +161,17 @@ def actions_in(text, hint=None):
     return reads, list(dict.fromkeys(r for r in runs if r))
 
 
+def shell_signs(command):
+    """The pipes, redirects and chains a command line uses outside its quotes, e.g. ["|", ">"]. RUN starts one program
+    and never a shell, so these would reach it as plain words: "grep x a.log | sort" looks for files named | and sort, and
+    "rm *.tmp" for one file called *.tmp. (A pattern given to find or a test runner is theirs to match.)"""
+    bare = re.sub(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"", "_", command)
+    found = re.findall(r"\|\|?|&&?|;|>>?|<|\$\(|`", bare)
+    if re.match(r"(cat|chmod|cp|du|grep|gzip|head|ls|mv|rm|sed|sort|tail|tar|touch|wc|zip)\b", bare):
+        found += re.findall(r"\*", bare)
+    return list(dict.fromkeys(found))
+
+
 SHELL_RUN = {"bash", "sh", "shell", "console", "zsh", "terminal", ""}
 
 

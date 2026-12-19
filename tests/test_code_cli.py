@@ -285,4 +285,18 @@ assert c.expected_outputs('`node range.js --json 3 9` prints `{"min":3,"max":9}`
 said14 = "The output of `python3 app.py` is now as expected:\n\n```\nmean 13.0 spread 7\n```\n"
 assert c.edits_in(said14) == [] and c.edits_in(said14, "app.py") == [], c.edits_in(said14, "app.py")
 assert c.edits_in("Here is app.py:\n```\nprint(1)\n```") == [("app.py", "print(1)")]  # code under a plain name still writes
+# a pipe in a RUN line (2026-12-18, the terminal tier): told how to ask for a shell, nothing run and nothing asked
+import code_reply as cr  # noqa: E402
+assert cr.shell_signs("grep ERROR logs/mon.log | sort > out.txt") == ["|", ">"] and cr.shell_signs("rm *.tmp") == ["*"]
+for plain in ("python3 -m unittest", "grep 'a|b' x.txt", 'awk -F, "{print \\"a;b\\"}" x', "find . -name *.py", "sh -c 'ls | wc -l > n.txt'",
+              "python3 -m unittest discover -p test_*.py", r"find . -name x -exec rm {} \;"):
+    assert cr.shell_signs(plain) == [], (plain, cr.shell_signs(plain))
+with tempfile.TemporaryDirectory() as d:
+    open(os.path.join(d, "a.txt"), "w").write("b x\na x\n")
+    asked = []
+    s = c.Session(d, confirm=lambda q: asked.append(q) or True, say=lambda t: None, post=lambda b: "Done.")
+    told = s.run("awk '{print $1}' a.txt | sort > b.txt")
+    assert not asked and not os.path.exists(os.path.join(d, "b.txt")) and "not run" in told, told
+    assert "exit 0" in s.run(told.splitlines()[-1].removeprefix("RUN ")) and open(os.path.join(d, "b.txt")).read() == "a\nb\n"  # its own hint works
+    assert asked and asked[0].startswith("Run: sh -c ")  # and that line still asks first
 print("code_cli ok")

@@ -20,7 +20,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
-                        fenced_edits, shell_runs, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+                        fenced_edits, shell_runs, shell_signs, split_tail, tidy_path, unfence, without_edits)  # tests use them too
 from code_trace import trace as traced  # noqa: E402
 
 LLM_URL = os.environ.get("SAMANTHA_LLM_URL", "http://localhost:8000/v1/chat/completions")
@@ -459,6 +459,11 @@ class Session:
             argv = argv_of(command, self.root)
         except ValueError as e:
             return f"RUN {command}: could not read it ({e})"
+        signs = shell_signs(command)
+        if signs:
+            inner = command.replace("'", "'\\''")
+            return (f"RUN {command}: not run. RUN starts one program, not a shell, so {' and '.join(signs)} would reach it as plain "
+                    f"words. Ask for the shell by name:\nRUN sh -c '{inner}'")
         if not argv or not self.confirm(f"Run: {command}?"):
             return f"RUN {command}: the user said no"
         try:
