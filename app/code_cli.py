@@ -20,7 +20,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
-                        fenced_edits, shell_runs, shell_signs, HANDS, about_files, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+                        fenced_edits, shell_runs, shell_signs, HANDS, about_files, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
 from code_trace import trace as traced  # noqa: E402
 
 LLM_URL = os.environ.get("SAMANTHA_LLM_URL", "http://localhost:8000/v1/chat/completions")
@@ -422,8 +422,7 @@ class Session:
     def fresh_start(self, request, failing):
         """Drop a conversation stuck in a loop: the files as they are now, the request, and the last failure. A small
         model that has repeated itself twice repeats itself a third time; a clean context and some sampling may not."""
-        note = (f"\n\nAn earlier try at this still fails:\n{failing[-1500:]}\nRead the code above line by line, find the "
-                "real cause, and write the fixed file.") if failing else ""
+        note = try_again(request, failing, self.messages) if failing else ""
         self.messages = [{"role": "system", "content": self.system()}, {"role": "user", "content": request + (HANDS if about_files(request) else "") + note}]
 
     def read(self, rel):

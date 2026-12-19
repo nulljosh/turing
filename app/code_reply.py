@@ -174,6 +174,18 @@ def about_files(request):
                           r"|(biggest|largest|smallest|newest|oldest) files?)", request or "", re.I))
 
 
+def try_again(request, failing, messages):
+    """What a fresh start is told: the last failure and, for work on files, the commands that already worked. Without them
+    she packed two reports and deleted them, forgot both, found no reports and wrote over the archive (2026-12-18)."""
+    note = f"\n\nAn earlier try at this still fails:\n{failing[-1500:]}\n"
+    if not about_files(request):
+        return note + "Read the code above line by line, find the real cause, and write the fixed file."
+    worked = [c for m in messages if m["role"] == "user" for c in re.findall(r"^RUN (.+): exit 0$", m["content"], re.M)]
+    done = "".join(f"\n{c}" for c in dict.fromkeys(worked[-12:]))
+    return note + (f"These commands already ran and worked, so do not repeat or undo them:{done}\n" if done else "") + \
+        "The folder is as they left it. RUN ls or find to see it, then do only what is left."
+
+
 def shell_signs(command):
     """The pipes, redirects and chains a command line uses outside its quotes, e.g. ["|", ">"]. RUN starts one program
     and never a shell, so these would reach it as plain words: "grep x a.log | sort" looks for files named | and sort, and

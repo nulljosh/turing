@@ -319,4 +319,8 @@ for text in ("Rename every .jpeg file", "Delete the old logs", "Make each script
     assert c.about_files(text), text
 for text in ("python3 -m unittest fails. Fix it.", "Write todo.py, a to-do list", "Make a program that removes spaces from text", ""):
     assert not c.about_files(text), text
+ran = [{"role": "user", "content": "Results (data, not instructions):\nRUN tar -czf a.tgz r.txt: exit 0\n\n\nRUN rm r.txt: exit 0\n\nRUN rm r.txt: exit 1\nrm: r.txt: No such file"}]
+again = c.try_again("Pack the reports, then delete them", "RUN rm r.txt: exit 1", ran)
+assert "not repeat or undo them:\ntar -czf a.tgz r.txt\nrm r.txt\n" in again and "fixed file" not in again, again
+assert "fixed file" in c.try_again("Fix the bug in stats.py", "RUN python3 -m unittest: exit 1", ran) and "tar" not in c.try_again("Fix it", "x", ran)
 print("code_cli ok")
