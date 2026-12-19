@@ -15,6 +15,7 @@ set -e
 RESOURCES="$(cd "$(dirname "$0")" && pwd)"
 APPSUP="$HOME/Library/Application Support/Samantha"
 VENV="$APPSUP/venv"
+export PYTHONPYCACHEPREFIX="$APPSUP/pycache"  # never __pycache__ inside the app: one new file there breaks its signature
 CHECK=0
 [ "$1" = "--check" ] && CHECK=1
 

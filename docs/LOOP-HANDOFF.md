@@ -1,4 +1,4 @@
-# Turing loop handoff (2026-12-18, 23:20 MST, v10.16.0, the loop runs to 11.0 and then 12.0)
+# Turing loop handoff (2026-12-18, 23:45 MST, v10.16.1, the loop runs to 11.0 and then 12.0)
 
 The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 in [ROAD-TO-1000.md](ROAD-TO-1000.md), what shipped in [PROGRESS.md](PROGRESS.md). This file says what is running, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md`.
 
@@ -59,7 +59,8 @@ Read a log with `git fetch origin train-log && git show origin/train-log:eval/ka
 
 ## Small list, for while training runs
 
-- `define_word` fails on its first call and then works (seen 2026-12-09, not looked at since).
+- **Everyday questions need Ollama.** With every model off she gets 32 of 65, none wrong, 33 declined (2026-12-18): she finds the right article ("the capital of France") and has nothing to read it with, because the reader is qwen3:1.7b in Ollama. Check what a downloaded app does on a Mac without Ollama; it should read with a model it already has.
+- `eval/basic_questions.py` gets rate-limited by Wikipedia on a cold cache. Never shorten its pause. Run it twice and keep the second score.
 - `architecture.svg` and `release.sh` still sit in the root; they belong in `docs/` and `scripts/`.
 - Security, all low: the cost of scanning a chat's body in worker.js, the image word blocklist, inline styles in `web/_headers`.
 - Landing: issues 141 (stop listing what the video shows) and 123 (a demo that starts simple).
