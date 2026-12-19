@@ -16,10 +16,6 @@ struct SamanthaApp: App {
                 .onOpenURL { url in
                     store.pairOffer = Pairing.from(url: url)  // any page can open such a link, so it is a question
                 }
-                .alert("Pair with this Mac?", isPresented: Binding(get: { store.pairOffer != nil }, set: { if !$0 { store.pairOffer = nil } }), presenting: store.pairOffer) { offer in
-                    Button("Pair") { store.pair(offer) }
-                    Button("Cancel", role: .cancel) {}
-                } message: { Text("What you ask can go to the Mac at \($0.host). Only pair if the code is on your own Mac's screen.") }
         }
     }
 }

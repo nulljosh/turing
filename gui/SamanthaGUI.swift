@@ -671,13 +671,13 @@ private struct PairSheet: View {
                 .font(Typeface.sized(12)).lineSpacing(2).foregroundStyle(Look.muted).padding(.top, 8)
             HStack {
                 if samantha.pair.on {
-                    Button("Turn Off") { samantha.door("off"); dismiss() }
-                    Button("New Code") { samantha.door("new") }.help("Any iPhone paired before has to scan again")
+                    pill("Turn Off") { samantha.door("off"); dismiss() }
+                    pill("New Code") { samantha.door("new") }.help("Any iPhone paired before has to scan again")
                 } else if !samantha.pair.why.isEmpty {
-                    Button("Try Again") { samantha.door("on") }
+                    pill("Try Again") { samantha.door("on") }
                 }
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                pill("Done", main: true) { dismiss() }.keyboardShortcut(.defaultAction)
             }
             .disabled(waiting).padding(.top, 24)
         }
@@ -688,6 +688,15 @@ private struct PairSheet: View {
     }
 
     private func open() { if !samantha.pair.on { samantha.door("on") } }
+
+    /// The same capsules as the yes-or-no card, not the system's blue.
+    private func pill(_ label: String, main: Bool = false, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(Typeface.sized(13, weight: .semibold)).foregroundStyle(main ? Look.onAccent : Color.primary)
+                .padding(.horizontal, 16).frame(height: 32).background(main ? Look.accent : Color.primary.opacity(0.09), in: Capsule())
+        }
+        .buttonStyle(Press())
+    }
 }
 
 /// Change voice... and Change look...: one line of words, sent as the sentence she already routes.

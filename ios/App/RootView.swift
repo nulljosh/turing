@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(Store.self) private var store
     @State private var drawer = false
     @State private var settings = false
+    @State private var offer: Pairing?  // a scanned code on screen as a question
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -25,7 +26,13 @@ struct RootView: View {
             }
             if store.voiceOpen { VoiceView().zIndex(3).transition(.move(edge: .bottom)) }
         }
-        .sheet(isPresented: $settings) { SettingsView() }
+        .sheet(isPresented: $settings, onDismiss: { offer = store.pairOffer }) { SettingsView() }
+        // Settings is where you read how to pair, so it may be open: it goes first, or the question could not show over it
+        .onChange(of: store.pairOffer, initial: true) { _, new in if settings { settings = false } else { offer = new } }
+        .alert("Pair with this Mac?", isPresented: Binding(get: { offer != nil }, set: { if !$0 { offer = nil; store.pairOffer = nil } }), presenting: offer) { mac in
+            Button("Pair") { store.pair(mac) }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("What you ask can go to the Mac at \($0.host). Only pair if the code is on your own Mac's screen.") }
         .sheet(isPresented: Binding(get: { store.pendingConfirm != nil }, set: { if !$0 { store.answerConfirm(false) } })) {
             ConfirmSheet()
         }

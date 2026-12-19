@@ -39,9 +39,11 @@ for T in light dark; do
 done
 # Control-Option-Space from another app brings her to the front, and again puts her away
 front() { osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true'; }
-press() { osascript -e 'tell application "System Events" to key code 49 using {control down, option down}'; sleep 3; }
+press() { osascript -e 'tell application "System Events" to key code 49 using {control down, option down}'; }
+# who is in front once that is ("is") or is not ("not") the app, given ten seconds: a busy runner is slow to switch
+settle() { local f; for _ in $(seq 20); do f=$(front); if [ "$f" = "$PID" ]; then [ "$1" = is ] && break; else [ "$1" = not ] && break; fi; sleep 0.5; done; echo "$f"; }
 "$APP/Contents/MacOS/SamanthaGUI" > "$OUT/hotkey.log" 2>&1 & PID=$!
-sleep 6; osascript -e 'tell application "Finder" to activate'; sleep 2; BEFORE=$(front); press; SHOWN=$(front); press; AWAY=$(front)
+sleep 6; osascript -e 'tell application "Finder" to activate'; sleep 2; BEFORE=$(settle not); press; SHOWN=$(settle is); sleep 1; press; AWAY=$(settle not)
 if [ "$BEFORE" != $PID ] && [ "$SHOWN" = $PID ] && [ "$AWAY" != $PID ]; then echo "QA PASS hotkey"; else echo "QA FAIL hotkey: app $PID, in front before $BEFORE, after $SHOWN, after again $AWAY"; FAIL=1; fi
 kill $PID 2>/dev/null
 exit $FAIL

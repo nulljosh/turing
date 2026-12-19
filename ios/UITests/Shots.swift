@@ -81,5 +81,15 @@ final class Shots: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
         sleep(1)
         shot("settings")
+
+        // A scanned code, while Settings is open: a question first, and No changes nothing.
+        app.open(URL(string: "samantha://pair?host=192.168.1.20&port=8128&token=abc")!)
+        let pair = app.alerts["Pair with this Mac?"]
+        XCTAssertTrue(pair.waitForExistence(timeout: 8), "a pairing link asks before it pairs")
+        shot("pair")
+        pair.buttons["Cancel"].tap()
+        sleep(1)
+        app.buttons["Chats"].tap()
+        XCTAssertFalse(app.staticTexts["Paired with 192.168.1.20"].waitForExistence(timeout: 2), "Cancel must not pair")
     }
 }
