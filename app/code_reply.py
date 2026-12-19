@@ -161,6 +161,19 @@ def actions_in(text, hint=None):
     return reads, list(dict.fromkeys(r for r in runs if r))
 
 
+HANDS = """
+
+This request is about the files themselves, so do it with commands: RUN mv, cp, rm, mkdir, tar, chmod or git, one program a
+line. For a pipe or a redirect, RUN sh -c '...'. Writing a file adds or replaces that one file and never moves or deletes
+another. Afterwards RUN ls or find and check the result is what was asked."""
+
+
+def about_files(request):
+    """Whether a request is for work on files as they are (move, rename, delete, pack, permissions, git), not on code."""
+    return bool(re.search(r"\b(renam|mov(e|ing)\b|delet|archiv|unpack|unzip|pack\b|zip\b|tar\b|executable\b|permission|duplicate|copies\b|git (repo|commit)"
+                          r"|(biggest|largest|smallest|newest|oldest) files?)", request or "", re.I))
+
+
 def shell_signs(command):
     """The pipes, redirects and chains a command line uses outside its quotes, e.g. ["|", ">"]. RUN starts one program
     and never a shell, so these would reach it as plain words: "grep x a.log | sort" looks for files named | and sort, and

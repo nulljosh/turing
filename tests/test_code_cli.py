@@ -299,4 +299,22 @@ with tempfile.TemporaryDirectory() as d:
     assert not asked and not os.path.exists(os.path.join(d, "b.txt")) and "not run" in told, told
     assert "exit 0" in s.run(told.splitlines()[-1].removeprefix("RUN ")) and open(os.path.join(d, "b.txt")).read() == "a\nb\n"  # its own hint works
     assert asked and asked[0].startswith("Run: sh -c ")  # and that line still asks first
+# what the terminal tier showed (2026-12-18): folders, secrets and missing files told apart, and two crashes
+with tempfile.TemporaryDirectory() as d:
+    os.makedirs(os.path.join(d, "data"))
+    for name, text in (("data/a.txt", "four"), ("secrets.env", "KEY=1"), ("go.sh", "echo hi\n")):
+        open(os.path.join(d, name), "w").write(text)
+    replies = iter(["--- data/a.txt\nnew\n---\nRUN rm data/a.txt", "Done."])
+    s = c.Session(d, confirm=lambda q: True, say=lambda t: None, post=lambda b: next(replies, "Done."))
+    assert "data/a.txt (4 bytes)" in s.read("data/") and "go.sh" not in s.read("data/") and "secrets.env" not in s.read(".")
+    assert "it is there" in s.read("secrets.env") and "KEY" not in s.read("secrets.env") and s.read("nope.txt").endswith("no such file")
+    assert "it is there" not in s.read("../../etc/hosts") and "it is there" not in s.read("/etc/hosts")
+    assert s.write([(".gitignore", "secrets.env")]) == [".gitignore: written"] and "refused" in s.write([(".git/hooks/x", "y")])[0]
+    assert "not an executable file" in s.run("./go.sh") and "hi" in s.run("sh go.sh")
+    s.ask("Update data/a.txt, then delete it.")  # written and removed in one reply: no crash
+    assert not os.path.exists(os.path.join(d, "data/a.txt")) and s.messages[1]["content"].endswith(c.HANDS)
+for text in ("Rename every .jpeg file", "Delete the old logs", "Make each script executable", "the three biggest files under data/"):
+    assert c.about_files(text), text
+for text in ("python3 -m unittest fails. Fix it.", "Write todo.py, a to-do list", "Make a program that removes spaces from text", ""):
+    assert not c.about_files(text), text
 print("code_cli ok")
