@@ -2,7 +2,7 @@
 answers from one article, and the guards that decline a title coincidence. Split out of ask.py, which re-exports every
 name here and keeps general_knowledge, the chain that uses them.
 """
-import difflib, hashlib, html, json, math, os, re, subprocess, sys, time, urllib.parse, urllib.request
+import difflib, hashlib, html, json, math, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -50,6 +50,9 @@ def _cache_put(url, body):
         pass  # a read-only checkout still works, it just refetches
 
 
+WAIT_MAX = 5  # seconds a site may ask her to wait before she says she could not get it
+
+
 def http_json(url, timeout=8, on_error=None):
     """Returns parsed JSON, or `on_error` if the request failed.
 
@@ -60,6 +63,9 @@ def http_json(url, timeout=8, on_error=None):
     Caching is the actual fix for that, not pacing: a repeated question
     costs nothing, and a rerun of the eval suite hits the network only for
     questions it has never asked before.
+
+    "Too many requests, wait 3 seconds" is waited out, twice at most. She used to take the first one as "I couldn't find
+    anything", so a few quick questions in a row went unanswered (2026-12-18: 35 of 65 in a fast eval run).
 
     Failures are deliberately never cached, so a throttled minute doesn't
     get frozen in for a day.
@@ -74,11 +80,18 @@ def http_json(url, timeout=8, on_error=None):
     if cached is not None:
         return cached
     req = urllib.request.Request(url, headers={"user-agent": "turing-ask/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            body = json.load(r)
-    except Exception:
-        return on_error
+    for more in (True, True, False):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = json.load(r)
+            break
+        except urllib.error.HTTPError as e:
+            wait = e.headers.get("Retry-After") or ""
+            if not more or e.code != 429 or not wait.isdigit() or int(wait) > WAIT_MAX:
+                return on_error
+            time.sleep(int(wait) + 0.5)
+        except Exception:
+            return on_error
     _cache_put(url, body)
     return body
 

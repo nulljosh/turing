@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 from unittest import mock
 
 os.environ["SAMANTHA_HEADLESS"] = "1"
@@ -186,6 +187,32 @@ class Reader(unittest.TestCase):
         self.assertTrue(ask_web._wikipedia_answer_is_plausible("how tall is everest", "Mount Everest", "Everest is 8,848 m."))
         self.assertFalse(ask_web._wikipedia_answer_is_plausible("how many days in a week", "Bodybuilding.com", "A fitness site."))
         self.assertTrue(ask_web._wikipedia_answer_is_plausible("tell me something", "Anything", "Prose."))
+
+
+
+class Patience(unittest.TestCase):
+    """What she does when a site says she is asking too fast."""
+
+    def ask(self, *replies):
+        """http_json against these replies in turn: a number is a 429 with that Retry-After, else the body. (result, waits)."""
+        def reply(req, timeout=0):
+            """The next reply."""
+            r = left.pop(0)
+            if isinstance(r, int):
+                raise urllib.error.HTTPError(req.full_url, 429, "slow down", {"Retry-After": str(r)}, None)
+            return io.BytesIO(r)
+
+        left, waits = list(replies), []
+        with mock.patch.object(ask_web, "_cache_get", return_value=None), mock.patch.object(ask_web, "_cache_put"), \
+                mock.patch.object(ask_web.urllib.request, "urlopen", reply), mock.patch.object(ask_web.time, "sleep", waits.append):
+            return ask_web.http_json("https://example.org/x", on_error="failed"), waits
+
+    def test_waits_and_asks_again(self):
+        """Two short waits are fine, a third is not, and a long one is never waited for."""
+        self.assertEqual(self.ask(b'{"a": 1}'), ({"a": 1}, []))
+        self.assertEqual(self.ask(3, 2, b'{"a": 1}'), ({"a": 1}, [3.5, 2.5]))
+        self.assertEqual(self.ask(1, 1, 1), ("failed", [1.5, 1.5]))
+        self.assertEqual(self.ask(600), ("failed", []))
 
 
 if __name__ == "__main__":
