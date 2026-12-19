@@ -12,7 +12,6 @@ The iMac has 8 GB of RAM and a Fusion disk. A local model froze it twice on 2026
 | --- | --- | --- | --- |
 | Coder round 7 (v7, seed 206) | `eval/kaggle-coder.log` on branch `train-log` | about 02:00 MST, Dec 19 | Step 1 below |
 | Tools round 4 (v4, seed 203) | `eval/kaggle-agent.log` on `train-log` | about 02:30 MST, Dec 19 | Step 4 below |
-| The terminal and basic sets on branch `run-shell-line` | code.yml runs 50452566010 and 50452568484 | about midnight | Step 2 below |
 
 Read a log with `git fetch origin train-log && git show origin/train-log:eval/kaggle-coder.log | tail -2`. The logs are written by train.yml, every 6 hours by itself, or at once with `gh workflow run train.yml --ref main -f track=auto`. While a round runs, its latest version has no output, so always pass `version` when scoring.
 
@@ -28,7 +27,7 @@ Read a log with `git fetch origin train-log && git show origin/train-log:eval/ka
    | Whole programs, `set=programs` | 46 of 149 | 47 | 46 or more |
 
    **If it passes:** read the sealed set once for it (`set=coder40`), then put her coder in the Mac download: `gh run download <its code.yml run> -n lora-gguf -D <dir>`, copy `lora.gguf` to `models/samantha-coder-lora.gguf`, `./gui/package.sh`, upload to the `mac-app` release. That is 11.0 bar 1 and a minor release; 11.0 itself waits for bar 2. **If it does not:** write down which meter it lost and go on to step 3.
-2. **Merge draft PR 151** (branch `run-shell-line`) after round 7 is judged, so both are measured on the same harness, and only if `set=basic` on the branch does not lose to 28 of 33 runs. It teaches `samantha code` to work on files: folders, secrets and missing files told apart, pipes run on the same yes, a delete skipped after a failed step, and about 800 terminal jobs for practice.
+2. **Merge draft PR 151** (branch `run-shell-line`) after round 7 is judged, so both are measured on the same harness, and only if `set=basic` on the branch does not lose to 28 of 33 runs. It holds: 28 runs passed with one still to come (code.yml run 50452568484, 2026-12-18). It teaches `samantha code` to work on files: folders, secrets and missing files told apart, pipes run on the same yes, a delete skipped after a failed step, and about 800 terminal jobs for practice.
 3. **Round 8.** `gh workflow run train.yml --ref main -f track=practice -f again=true`, about 75 minutes, now with the terminal jobs. Then `-f track=coder -f again=true`, about 4 to 5 hours. Change one thing a round, so a score has one cause.
 4. **Read tools round 4** against 12.0 bars 1 and 2: When2Call 75% (round 3: 65.0), BFCL 65% (its first reading), and shell commands no worse than the untrained 17.3%. The shell filter is read in `nl2sh`, the new when-to-call rows in `when2call`. If shell still loses, train a round without NL2SH.
 5. **Write the sealed 30 terminal tasks** for 12.0 bar 3, blind: by a writer who has seen neither her transcripts nor `eval/terminal_tasks.py`.
@@ -41,7 +40,7 @@ Read a log with `git fetch origin train-log && git show origin/train-log:eval/ka
 - **Round 6, her own passing answers:** 386 of 542, the first round to win (33 tasks won, 17 lost, p = 0.03). It lost JavaScript, 409 to 391, because every row was Python, so it did not ship.
 - **Round 7, practice first:** 2,304 whole programs, classes, functions and JavaScript problems; 718 rows of her own right answers and 1,500 bugs planted in them. A plan first lifted contest problems from 59% to 68% solved at least once.
 - **Whole programs are her weak spot:** 46 of 149. On 27 of 43 contest misses she thinks in code comments until her 2,048 tokens are gone.
-- **The terminal, untrained:** 2 of 10 jobs, 8 of 30 runs. Harness fixes have made her safer and not better (6 of 29 runs, then 4 of 19 before that run was replaced). The skill has to come from round 8's practice.
+- **The terminal, untrained:** 2 of 10 jobs, 8 of 30 runs. With the harness fixes of PR 151, 12 of 30 runs (run 50452566010): deleting, renaming and packing files pass sometimes where they never did. Changing a port, making a repo and writing a build script still never pass. That skill has to come from round 8's practice.
 - **The app bench and the harder tier are near their ceiling.** They catch damage; they cannot show a gain. Judge a gain on the 542, paired, task by task (artifact `kaggle-evals`).
 
 ## What is known about her tools model
