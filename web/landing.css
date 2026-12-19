@@ -121,12 +121,14 @@ section.lit { animation: lit 1.6s ease-out; }
 .stage-art { position: absolute; inset: 0; }
 .try-media { position: relative; max-width: 980px; margin: 0 auto; text-align: left; }
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: var(--bg); box-shadow: 0 24px 64px rgba(0, 0, 0, .3); display: flex; flex-direction: column; }
-.demo-hint { margin-top: var(--s-1); font-size: 13px; color: var(--muted); text-align: center; }
+.demo-hint { margin-top: var(--s-1); font-size: 13px; color: var(--muted); text-align: center; text-wrap: balance; }
 
 /* the band: ENIAC over the head, numbers, three feature rows with her real screenshots, ruled cells */
 .band { margin: var(--s-6) clamp(0px, 3vw, 44px) 0; background: var(--band); color: #fff; overflow: hidden; }
 .band .label { color: var(--band-sub); }
 .band-art { aspect-ratio: 16 / 9; max-height: 70vh; width: 100%; }
+/* the picture is a one pixel dither: shrunk, it bands, so small and 1x screens crop it at full size instead */
+@media (max-resolution: 1.4dppx) { .band-art::before { -webkit-mask-size: auto; mask-size: auto; } }
 .band-copy { text-align: center; padding: var(--s-5) var(--s-3) var(--s-5); }
 .band-copy h2 { font-size: clamp(48px, 8vw, 124px); line-height: .95; }
 .band-copy p:last-child { margin: var(--s-3) auto 0; max-width: 500px; color: var(--band-sub); }
@@ -217,12 +219,12 @@ html.noscroll { overflow: hidden; }
 #chat-send:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 canvas { display: block; }
-.chat-tool-call { font-variant-numeric: tabular-nums; font-weight: 500; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+.chat-tool-call { font-family: var(--mono); overflow-wrap: anywhere; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
 .chat-message { margin: 8px 0; }
 .chat-message-content { color: var(--fg); }
 .chat-logo { margin: 8px 0; text-align: center; }
 .chat-logo svg { width: 160px; height: 160px; }
-.chat-user { padding: 8px 12px; background: var(--line); border-radius: 6px; }
+.chat-user { width: fit-content; max-width: 85%; margin-left: auto; padding: 8px 16px; background: var(--line); border-radius: 18px; }
 .chat-source { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .chat-code { position: relative; margin: 8px 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
 .chat-code pre { margin: 0; padding: 12px 64px 12px 12px; font: 13px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
@@ -291,6 +293,9 @@ canvas { display: block; }
   .screen { border-radius: 10px; }
   .screen-bar b { display: none; }
   .stage { padding: 16px 8px; }
+  .band-art { aspect-ratio: 4 / 3; }
+  .band-art::before { -webkit-mask-size: 894px 412px; mask-size: 894px 412px; -webkit-mask-position: 82% 0; mask-position: 82% 0; }
+  .demo-hint { padding: 0 var(--s-2); }
   .card { padding: 12px; }
   .desk-space { height: 220px; }
   .foot-cols { gap: var(--s-4); }

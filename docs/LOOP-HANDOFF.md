@@ -2,7 +2,7 @@
 
 ## Screens loop, 2026-12-18 (`/loop /mobbin on the landing page and ios/mac apps until A+`)
 
-The gap table is in `docs/roadmap.md` ("Screens, next to the best"). Row 1, the landing, shipped as 10.14.1. Rows 2 to 9 are written on branch `apps-ui`, not merged. `apps.yml` photographs both apps on GitHub, light and dark (`gh run download <run> -n mac-shots` or `ios-shots`); the iPhone job needs macos-26 for Swift 6.3. Mac pictures of rows 2 to 6 look right in both themes. Left: read the iPhone pictures, check the voice screen, Siri and the Control-Option-Space hotkey (second commit), then merge, bump the minor, rebuild the Mac download with `gui/package.sh`, and put her real window on the landing.
+Every row of the gap table in `docs/roadmap.md` ("Screens, next to the best") shipped in 10.14.1 and 10.15.0. `apps.yml` photographs both apps on GitHub, light and dark, on every push that touches them (`gh run download <run> -n mac-shots` or `ios-shots`), and `scripts/mac-shots.sh` presses the Control-Option-Space hotkey for real. Not tested by anyone yet: "Ask Samantha" spoken to Siri, and the voice screen with real speech.
 
 ## Whole programs, 2026-12-18 (run 50379468976, before any training)
 
@@ -30,6 +30,7 @@ A self-paced `/loop` in a Claude Code session that works down "Next, in order" o
 - **The old recipe (rounds 2 to 4) did not help.** HumanEval+ and MBPP+ together: 370 of 542 untrained, 369, 368 and 365 trained. Round 4 on the app bench (`-f adapter=kaggle -f version=4`): 8/11, runs 25/33, against 10/11, runs 28/33 untrained on the same harness (run 50369177777).
 - **Likely why:** the dataset's short, bare code took the comments she plans in from 76 percent of her HumanEval+ answers to 3 percent, and her answers fell to half the length. Round 4 lost 22 HumanEval+ tasks and won 11.
 - **Round 6 (v6, launched 19:40 UTC) is the first with `training/self_rows.py`:** her own sampled answers that pass the task's tests, no generic rows, build rows from her own code. Round 5 (v5) is the old recipe; its scores stay on Kaggle version 5.
+- **Round 6 result (2026-12-19 00:00 UTC): the first round to beat the untrained coder.** HumanEval+ 77.4 to 78.0 percent, MBPP+ 64.3 to 68.3, about 386 of 542 against 370. Version 6 is now on the app, JavaScript and whole-program benches (runs 50418238336, 50418241604, 50418244744); their untrained scores are 28/33, 409/558 and 46/149.
 - **Judge round 6 on the 542 tasks, paired:** the `kaggle-evals` artifact of a code.yml run with `adapter=kaggle version=6` has both sets of answers, task by task. The app bench and the harder tier (5/5 untrained) are near their ceiling: they catch damage, they cannot show a gain. Never read the sealed set to choose a recipe.
 - **If it wins:** train on from the best adapter, then add JavaScript and whole programs (untrained, the sealed set gave 14 of 30 in Python, 4 of 10 in JavaScript). **If it does not:** drop our own raw code rows, then the fix rows, one a round.
 - `train coder again` starts a second round the same day. While a round runs, the latest version has no output: pass `version`.

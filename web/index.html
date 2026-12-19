@@ -41,7 +41,7 @@
         document.addEventListener('DOMContentLoaded', function () { window.setTheme(root.getAttribute('data-theme')); });
       })();
     </script>
-    <link rel="stylesheet" href="landing.css?v=2">
+    <link rel="stylesheet" href="landing.css?v=3">
   </head>
   <body id="top">
     <a class="skip" href="#content">Skip to content</a>
@@ -149,11 +149,11 @@
             </div>
           </div>
         </div>
-        <p class="demo-hint">A stand-in Mac in your browser. The real one runs on yours.</p>
+        <p class="demo-hint">A stand-in Mac. The real one runs on yours.</p>
       </section>
 
       <section id="why" class="band" aria-labelledby="why-h">
-        <div class="art band-art" style="--img: url(art/screen.png)" aria-hidden="true"></div>
+        <div class="art band-art" style="--img: url(art/screen.png?v=2)" aria-hidden="true"></div>
         <div class="band-copy">
           <p class="label">Small, on your Mac, yours</p>
           <h2 id="why-h">A model you can read</h2>
@@ -185,7 +185,7 @@
           <h2 id="how-h">Three small models and a rule book</h2>
           <p class="body">A half-billion-parameter model talks. A 1.5B model picks the tool. A coder trained on our own code writes code. Plain rules check every pick before anything runs.</p>
           <div class="steps">
-            <div class="step"><b>You ask</b><span>Type or talk, in your own words.</span></div>
+            <div class="step"><b>You ask</b><span>Type or talk, in your own words. Control, Option and Space opens her from any app.</span></div>
             <div class="step"><b>She picks</b><span>One of <span data-stat="tools">169</span> tools, chosen by her picker on your Mac.</span></div>
             <div class="step"><b>A guard checks</b><span>A pick that doesn't fit your words is refused.</span></div>
             <div class="step"><b>She asks, then acts</b><span>Reads right away. Writes, sends and deletes wait for your yes.</span></div>
@@ -199,9 +199,9 @@
           <h2 id="run-h">One download</h2>
           <p class="body">The first time she needs her bigger brain, about 850 MB downloads once, in the background.</p>
           <div class="plats">
-            <div class="plat"><p class="label">macOS</p><b>Mac</b><p>macOS 13 or later, checked by Apple. Unzip it and open Samantha.</p><a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a></div>
-            <div class="plat"><p class="label">Windows</p><b>Windows</b><p>Her picker and chat, in PowerShell.</p><pre>irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex</pre></div>
-            <div class="plat"><p class="label">Linux</p><b>Linux</b><p>Her picker and chat, in any shell.</p><pre>curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh</pre></div>
+            <div class="plat"><b>Mac</b><p>macOS 13 or later, checked by Apple. Unzip it and open Samantha.</p><a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a></div>
+            <div class="plat"><b>Windows</b><p>Her picker and chat, in PowerShell.</p><pre>irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex</pre></div>
+            <div class="plat"><b>Linux</b><p>Her picker and chat, in any shell.</p><pre>curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh</pre></div>
           </div>
           <p class="body">In a terminal, from the source: <code>install/samantha</code> chats, and <code>samantha code</code> writes code in a folder, asking before every change.</p>
           <p class="body"><button type="button" class="btn btn-ghost copy-install" aria-label="Copy the install command for this computer">Copy install command</button></p>
@@ -263,7 +263,7 @@ if(navigator.clipboard)navigator.clipboard.writeText(c).then(done,done);else don
     <script src="samantha.js"></script>
     <script src="highlight.js"></script>
     <script src="glyphs.js"></script>
-    <script src="demo.js?v=5"></script>
+    <script src="demo.js?v=6"></script>
     <script src="hero.js?v=5"></script>
     <script src="paint.js" defer></script>
     <script src="footer.js?v=1"></script>

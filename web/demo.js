@@ -737,7 +737,7 @@
 
   function runTool(tool, arg) {
     narrate(tool, arg);
-    var call = '[' + tool + '(' + arg + ')]';
+    var call = tool + '(' + String(arg == null ? '' : arg).trim() + ')';  // as her apps show it
     return Promise.resolve(TOOLS[tool](arg)).then(function (out) {
       return typeof out === 'string' ? { call: call, text: out } : { call: call, text: out.text, node: out.node };
     });
@@ -751,7 +751,7 @@
           return fetch('https://hacker-news.firebaseio.com/v0/item/' + id + '.json').then(function (r) { return r.json(); });
         }));
       }).then(function (items) {
-        return { calls: ['[read_page(https://news.ycombinator.com)]'], source: 'Live from Hacker News, just now',
+        return { calls: ['read_page(https://news.ycombinator.com)'], source: 'Live from Hacker News, just now',
                  text: 'Top of Hacker News right now:\n' + items.map(function (it, i) { return (i + 1) + '. ' + it.title + ' (' + it.score + ' points)'; }).join('\n') };
       }).catch(function () { return { calls: [], text: "I couldn't reach Hacker News." }; });
     }
