@@ -8,6 +8,7 @@ the next round with a new seed. A refused push (quota, or Kaggle's 2 GPU session
     python3 training/kaggle/track.py coder     # needs KAGGLE_API_TOKEN
     python3 training/kaggle/track.py --check   # self-check, no network
 """
+import inspect
 import json
 import os
 import re
@@ -71,6 +72,7 @@ def bundle(track, seed):
         os.environ.setdefault("SAMANTHA_HEADLESS", "1")
         import code_cli
         text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\nHANDS = {code_cli.HANDS!r}\n"
+        text += "import re\n" + inspect.getsource(code_cli.shell_signs) + "\n"  # practice runs her commands as `samantha code` does
         for part in PARTS[track]:
             text += open(os.path.join(ROOT, "training", part)).read().split('\nif __name__ == "__main__":')[0] + "\n\n"
     return text + open(os.path.join(HERE, track, "kernel.py")).read()

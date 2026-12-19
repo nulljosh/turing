@@ -165,8 +165,11 @@ def expected_outputs(request):
 
 
 def argv_of(command, root):
-    """A command's argv, never through a shell. "wordfreq.py" alone means run it with its interpreter. ValueError when
-    the quoting cannot be read."""
+    """A command's argv. A shell runs it only when the line itself is a shell line (shell_signs), so what she wrote, what
+    the user said yes to and what runs are one thing. "wordfreq.py" alone means run it with its interpreter. ValueError
+    when the quoting cannot be read."""
+    if shell_signs(command):
+        return ["sh", "-c", command]
     argv = shlex.split(command)
     if argv and os.path.isfile(os.path.join(root, argv[0])) and argv[0].endswith((".py", ".js")):
         argv = ["python3" if argv[0].endswith(".py") else "node"] + argv
@@ -477,11 +480,6 @@ class Session:
             argv = argv_of(command, self.root)
         except ValueError as e:
             return f"RUN {command}: could not read it ({e})"
-        signs = shell_signs(command)
-        if signs:
-            inner = command.replace("'", "'\\''")
-            return (f"RUN {command}: not run. RUN starts one program, not a shell, so {' and '.join(signs)} would reach it as plain "
-                    f"words. Ask for the shell by name:\nRUN sh -c '{inner}'")
         if not argv or not self.confirm(f"Run: {command}?"):
             return f"RUN {command}: the user said no"
         try:

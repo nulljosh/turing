@@ -3,7 +3,7 @@
 On 2026-12-18 the untrained coder passed 8 of 30 runs of eval/terminal_tasks.py. With the harness fixed she used real
 commands and still lost on details: a stray backslash in a quoted path, sizes rounded by du, a step left out. So she
 practises: each job is made here from a seed, she answers with RUN lines, they run in a scratch folder the way
-`samantha code` runs them (one program a line, no shell unless she asks for one), and only an answer that leaves exactly
+`samantha code` runs them (one command a line, through a shell only when the line is a shell line), and only an answer that leaves exactly
 the wanted folder is learned. The jobs are ours and made of random names, so nothing is copied from the dev set.
 
 Her commands run here, so only on Kaggle or in CI, as the user nobody when the kernel is root. training/kaggle/track.py
@@ -22,6 +22,8 @@ import tempfile
 
 if "system_for" not in globals():  # run or imported on its own, not bundled above a kernel
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
+    from code_reply import shell_signs
     from fix_rows import may_run, system_for
 
 WORDS = ("amber birch cedar delta ember fjord grove harbor iris jasper kelp lotus maple nectar olive pebble quartz river "
@@ -105,7 +107,7 @@ def job_unique(rng):
     files = {f"{name}.txt": "".join(rng.choice(pool) + "\n" for _ in range(9))}
     want = "".join(x + "\n" for x in sorted(set(files[f"{name}.txt"].split())))
     return (f"Sort {name}.txt from a to z and drop the lines that repeat. Write the result to {name}-clean.txt and leave {name}.txt alone.", files,
-            {**files, f"{name}-clean.txt": want}, [f"sort -u {name}.txt -o {name}-clean.txt"])
+            {**files, f"{name}-clean.txt": want}, [f"sort -u {name}.txt > {name}-clean.txt"])
 
 
 def job_swap(rng):
@@ -217,7 +219,7 @@ def shell_right(task, reply, allow=False):
                     os.chown(p, 65534, 65534)
         for command in commands:
             try:
-                p = subprocess.run(shlex.split(command), cwd=box, stdin=subprocess.DEVNULL, capture_output=True, timeout=COMMAND_SECONDS,
+                p = subprocess.run(["sh", "-c", command] if shell_signs(command) else shlex.split(command), cwd=box, stdin=subprocess.DEVNULL, capture_output=True, timeout=COMMAND_SECONDS,
                                    env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": box, "LC_ALL": "C"}, **as_nobody)
             except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
                 return False

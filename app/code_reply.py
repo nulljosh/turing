@@ -163,9 +163,9 @@ def actions_in(text, hint=None):
 
 HANDS = """
 
-This request is about the files themselves, so do it with commands: RUN mv, cp, rm, mkdir, tar, chmod or git, one program a
-line. For a pipe or a redirect, RUN sh -c '...'. Writing a file adds or replaces that one file and never moves or deletes
-another. Afterwards RUN ls or find and check the result is what was asked."""
+This request is about the files themselves, so do it with commands: RUN mv, cp, rm, mkdir, tar, chmod or git, one command a
+line. Writing a file adds or replaces that one file and never moves or deletes another. Afterwards RUN ls or find and check
+the result is what was asked."""
 
 
 def about_files(request):
@@ -187,9 +187,10 @@ def try_again(request, failing, messages):
 
 
 def shell_signs(command):
-    """The pipes, redirects and chains a command line uses outside its quotes, e.g. ["|", ">"]. RUN starts one program
-    and never a shell, so these would reach it as plain words: "grep x a.log | sort" looks for files named | and sort, and
-    "rm *.tmp" for one file called *.tmp. (A pattern given to find or a test runner is theirs to match.)"""
+    """The pipes, redirects and chains a command line uses outside its quotes, e.g. ["|", ">"]: it needs a shell. Without
+    one they reach the program as plain words: "grep x a.log | sort" looks for files named | and sort, "rm *.tmp" for one
+    file called *.tmp. (A pattern given to find or a test runner is theirs to match.) Refusing such a line with a hint was
+    worse: she sent the whole list again, and packing the files she had just deleted emptied the archive (2026-12-18)."""
     bare = re.sub(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"", "_", command)
     found = re.findall(r"\|\|?|&&?|;|>>?|<|\$\(|`", bare)
     if re.match(r"(cat|chmod|cp|du|grep|gzip|head|ls|mv|rm|sed|sort|tail|tar|touch|wc|zip)\b", bare):
