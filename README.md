@@ -21,18 +21,18 @@
 
 ## How she's measured
 
-| Check | Score |
-| --- | --- |
-| Actions eval | 295 / 295 |
-| Project eval | 29 / 29 |
-| Knowledge sweep | 62 / 65 (was 47) |
-| Confidently wrong answers | 0 (was 18) |
-| Picker on unseen requests | 75% (was 6%) |
-| Coding bench: fix a bug or build an app | 6 to 7 / 11 (was 1 / 6) |
-| Multi-step task | 5.3 s (was minutes) |
-| Memory for the hands model | 3.5 GB (was 7.6) |
+| Check | Score | Last measured |
+| --- | --- | --- |
+| Picks the right tool, 420 sealed requests | 94% | 2026-11-18 |
+| Her tools do the right thing | 295 / 295 | 2026-12-18 |
+| Fixes a bug or builds a small app | 5 to 7 of 11 over eight full runs (first run: 1 of 6) | 2026-12-18 |
+| Everyday questions answered | 62 / 65 (was 47) | 2026-09-21 |
+| Confidently wrong answers in those | 0 (was 18) | 2026-09-21 |
+| Questions about this project | 29 / 29 | 2026-09-22 |
+| A job with several steps | 5.3 s (was minutes) | 2026-09-20 |
+| Memory her hands need | 3.5 GB (was 7.6) | 2026-09-20 |
 
-From `web/stats.json`, rebuilt on every release by `scripts/stats.py`.
+The numbers live in `scripts/stats.py`, which writes `web/stats.json`. The coding bench runs on GitHub every day. The September rows need a Mac with 16 GB to run again.
 
 ## Get it
 

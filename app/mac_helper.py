@@ -3,10 +3,14 @@ reads a PDF. The Mac download carries them compiled (gui/build.sh); a source che
 import os
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the checkout, or Samantha.app/Contents/Resources/app
-BUILT = os.path.join(HERE, "..", "..", "Helpers")
+BUILT = (os.path.join(HERE, "..", "..", "Helpers"), os.path.join(HERE, "gui", "build", "Samantha.app", "Contents", "Helpers"))
 
 
 def mac_helper(name):
-    """The start of the command that runs one helper: the app's compiled copy, or swift and the script."""
-    built = os.path.normpath(os.path.join(BUILT, name))
-    return [built] if os.access(built, os.X_OK) else ["swift", os.path.join(HERE, "swift", name + ".swift")]
+    """The start of the command that runs one helper: a compiled copy (the download's, or one gui/build.sh made here), else
+    swift and the script. Compiled is faster, and Xcode 15's swift cannot run the PDF script at all."""
+    for folder in BUILT:
+        built = os.path.normpath(os.path.join(folder, name))
+        if os.access(built, os.X_OK):
+            return [built]
+    return ["swift", os.path.join(HERE, "swift", name + ".swift")]

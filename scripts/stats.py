@@ -11,16 +11,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 
-# Fixed measured results from eval runs (tools and actions re-measured 2026-09-21, the rest 2026-09-20). Update these when re-running evals.
+# Fixed measured results from eval runs, each with its date. Update these, and README's table, when re-running evals.
 MEASURED = {
     "tools": {"before": 0, "after": 30},
-    "actions_eval": "295/295",  # eval/actions.py, model-free, re-run 2026-12-09 (the set grew from 77)
+    "actions_eval": "295/295",  # eval/actions.py, model-free, re-run 2026-12-18 (the set grew from 77)
     "knowledge_sweep": {"before": "47/65", "after": "62/65"},  # eval/basic_questions.py 2026-09-21
     "confidently_wrong": {"before": 18, "after": 0},
-    "picker_unseen_percent": {"before": 6, "after": 75},  # regex router 30/463, her own picker 692/834, eval/hands.py
-    "project_eval": "29/29",
-    "coding_bench": {"before": "1/6", "after": "6-7/11"},  # eval/app_bench.py in code.yml, seeded 3-run majority, 2026-12-09: 6, 5, 6, 7
-    "chat_tests": "18/18",
+    "picker_unseen_percent": {"before": 6, "after": 94},  # regex router 30/463 in September; run 29 (8.0) 395/420 on sealed heldout15, 2026-11-18: not the same set
+    "project_eval": "29/29",  # 2026-09-22, the rest below 2026-09-20
+    "coding_bench": {"before": "1/6", "after": "5-7/11"},  # eval/app_bench.py in code.yml, 3-run majority, 2026-12-09 to 18: 7, 7, 5, 7, 5, 6, 7, 6 (152 of 264 runs)
+    "chat_tests": "27/27",  # tests/test_chat.py, 2026-12-18
     "faq_paraphrase": "13/16",
     "multistep_latency_seconds": {"before": "minutes (8B)", "after": 5.3},
     "hands_model_memory_gb": {"before": 7.6, "after": 3.5},

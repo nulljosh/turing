@@ -31,11 +31,11 @@ class Layout(unittest.TestCase):
         import tools_agent
         import tools_badge
         import tools_dev
-        import tools_gui
+        import mac_helper
         import tools_logo
 
         for path in (ask.REPO, ask_faq.REPO, ask_web.REPO, tools_badge.HERE,
-                     tools_gui.HERE, tools_dev._THIS_REPO):
+                     mac_helper.HERE, tools_dev._THIS_REPO):
             self.assertEqual(Path(path), REPO)
         self.assertEqual(Path(ask.ADAPTER), REPO / 'ada-1-adapter')
         self.assertEqual(Path(tools_agent.HANDS_ADAPTER), REPO / 'hands-adapter')

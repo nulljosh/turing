@@ -40,11 +40,12 @@ class Helpers(unittest.TestCase):
 
     def test_checkout_and_download(self):
         """A checkout runs the script, which exists; the download runs its compiled copy."""
-        for name in ("ocr", "ax", "pdf"):
-            argv = mac_helper.mac_helper(name)
-            self.assertEqual(argv[0], "swift")
-            self.assertTrue(os.path.exists(argv[1]), argv)
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(mac_helper, "BUILT", d):
+        with mock.patch.object(mac_helper, "BUILT", ()):
+            for name in ("ocr", "ax", "pdf"):
+                argv = mac_helper.mac_helper(name)
+                self.assertEqual(argv[0], "swift")
+                self.assertTrue(os.path.exists(argv[1]), argv)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(mac_helper, "BUILT", ("/nowhere", d)):
             open(os.path.join(d, "ocr"), "w").close()
             os.chmod(os.path.join(d, "ocr"), 0o755)
             self.assertEqual(mac_helper.mac_helper("ocr"), [os.path.normpath(os.path.join(d, "ocr"))])
