@@ -168,10 +168,18 @@ line. Writing a file adds or replaces that one file and never moves or deletes a
 the result is what was asked."""
 
 
+ON_FILES = re.compile(r"\b(renam\w*|mov(e|ing)|delet\w*|remov\w*|archiv\w*|(un)?pack|(un)?zip|tidy|sort out|copy|copies|executable|permissions?|git|put|"
+                      r"(biggest|largest|smallest|newest|oldest) files?)\b", re.I)
+A_FILE = re.compile(r"\b(files?|folders?|director(y|ies)|repository|logs?|pdfs?|photos?|pictures|notes|reports)\b|\b\w+/(\s|[.,?]|$)|(^|\s)\.\w{2,5}\b|\w\.(sh|txt|csv|md|log|json|pdf|jpe?g|png|zip|gz|env|conf|ini|ya?ml)\b", re.I)
+ON_CODE = re.compile(r"\b(function|class|method|variable|module|bugs?|fix|crash\w*|refactor\w*|app|program|button|feature|page|form|parser|"
+                     r"(write|make|create|build) (me )?(a|an) [\w -]*(script|tool|command|game|api|site))\b|\w\.(py|m?js|ts|tsx|swift|go|rs|rb|c|cpp|html|css)\b", re.I)
+
+
 def about_files(request):
-    """Whether a request is for work on files as they are (move, rename, delete, pack, permissions, git), not on code."""
-    return bool(re.search(r"\b(renam|mov(e|ing)\b|delet|archiv|unpack|unzip|pack\b|zip\b|tar\b|executable\b|permission|duplicate|copies\b|git (repo|commit)"
-                          r"|(biggest|largest|smallest|newest|oldest) files?)", request or "", re.I))
+    """Whether a request is for work on files as they are (move, rename, delete, pack, permissions, git), not on code. "Add a
+    delete button" and "write a script that renames photos" are code: told to use mv and rm for those, she would not write them."""
+    text = request or ""
+    return bool(ON_FILES.search(text) and A_FILE.search(text) and not ON_CODE.search(text))
 
 
 def try_again(request, failing, messages):
