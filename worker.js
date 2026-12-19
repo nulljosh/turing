@@ -222,7 +222,7 @@ const PI_NAMES = new Map([...PI_APPS.filter(a => a !== "Apps").map(a => [a.toLow
   ["note", "Notes"], ["reminder", "Reminders"], ["minesweeper", "Mines"], ["pong", "Paddle"], ["breakout", "Bricks"], ["calc", "Calculator"], ["pictures", "Photos"], ["videos", "Movies"], ["console", "Terminal"]]);
 const PI_TAKEN = new Set([...PI_APPS.map(a => a.toLowerCase()), "finder", "browser", "samantha", "brick", "console", "hello", "loop", "fpkeep", "plankc", "hamurabi", "trash"]);   // card_name_taken
 const PI_GAMES = new Set(["Mines", "Toroid", "Hamurapi", "Solitaire", "Paddle", "Bricks", "Depths", "Snake", "Chess"]);
-const OPEN_RE = /^(?:open|launch|start|run|show(?: me)?|bring up|pull up|go to|switch to|play)(?: up)?\s+(?:a game of |the |my |some |a )?(.+?)(?:\s+(?:app|game|window))?$/i;
+const OPEN_RE = /^(?:open|launch|start|run|(?:let me )?(?:look at|check)|let me see|show(?: me)?|bring up|pull up|go to|switch to|play)(?: up)?\s+(?:a game of |the |my |some |a )?(.+?)(?:\s+(?:app|game|window))?$/i;
 function piOpens(t) {   // the app "open my calendar" or "play chess" names, or ""
   const m = t.match(OPEN_RE), app = m && PI_NAMES.get(m[1].toLowerCase());
   return app && (!/^play/i.test(t) || PI_GAMES.has(app) || app === "Music") ? app : "";
@@ -362,6 +362,7 @@ export function piGuard(text, messages, sys = "") {
   // "read NOTES" for the NOTES.TXT a listing just showed: the model drops the ending, the card needs it
   const whole = n => n.includes(".") ? n : (messages.map(m => String(m?.content || "")).join("\n").match(new RegExp("\\b" + n.replace(/[^\w-]/g, "") + "\\.[a-z0-9]{1,3}\\b", "i")) || [n])[0];
   const out = text.split("\n").map(l => l.replace(/^\[\[read ([^\[\]]+)\]\]$/, (_, n) => `[[read ${whole(n.trim())}]]`)
+    .replace(/^\[\[read ((?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|org|net|ca|io|dev|edu|gov)(?:\/[^\s\[\]]*)?)\]\]$/i, (_, at) => `[[browse ${/^http/i.test(at) ? at : "https://" + at}]]`)   // "read me example.org/about" is a page, not a file on the card
     .replace(/^\[\[open ([^\[\]]+)\]\]$/, (a, n) => PI_NAMES.has(n.trim().toLowerCase()) ? `[[open ${PI_NAMES.get(n.trim().toLowerCase())}]]` : a)).filter(l => {
     if (/^```/.test(l)) { code = !code; return true; }
     const m = !code && l.match(/^\[\[([a-z]+)\s*([^\[\]]*)\]\]$/);

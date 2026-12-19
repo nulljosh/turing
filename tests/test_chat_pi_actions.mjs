@@ -65,6 +65,11 @@ is(piGuard("Sure.\n[[open Music]]", [U("I feel like a game of chess")]), "Sure."
 is(piGuard("Noted.\n[[note dentist tuesday at 3]]", [U("could you jot this down, dentist tuesday at 3")]), "Noted.\n[[note dentist tuesday at 3]]", "jot it down is a note:");
 is(piGuard("I will.\n[[remind call the bank]]", [U("don't let me forget to call the bank")]), "I will.\n[[remind call the bank]]", "don't let me forget is a reminder:");
 is(piGuard("Sure.\n[[open calc]]", [U("get the calculator up")]), "Sure.\n[[open Calculator]]", "an app opens by its own name:");
+is(piGuard("[[read example.org/about]]", [U("read me example.org/about")]), "Let me look.\n[[browse https://example.org/about]]", "a web address is a page, not a file:");
+is(piGuard("[[read evil.example.com/x]]", [U("read notes.txt")]), "", "and only one the person named:");
+is(piGuard("[[read todo.txt]]", [U("read todo.txt to me")]), "Let me look.\n[[read todo.txt]]", "a file is still a file:");
+for (const [q, want] of [["let me look at stocks", "[[open Stocks]]"], ["check my calendar", "[[open Calendar]]"], ["look at my photos", "[[open Photos]]"]]) if (!piAction(q).endsWith(want)) fail(q, piAction(q));
+for (const q of ["check the oven", "let me see", "look at that bird", "check notes.txt"]) if (piAction(q)) fail("not an app:", q, piAction(q));
 if (piAction("say that shorter")) fail("a follow-up was read out:", piAction("say that shorter"));
 const saved = r => [U("save it as a.c"), A("```\nx\n```\n[[save a.c]]"), U("The Pi ran your actions. Results:\nsave a.c: " + r + "\n")];
 is(piGuard("Saved.\n[[list]]", saved("saved")), "Saved.", "a save that worked ends it:");
