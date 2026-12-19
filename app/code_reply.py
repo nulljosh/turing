@@ -186,6 +186,26 @@ def try_again(request, failing, messages):
         "The folder is as they left it. RUN ls or find to see it, then do only what is left."
 
 
+def loses_files(command):
+    """Whether a command line can delete, move or overwrite something: rm, mv, find -delete, git reset, a > redirect."""
+    bare = re.sub(r"\d?>\s*(/dev/null|&\d)", "", command)
+    return bool(re.search(r"\b(rm|rmdir|mv|truncate|dd|shred)\b|-delete\b|\bgit\s+(rm|reset|clean|checkout|restore)\b|(?<![-=>])>(?![>=])", bare))
+
+
+def in_order(run, commands):
+    """One reply's commands run in order, their results. After one fails (or is refused), a later one that deletes, moves or
+    overwrites is not run: she packed two reports with a wrong path, and the next line deleted the only copies of them
+    (term_archive, 2026-12-18)."""
+    out, failed = [], ""
+    for command in commands:
+        if failed and loses_files(command):
+            out.append(f"RUN {command}: not run, because `{failed}` before it did not work. Put that right first.")
+            continue
+        out.append(run(command))
+        failed = failed or ("" if re.search(r": exit [05]\n", out[-1]) else command)
+    return out
+
+
 def shell_signs(command):
     """The pipes, redirects and chains a command line uses outside its quotes, e.g. ["|", ">"]: it needs a shell. Without
     one they reach the program as plain words: "grep x a.log | sort" looks for files named | and sort, "rm *.tmp" for one

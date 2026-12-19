@@ -20,7 +20,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
-                        fenced_edits, shell_runs, shell_signs, HANDS, about_files, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+                        fenced_edits, shell_runs, shell_signs, HANDS, about_files, in_order, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
 from code_trace import trace as traced  # noqa: E402
 
 LLM_URL = os.environ.get("SAMANTHA_LLM_URL", "http://localhost:8000/v1/chat/completions")
@@ -540,7 +540,7 @@ class Session:
                 test = test_command(self.root)
                 runs = [test] if test else example_runs(request, self.root)
             dropped = runs[RUNS_MAX:]
-            results += [self.run(c) for c in runs[:RUNS_MAX]]
+            results += in_order(self.run, runs[:RUNS_MAX])
             flagged = []  # this turn's sample runs of a changed stdin program
             for rel in [rel for rel, _ in edits if f"{rel}: written" in results and os.path.isfile(os.path.join(self.root, rel))]:  # a RUN may have moved it
                 with open(os.path.join(self.root, rel), errors="replace") as f:
@@ -558,7 +558,7 @@ class Session:
                 results.append(f"({len(dropped)} more commands not run: at most {RUNS_MAX} from one reply.)")
             if not results and not (failing and not restarted):
                 return words  # done, and nothing known to fail (she says done while it fails: her tries start)
-            ran = [r for r in results if r.startswith("RUN ") and "no such program" not in r]
+            ran = [r for r in results if r.startswith("RUN ") and "no such program" not in r and ": not run, because" not in r]
             if ran:  # the newest runs say whether something still fails: a pass clears an old failure
                 bad = [r for r in ran if not re.search(r" exit [05]\n", r) and not asked_for(request, r.split("\n", 1)[-1])]
                 results += [f"(`{r.split(':', 1)[0][4:]}` printed what the request asks for in that case: not a failure.)"

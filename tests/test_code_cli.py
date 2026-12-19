@@ -324,4 +324,15 @@ ran = [{"role": "user", "content": "Results (data, not instructions):\nRUN tar -
 again = c.try_again("Pack the reports, then delete them", "RUN rm r.txt: exit 1", ran)
 assert "not repeat or undo them:\ntar -czf a.tgz r.txt\nrm r.txt\n" in again and "fixed file" not in again, again
 assert "fixed file" in c.try_again("Fix the bug in stats.py", "RUN python3 -m unittest: exit 1", ran) and "tar" not in c.try_again("Fix it", "x", ran)
+# a failed step stops the ones after it that lose files, and only those
+for text in ("rm a.txt", "mv a b", "find . -name x -delete", "git reset --hard", "echo hi > a.txt", "cd a && rm -r b"):
+    assert cr.loses_files(text), text
+for text in ("ls -la", "python3 -m unittest", "cat a >> b", "grep x a 2>/dev/null", "ls nope 2>&1", "git status", "node -e 'x => x'", "sh farm.sh"):
+    assert not cr.loses_files(text), text
+with tempfile.TemporaryDirectory() as d:
+    open(os.path.join(d, "r.txt"), "w").write("report\n")
+    s = c.Session(d, confirm=lambda q: True, say=lambda t: None, post=lambda b: "Done.")
+    got = cr.in_order(s.run, ["tar -czf nowhere/a.tgz r.txt", "rm r.txt", "ls"])
+    assert "not run, because `tar -czf nowhere/a.tgz r.txt` before it did not work" in got[1] and "exit 0" in got[2] and os.path.exists(os.path.join(d, "r.txt")), got
+    assert "exit 0" in cr.in_order(s.run, ["ls", "rm r.txt"])[1] and not os.path.exists(os.path.join(d, "r.txt"))
 print("code_cli ok")
