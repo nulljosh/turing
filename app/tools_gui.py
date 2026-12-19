@@ -10,7 +10,8 @@ import shutil
 import subprocess
 import tempfile
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from mac_helper import mac_helper  # noqa: E402
+
 KEYS = {"return": "return", "enter": "enter", "tab": "tab", "escape": "esc", "esc": "esc", "space": "space",
         "delete": "delete", "backspace": "delete", "up": "arrow-up", "down": "arrow-down", "left": "arrow-left",
         "right": "arrow-right", "page up": "page-up", "page down": "page-down", "home": "home", "end": "end"}
@@ -37,7 +38,7 @@ def screen_boxes():
     os.close(fd)
     try:
         _run(["screencapture", "-x", "-m", "-t", "png", shot], timeout=15)
-        out = _run(["swift", os.path.join(HERE, "swift", "ocr.swift"), "--boxes", shot], timeout=90)
+        out = _run([*mac_helper("ocr"), "--boxes", shot], timeout=90)
     finally:
         os.unlink(shot)
     return parse_boxes(out)
@@ -67,7 +68,7 @@ def parse_boxes(out):
 def ax_boxes():
     """Every labeled element in the frontmost app from the accessibility tree, as (label, x, y) centers in points.
     Finds buttons that show an icon and no words. [] when Accessibility is not allowed or nothing is labeled."""
-    return parse_ax(_run(["swift", os.path.join(HERE, "swift", "ax.swift")], timeout=60))
+    return parse_ax(_run(mac_helper("ax"), timeout=60))
 
 
 def parse_ax(out):

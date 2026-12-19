@@ -35,6 +35,10 @@ cp "$ROOT"/app/*.py "$APP/Contents/Resources/app/app/"
 if [ -f "$ROOT/models/samantha-coder-lora.gguf" ]; then
   mkdir -p "$APP/Contents/Resources/app/models" && cp "$ROOT/models/samantha-coder-lora.gguf" "$APP/Contents/Resources/app/models/"
 fi
+for H in ocr ax pdf; do  # without them she can't read the screen, a button or a PDF; codesign --deep signs this folder
+  [ -x "$DEV_APP/Contents/Helpers/$H" ] || { echo "error: $DEV_APP has no Helpers/$H, build it with gui/build.sh" >&2; exit 1; }
+done
+mkdir -p "$APP/Contents/Helpers" && cp "$DEV_APP"/Contents/Helpers/* "$APP/Contents/Helpers/"
 cp "$ROOT/requirements.txt" "$ROOT/VERSION" "$APP/Contents/Resources/app/"
 cp "$ROOT/docs/FAQ.md" "$APP/Contents/Resources/app/docs/"
 cp launcher.sh "$APP/Contents/Resources/launcher.sh"

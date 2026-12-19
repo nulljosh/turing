@@ -41,6 +41,7 @@ def _sh(argv, timeout=5):
 
 
 # the pure tools live in their own files; every name is re-exported here so tools.py, the tests and ROUTES are unchanged
+from mac_helper import mac_helper  # noqa: E402
 from util_math import *  # noqa: F401,F403
 from util_math import _num, _eval, _OPS, _FUNCS, _CONSTS, _LENGTH, _MASS, _VOLUME, _TIME, _UNIT_ALIASES, _TEMPS, _MORSE  # noqa: F401
 from util_dates import *  # noqa: F401,F403
@@ -268,8 +269,7 @@ def read_screen(query=""):
     os.close(fd)
     try:
         _sh(["screencapture", "-x", "-t", "png", shot], timeout=15)
-        script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "swift", "ocr.swift")
-        text = _sh(["swift", script, shot], timeout=90)
+        text = _sh([*mac_helper("ocr"), shot], timeout=90)
     finally:
         os.unlink(shot)
     if not text:

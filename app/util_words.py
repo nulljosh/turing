@@ -1,14 +1,39 @@
 """Samantha's word tools: what she remembers for you (remember, recall, forget) and what a word means (define_word,
 the Mac's own dictionary, offline). Split out of tools_util.py, which re-exports every name here, so callers and the
 ROUTES table are unchanged."""
+import ctypes
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _mac_definition(word):
+    """The Mac dictionary's entry for a word, "" when it has none. Asked directly through ctypes: a Swift script took 27 s
+    to compile on its first call (then read as "no entry"), and needs Apple's developer tools, which most Macs lack."""
+    class Range(ctypes.Structure):
+        """CFRange: where the word starts in the text, and its length."""
+        _fields_ = [("location", ctypes.c_long), ("length", ctypes.c_long)]
+
+    utf8, ref = 0x08000100, ctypes.c_void_p
+    cf, cs = (ctypes.CDLL(f"/System/Library/Frameworks/{n}.framework/{n}") for n in ("CoreFoundation", "CoreServices"))
+    for call, gives, takes in ((cf.CFStringCreateWithCString, ref, [ref, ctypes.c_char_p, ctypes.c_uint32]),
+                               (cf.CFStringGetLength, ctypes.c_long, [ref]), (cf.CFRelease, None, [ref]),
+                               (cf.CFStringGetCString, ctypes.c_bool, [ref, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]),
+                               (cs.DCSCopyTextDefinition, ref, [ref, ref, Range])):
+        call.restype, call.argtypes = gives, takes
+    asked = cf.CFStringCreateWithCString(None, word.encode(), utf8)
+    if not asked:
+        return ""
+    found = cs.DCSCopyTextDefinition(None, asked, Range(0, cf.CFStringGetLength(asked)))
+    cf.CFRelease(asked)
+    if not found:
+        return ""
+    text = ctypes.create_string_buffer(4 * cf.CFStringGetLength(found) + 1)
+    read = cf.CFStringGetCString(found, text, len(text), utf8)
+    cf.CFRelease(found)
+    return text.value.decode() if read else ""
 
 
 def define_word(word):
@@ -16,13 +41,12 @@ def define_word(word):
     word = " ".join(re.sub(r"[^\w' -]", " ", word).split())[:60]
     if not word:
         return 'Define what? Say it like "define serendipity".'
-    if sys.platform != "darwin" or not shutil.which("swift"):
+    if sys.platform != "darwin":
         return "Definitions come from the Mac's dictionary, and this machine has none."
     try:
-        out = subprocess.run(["swift", os.path.join(HERE, "swift", "define.swift"), word],
-                             capture_output=True, text=True, timeout=60).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        out = ""
+        out = _mac_definition(word)
+    except (OSError, AttributeError):
+        return "I couldn't open this Mac's dictionary just now."
     if not out:
         return f"The dictionary on this Mac has no entry for {word}."
     # ponytail: first sense only, the word's history (ORIGIN) and phrases dropped; a --full flag if people ask

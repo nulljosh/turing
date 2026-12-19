@@ -5,7 +5,7 @@ name: apps
 on:
   push:
     branches: [main, "apps-*"]
-    paths: ["ios/**", "gui/**", "web/fonts/**", "scripts/mac-shots.sh", "tests/mock_pipe.py", ".github/workflows/apps.yml"]
+    paths: ["ios/**", "gui/**", "swift/**", "web/fonts/**", "scripts/mac-shots.sh", "tests/mock_pipe.py", ".github/workflows/apps.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -72,6 +72,13 @@ jobs:
           ARCHS="arm64 x86_64" ./gui/build.sh
           ditto -c -k --keepParent gui/build/Samantha.app Samantha-unsigned.zip   # gui/package.sh signs it: the certificate stays off GitHub
           [ "$(otool -arch all -l gui/build/Samantha.app/Contents/MacOS/SamanthaGUI | grep -c 'minos 13.0')" = 2 ]
+      - name: Her readers work in the app, with no swift
+        run: |
+          H=gui/build/Samantha.app/Contents/Helpers
+          for B in ocr ax pdf; do [ "$(otool -arch all -l $H/$B | grep -c 'minos 13.0')" = 2 ]; done
+          $H/ocr web/shots/terminal.png | tee ocr.txt | head -3; grep -qi samantha ocr.txt
+          echo "The otter reads this page." > page.txt; cupsfilter page.txt > page.pdf 2>/dev/null; $H/pdf page.pdf | grep "otter reads"
+          $H/ax | grep -x AX
       - name: Pictures
         run: ./scripts/mac-shots.sh shots
       - uses: actions/upload-artifact@v4

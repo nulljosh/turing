@@ -30,6 +30,14 @@ for A in ${ARCHS:-$(uname -m)}; do
   BINS="$BINS build/gui-$A"
 done
 lipo -create $BINS -output "$APP/Contents/MacOS/SamanthaGUI" && rm -f $BINS
+# Her screen, button and PDF readers, compiled: the download has no scripts, and most Macs have no swift (app/mac_helper.py)
+mkdir -p "$APP/Contents/Helpers"
+for H in ocr ax pdf; do
+  BINS=""
+  for A in ${ARCHS:-$(uname -m)}; do swiftc -O -target "$A-apple-macos13.0" "../swift/$H.swift" -o "build/$H-$A"; BINS="$BINS build/$H-$A"; done
+  lipo -create $BINS -output "$APP/Contents/Helpers/$H" && rm -f $BINS
+  codesign --force --sign - "$APP/Contents/Helpers/$H" >/dev/null 2>&1 || true
+done
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

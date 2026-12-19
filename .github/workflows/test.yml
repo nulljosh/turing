@@ -25,6 +25,7 @@ jobs:
       # her hands: the Pixelmator driver's own unit tests, no app needed
       - run: cd pixelmator && python3 -m unittest
       # her image tools: unit tests for the image processing tools, mocked
+      - run: python3 tests/test_words.py
       - run: python3 tests/test_tools_image.py
       # her badge modernizer: step_for and modernize, skips clean on ubuntu (no potrace/swift)
       - run: python3 tests/test_badge.py
