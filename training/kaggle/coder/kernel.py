@@ -10,7 +10,8 @@ What one round does, in order:
    quietly and with --no-deps, so nothing replaces the image's torch or transformers. A pin that fails is retried unpinned.
 2. Loads HumanEval+ (164 tasks) and MBPP+ (378) through evalplus and builds a 10-word overlap filter from their prompts
    (docs/TRAINING-DATA.md asks for a decontamination pass before every round).
-3. Since round 6, no generic rows (ROWS=0): she samples answers to real tasks and learns the ones that pass their tests
+3. Since round 6, no generic rows (ROWS=0): she learns her own answers that pass their tests. Since round 7 they come from
+   the practice round (training/practice.py, training/kaggle/practice); without one she samples here as round 6 did
    (training/self_rows.py, SELF_MIN minutes). With ROWS set, streams this round's rows from Hugging Face with `datasets` (streaming=True, then skip and take: nothing is stored,
    no source is read past the end of this round's slice):
        OpenCoder-LLM/opc-sft-stage2, educational_instruct   MIT      118,278 rows   35 percent of ROWS
@@ -606,7 +607,12 @@ def main():
         chats, report = chats + fixes, report + [line]
         print("data", line, flush=True)
     model, tok = load_model(torch)
-    if "self_chats" in globals():  # training/self_rows.py, bundled above by track.py: her own answers that pass their tests
+    taken = {p["entry_point"].replace("_", "").lower() for probs in problems.values() for p in probs.values()}
+    practice, line = practice_chats(lambda text: overlaps(text, grams), taken) if "practice_chats" in globals() else ([], "no practice")  # noqa: F821
+    if practice:  # training/practice.py: her right answers from the practice round, made on its own GPU time
+        chats, report = chats + practice, report + [line]
+        print(f"CODER {line}", flush=True)
+    elif "self_chats" in globals():  # no practice round to read: training/self_rows.py, her answers sampled here, slowly
         try:
             mine, line = self_chats(CODE_SYSTEM, SEED, lambda text: overlaps(text, grams), functools.partial(own_answers, model, tok, torch))  # noqa: F821
         except Exception as e:  # said in the round's log line; her fix rows and our code still train

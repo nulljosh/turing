@@ -2,7 +2,7 @@
 
 Kaggle gives about 30 T4 hours a week and runs 2 GPU sessions at once. The picker alone, every 8 hours, would spend
 more than that. So each day (UTC) belongs to one track: the coder 3 days, the picker and the tool track 2 each,
-about 30 hours in all (HOURS holds the measured or estimated length of a round). Every wake logs any finished round
+about 30 hours in all; the coder's practice round is pushed by hand (HOURS holds the measured or estimated length of a round). Every wake logs any finished round
 of every track at once; only today's track may push, once a day (eval/kaggle-rotation.log remembers what was pushed
 on which date, so a dropped cron run or a refused push is retried at the next wake, never doubled).
 
@@ -61,7 +61,7 @@ def main(force=None, again=False):
     lines = open(STATE).read().splitlines() if os.path.exists(STATE) else []
     done = pushed_on(lines, date.isoformat())
     print(f"{date} is {today_track(date)}'s day" + (f", {force} forced" if force else "") + (f"; pushed today: {', '.join(sorted(done))}" if done else ""))
-    for name in ("picker", "coder", "agent"):
+    for name in ("picker", "practice", "coder", "agent"):
         if run(name, may_push(name, want, done, again), again and name == force):
             lines.append(f"{date.isoformat()} {name}")
     with open(STATE, "w") as f:

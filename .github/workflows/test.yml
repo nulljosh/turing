@@ -73,7 +73,10 @@ jobs:
       - run: python3 tests/test_kaggle_coder.py
       - run: python3 training/fix_rows.py --check
       - run: python3 training/heldout.py --check
+      - run: python3 training/js_rows.py --check
       - run: python3 training/self_rows.py --check
+      - run: python3 training/practice.py --check
+      - run: python3 training/kaggle/practice/kernel.py --check
       - run: python3 tests/test_kaggle_agent.py
       - run: python3 scripts/gen_book.py --check
       - run: python3 tests/test_ram_guard.py

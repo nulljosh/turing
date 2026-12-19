@@ -19,7 +19,11 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-TRACKS = {"coder": "CODER", "agent": "AGENT"}
+TRACKS = {"coder": "CODER", "practice": "PRACTICE", "agent": "AGENT"}
+PARTS = {  # files from training/ put above a track's kernel, in this order: each uses names from the ones before it
+    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py", "heldout.py"),
+    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py"),
+}
 REFUSED = " (next round refused, retrying)"
 
 
@@ -58,17 +62,15 @@ def head(track, seed):
 
 
 def bundle(track, seed):
-    """The one script Kaggle runs: the head, then for the coder her fix-a-bug row maker (training/fix_rows.py, up to its
-    __main__ block) with CODE_SYSTEM, app/code_cli.py's prompt word for word, training/self_rows.py (her own answers that
-    pass their tests) and training/heldout.py (11.0 bar 3), then the kernel itself."""
+    """The one script Kaggle runs: the head, CODE_SYSTEM (app/code_cli.py's prompt word for word), the track's PARTS (each
+    up to its __main__ block), then the kernel itself."""
     text = head(track, seed)
-    if track == "coder":
+    if track in PARTS:
         sys.path.insert(0, os.path.join(ROOT, "app"))
         os.environ.setdefault("SAMANTHA_HEADLESS", "1")
         import code_cli
-        maker = open(os.path.join(ROOT, "training", "fix_rows.py")).read().split('\nif __name__ == "__main__":')[0]
-        text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\n" + maker + "\n\n"
-        for part in ("self_rows.py", "heldout.py"):
+        text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\n"
+        for part in PARTS[track]:
             text += open(os.path.join(ROOT, "training", part)).read().split('\nif __name__ == "__main__":')[0] + "\n\n"
     return text + open(os.path.join(HERE, track, "kernel.py")).read()
 
@@ -146,6 +148,9 @@ def demo():
     script = bundle("coder", 205)  # one file that compiles, with her prompt and the row maker above the kernel
     compile(script, "kernel.py", "exec")
     assert "CODE_SYSTEM = 'You are Samantha" in script and "def fix_chats(" in script and "def self_check(" in script and "def self_chats(" in script
+    drill = bundle("practice", 205)
+    compile(drill, "kernel.py", "exec")
+    assert "def practice_chats(" in script and "def load_tasks(" in drill and "WORKER = " in drill and "def heldout(" not in drill
     assert script.index("def fix_chats(") < script.index("def self_check(") and "fix_rows ok" in script
     for t in TRACKS:
         meta = json.load(open(os.path.join(HERE, t, "kernel-metadata.json"))) if os.path.exists(os.path.join(HERE, t, "kernel-metadata.json")) else None

@@ -43,7 +43,7 @@ Parts: P = picker LoRA, C = coder LoRA (Phi-4-mini). "Rows per T4 round" assumes
 | 3 | Team-ACE/ToolACE | 11.3k / 11 MB | Apache-2.0 | multi-turn tool dialogues, wide API variety, includes no-fit cases | 12 | P, C | all 11.3k for P; 2k for C |
 | 4 | OpenCoder-LLM/opc-sft-stage2 | 436k (educational 118k, evol 111k, mceval 36k, package 171k) / 537 MB | MIT | clean, test-checked code SFT; package_instruct teaches real library use | 11, 13 | C | 3k to 4k (mostly educational + package) |
 | 5 | bigcode/self-oss-instruct-sc2-exec-filter-50k | 50.7k / 90 MB | ODC-By | Python tasks whose answers passed their own tests; no closed-model outputs | 11 | C | 2k to 3k |
-| 6 | nvidia/OpenCodeInstruct | 5M / 6.9 GB | CC-BY-4.0 | code SFT with unit tests and per-row pass rates | 11 | C | stream, keep pass rate >= 0.9, sample 2k to 3k |
+| 6 | nvidia/OpenCodeInstruct | 5M / 6.9 GB | CC-BY-4.0 | code SFT with unit tests and per-row pass rates | 11 | C | stream, keep pass rate >= 0.9, sample 2k to 3k; round 7 takes only its tasks and tests, her own answers are learned |
 | 7 | westenfelder/NL2SH-ALFA | 40.6k train + 300 test / 2.5 MB | MIT | English sentence -> one bash command | 12 | P, C | 5k to 10k for P (shell tool), 2k for C. Hold out the 300 test |
 | 8 | nvidia/Nemotron-Terminal-Corpus | 366k (adapters 226k, skill easy 45k, medium 89k, mixed 5.7k) / 8.2 GB | CC-BY-4.0 | multi-step terminal agent trajectories (Qwen3-8B: 2.5% -> 13% Terminal-Bench 2) | 12, 13 | C | 1.5k to 2.5k from skill_based_easy/medium, cut at 4k tokens |
 | 9 | hitoshura25/cvefixes | 12,987 fixes, 11,726 CVEs / 1.2 GB | Apache-2.0 (relabel of CVEfixes; tool MIT, NVD public domain, code keeps repo licenses) | vulnerable -> fixed diffs with CWE, CVSS, CVE text | 14 | C | 2k to 3k single-function diffs (< 2k tokens) framed as "review this diff: CWE, why, fix" |
@@ -56,6 +56,7 @@ Parts: P = picker LoRA, C = coder LoRA (Phi-4-mini). "Rows per T4 round" assumes
 | 16 | SWE-Gym/OpenHands-SFT-Trajectories (+ SWE-bench/SWE-smith-trajectories) | 491 (+ 76k) | MIT | repo-level bug fixing loops | 12, 13 | C | all 491 truncated; at most 300 shortest SWE-smith ones (Claude-written, see caveat) |
 | 17 | trendmicro-ailab/Primus-Instruct (+ Primus-Seed) | ~1k (+100k to 1M) | ODC-By, auto-gated | security business Q&A; Seed is curated MITRE/CWE/CAPEC/standards text | 14 | C | all of Instruct; skip Seed (continued pretraining does not fit a T4 LoRA round) |
 | 18 | infosecn1nja/soc-triage-opensec-chat, tegridydev/infosec-tool-output | 10k; 4k (22 tools) | CC-BY-4.0; Apache-2.0 | defensive alert triage write-ups; reading scanner output (nmap etc.) | 14, 15 | C | 1k to 2k each, spot-check quality first |
+| 19 | deepmind/code_contests | 13,328 train / 7.5 GB | CC-BY-4.0 | whole programs that read standard input, with tests | 11 | C | train split only, rated up to 1400, her own answers; valid and test are the dev set of eval/program_bench.py |
 
 Also usable as filler: HuggingFaceTB/stackexchange_2025_md configs unix.stackexchange.com (222k), serverfault.com (301k, TLS and header questions), askubuntu.com (376k), reverseengineering.stackexchange.com (8.7k); HuggingFaceH4/stack-exchange-preferences (CC-BY-SA-4.0) for security.stackexchange.com, which the 2025 dump lacks.
 

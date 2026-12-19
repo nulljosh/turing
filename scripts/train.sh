@@ -10,7 +10,7 @@ REPO=nulljosh/turing
 
 status() {
   gh run list -R "$REPO" --workflow train.yml -L 3
-  for t in nightly coder agent; do
+  for t in nightly coder practice agent; do
     echo "== $t"
     gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/eval/kaggle-$t.log?ref=train-log" | tail -n 2
   done
@@ -18,7 +18,7 @@ status() {
 
 case "${1:-coder}" in
   status) status ;;
-  coder|picker|agent|auto)
+  coder|practice|picker|agent|auto)
     gh workflow run train.yml -R "$REPO" --ref main -f track="${1:-coder}" -f again="$([ "$2" = again ] && echo true || echo false)"
     echo "Asked for a round. It takes about a minute to reach Kaggle: train status" ;;
   *) sed -n '2,7p' "$0"; exit 2 ;;

@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Her coder's practice round on Kaggle's two T4s: she answers tasks, the tests decide, her right answers are the output.
+
+The coder kernel's own sampler wrote 1,088 answers in 70 minutes. vLLM batches far better, so each T4 runs one here, and
+training/practice.py (put above this file by training/kaggle/track.py, with fix_rows.py, js_rows.py and self_rows.py)
+makes the tasks, runs the tests and picks the rows. vLLM wants its own torch, so it lives in a separate environment
+built by uv and resolved as of EXCLUDE_NEWER: the last versions known to run on a T4 with Qwen3.
+
+    gh workflow run train.yml -f track=practice        # push a round; the coder's next round reads its output
+
+Output: practice-rows.jsonl ({kind, entry, messages}) and practice-report.txt. Lines starting with PRACTICE reach the log.
+Settings from the environment: SEED, PRACTICE_MIN (answering minutes), TASKS, TRIES. Needs a GPU, so only --check runs
+anywhere else:
+
+    python3 training/kaggle/practice/kernel.py --check
+"""
+import json
+import os
+import random
+import subprocess
+import sys
+import time
+
+BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
+SEED = int(os.environ.get("SEED", "0"))
+PRACTICE_MIN = float(os.environ.get("PRACTICE_MIN", "75"))
+TASKS = int(os.environ.get("TASKS", "4000"))  # more than the clock allows; a round stops at PRACTICE_MIN
+TRIES = int(os.environ.get("TRIES", "4"))
+WORK = "/kaggle/working"
+SCRATCH = "/tmp/practice"
+VLLM, EXCLUDE_NEWER = "vllm==0.8.5.post1", "2025-05-20"
+
+WORKER = '''"""One vLLM on one GPU: answers its share of the tasks until the clock stops it, a line per task."""
+import json, os, sys, time
+from vllm import LLM, SamplingParams
+tasks, out, minutes, tries, seed = json.load(open(sys.argv[1])), sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
+llm = LLM(model=sys.argv[6], dtype="half", max_model_len=4096, gpu_memory_utilization=0.92, seed=seed, enable_prefix_caching=True)
+until, tokens, began = time.time() + minutes * 60, 0, time.time()
+params = SamplingParams(n=tries, temperature=0.8, top_p=0.95, max_tokens=1536)
+with open(out, "w") as f:
+    for i in range(0, len(tasks), 64):
+        if time.time() > until:
+            break
+        part = tasks[i:i + 64]
+        for t, got in zip(part, llm.chat([t["ask"] for t in part], params, use_tqdm=False)):
+            tokens += sum(len(o.token_ids) for o in got.outputs)
+            f.write(json.dumps({"i": t["i"], "replies": [[o.text, o.finish_reason == "stop"] for o in got.outputs]}) + "\\n")
+        f.flush()
+        print(f"worker {out[-7]}: {i + len(part)} tasks, {tokens / (time.time() - began):.0f} tok/s", flush=True)
+'''
+
+
+def shares(tasks, n):
+    """The tasks dealt out to n workers, each with its number."""
+    return [[{"i": i, "ask": t["ask"]} for i, t in enumerate(tasks) if i % n == k] for k in range(n)]
+
+
+def new_lines(handle, rest):
+    """(whole JSON lines written since the last look, the unfinished rest)."""
+    text = rest + handle.read()
+    whole, _, rest = text.rpartition("\n")
+    return [json.loads(line) for line in whole.split("\n") if line], rest
+
+
+def install():
+    """vLLM in its own environment; returns its Python. Raises when it cannot be built."""
+    env = f"{SCRATCH}/env"
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv", "nodejs-wheel-binaries==22.20.0"], check=True, timeout=600)
+    uv = [sys.executable, "-m", "uv"]
+    subprocess.run(uv + ["venv", "--python", "3.11", env], check=True, timeout=600)
+    subprocess.run(uv + ["pip", "install", "-q", "--python", f"{env}/bin/python", "--exclude-newer", EXCLUDE_NEWER, VLLM], check=True, timeout=1800)
+    return f"{env}/bin/python"
+
+
+def answer(python, tasks, gpus):
+    """Start a worker on each GPU and test her answers as they land. Returns [(task, [(reply, finished, passed), ...])]."""
+    from concurrent.futures import ThreadPoolExecutor
+    with open(f"{SCRATCH}/worker.py", "w") as f:
+        f.write(WORKER)
+    procs, files, jobs = [], [], []
+    for k, part in enumerate(shares(tasks, gpus)):
+        with open(f"{SCRATCH}/tasks-{k}.json", "w") as f:
+            json.dump(part, f)
+        out = f"{SCRATCH}/out-{k}.jsonl"
+        files.append(open(out, "w+"))
+        log = open(f"{WORK}/worker-{k}.txt", "w")
+        procs.append(subprocess.Popen([python, f"{SCRATCH}/worker.py", f"{SCRATCH}/tasks-{k}.json", out, str(PRACTICE_MIN), str(TRIES), str(SEED), BASE],
+                                      env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(k), PYTHONPATH=""), stdout=log, stderr=subprocess.STDOUT))
+    rests = [""] * gpus
+    with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) - 1)) as pool:
+        running = True
+        while running:
+            running = any(p.poll() is None for p in procs)  # read once more after the last worker ends
+            for k, f in enumerate(files):
+                got, rests[k] = new_lines(f, rests[k])
+                for line in got:
+                    task = tasks[line["i"]]
+                    jobs.append((task, [(r, ok, pool.submit(right, task, block(r) if ok else None)) for r, ok in line["replies"]]))  # noqa: F821
+            time.sleep(5 if running else 0)
+        for k, p in enumerate(procs):
+            print(f"worker {k} exit {p.returncode}\n" + open(f"{WORK}/worker-{k}.txt").read()[-1500:], flush=True)
+        return [(task, [(r, ok, job.result()) for r, ok, job in answers]) for task, answers in jobs]
+
+
+def main():
+    """Install, read the tasks, answer, test, pick, write."""
+    os.makedirs(SCRATCH, exist_ok=True)
+    began = time.time()
+    gpus = len([x for x in subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.splitlines() if x.startswith("GPU")])
+    if not gpus:
+        sys.exit("No GPU. On Kaggle: Accelerator: GPU T4 x2.")
+    python = install()
+    print(f"vLLM in after {(time.time() - began) / 60:.1f} min, {gpus} GPUs", flush=True)
+    tasks = load_tasks(SEED, TASKS)  # noqa: F821, training/practice.py
+    from huggingface_hub import snapshot_download
+    snapshot_download(BASE)
+    print(f"tasks and model in after {(time.time() - began) / 60:.1f} min", flush=True)
+    tried = answer(python, tasks, gpus)
+    rows = choose_rows(tried, random.Random(SEED))  # noqa: F821
+    if not rows:
+        sys.exit("no right answers: the workers' logs say why")
+    with open(f"{WORK}/practice-rows.jsonl", "w") as f:
+        for i, (task, reply) in enumerate(rows):
+            f.write(json.dumps({"kind": task["kind"], "entry": task.get("entry"), "messages": chat_for(CODE_SYSTEM, task, reply, i)}) + "\n")  # noqa: F821
+    lines = report(tried, rows) + [f"PRACTICE train minutes={(time.time() - began) / 60:.0f}"]  # noqa: F821
+    print("\n".join(lines), flush=True)
+    with open(f"{WORK}/practice-report.txt", "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def self_check():
+    """The pure helpers, and that the worker is Python."""
+    import io
+    compile(WORKER, "worker.py", "exec")
+    parts = shares([{"ask": a} for a in "abc"], 2)
+    assert parts == [[{"i": 0, "ask": "a"}, {"i": 2, "ask": "c"}], [{"i": 1, "ask": "b"}]], parts
+    assert new_lines(io.StringIO('1}\n{"b": 2}\n{"c"'), '{"a": ') == ([{"a": 1}, {"b": 2}], '{"c"')
+    print("practice kernel ok")
+
+
+if __name__ == "__main__":
+    self_check() if "--check" in sys.argv else main()

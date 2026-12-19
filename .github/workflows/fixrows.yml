@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["training/fix_rows.py", "training/self_rows.py", ".github/workflows/fixrows.yml"]
+    paths: ["training/fix_rows.py", "training/self_rows.py", "training/js_rows.py", "training/practice.py", ".github/workflows/fixrows.yml"]
 
 permissions:
   contents: read
@@ -15,7 +15,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +24,9 @@ jobs:
       - run: pip install -q datasets transformers jinja2
       - run: python3 training/fix_rows.py --check
       - run: python3 training/fix_rows.py --live 60
+      - run: pip install -q pyarrow huggingface_hub
+      - run: python3 training/practice.py --check
+      - run: python3 training/practice.py --live 25  # the practice tasks, with the datasets' own answers
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu
       - run: python3 training/self_rows.py --check
       - run: python3 training/self_rows.py --live  # her own answers (round 6 on), sampled from a tiny Qwen on the CPU
