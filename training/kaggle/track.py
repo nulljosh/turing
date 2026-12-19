@@ -23,7 +23,7 @@ TRACKS = {"coder": "CODER", "practice": "PRACTICE", "agent": "AGENT"}
 PARTS = {  # files from training/ put above a track's kernel, in this order: each uses names from the ones before it
     "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py", "heldout.py"),
     "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py"),
-    "agent": ("../eval/bfcl.py",),
+    "agent": ("../eval/bfcl.py", "shell_rows.py"),
 }
 REFUSED = " (next round refused, retrying)"
 
@@ -126,6 +126,7 @@ def main(track, may_launch=True, beside=False):
         lines.append(f"{now} {'error' if 'ERROR' in status else 'complete'} {summary(text, TRACKS[track])}")
         logged = True
         print(lines[-1])
+        print("\n".join(re.findall(r"(?:base|tuned) confusion \(gold, said\):[^\n]{0,600}", plain(text))))  # where a tools round goes wrong
     if may_launch:
         seed = 200 + sum(" launched " in line for line in lines)
         pushed = launch(track, seed).strip()

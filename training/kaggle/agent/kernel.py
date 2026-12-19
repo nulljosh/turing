@@ -11,7 +11,7 @@ Data, pulled in the kernel with `datasets` (column names checked on the datasets
   nvidia/When2Call, CC-BY-4.0. train_sft/train (15,000): tools (JSON strings), messages [{role, content}] = user, assistant.
     Its answers are all clarifying questions or "unable" replies: no calls. train_pref/train (9,000): tools, messages
     [user], chosen_response {role, content}, rejected_response. The chosen replies carry the calls, written
-    '<TOOLCALL>[{"name": ..., "arguments": {...}}]</TOOLCALL>', so the When2Call share is half train_sft and half
+    '<TOOLCALL>[{"name": ..., "arguments": {...}}]</TOOLCALL>', so since round 4 the When2Call share is all
     train_pref's chosen reply (PREF); rejected replies are unused. test/mcq (3,652; test/llm_judge is a 300-row subset):
     uuid, source, source_id, question, correct_answer (tool_call, request_for_info, cannot_answer, direct), answers (one
     reply per label), target_tool (the tool's JSON schema, or null), tools, orig_tools, orig_question, held_out_param.
@@ -26,8 +26,8 @@ Data, pulled in the kernel with `datasets` (column names checked on the datasets
     bash2 (a second accepted command) and difficulty. A row becomes one run_shell call.
   A training row whose request matches a sentence of either test set is dropped.
 
-Budget: ROWS=6000 at MIX=45,35,20 is 2,700 When2Call (1,350 sft + 1,350 pref), 2,100 ToolACE and 1,200 NL2SH. Each source
-is read as one contiguous window, a little longer than needed, whose start depends on SEED alone (a golden-ratio walk: each
+Budget: ROWS=6000 at MIX=45,35,20 is 2,700 When2Call (train_pref), 2,100 ToolACE and 1,200 NL2SH. Each source
+but NL2SH (training/shell_rows.py picks from all of it) is read as one contiguous window, a little longer than needed, whose start depends on SEED alone (a golden-ratio walk: each
 seed reads its own slice). Rows over MAXLEN tokens are dropped, never cut. Time, estimated (the kernel prints its measured
 pace after 10 steps): ~520 tokens a row, ~3.1M tokens a round. A T4 has no bf16 and fp16 overflowed Qwen3.5-2B
 (kaggle_train.py, 2026-11-17), so it trains in fp32 with gradient checkpointing at roughly 1.0M to 1.3M tokens an hour:
@@ -50,7 +50,7 @@ Scores, one machine-readable line each, before and after training (parse_agent r
 Output: the LoRA adapter (not merged), the tokenizer and agent-scores.json in OUT. The first NaN or infinite loss or
 grad_norm stops the run with nothing saved, as in kaggle_train.py. Settings come from the environment (a launcher prepends
 os.environ.setdefault lines, as nightly.py does): BASE (Qwen/Qwen3.5-2B), SEED (7), ROWS (6000), MIX (45,35,20), PREF
-(0.5), EPOCHS (1), MAXLEN (1024), BATCH (1), ACCUM (16), LR (1e-4), SCORE_N (500), SCORE_SH (300), SCORE_BATCH (8),
+(1), EPOCHS (1), MAXLEN (1024), BATCH (1), ACCUM (16), LR (1e-4), SCORE_N (500), SCORE_SH (300), SCORE_BATCH (8),
 TRAIN_MIN (200), ROUND_MIN (270), OUT (/kaggle/working/agent-adapter).
     kaggle kernels push -p training/kaggle/agent       # GPU and internet are on in kernel-metadata.json
     python3 training/kaggle/agent/kernel.py --check    # the pure helpers on hand-written rows, standard library only
@@ -66,7 +66,7 @@ import time
 BASE = os.environ.get("BASE", "Qwen/Qwen3.5-2B")
 SEED, ROWS = int(os.environ.get("SEED", "7")), int(os.environ.get("ROWS", "6000"))
 MIX = os.environ.get("MIX", "45,35,20")  # When2Call, ToolACE, NL2SH
-PREF = float(os.environ.get("PREF", "0.5"))  # share of the When2Call rows taken from train_pref's chosen replies
+PREF = float(os.environ.get("PREF", "1"))  # share of the When2Call rows from train_pref: train_sft never shows a call
 EPOCHS, LR = float(os.environ.get("EPOCHS", "1")), float(os.environ.get("LR", "1e-4"))
 MAXLEN, ACCUM = int(os.environ.get("MAXLEN", "1024")), int(os.environ.get("ACCUM", "16"))
 BATCH = int(os.environ.get("BATCH", "1"))  # one row a step: no padding, and a 1024-token row's fp32 logits fit beside the model
@@ -75,7 +75,7 @@ TRAIN_MIN, ROUND_MIN = float(os.environ.get("TRAIN_MIN", "200")), float(os.envir
 OUT = os.environ.get("OUT", "/kaggle/working/agent-adapter")
 
 SIZES = {"w2c_sft": 15000, "w2c_pref": 9000, "toolace": 11300, "nl2sh": 40639}  # rows per train split (datasets-server)
-OVERFETCH = {"w2c_sft": 1.25, "w2c_pref": 1.3, "toolace": 1.5, "nl2sh": 1.1}  # ~8% of When2Call, ~23% of ToolACE dialogues run long
+OVERFETCH = {"w2c_sft": 1.25, "w2c_pref": 1.3, "toolace": 1.5, "nl2sh": 40}  # all of NL2SH, for shell_pick; ~8% of When2Call, ~23% of ToolACE dialogues run long
 RUN_SHELL = {"name": "run_shell", "description": "Run one bash command in the user's terminal and return its output.",
              "parameters": {"type": "object", "required": ["command"],
                             "properties": {"command": {"type": "string", "description": "The bash command to run."}}}}
@@ -449,7 +449,7 @@ def build_rows(load_dataset, banned):
         except Exception as err:
             print(f"could not read {name} {config}: {err}", flush=True)
             raw = []
-        got = []
+        raw, got = shell_pick(raw, SEED) if key == "nl2sh" else raw, []  # noqa: F821, training/shell_rows.py
         for idx, row in enumerate(raw):
             made = convert(row)
             if isinstance(made, list):  # ToolACE: one turn per dialogue, among the turns that fit

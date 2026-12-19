@@ -14,6 +14,11 @@ KERNEL = os.path.join(HERE, "kernel.py")
 spec = importlib.util.spec_from_file_location("agent_kernel", KERNEL)
 k = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(k)
+sys.path.insert(0, os.path.join(ROOT, "training"))
+import shell_rows  # noqa: E402
+
+k.shell_pick = shell_rows.shell_pick  # track.py puts training/shell_rows.py above the kernel
+shell_rows.shell_check()
 HEAVY = ("torch", "transformers", "peft", "datasets", "accelerate", "mlx", "mlx_lm", "llama_cpp")
 
 # importing the kernel pulls in nothing heavy: checked in a fresh interpreter, and no heavy import at module level
