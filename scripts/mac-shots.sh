@@ -41,12 +41,15 @@ done
 front() { osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true'; }
 press() { osascript -e 'tell application "System Events" to key code 49 using {control down, option down}'; }
 # who is in front once that is ("is") or is not ("not") the app, given ten seconds: a busy runner is slow to switch
+# put away is hidden, or behind another app: with nothing else open, System Events can go on naming a hidden app as the front one
+gone() { [ "$(front)" != "$PID" ] || [ "$(osascript -e "tell application \"System Events\" to get visible of first process whose unix id is $PID")" = false ]; }
+away() { for _ in $(seq 20); do gone && { echo away; return; }; sleep 0.5; done; echo "still in front"; }
 settle() { local f; for _ in $(seq 20); do f=$(front); if [ "$f" = "$PID" ]; then [ "$1" = is ] && break; else [ "$1" = not ] && break; fi; sleep 0.5; done; echo "$f"; }
 "$APP/Contents/MacOS/SamanthaGUI" --trace > "$OUT/hotkey.log" 2>&1 & PID=$!
 sleep 6; osascript -e 'tell application "Finder" to activate'; BEFORE=$(settle not); H=PASS
 for N in 1 2 3 4 5; do  # five times over: a press that only sometimes works is a bug
-  press; SHOWN=$(settle is); sleep 1; press; AWAY=$(settle not); sleep 1
-  if [ "$BEFORE" = $PID ] || [ "$SHOWN" != $PID ] || [ "$AWAY" = $PID ]; then H=FAIL; echo "round $N: app $PID, in front before $BEFORE, after $SHOWN, after again $AWAY"; fi
+  press; SHOWN=$(settle is); sleep 1; press; AWAY=$(away); sleep 1
+  if [ "$BEFORE" = $PID ] || [ "$SHOWN" != $PID ] || [ "$AWAY" != away ]; then H=FAIL; echo "round $N: app $PID, in front before $BEFORE, after $SHOWN, after again $AWAY"; fi
 done
 echo "QA $H hotkey"; grep '^press' "$OUT/hotkey.log"; [ $H = PASS ] || FAIL=1
 kill $PID 2>/dev/null
