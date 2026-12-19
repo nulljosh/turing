@@ -9,3 +9,4 @@
 2026-12-18 19:09 launched seed=204 v=5
 2026-12-18 19:40 launched seed=205 v=6
 2026-12-19 00:00 complete self kept 84 of 272 tasks (42 sometimes right, 42 always right, 33 in her code form), 859 of 1088 answers passed | rows=2878 seed=205 base=Qwen/Qwen3-4B-Instruct-2507 | base humaneval+ 77.4% mbpp+ 64.3% n=164/378 | heldout bar tok=1.830 byte=0.5143 phi_tokens=168149 | heldout base tok=1.626 byte=0.4654 chunks=264 tokens=171221 bytes=598260 | train rows=2878 steps=180/180 tokens=1877920 minutes=82.8 tok/s=378 stop=done | tuned humaneval+ 78.0% mbpp+ 68.3% n=164/378 | heldout tuned tok=1.464 byte=0.4189 chunks=264 tokens=171221 bytes=598260
+2026-12-19 04:34 launched seed=206 v=7
