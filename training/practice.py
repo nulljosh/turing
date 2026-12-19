@@ -11,7 +11,8 @@ Tasks, all with tests, none from a benchmark or a dev set:
   eval/program_bench.py's dev set; their names are dropped here too.
 - class and python: nvidia/OpenCodeInstruct (CC BY 4.0), rows whose ten tests all passed. Its answers are never learned.
   A class that shares its name or ten words in a row with ClassEval (the same dev set) is dropped.
-- js: the python kind's tasks, asked for in JavaScript, their asserts turned into node ones (training/js_rows.py).
+- js: the python kind's tasks, asked for in JavaScript, their asserts turned into node ones (training/js_rows.py). Round 6
+  had none and lost 18 of the 409 eval/js_bench.py problems the untrained coder passes, so a quarter of the tasks are these.
 
 training/kaggle/practice/kernel.py answers them on two T4s and writes practice-rows.jsonl; the coder kernel reads it
 (practice_chats) and drops what overlaps HumanEval+ or MBPP+. Tests run her code, so only on Kaggle or in CI. Standard
@@ -38,8 +39,8 @@ if "as_chat" not in globals():  # run or imported on its own, not bundled above 
     from js_rows import js_assert, js_passes, js_task
     from self_rows import as_chat
 
-SHARES = {"contest": 0.35, "class": 0.30, "python": 0.20, "js": 0.15}  # of the tasks asked
-KEEP = {"contest": 500, "class": 450, "python": 400, "js": 250}        # at most this many rows of a kind
+SHARES = {"contest": 0.32, "class": 0.26, "python": 0.17, "js": 0.25}  # of the tasks asked
+KEEP = {"contest": 500, "class": 450, "python": 400, "js": 450}        # at most this many rows of a kind
 MAX_RATING, MAX_CASES, MAX_ASK, MAX_REPLY = 1400, 12, 2400, 3800       # a longer row would not fit the trainer's window
 RUN_SECONDS = 10
 PRO = "You are a careful programmer. Answer with the complete program in one fenced code block."
