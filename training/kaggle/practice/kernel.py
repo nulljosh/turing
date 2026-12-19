@@ -68,7 +68,9 @@ def install():
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv", "nodejs-wheel-binaries==22.20.0"], check=True, timeout=600)
     uv = [sys.executable, "-m", "uv"]
     subprocess.run(uv + ["venv", "--python", "3.11", env], check=True, timeout=600)
-    subprocess.run(uv + ["pip", "install", "-q", "--python", f"{env}/bin/python", "--exclude-newer", EXCLUDE_NEWER, VLLM], check=True, timeout=1800)
+    subprocess.run(uv + ["pip", "install", "-q", "--python", f"{env}/bin/python", "--exclude-newer", EXCLUDE_NEWER, VLLM,
+                         "setuptools>=77.0.3,<80", "six"], check=True, timeout=1800)  # vLLM lists these two for Python 3.12 up, but its torch needs them here too
+    subprocess.run([f"{env}/bin/python", "-c", "from vllm import LLM"], check=True, timeout=600, env=dict(os.environ, PYTHONPATH=""))  # fail here, not after the tasks
     return f"{env}/bin/python"
 
 
