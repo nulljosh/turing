@@ -80,7 +80,7 @@ struct Pairing: Codable, Equatable {
         if let data = try? JSONEncoder().encode(self) { UserDefaults.standard.set(data, forKey: "pairing") }
     }
 
-    /// samantha://pair?host=...&port=...&token=... from the bridge's terminal line.
+    /// samantha://pair?host=...&port=...&token=... from the QR code in the Mac app.
     static func from(url: URL) -> Pairing? {
         guard url.scheme == "samantha", url.host == "pair", let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }
         var p = Pairing()

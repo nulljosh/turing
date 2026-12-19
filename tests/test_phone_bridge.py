@@ -28,6 +28,71 @@ def fake_ask(question, log, confirm):
     return "hi"
 
 
+class Door(unittest.TestCase):
+    """Opening the door from the Mac app: one model, one turn at a time, and a secret you can change."""
+
+    def setUp(self):
+        """A door on localhost, on any free port, answering with the scripted chain."""
+        import chat_pipe
+        self.door = phone_bridge.Door(chat_pipe.OneAtATime(fake_ask), address=lambda: "127.0.0.1", port=0)
+        self.addCleanup(self.door.close)
+
+    def status(self, link):
+        """The HTTP status of a ping signed with the secret in this link."""
+        got = dict(part.split("=") for part in link.split("?")[1].split("&"))
+        stamp, nonce = int(time.time()), os.urandom(8).hex()
+        req = urllib.request.Request(f"http://{got['host']}:{got['port']}/v1/ping", headers={
+            "X-Samantha-Time": str(stamp), "X-Samantha-Nonce": nonce,
+            "X-Samantha-Sig": phone_bridge.sign(got["token"], "GET", "/v1/ping", stamp, nonce, b"")})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code
+
+    def test_on_new_off(self):
+        """The link works, a new code shuts the old one out, and off means off."""
+        first = self.door({"pair": "on"})
+        self.assertEqual((first["on"], self.status(first["link"])), (True, 200))
+        second = self.door({"pair": "new"})
+        self.assertEqual(self.status(second["link"]), 200)
+        old = first["link"].split("token=")[1]
+        self.assertEqual(self.status(second["link"].split("token=")[0] + "token=" + old), 401)
+        self.assertEqual(self.door({"pair": "off"}), {"on": False})
+        with self.assertRaises(urllib.error.URLError):
+            self.status(second["link"])
+
+    def test_stays_shut_elsewhere(self):
+        """At launch it opens only at the address you paired on, and says why when there is no network."""
+        self.assertEqual(self.door({"pair": "on", "at": "192.168.1.20"}), {"on": False})
+        self.door.address = lambda: None
+        self.assertIn("Wi-Fi", self.door({"pair": "on"})["why"])
+
+    def test_only_the_window_opens_it(self):
+        """The same line sent through a phone's own conversation is not understood."""
+        import chat_pipe
+        got, lines = [], iter([json.dumps({"pair": "on"})])
+        chat_pipe.run(lambda: next(lines, None), got.append, fake_ask, self.door)
+        self.assertTrue(got[0]["pair"]["on"])
+        got, lines = [], iter([json.dumps({"pair": "new"})])
+        chat_pipe.run(lambda: next(lines, None), got.append, fake_ask)
+        self.assertEqual(list(got[0]), ["answer"])
+
+    def test_one_turn_at_a_time(self):
+        """A phone's turn waits for the Mac's, and gives up politely instead of hanging."""
+        import chat_pipe
+        hold = threading.Event()
+        ask = chat_pipe.OneAtATime(lambda q, log, confirm: hold.wait(10) and q)
+        mac = threading.Thread(target=ask, args=("mac", None, None))
+        mac.start()
+        time.sleep(0.1)
+        self.assertIn("busy on the Mac", ask("phone", None, None, wait=0.1))
+        hold.set()
+        mac.join()
+        self.assertEqual(ask("phone", None, None, wait=5), "phone")
+
+
 class Bridge(unittest.TestCase):
     """One server for the class, a fresh signature per request."""
     @classmethod

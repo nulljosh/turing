@@ -12,6 +12,9 @@ Protocol, one JSON object per line, unbuffered stdin/stdout:
                   (any line chat.toggle() knows). Voice on here means she says every reply out loud; face on opens
                   her face window. Neither ever reaches the harness
     her -> host:  {"answer": "the final reply"}         exactly one per turn, always last
+    host -> her:  {"pair": "on"}                       open the iPhone's door (phone_bridge.Door); "off" closes it, "new"
+                  changes its secret, and "at": "192.168.1.20" with "on" opens it only if this Mac still has that address
+    her -> host:  {"pair": {"on": bool, "host": "...", "link": "samantha://pair?...", "why": "..."}}   not a turn: no answer
 
     python3 app/chat_pipe.py            # runs the protocol over real stdin/stdout
     python3 app/chat_pipe.py --check    # a fake terminal drives one full turn and one confirm, no model needed
@@ -56,7 +59,39 @@ def _say_aloud(text):
     threading.Thread(target=voice.speak, args=(text,), daemon=True).start()
 
 
-def run(read_line, write, ask_fn):
+class OneAtATime:
+    """ask_fn on one thread of its own, one turn at a time: the Mac's window and a paired iPhone share one loaded model,
+    and MLX wants the thread that loaded it."""
+
+    def __init__(self, ask_fn):
+        """Start the thread; it ends with the process."""
+        import queue
+        import threading
+        self.ask_fn, self.jobs = ask_fn, queue.Queue()
+        threading.Thread(target=self._work, daemon=True).start()
+
+    def _work(self):
+        """Answer the turns in the order they came."""
+        while True:
+            done, question, log, confirm = self.jobs.get()
+            if done.set_running_or_notify_cancel():
+                try:
+                    done.set_result(self.ask_fn(question, log=log, confirm=confirm))
+                except BaseException as e:  # the asker's to handle, and the next turn still runs
+                    done.set_exception(e)
+
+    def __call__(self, question, log, confirm, wait=None):
+        """One turn's answer. With wait, a turn that has not started in that many seconds is given up."""
+        from concurrent.futures import Future, TimeoutError as TooLong
+        done = Future()
+        self.jobs.put((done, question, log, confirm))
+        try:
+            return done.result(wait)
+        except TooLong:
+            return "I'm busy on the Mac. Try again in a minute." if done.cancel() else done.result()
+
+
+def run(read_line, write, ask_fn, phone=None):
     """The protocol loop: one {"ask": ...} in, {"working"}*, an optional {"confirm"}/{"yes"} round trip, then
     exactly one {"answer": ...}. read_line() returns the next input line or None at EOF; write(obj) sends one
     reply. ask_fn(question, log, confirm) answers one turn, same signature as harness.Session.ask.
@@ -67,7 +102,9 @@ def run(read_line, write, ask_fn):
 
     `history` is this process's own per-turn record, the same shape as harness.Session.history ({"q", "calls",
     "result"}), kept to the last HISTORY_TURNS so a follow-up ("again", "again for X", "open it") works here
-    exactly like it does through harness.Session, even though a fresh Session is made every turn."""
+    exactly like it does through harness.Session, even though a fresh Session is made every turn.
+
+    `phone` answers {"pair": ...} lines. Only the Mac's own window has one: a paired iPhone can't open or close doors."""
     last = {"q": None, "tool": "answer", "args": (), "reply": None}
     history = []
     modes = {"voice": False, "face": None}
@@ -80,6 +117,9 @@ def run(read_line, write, ask_fn):
             continue
         try:
             msg = json.loads(line)
+            if phone and isinstance(msg, dict) and "pair" in msg:
+                write({"pair": phone(msg)})
+                continue
             question = msg["ask"]
         except (ValueError, KeyError, TypeError):
             write({"answer": "That did not look like a question."})
@@ -202,4 +242,6 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         _check()
     else:
-        run(*_stdio(), _real_ask)
+        import phone_bridge
+        ask = OneAtATime(_real_ask)
+        run(*_stdio(), ask, phone_bridge.Door(ask))

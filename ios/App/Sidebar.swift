@@ -164,7 +164,7 @@ struct SettingsView: View {
                     Button("Test connection") { test() }.foregroundStyle(Theme.ink).disabled(!pairing.isSet)
                     if !status.isEmpty { Text(status).font(Theme.small).foregroundStyle(Theme.muted) }
                 } header: { Text("Your Mac (optional)") } footer: {
-                    Text("Adds your Mac's own tools and its bigger model. On the Mac, run app/phone_bridge.py --lan and open the samantha://pair link it prints on this iPhone. Everything stays on your network.")
+                    Text("Adds your Mac's own tools and its bigger model. In Samantha on the Mac, choose File, then Pair iPhone, and point this iPhone's camera at the code. Everything stays on your network.")
                 }
                 #if DEBUG
                 // Scripted answers for screenshots and rehearsal only; never in a store build.

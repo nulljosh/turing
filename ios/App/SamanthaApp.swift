@@ -14,8 +14,12 @@ struct SamanthaApp: App {
                 .environment(store)
                 .task { await store.wakeModels() }
                 .onOpenURL { url in
-                    if let p = Pairing.from(url: url) { store.pairing = p; p.save() }
+                    store.pairOffer = Pairing.from(url: url)  // any page can open such a link, so it is a question
                 }
+                .alert("Pair with this Mac?", isPresented: Binding(get: { store.pairOffer != nil }, set: { if !$0 { store.pairOffer = nil } }), presenting: store.pairOffer) { offer in
+                    Button("Pair") { store.pair(offer) }
+                    Button("Cancel", role: .cancel) {}
+                } message: { Text("What you ask can go to the Mac at \($0.host). Only pair if the code is on your own Mac's screen.") }
         }
     }
 }
@@ -26,6 +30,7 @@ final class Store {
     var chats: [Chat] = ChatStore.load()
     var current = Chat()
     var pairing = Pairing.load()
+    var pairOffer: Pairing? = nil        // a scanned code, waiting for your yes
     let model = LocalModel()
     var working: String? = nil           // "time_in(tokyo)" while she runs a tool
     var pendingConfirm: (name: String, args: [String], note: String?)? = nil
@@ -48,6 +53,21 @@ final class Store {
 
     private var bridge: BridgeClient { useMock ? MockClient() : RealClient(pairing: pairing) }
     var macPaired: Bool { useMock || pairing.isSet }
+
+    /// Your yes to a scanned code: kept, then tried. The first try also brings up iOS's local network question, so it
+    /// gets a few goes while you answer that.
+    func pair(_ offer: Pairing) {
+        pairing = offer
+        offer.save()
+        Task {
+            for left in (0..<5).reversed() {
+                do { _ = try await RealClient(pairing: offer).ping(); return } catch {
+                    if left == 0, pairing == offer { self.error = error.localizedDescription }
+                    try? await Task.sleep(for: .seconds(2))
+                }
+            }
+        }
+    }
 
     func newChat() {
         if !current.messages.isEmpty { ChatStore.save(current); reloadChats() }

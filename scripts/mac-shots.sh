@@ -35,6 +35,7 @@ for T in light dark; do
   shot code 5 --demo "write a python function that checks for a palindrome"
   shot confirm 5 --demo "remind me to call dad at 5pm"
   shot working 4 --demo "take it slow"
+  shot pair 3 --pair
 done
 # Control-Option-Space from another app brings her to the front, and again puts her away
 front() { osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true'; }

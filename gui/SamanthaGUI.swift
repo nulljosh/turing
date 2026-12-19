@@ -3,6 +3,7 @@
 // Build: ./build.sh   Self-check: ./build/Samantha.app/Contents/MacOS/SamanthaGUI --check
 import SwiftUI
 import Carbon.HIToolbox
+import CoreImage.CIFilterBuiltins
 import Foundation
 
 /// One line she sent back, parsed. Pure, so --check can exercise it with no process, no model.
@@ -10,7 +11,13 @@ enum PipeMessage: Equatable {
     case working(String)
     case confirm(name: String, args: [String], note: String)
     case mode(voice: Bool, face: Bool)
+    case pair(Pair)
     case answer(String)
+}
+
+/// The iPhone's door: open or not, where, the link its QR code holds, and why it would not open.
+struct Pair: Equatable {
+    var on = false, host = "", link = "", why = ""
 }
 
 /// One line of chat_pipe.py's protocol into a PipeMessage, or nil if it is not JSON shaped the way she sends it.
@@ -22,6 +29,9 @@ func parseLine(_ line: String) -> PipeMessage? {
     if let confirm = obj["confirm"] as? [String: Any], let name = confirm["name"] as? String {
         return .confirm(name: name, args: (confirm["args"] as? [Any])?.map { "\($0)" } ?? [], note: confirm["note"] as? String ?? "")
     }
+    if let p = obj["pair"] as? [String: Any] {
+        return .pair(Pair(on: p["on"] as? Bool ?? false, host: p["host"] as? String ?? "", link: p["link"] as? String ?? "", why: p["why"] as? String ?? ""))
+    }
     if let mode = obj["mode"] as? [String: Any] {
         return .mode(voice: mode["voice"] as? Bool ?? false, face: mode["face"] as? Bool ?? false)
     }
@@ -32,6 +42,24 @@ func parseLine(_ line: String) -> PipeMessage? {
 func askLine(_ text: String) -> String {
     let data = try! JSONSerialization.data(withJSONObject: ["ask": text])
     return String(data: data, encoding: .utf8)! + "\n"
+}
+
+/// "on", "off" or "new" for the iPhone's door; `at` opens it only if this Mac still has that address.
+func pairLine(_ want: String, at: String? = nil) -> String {
+    let data = try! JSONSerialization.data(withJSONObject: ["pair": want].merging(at.map { ["at": $0] } ?? [:]) { a, _ in a }, options: .sortedKeys)
+    return String(data: data, encoding: .utf8)! + "\n"
+}
+
+/// `text` as a QR code, black on white, sharp at `side` points on a Retina screen.
+func qrCode(_ text: String, side: CGFloat) -> NSImage? {
+    let filter = CIFilter.qrCodeGenerator()
+    filter.message = Data(text.utf8)
+    filter.correctionLevel = "M"
+    guard let code = filter.outputImage else { return nil }
+    let scale = (side * 2 / code.extent.width).rounded(.up)
+    let big = code.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+    guard let cg = CIContext().createCGImage(big, from: big.extent) else { return nil }
+    return NSImage(cgImage: cg, size: NSSize(width: side, height: side))
 }
 
 /// The sentence a Customize sheet sends: the same words she routes when you type them.
@@ -116,6 +144,8 @@ final class Samantha: ObservableObject {
     @Published var voiceOn = false
     @Published var faceOn = false
     @Published var customize: Customize?
+    @Published var pair = Pair()
+    @Published var pairing = false  // the Pair iPhone sheet
     private var job: Process?
     private var stdin: FileHandle?
     private var buffer = ""
@@ -143,7 +173,7 @@ final class Samantha: ObservableObject {
         let out = Pipe(), inp = Pipe()
         p.standardOutput = out
         p.standardInput = inp
-        p.standardError = Pipe()  // Fetching-progress noise on first load; not shown, not fatal
+        p.standardError = FileHandle.nullDevice  // download progress and the phone's request log; a pipe nobody reads fills up and stops her
         stdin = inp.fileHandleForWriting
         out.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
@@ -159,6 +189,8 @@ final class Samantha: ObservableObject {
             try p.run()
             job = p
             status = "Ready"
+            // paired before: the door opens again by itself, only on the network you paired on
+            if let at = UserDefaults.standard.string(forKey: "phoneAt") { stdin?.write(pairLine("on", at: at).data(using: .utf8)!) }
         } catch {
             status = "Could not start Python: \(error.localizedDescription)"
         }
@@ -185,6 +217,9 @@ final class Samantha: ObservableObject {
         case .mode(let voice, let face):
             voiceOn = voice
             faceOn = face
+        case .pair(let state):
+            pair = state
+            if state.on { UserDefaults.standard.set(state.host, forKey: "phoneAt") }
         case .answer(let text):
             transcript.append("Samantha: \(text)")
             busy = false
@@ -198,6 +233,13 @@ final class Samantha: ObservableObject {
         transcript.append("You: \(text)")
         busy = true
         stdin.write(askLine(text).data(using: .utf8)!)
+    }
+
+    /// Open ("on"), close ("off") or re-key ("new") the iPhone's door. Never in the middle of a turn.
+    func door(_ want: String) {
+        guard !busy, pending == nil, let stdin else { return }
+        if want == "off" { UserDefaults.standard.removeObject(forKey: "phoneAt") }
+        stdin.write(pairLine(want).data(using: .utf8)!)
     }
 
     /// 7.0, she comes to you: the first time she opens each morning she asks herself for the morning brief (the
@@ -438,6 +480,13 @@ private struct ChatList: View {
             if sections.isEmpty { Text(query.isEmpty ? "Your chats will be here." : "Nothing about \(query).").font(Typeface.sized(12)).foregroundStyle(Look.muted).multilineTextAlignment(.center).padding() }
         }
         .searchable(text: $query, placement: .sidebar, prompt: "Search chats")
+        .safeAreaInset(edge: .bottom) {
+            Button { samantha.pairing = true } label: {
+                Label(samantha.pair.on ? "iPhone can connect" : "Pair iPhone", systemImage: "iphone").font(Typeface.sized(13)).foregroundStyle(Look.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).frame(height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(Press())
+        }
         .disabled(samantha.busy)
     }
 }
@@ -462,9 +511,11 @@ struct ChatView: View {
         .font(Typeface.font(.body))
         .tint(Look.accent)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
+        .sheet(isPresented: $samantha.pairing) { PairSheet(samantha: samantha) }
         .animation(.spring(duration: 0.35), value: samantha.pending == nil)
         .onAppear {
             samantha.start(); samantha.morningBrief(); Hotkey.register()
+            if CommandLine.arguments.contains("--pair") { samantha.pairing = true }  // for screenshots
             // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing
             if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
                 let queue = DemoQueue(CommandLine.arguments[i + 1].split(separator: "|").map(String.init))
@@ -592,6 +643,53 @@ struct ChatView: View {
     }
 }
 
+/// File > Pair iPhone: the code to point the phone's camera at, and the two ways to take it back.
+private struct PairSheet: View {
+    @ObservedObject var samantha: Samantha
+    @Environment(\.dismiss) private var dismiss
+    private var waiting: Bool { samantha.busy || samantha.pending != nil }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("Pair your iPhone").font(Typeface.sized(20, weight: .semibold))
+            Group {
+                if samantha.pair.on, let code = qrCode(samantha.pair.link, side: 200) {
+                    Image(nsImage: code).interpolation(.none).accessibilityLabel("Pairing code")
+                } else if waiting || samantha.pair.why.isEmpty {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "wifi.slash").font(.system(size: 34, weight: .light)).foregroundStyle(.black.opacity(0.45))
+                }
+            }
+            .frame(width: 224, height: 224).background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
+            .padding(.vertical, 20)
+            Text(!samantha.pair.why.isEmpty ? samantha.pair.why
+                 : "Point the iPhone's camera at this code. Samantha needs to be on the iPhone, and both need the same Wi-Fi.")
+                .font(Typeface.sized(14)).lineSpacing(2)
+            Text("It works while this app is open, and stays on your network. She still asks on the iPhone before she changes anything.")
+                .font(Typeface.sized(12)).lineSpacing(2).foregroundStyle(Look.muted).padding(.top, 8)
+            HStack {
+                if samantha.pair.on {
+                    Button("Turn Off") { samantha.door("off"); dismiss() }
+                    Button("New Code") { samantha.door("new") }.help("Any iPhone paired before has to scan again")
+                } else if !samantha.pair.why.isEmpty {
+                    Button("Try Again") { samantha.door("on") }
+                }
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+            .disabled(waiting).padding(.top, 24)
+        }
+        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        .padding(24).frame(width: 380)
+        .onAppear { open() }
+        .onChange(of: waiting) { _ in open() }  // opened mid-answer: the code comes when she is done
+    }
+
+    private func open() { if !samantha.pair.on { samantha.door("on") } }
+}
+
 /// Change voice... and Change look...: one line of words, sent as the sentence she already routes.
 private struct CustomizeSheet: View {
     let kind: Customize
@@ -642,6 +740,13 @@ func runSelfCheck() -> Never {
         fatalError("confirm note did not parse")
     }
     precondition(parseLine("{\"mode\": {\"voice\": true, \"face\": false}}") == .mode(voice: true, face: false))
+    let link = "samantha://pair?host=192.168.1.20&port=8128&token=" + String(repeating: "a1", count: 32)
+    precondition(parseLine("{\"pair\": {\"on\": true, \"host\": \"192.168.1.20\", \"link\": \"\(link)\"}}") == .pair(Pair(on: true, host: "192.168.1.20", link: link)))
+    precondition(pairLine("off") == "{\"pair\":\"off\"}\n" && pairLine("on", at: "10.0.0.2") == "{\"at\":\"10.0.0.2\",\"pair\":\"on\"}\n")
+    let reader = CIDetector(ofType: CIDetectorTypeQRCode, context: nil)!
+    let page = CIImage(cgImage: qrCode(link, side: 200)!.cgImage(forProposedRect: nil, context: nil, hints: nil)!)
+        .composited(over: CIImage(color: .white).cropped(to: CGRect(x: -80, y: -80, width: 800, height: 800)))
+    precondition((reader.features(in: page).first as? CIQRCodeFeature)?.messageString == link, "the pairing code does not read back")
     precondition(customizeLine(.voice, " George ") == "change your voice to George")
     precondition(customizeLine(.look, "ginger") == "change your look: ginger")
     precondition(parseLine("not json") == nil)
@@ -701,6 +806,7 @@ struct SamanthaGUIApp: App {
             .defaultSize(width: 1000, height: 680)
             .commands {
                 CommandGroup(replacing: .newItem) { Button("New Chat") { samantha.newChat() }.keyboardShortcut("n") }
+                CommandGroup(after: .newItem) { Button("Pair iPhone...") { samantha.pairing = true } }
                 CommandMenu("Customize") {
                     Button("Change voice...") { samantha.customize = .voice }
                     Button("Change look...") { samantha.customize = .look }

@@ -2,7 +2,8 @@
 
 Same harness.Session and chat.safe_turn underneath (this runs chat_pipe.run in a worker thread, so follow-ups
 like "again" keep their history across turns), a different door. Nothing here is a cloud service: it is a small
-stdlib server you start by hand on your own Mac, and it stops when you stop it.
+stdlib server on your own Mac. The Mac app opens it from File > Pair iPhone (Door, below) and it closes with the app;
+you can also start it by hand here.
 
     POST /v1/ask      {"ask": "what needs me"}   answers as Server-Sent Events: one JSON object per `data:` line,
                       the exact chat_pipe messages: {"working"}*, an optional {"confirm"}, then one {"answer"}
@@ -10,8 +11,8 @@ stdlib server you start by hand on your own Mac, and it stops when you stop it.
                                                  without it, and no reply inside 120 seconds is a no
     GET  /v1/ping                                {"ok": true, "name": "samantha", "version": "..."} to test pairing
 
-Pairing: the first run makes a secret in ~/.samantha/phone-token (mode 600) and prints a samantha://pair link on this
-terminal. Every request carries X-Samantha-Time (unix seconds), X-Samantha-Nonce (random, once) and X-Samantha-Sig,
+Pairing: the first run makes a secret in ~/.samantha/phone-token (mode 600). The app shows the samantha://pair link as a
+QR code, and this terminal prints it. Every request carries X-Samantha-Time (unix seconds), X-Samantha-Nonce (random, once) and X-Samantha-Sig,
 the hex HMAC-SHA256 of "METHOD|path|time|nonce|sha256(body)" under that secret, so the secret itself never crosses the
 network, a changed body fails, and a captured request is dead after 60 seconds (and cannot be replayed inside them).
 
@@ -28,6 +29,7 @@ import json
 import os
 import queue
 import socket
+import socketserver
 import sys
 import threading
 import time
@@ -125,8 +127,8 @@ def make_handler(bridge):
 
         def _body(self):
             """The request body, capped, or None when it is too large."""
-            n = int(self.headers.get("Content-Length") or 0)
-            return None if n > MAX_BODY else self.rfile.read(n)
+            n = self.headers.get("Content-Length") or "0"
+            return self.rfile.read(int(n)) if n.isascii() and n.isdigit() and int(n) <= MAX_BODY else None
 
         def _gate(self, method):
             """(body, ok): reads the body and checks the signature, answering 401 itself on failure."""
@@ -209,9 +211,69 @@ def make_handler(bridge):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    """The HTTP server, minus the stock one's reverse DNS lookup: on a home network that can stall for half a minute."""
+
+    def server_bind(self):
+        """Bind, and call itself by its address."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def make_server(token, ask_fn, host="127.0.0.1", port=PORT):
     """A ready (not yet serving) server; port 0 picks a free one."""
-    return ThreadingHTTPServer((host, port), make_handler(Bridge(token, ask_fn)))
+    bridge = Bridge(token, ask_fn)
+    server = Server((host, port), make_handler(bridge))
+    server.bridge = bridge
+    return server
+
+
+def pair_link(host, port, token):
+    """What the phone opens to pair: where this Mac is, and the secret."""
+    return f"samantha://pair?host={host}&port={port}&token={token}"
+
+
+class Door:
+    """The bridge inside the Mac app's own process, sharing its loaded model: opened from the window, closed with it."""
+
+    def __init__(self, ask, address=private_address, port=PORT):
+        """ask is chat_pipe.OneAtATime, so the phone waits for the Mac's turn and the Mac for the phone's."""
+        self.ask, self.address, self.port, self.server = ask, address, port, None
+
+    def _ask(self, question, log, confirm):
+        """One turn for the phone. A failure is a reply: an exception here would leave the phone waiting for good."""
+        try:
+            return self.ask(question, log=log, confirm=confirm, wait=CONFIRM_WAIT)
+        except Exception as e:
+            return f"That went wrong on the Mac: {e}"
+
+    def close(self):
+        """Stop listening, and end the phone's conversation."""
+        if self.server:
+            self.server.shutdown()
+            self.server.server_close()
+            self.server.bridge.inbox.put(None)
+            self.server = None
+
+    def __call__(self, msg):
+        """One {"pair": "on" | "off" | "new", "at": address} from the window; the state after it, as chat_pipe sends it."""
+        self.close()
+        if msg.get("pair") not in ("on", "new"):
+            return {"on": False}
+        host = self.address()
+        if not host:
+            return {"on": False, "why": "This Mac is not on a home network. Join the Wi-Fi your iPhone is on, then try again."}
+        if msg.get("at") and msg["at"] != host:  # opened by itself at launch: never on a network you did not choose
+            return {"on": False}
+        try:
+            if msg["pair"] == "new" and os.path.exists(token_path()):
+                os.remove(token_path())
+            token = load_token()
+            self.server = make_server(token, self._ask, host, self.port)
+        except OSError as e:
+            return {"on": False, "why": f"I could not open port {self.port} for the phone: {e.strerror}."}
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        return {"on": True, "host": host, "link": pair_link(host, self.server.server_address[1], token)}
 
 
 def main():
@@ -227,7 +289,7 @@ def main():
     token = load_token()
     server = make_server(token, _real_ask, host, port)
     print(f"Samantha for the phone is listening on {host}:{port}. Stop it with Ctrl-C.")
-    print(f"Pair the app with: samantha://pair?host={host}&port={port}&token={token}")
+    print(f"Pair the app with: {pair_link(host, port, token)}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

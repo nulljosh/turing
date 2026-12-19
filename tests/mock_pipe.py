@@ -29,6 +29,10 @@ def main():
         if "yes" in msg:
             say(answer="Done, the reminder is in." if msg["yes"] else "Left it alone.")
             continue
+        if "pair" in msg:
+            on = msg["pair"] != "off"
+            say(pair={"on": on, "host": "192.168.1.20", "link": "samantha://pair?host=192.168.1.20&port=8128&token=" + "0" * 64} if on else {"on": False})
+            continue
         ask = msg["ask"].lower()
         time.sleep(0.3)
         if "remind" in ask:
