@@ -13,6 +13,8 @@
 ## What she does
 
 - **Runs your Mac.** Opens apps, types, sets reminders, plays music, finds files, reads your mail and notes: 169 tools, each picked by a tiny model trained for that one job.
+- **Writes code.** `samantha code`, from the source install on a Mac with 16 GB, opens a project folder, fixes a bug or builds a small app, runs the tests, and shows you every change and command before it happens.
+- **Comes with you.** The iPhone app runs a small model of its own, or pairs with your Mac by pointing the camera at a code.
 - **Stays on your Mac.** The models run locally. Nothing you say leaves the machine unless you ask for the web.
 - **Asks first.** Anything that writes, sends or deletes waits for a yes. If she doesn't know, she says so.
 - **Learns in the open.** Every model trains on free cloud GPUs (Kaggle) from scripts in this repo, is scored on sealed tests it never trains on, and ships only when it beats the last one.
@@ -26,7 +28,7 @@
 | Knowledge sweep | 62 / 65 (was 47) |
 | Confidently wrong answers | 0 (was 18) |
 | Picker on unseen requests | 75% (was 6%) |
-| Coding bench: fix a bug or build an app | 6 to 7 / 11, each passing 2 of 3 runs (was 1 / 6) |
+| Coding bench: fix a bug or build an app | 6 to 7 / 11 (was 1 / 6) |
 | Multi-step task | 5.3 s (was minutes) |
 | Memory for the hands model | 3.5 GB (was 7.6) |
 
@@ -34,11 +36,22 @@ From `web/stats.json`, rebuilt on every release by `scripts/stats.py`.
 
 ## Get it
 
-Download `SamanthaGUI.zip` from [Releases](https://github.com/nulljosh/turing/releases), unzip, open. From source:
+**Mac:** [download the app](https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip), unzip, open. macOS 13 or newer, Apple silicon or Intel, signed and notarized.
+
+**iPhone:** not on the App Store yet. Build it from `ios/` with Xcode.
+
+**From source:**
 
 ```sh
 python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
 ./.venv/bin/python app/chat.py
+```
+
+**Windows and Linux** get her chat and the tools that don't need a Mac:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh    # Linux
+irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex         # Windows, in PowerShell
 ```
 
 No model, no GPU, any Mac: `SAMANTHA_NO_LLM=1 ./.venv/bin/python app/chat.py` runs her built-in tools (math, units, dates, weather, disk, definitions, reminders that ask first) without loading a model.
@@ -49,11 +62,13 @@ No model, no GPU, any Mac: `SAMANTHA_NO_LLM=1 ./.venv/bin/python app/chat.py` ru
 
 ## How it's built
 
-- `app/`: the assistant (picker, tools, chat, MCP server).
-- `gui/`, `swift/`, `ios/`: the Mac app, native helpers, the phone bridge.
-- `training/`: how every model is trained; `training/kaggle/rotate.py` runs one Kaggle round a day.
-- `eval/`: sealed tests and the project's laws.
-- `web/`: the site and [The Turing Book](https://turing.jaybulb.com/book/), a picture book that explains her to anyone.
+| Folder | What's in it |
+| --- | --- |
+| `app/` | the assistant: picker, tools, chat, coding, MCP server |
+| `gui/`, `ios/`, `install/` | the Mac app, the iPhone app, Windows and Linux |
+| `training/` | how every model is trained, on Kaggle |
+| `eval/` | the benches, the sealed tests and the project's laws |
+| `web/`, `worker.js` | the site and [The Turing Book](https://turing.jaybulb.com/book/), a picture book that explains her to anyone |
 
 ## Docs
 
