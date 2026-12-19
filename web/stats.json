@@ -1,5 +1,5 @@
 {
-  "version": "10.15.1",
+  "version": "10.16.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -24,8 +24,8 @@
         "documented": 19
       },
       "app/chat_pipe.py": {
-        "total": 13,
-        "documented": 13
+        "total": 17,
+        "documented": 17
       },
       "app/code_cli.py": {
         "total": 32,
@@ -72,8 +72,8 @@
         "documented": 4
       },
       "app/phone_bridge.py": {
-        "total": 21,
-        "documented": 21
+        "total": 29,
+        "documented": 29
       },
       "app/planner.py": {
         "total": 13,
@@ -308,8 +308,8 @@
         "documented": 5
       },
       "eval/bfcl.py": {
-        "total": 15,
-        "documented": 15
+        "total": 20,
+        "documented": 20
       },
       "eval/coder40.py": {
         "total": 7,
@@ -416,8 +416,8 @@
         "documented": 11
       },
       "tests/test_bfcl.py": {
-        "total": 30,
-        "documented": 30
+        "total": 34,
+        "documented": 34
       },
       "tests/test_blender.py": {
         "total": 49,
@@ -536,8 +536,8 @@
         "documented": 6
       },
       "tests/test_layout.py": {
-        "total": 2,
-        "documented": 2
+        "total": 3,
+        "documented": 3
       },
       "tests/test_learn.py": {
         "total": 16,
@@ -588,8 +588,8 @@
         "documented": 21
       },
       "tests/test_phone_bridge.py": {
-        "total": 15,
-        "documented": 15
+        "total": 22,
+        "documented": 22
       },
       "tests/test_planner.py": {
         "total": 44,
@@ -719,6 +719,10 @@
         "total": 10,
         "documented": 10
       },
+      "training/js_rows.py": {
+        "total": 6,
+        "documented": 6
+      },
       "training/kaggle_train.py": {
         "total": 13,
         "documented": 13
@@ -726,6 +730,10 @@
       "training/parse_log.py": {
         "total": 1,
         "documented": 1
+      },
+      "training/practice.py": {
+        "total": 19,
+        "documented": 19
       },
       "training/prep_data.py": {
         "total": 5,
