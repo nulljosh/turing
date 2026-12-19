@@ -1,17 +1,18 @@
 """Does her tool-picker model make function calls the way the Berkeley Function Calling Leaderboard grades them?
 
-Outside benchmark: the BFCL v3 `simple` split, 400 cases. Each case is one user question and one function schema
-(sometimes several to pick from, always one right answer). The model gets the schema, answers with one JSON object
+Outside benchmark: the BFCL v3 `simple` split, 400 cases, and `multiple`, 200. Each case is one user question with one
+function schema (simple) or two to four to pick from (multiple), and always one right call. The model gets the schema, answers with one JSON object
 {"name": ..., "arguments": {...}}, and is scored the BFCL "AST" way: the function name must match, every required
 argument must be present with a value in the possible-answer set, and no argument outside the answer may appear.
 Values compare as BFCL's checker does: numbers by value (a quoted "5" is not a number), strings with case, spaces
 and the punctuation , . / - _ * ^ ignored.
 
-The data (about 340 KB for both files) is cached under eval/data/bfcl/ and fetched once from Hugging Face.
+The data (under a megabyte) is cached under eval/data/bfcl/ and fetched once from Hugging Face. The tools round on Kaggle
+(training/kaggle/agent) carries this file and scores both splits, before and after training (12.0 bar 2).
 Model calls go to the oMLX OpenAI-style endpoint on localhost:8000. --dry scores the possible answers themselves,
 which must give 100 percent, so the harness can be checked without a model.
 
-Run: python3 eval/bfcl.py [--model ID] [--limit N] [--dry]
+Run: python3 eval/bfcl.py [--split simple|multiple] [--model ID] [--limit N] [--dry]
 """
 import argparse
 import json
@@ -20,11 +21,11 @@ import re
 import sys
 import urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# a Kaggle script has no __file__: the data then lands in the folder it runs in
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if "__file__" in globals() else os.getcwd()
 DATA_DIR = os.path.join(ROOT, "eval", "data", "bfcl")
 HF_BASE = "https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard/resolve/main/"
-QUESTIONS = "BFCL_v3_simple.json"
-ANSWERS = os.path.join("possible_answer", "BFCL_v3_simple.json")
+SPLITS = ("simple", "multiple")
 ENDPOINT = "http://localhost:8000/v1/chat/completions"
 DEFAULT_MODEL = "trommatic--samantha-hands-1.5b-mlx"
 
@@ -35,9 +36,14 @@ SYSTEM = (
 )
 
 
-def ensure_data():
-    """Make sure both BFCL files are cached locally, downloading any that are missing."""
-    for name in (QUESTIONS, ANSWERS):
+def files(split):
+    """(questions, answers): the two file names of a split."""
+    return f"BFCL_v3_{split}.json", os.path.join("possible_answer", f"BFCL_v3_{split}.json")
+
+
+def ensure_data(split="simple"):
+    """Make sure both files of a split are cached locally, downloading any that are missing."""
+    for name in files(split):
         path = os.path.join(DATA_DIR, name)
         if os.path.exists(path):
             continue
@@ -53,11 +59,12 @@ def read_jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def load_cases():
+def load_cases(split="simple"):
     """Join each BFCL question with its possible answer by id, in file order."""
-    ensure_data()
-    questions = read_jsonl(os.path.join(DATA_DIR, QUESTIONS))
-    answers = {row["id"]: row["ground_truth"] for row in read_jsonl(os.path.join(DATA_DIR, ANSWERS))}
+    ensure_data(split)
+    asked, answered = files(split)
+    questions = read_jsonl(os.path.join(DATA_DIR, asked))
+    answers = {row["id"]: row["ground_truth"] for row in read_jsonl(os.path.join(DATA_DIR, answered))}
     cases = []
     for q in questions:
         cases.append({
@@ -67,6 +74,15 @@ def load_cases():
             "truth": answers[q["id"]],
         })
     return cases
+
+
+def load_all():
+    """{split: cases} for every split, or {} when they cannot be read: a training round goes on without this score."""
+    try:
+        return {split: load_cases(split) for split in SPLITS}
+    except Exception as err:
+        print(f"no BFCL this time: {err}", flush=True)
+        return {}
 
 
 def question_text(turns):
@@ -163,6 +179,22 @@ def match_one(name, args, answer):
     return all(key in params for key in args)
 
 
+def right_call(call, truth):
+    """True when (name, args), however the model wrote it, is a call the case accepts; (None, None) is no call."""
+    name, args = call
+    return isinstance(args, dict) and any(match_one(name, args, answer) for answer in truth)
+
+
+def split_scores(right):
+    """One line from {split: [right or wrong, ...]}: all of them together, then each split, then how many."""
+    every = [r for got in right.values() for r in got]
+
+    def share(got):
+        """A percentage to one decimal."""
+        return f"{100 * sum(got) / max(len(got), 1):.1f}%"
+    return f"bfcl {share(every)} " + " ".join(f"{k} {share(v)}" for k, v in right.items()) + " n=" + "/".join(str(len(v)) for v in right.values())
+
+
 def dry_reply(truth):
     """The first possible answer as a model reply: each parameter set to its first non-empty accepted value."""
     name, params = next(iter(truth[0].items()))
@@ -183,13 +215,13 @@ def call_model(model, messages, url=ENDPOINT, timeout=120):
     return data["choices"][0]["message"]["content"] or ""
 
 
-def run(model=DEFAULT_MODEL, limit=None, dry=False, caller=None, out=print):
+def run(model=DEFAULT_MODEL, limit=None, dry=False, caller=None, out=print, split="simple"):
     """Score the first `limit` cases (all when None) and return (correct, total).
 
     dry=True answers each case with its own possible answer instead of asking a model. `caller` is the chat function,
     call_model by default, so tests can stand in for the model.
     """
-    cases = load_cases()
+    cases = load_cases(split)
     if limit:
         cases = cases[:limit]
     caller = caller or call_model
@@ -209,13 +241,14 @@ def run(model=DEFAULT_MODEL, limit=None, dry=False, caller=None, out=print):
 
 def main(argv=None):
     """Parse the flags, run the benchmark, and print correct/total as the last line."""
-    parser = argparse.ArgumentParser(description="BFCL v3 simple, AST-scored, against the oMLX endpoint.")
+    parser = argparse.ArgumentParser(description="BFCL v3, AST-scored, against the oMLX endpoint.")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="model id the endpoint serves")
+    parser.add_argument("--split", choices=SPLITS, default="simple")
     parser.add_argument("--limit", type=int, default=None, help="run only the first N cases")
     parser.add_argument("--dry", action="store_true", help="score the possible answers themselves, no model call")
     args = parser.parse_args(argv)
     try:
-        correct, total = run(model=args.model, limit=args.limit, dry=args.dry)
+        correct, total = run(model=args.model, limit=args.limit, dry=args.dry, split=args.split)
     except OSError as e:
         print(f"model endpoint not reachable at {ENDPOINT}: {e}", file=sys.stderr)
         return 1

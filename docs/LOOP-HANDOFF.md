@@ -36,6 +36,7 @@ A self-paced `/loop` in a Claude Code session that works down "Next, in order" o
 - **The long road is `docs/ROAD-TO-1000.md`.** The number moves only when a bar is met.
 - **Judge round 6 on the 542 tasks, paired:** the `kaggle-evals` artifact of a code.yml run with `adapter=kaggle version=6` has both sets of answers, task by task. The app bench and the harder tier (5/5 untrained) are near their ceiling: they catch damage, they cannot show a gain. Never read the sealed set to choose a recipe.
 - **If it wins:** train on from the best adapter, then add JavaScript and whole programs (untrained, the sealed set gave 14 of 30 in Python, 4 of 10 in JavaScript). **If it does not:** drop our own raw code rows, then the fix rows, one a round.
+- **12.0 bar 2 is measured from the next tools round on:** it prints `AGENT base bfcl ...` and `AGENT tuned bfcl ...` (BFCL simple and multiple, 600 cases). The round launched 2026-12-19 00:00 UTC (v3) is older and has no such line.
 - `train coder again` starts a second round the same day. While a round runs, the latest version has no output: pass `version`.
 
 ## Next, in order

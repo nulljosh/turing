@@ -23,6 +23,7 @@ TRACKS = {"coder": "CODER", "practice": "PRACTICE", "agent": "AGENT"}
 PARTS = {  # files from training/ put above a track's kernel, in this order: each uses names from the ones before it
     "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py", "heldout.py"),
     "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py"),
+    "agent": ("../eval/bfcl.py",),
 }
 REFUSED = " (next round refused, retrying)"
 
@@ -162,6 +163,9 @@ def demo():
     compile(drill, "kernel.py", "exec")
     assert "def practice_chats(" in script and "def load_tasks(" in drill and "WORKER = " in drill and "def heldout(" not in drill
     assert script.index("def fix_chats(") < script.index("def self_check(") and "fix_rows ok" in script
+    tools = bundle("agent", 205)
+    compile(tools, "kernel.py", "exec")
+    assert tools.index("def match_one(") < tools.index("def decide(") and tools.count('if __name__ == "__main__":') == 1
     for t in TRACKS:
         meta = json.load(open(os.path.join(HERE, t, "kernel-metadata.json"))) if os.path.exists(os.path.join(HERE, t, "kernel-metadata.json")) else None
         assert meta is None or (meta["is_private"] and meta["enable_gpu"] and meta["code_file"] == "kernel.py"), t

@@ -45,6 +45,8 @@ Scores, one machine-readable line each, before and after training (parse_agent r
   with bash or bash2 on the 300 test rows, a cheap stand-in for the paper's execution check (a right command written
   differently counts wrong). A run_shell call or a fenced code block counts, so the base is not scored on format alone.
 
+  Then one BFCL line a stage, 600 cases in her format (12.0 bar 2; eval/bfcl.py, which track.py puts above this file).
+
 Output: the LoRA adapter (not merged), the tokenizer and agent-scores.json in OUT. The first NaN or infinite loss or
 grad_norm stops the run with nothing saved, as in kaggle_train.py. Settings come from the environment (a launcher prepends
 os.environ.setdefault lines, as nightly.py does): BASE (Qwen/Qwen3.5-2B), SEED (7), ROWS (6000), MIX (45,35,20), PREF
@@ -52,8 +54,6 @@ os.environ.setdefault lines, as nightly.py does): BASE (Qwen/Qwen3.5-2B), SEED (
 TRAIN_MIN (200), ROUND_MIN (270), OUT (/kaggle/working/agent-adapter).
     kaggle kernels push -p training/kaggle/agent       # GPU and internet are on in kernel-metadata.json
     python3 training/kaggle/agent/kernel.py --check    # the pure helpers on hand-written rows, standard library only
-Not yet run on a GPU: main() and the functions it calls have been read, not run. Everything above them is standard
-library only and covered by --check and tests/test_kaggle_agent.py.
 """
 import ast
 import json
@@ -68,11 +68,9 @@ SEED, ROWS = int(os.environ.get("SEED", "7")), int(os.environ.get("ROWS", "6000"
 MIX = os.environ.get("MIX", "45,35,20")  # When2Call, ToolACE, NL2SH
 PREF = float(os.environ.get("PREF", "0.5"))  # share of the When2Call rows taken from train_pref's chosen replies
 EPOCHS, LR = float(os.environ.get("EPOCHS", "1")), float(os.environ.get("LR", "1e-4"))
-MAXLEN = int(os.environ.get("MAXLEN", "1024"))
+MAXLEN, ACCUM = int(os.environ.get("MAXLEN", "1024")), int(os.environ.get("ACCUM", "16"))
 BATCH = int(os.environ.get("BATCH", "1"))  # one row a step: no padding, and a 1024-token row's fp32 logits fit beside the model
-ACCUM = int(os.environ.get("ACCUM", "16"))
-SCORE_N, SCORE_SH = int(os.environ.get("SCORE_N", "500")), int(os.environ.get("SCORE_SH", "300"))
-SCORE_BATCH = int(os.environ.get("SCORE_BATCH", "8"))
+SCORE_N, SCORE_SH, SCORE_BATCH = (int(os.environ.get(k, v)) for k, v in (("SCORE_N", "500"), ("SCORE_SH", "300"), ("SCORE_BATCH", "8")))
 TRAIN_MIN, ROUND_MIN = float(os.environ.get("TRAIN_MIN", "200")), float(os.environ.get("ROUND_MIN", "270"))
 OUT = os.environ.get("OUT", "/kaggle/working/agent-adapter")
 
@@ -488,8 +486,8 @@ def generate(model, tok, prompts, torch, max_new):
     tok.padding_side = side
     return out
 
-def score(model, tok, w2c_rows, sh_rows, torch, stage):
-    """Score both test sets with greedy replies; print a confusion count, a few samples and the stage's AGENT line."""
+def score(model, tok, w2c_rows, sh_rows, torch, stage, bfcl=None):
+    """Score the test sets with greedy replies; print a confusion count, a few samples and the stage's AGENT lines."""
     from collections import Counter
     model.eval()
     w2c_out = generate(model, tok, [prompt_for(r) for r in w2c_rows], torch, 96)
@@ -500,6 +498,10 @@ def score(model, tok, w2c_rows, sh_rows, torch, stage):
         print(f"{stage} sample: {(r.get('question') or r.get('nl'))[:80]!r} -> {o[:160]!r}", flush=True)
     s = tally(pairs, [nl2sh_right(o, r) for r, o in zip(sh_rows, sh_out)])
     print(score_line(stage, s), flush=True)
+    if bfcl:
+        outs = iter(generate(model, tok, [prompt_for({"question": c["question"], "tools": c["functions"]}) for cases in bfcl.values() for c in cases], torch, 256))
+        s["bfcl"] = {split: [right_call(decide(next(outs))[1:], c["truth"]) for c in cases] for split, cases in bfcl.items()}  # noqa: F821
+        print(f"AGENT {stage} {split_scores(s['bfcl'])}", flush=True)  # noqa: F821, eval/bfcl.py
     return s
 
 def main():
@@ -518,7 +520,9 @@ def main():
     w2c_test = [mcq[i] for i in fixed_ids(len(mcq), SCORE_N)]
     sh_all = list(load_dataset("westenfelder/NL2SH-ALFA", "test", split="train"))
     sh_test = [sh_all[i] for i in fixed_ids(len(sh_all), SCORE_SH)]
-    examples = build_rows(load_dataset, {key_text(q) for q in mcq["question"]} | {key_text(r["nl"]) for r in sh_all})
+    bfcl = load_all()  # noqa: F821, eval/bfcl.py
+    examples = build_rows(load_dataset, {key_text(q) for q in mcq["question"]} | {key_text(r["nl"]) for r in sh_all}
+                          | {key_text(c["question"]) for cases in bfcl.values() for c in cases})
     tok = AutoTokenizer.from_pretrained(BASE)
     tok.pad_token = tok.pad_token or tok.eos_token
     train = [e for e in (encode(tok, x) for x in examples) if e]
@@ -528,7 +532,7 @@ def main():
     bf16 = torch.cuda.is_bf16_supported()  # fp16 overflowed Qwen3.5-2B on a T4 (kaggle_train.py): bf16 if the card has it, else fp32
     model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.bfloat16 if bf16 else torch.float32, device_map="auto")
     scored_at = time.time()
-    base_scores = score(model, tok, w2c_test, sh_test, torch, "base")
+    base_scores = score(model, tok, w2c_test, sh_test, torch, "base", bfcl)
     budget = train_budget(TRAIN_MIN, ROUND_MIN, time.time() - began, time.time() - scored_at)
     print(f"base scored in {(time.time() - scored_at) / 60:.0f} min; training may run {budget / 60:.0f} min", flush=True)
     model.gradient_checkpointing_enable()
@@ -560,7 +564,7 @@ def main():
         sys.exit(f"NaN loss at step {Guard.nan_step} on {BASE}: stopped early, nothing saved")
     if Guard.late:
         print(f"training stopped at the {budget / 60:.0f} min cap", flush=True)
-    tuned = score(model, tok, w2c_test, sh_test, torch, "tuned")
+    tuned = score(model, tok, w2c_test, sh_test, torch, "tuned", bfcl)
     model.save_pretrained(OUT)
     tok.save_pretrained(OUT)
     with open(os.path.join(OUT, "agent-scores.json"), "w") as f:

@@ -166,6 +166,31 @@ class Runner(unittest.TestCase):
         self.assertEqual(bfcl.ENDPOINT, "http://localhost:8000/v1/chat/completions")
 
 
+class Rounds(unittest.TestCase):
+    """What the tools round on Kaggle uses: both splits, a call in any format, one score line."""
+
+    def test_both_splits_accept_their_own_answers(self):
+        """400 and 200 cases, and each case's first possible answer is right."""
+        cases = bfcl.load_all()
+        self.assertEqual({k: len(v) for k, v in cases.items()}, {"simple": 400, "multiple": 200})
+        for case in cases["multiple"]:
+            call = json.loads(bfcl.dry_reply(case["truth"]))
+            self.assertTrue(bfcl.right_call((call["name"], call["arguments"]), case["truth"]), case["id"])
+
+    def test_wrong_calls_and_the_line(self):
+        """A quoted number, no call and a cut-off call are all wrong."""
+        truth = [{"area": {"base": [10], "unit": ["cm", ""]}}]
+        self.assertTrue(bfcl.right_call(("area", {"base": 10}), truth))
+        for call in (("area", {"base": "10"}), (None, None), ("area", None), ("side", {"base": 10})):
+            self.assertFalse(bfcl.right_call(call, truth), call)
+        self.assertEqual(bfcl.split_scores({"simple": [True, False], "multiple": [True]}), "bfcl 66.7% simple 50.0% multiple 100.0% n=2/1")
+
+    def test_no_data_is_no_crash(self):
+        """A round goes on without the score."""
+        with mock.patch.object(bfcl, "load_cases", side_effect=OSError("offline")):
+            self.assertEqual(bfcl.load_all(), {})
+
+
 class Endpoint(unittest.TestCase):
     """call_model posts an OpenAI-style body and reads the first choice; urlopen is mocked."""
 
