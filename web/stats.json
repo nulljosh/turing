@@ -1,5 +1,5 @@
 {
-  "version": "10.16.1",
+  "version": "10.16.2",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -367,6 +367,10 @@
         "total": 1,
         "documented": 1
       },
+      "eval/samantha_live.py": {
+        "total": 7,
+        "documented": 7
+      },
       "eval/score.py": {
         "total": 2,
         "documented": 2
@@ -416,8 +420,8 @@
         "documented": 19
       },
       "tests/test_ask_web.py": {
-        "total": 24,
-        "documented": 24
+        "total": 28,
+        "documented": 28
       },
       "tests/test_badge.py": {
         "total": 11,
