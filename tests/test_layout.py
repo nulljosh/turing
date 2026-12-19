@@ -14,6 +14,14 @@ os.environ['SAMANTHA_HEADLESS'] = '1'
 class Layout(unittest.TestCase):
     """Keep code moves from silently dropping resources or coverage."""
 
+    def test_site_has_no_inline_scripts(self):
+        """web/_headers refuses inline scripts, so a page that has one would quietly lose it."""
+        import re
+        self.assertNotIn("'unsafe-inline' https://static", (REPO / 'web/_headers').read_text())
+        for page in (REPO / 'web').glob('**/*.html'):
+            text = page.read_text(encoding='utf-8')
+            self.assertEqual(re.findall(r'<script(?![^>]*\bsrc=)[^>]*>|\son\w+="', text), [], page.name)
+
     def test_resources_and_entry_point(self):
         """Model/cache paths stay put, the FAQ loads, and the pipe works from another cwd."""
         import ask

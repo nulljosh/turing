@@ -314,8 +314,10 @@
         if (framed) {
           // the real page, live, inside the stand-in Mac. Sandboxed, and a different origin from this page, so it cannot reach it.
           var f = el('iframe', 'win-frame');
-          f.src = url; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');  // same-origin here means the framed site's OWN origin, never ours f.setAttribute('referrerpolicy', 'no-referrer');
+          f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');  // same-origin here means the framed site's OWN origin, never ours
+          f.setAttribute('referrerpolicy', 'no-referrer');
           f.setAttribute('loading', 'lazy'); f.setAttribute('title', 'Live page: ' + host);
+          f.src = url;  // last, so the rules above hold for the very first request
           b.appendChild(f);
         } else {
           b.appendChild(el('div', 'win-note', host.replace(/^www\./, '') + ' does not allow itself to be shown inside another page.'));

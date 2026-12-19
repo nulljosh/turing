@@ -4,7 +4,7 @@ The words live in docs/BOOK.md: each "## " heading is one page, its "art:" line 
 stays plain enough for anyone (the check holds each page to MAX_WORDS). deploy.yml builds it before every
 deploy, so nothing generated is committed. Grown-ups get a link to the full docs on the back cover. Standard library.
 
-    python3 scripts/gen_book.py            # writes web/book/index.html
+    python3 scripts/gen_book.py            # writes web/book/index.html and book.js
     python3 scripts/gen_book.py --check    # self-check: the pages, the art, the word limit; writes nothing
 """
 import html
@@ -292,7 +292,7 @@ def build():
 <span class="count" id="count" aria-hidden="true"></span><button id="next" type="button" aria-label="Next page">Next &#8250;</button>
 <button id="full" type="button" aria-pressed="false" hidden>Full screen</button></nav>
 <p class="sr" id="live" aria-live="polite"></p>
-</main><script>{JS}</script></body></html>
+</main><script src="book.js"></script></body></html>
 """
 
 
@@ -306,6 +306,7 @@ def demo():
         assert words(page) <= MAX_WORDS, f"{page[0]}: {words(page)} words, keep a page to {MAX_WORDS} or fewer"
     assert pages("intro\n## A\nart: lock\n\none\n\ntwo") == [("A", "lock", ["one", "two"])]
     page = build()
+    assert "<script>" not in page, "web/_headers refuses inline scripts"
     assert "\u2014" not in page and page.count('class="leaf') == len(book) + 2
     assert len(page) < 60_000, f"the book is {len(page) // 1024} KB; it should stay small"
     print(f"gen_book ok ({len(book)} pages, {len(page) // 1024} KB)")
@@ -319,4 +320,6 @@ if __name__ == "__main__":
         os.makedirs(os.path.dirname(OUT), exist_ok=True)
         with open(OUT, "w", encoding="utf-8") as f:
             f.write(page)
+        with open(os.path.join(os.path.dirname(OUT), "book.js"), "w", encoding="utf-8") as f:
+            f.write(JS.lstrip())  # a file of its own: web/_headers refuses inline scripts
         print(f"wrote {os.path.relpath(OUT, ROOT)} ({len(page) // 1024} KB)")
