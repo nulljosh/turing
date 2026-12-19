@@ -353,6 +353,7 @@ export function piTask(messages) {   // the person's newest question, everything
 }
 const PI_ONLY_IF = { status: /\b(?:status|ip|address|wi-?fi|online|connected|network)\b/i, led: /\b(?:light|led|blink|flash)\b/i, say: /\b(?:say|speak|aloud|out loud|tell)\b/i,
   note: /\b(?:notes?|jot|write|down)\b/i, open: /\b(?:open|launch|start|show)\b/i, calc: /\d/, list: /\b(?:files?|card|folders?|saved|have|notes?|documents?|read|open|find|look|save)\b/i, remind: /\b(?:remind|remember|forget|list\b)/i, save: /\b(?:save|file|keep|store|call(?:ed)? it|named?)\b|\.[a-z]{1,3}\b/i, app: /\b(?:apps?|games?)\b/i };
+const PI_ONLY_IF_CARD = /\b(?:files?|card|folders?|saved)\b/i;
 export function piGuard(text, messages, sys = "") {
   const hands = sys.includes(PI_HANDS);
   const { asked, said, done } = piTask(messages), low = asked.toLowerCase(), seen = new Set(done.map(a => a.toLowerCase()));
@@ -361,7 +362,11 @@ export function piGuard(text, messages, sys = "") {
   const seenWindow = results.includes("The front window is ");   // the list came back with the last step, so its numbers are good
   // "read NOTES" for the NOTES.TXT a listing just showed: the model drops the ending, the card needs it
   const whole = n => n.includes(".") ? n : (messages.map(m => String(m?.content || "")).join("\n").match(new RegExp("\\b" + n.replace(/[^\w-]/g, "") + "\\.[a-z0-9]{1,3}\\b", "i")) || [n])[0];
-  const out = text.split("\n").map(l => l.replace(/^\[\[read ([^\[\]]+)\]\]$/, (_, n) => `[[read ${whole(n.trim())}]]`)
+  // "a script called hello.py" saved as hello.c is a slip of the ending. Only then, and only when they named one file and said it is the new one's name: never a file they asked her to read
+  const names = asked.match(/\b[\w-]{1,8}\.[a-z]{1,4}\b/gi) || [], mine = names.length === 1 && !/\b(?:read|copy|summar\w*|from)\b/i.test(asked) && asked.match(/\b(?:as|called|named)\s+"?([\w-]{1,8}\.[a-z]{1,4})\b/i)?.[1];
+  const stem = n => n.trim().toLowerCase().replace(/\.\w+$/, "");
+  const out = text.split("\n").map(l => l.replace(/^\[\[save ([^\[\]]+)\]\]$/, (a, n) => mine && stem(n) === stem(mine) ? `[[save ${mine}]]` : a)
+    .replace(/^\[\[read ([^\[\]]+)\]\]$/, (_, n) => `[[read ${whole(n.trim())}]]`)
     .replace(/^\[\[read ((?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|org|net|ca|io|dev|edu|gov)(?:\/[^\s\[\]]*)?)\]\]$/i, (_, at) => `[[browse ${/^http/i.test(at) ? at : "https://" + at}]]`)   // "read me example.org/about" is a page, not a file on the card
     .replace(/^\[\[open ([^\[\]]+)\]\]$/, (a, n) => PI_NAMES.has(n.trim().toLowerCase()) ? `[[open ${PI_NAMES.get(n.trim().toLowerCase())}]]` : a)).filter(l => {
     if (/^```/.test(l)) { code = !code; return true; }
@@ -393,7 +398,8 @@ export function piGuard(text, messages, sys = "") {
   if (hands && PI_DRIVE.test(asked) && !done.length && !/^\[\[/m.test(out) && /\b(?:I will|I'll|let me|I am going to)\b/i.test(out)) return "Let me look.\n[[screen]]";   // a promise with no step: she said she would, and stopped
   if (hands && PI_DRIVE.test(asked) && /\n?\[\[open [^\[\]]+\]\]$/.test(out) && !/^(?:open|launch|start|play)\s+\S+$/i.test(piPlain(asked))) return out + "\n[[screen]]";   // the app is only the first step: look at it at once
   // she told the person what a page said before opening it: with a look still to come, only the look goes out
-  const looks = out.includes("```") ? [] : out.split("\n").filter(l => /^\[\[(?:list|read|browse)\b/.test(l));
+  const looks = out.includes("```") ? [] : out.split("\n").filter((l, i, all) => /^\[\[(?:list|read|browse)\b/.test(l) &&
+    !(l === "[[list]]" && all.some(x => x.startsWith("[[browse ")) && !PI_ONLY_IF_CARD.test(asked)));   // a page they named needs no look at the card first
   if (looks.length) return ["Let me look.", ...looks].join("\n");
   return [out, hint].filter(Boolean).join("\n");
 }

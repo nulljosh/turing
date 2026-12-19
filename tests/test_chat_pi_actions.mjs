@@ -70,6 +70,12 @@ is(piGuard("[[read evil.example.com/x]]", [U("read notes.txt")]), "", "and only 
 is(piGuard("[[read todo.txt]]", [U("read todo.txt to me")]), "Let me look.\n[[read todo.txt]]", "a file is still a file:");
 for (const [q, want] of [["let me look at stocks", "[[open Stocks]]"], ["check my calendar", "[[open Calendar]]"], ["look at my photos", "[[open Photos]]"]]) if (!piAction(q).endsWith(want)) fail(q, piAction(q));
 for (const q of ["check the oven", "let me see", "look at that bird", "check notes.txt"]) if (piAction(q)) fail("not an app:", q, piAction(q));
+const py = "```\nprint(1)\n```\n";
+is(piGuard(py + "[[save hello.c]]", [U("save a python script called hello.py that prints hello")]), py + "[[save hello.py]]", "the ending they asked for:");
+for (const q of ["read notes.txt and save a short copy", "save a summary of the file called notes.txt", "save the one from the file named notes.txt"])
+  if (/\[\[save notes\.txt/i.test(piGuard(py + "[[save notes.md]]", [U(q)]))) fail("a save over the file she was asked to read:", q);
+is(piGuard("[[list]]\n[[browse https://example.org/about]]", [U("read me example.org/about")]), "Let me look.\n[[browse https://example.org/about]]", "a page needs no look at the card:");
+is(piGuard("[[list]]\n[[browse https://example.org]]", [U("what's on my card, and read example.org")]), "Let me look.\n[[list]]\n[[browse https://example.org]]", "unless they asked for both:");
 if (piAction("say that shorter")) fail("a follow-up was read out:", piAction("say that shorter"));
 const saved = r => [U("save it as a.c"), A("```\nx\n```\n[[save a.c]]"), U("The Pi ran your actions. Results:\nsave a.c: " + r + "\n")];
 is(piGuard("Saved.\n[[list]]", saved("saved")), "Saved.", "a save that worked ends it:");
