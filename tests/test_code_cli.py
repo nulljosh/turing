@@ -310,6 +310,8 @@ with tempfile.TemporaryDirectory() as d:
     assert "it is there" in s.read("secrets.env") and "KEY" not in s.read("secrets.env") and s.read("nope.txt").endswith("no such file")
     assert "it is there" not in s.read("../../etc/hosts") and "it is there" not in s.read("/etc/hosts")
     assert s.write([(".gitignore", "secrets.env")]) == [".gitignore: written"] and "refused" in s.write([(".git/hooks/x", "y")])[0]
+    assert "RUN mkdir -p dist" in s.write([("dist", "")])[0] and not os.path.exists(os.path.join(d, "dist"))
+    assert "there already" in s.write([("data", "x")])[0] and s.write([("pkg/__init__.py", "")]) == ["pkg/__init__.py: written"]
     assert "not an executable file" in s.run("./go.sh") and "hi" in s.run("sh go.sh")
     s.ask("Update data/a.txt, then delete it.")  # written and removed in one reply: no crash
     assert not os.path.exists(os.path.join(d, "data/a.txt")) and s.messages[1]["content"].endswith(c.HANDS)

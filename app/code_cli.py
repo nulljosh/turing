@@ -443,6 +443,10 @@ class Session:
             if not path:
                 done.append(f"{rel}: refused (outside the folder, hidden, or a secret)")
                 continue
+            if os.path.isdir(path) or not new.strip() and "." not in os.path.basename(path) and not os.path.exists(path):
+                # "--- dist", nothing, "---": an empty file called dist, and then no folder of that name could ever be made
+                done.append(f"{rel}: not written, a folder is not made by writing it. " + ("It is there already." if os.path.isdir(path) else f"RUN mkdir -p {rel}"))
+                continue
             old = open(path, errors="replace").read() if os.path.isfile(path) else None
             if old is not None and is_test(rel) and rel in self.start_files and not tests_asked(self.request):
                 # only the user's tests are locked: one she wrote this request she may fix (run 12 looped on hers)
