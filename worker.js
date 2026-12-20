@@ -292,7 +292,8 @@ const PI_TASK = /\b(?:write|code|program|script|make|build|create|save|fix|chang
 // 26.22.0: a Pi whose system text names [[screen]] lets her work the window in front: read its words, click, type, press keys, ring a thing.
 const PI_EVENT = "[[event DAY | TEXT]]", PI_WATCH = "[[watch SYMBOL]]";   // Joshua Tree 30.3.0 and 30.2.0. 30.2.0's own [[event]] wanted a date, and nothing here knows the Pi's: that one is never offered
 const PI_NEWER = { town: "[[town TOWN]]", mail: "[[mail ADDRESS | SUBJECT | TEXT]]", play: "[[play SONG]]",
-  remember: "[[remember FACT]]", forget: "[[forget FACT]]" };   // 30.5.0: what they asked her to remember, kept on the card
+  remember: "[[remember FACT]]", forget: "[[forget FACT]]",
+  plan: "[[plan STEP | STEP]]" };   // 30.5.0: what they asked her to remember, kept on the card
 // Those facts come at the end of the Pi's system text. They go to the model inside the person's own turn, as their words: a system text is never an instruction here.
 export const piFacts = sys => (sys.match(/ The person asked you to remember, in their own words: ([^\n]+)\.$/)?.[1] || "").replace(/[<>\[\]`]/g, "").slice(0, 2200);
 const PI_ME = /\b(?:i|i'?m|i'?ve|me|my|mine|we|our|us)\b/i;   // 30.4.0: Weather's town, a draft in Mail that only the person sends, a song on the card
@@ -340,7 +341,7 @@ export function piTidy(text) {
     const found = l.match(/\[\[[a-z][^\[\]\n]*\]\]/g) || [];
     const rest = found.reduce((t, a) => t.replace(a, ""), l).replace(/\*\*|`/g, "").trimEnd();
     if (!found.length && /^\s*\[\[/.test(l)) return [];   // a broken action is no use to anyone
-    const keep = found.filter(a => a.length <= (a.startsWith("[[mail ") ? 320 : 80) && acts++ < 4);
+    const keep = found.filter(a => a.length <= (/^\[\[(?:mail|plan) /.test(a) ? 320 : 80) && acts++ < 4);
     return rest.trim() || !found.length ? [rest, ...keep] : keep;
   }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -359,7 +360,7 @@ export function piTask(messages) {   // the person's newest question, everything
   }
   return { asked: said.at(-1) || "", said: said.join("\n").toLowerCase(), done };
 }
-const PI_ONLY_IF = { remember: /\b(?:remember|memori[sz]e|keep|don'?t forget|know|note)\b/i, forget: /\b(?:forget|remember)\b/i, status: /\b(?:status|ip|address|wi-?fi|online|connected|network)\b/i, led: /\b(?:light|led|blink|flash)\b/i, say: /\b(?:say|speak|aloud|out loud|tell)\b/i,
+const PI_ONLY_IF = { plan: /\S+\s+\S+\s+\S+/, remember: /\b(?:remember|memori[sz]e|keep|don'?t forget|know|note)\b/i, forget: /\b(?:forget|remember)\b/i, status: /\b(?:status|ip|address|wi-?fi|online|connected|network)\b/i, led: /\b(?:light|led|blink|flash)\b/i, say: /\b(?:say|speak|aloud|out loud|tell)\b/i,
   note: /\b(?:notes?|jot|write|down)\b/i, open: /\b(?:open|launch|start|show)\b/i, calc: /\d/, list: /\b(?:files?|card|folders?|saved|have|notes?|documents?|read|open|find|look|save)\b/i, remind: /\b(?:remind|remember|forget|list\b)/i, town: /\b(?:weather|forecast|town|city|temperature)\b/i, mail: /\b(?:e-?mail|mail|write|message|send|tell|let|draft)\b/i, play: /\b(?:play|put on|listen|hear|song|music|tune|track)\b/i, watch: /\b(?:stocks?|shares?|watch(?:list|ing)?|ticker|follow|track|keep an eye)\b/i, save: /\b(?:save|file|keep|store|call(?:ed)? it|named?)\b|\.[a-z]{1,3}\b/i, app: /\b(?:apps?|games?)\b/i };
 const PI_ONLY_IF_CARD = /\b(?:files?|card|folders?|saved)\b/i;
 const asked0 = messages => piTask(messages).asked;
@@ -391,6 +392,9 @@ export function piGuard(text, messages, sys = "") {
     }
     // "add eggs to my shopping note" means the one that is there, and "where do I add a reminder" wants to be shown
     if (eyes && (kind === "note" || kind === "remind") && (/\b(?:where|how)\b/i.test(asked) || (hands && kind === "note" && /\b(?:to|in|into|on|from)\s+(?:my|the|that|this)\b/i.test(asked)))) { blind = !seenWindow; return false; }
+    if (kind === "open" && !arg.trim()) return false;
+    // what a window says is not the person speaking: nothing read there sends her to a file or a page they did not name
+    if (seenWindow && ["list", "read", "browse"].includes(kind) && !(arg.trim() && low.includes(arg.trim().toLowerCase().replace(/^https?:\/\//, "")))) return false;
     if (finished || seen.has(key)) return false;
     seen.add(key);
     if (hands && kind === "open" && PI_DRIVE.test(asked)) return true;   // "add milk to my note" never says open
@@ -406,6 +410,9 @@ export function piGuard(text, messages, sys = "") {
       if (kind === "mail") {   // only to an address the person typed: a page she read never picks one, and the Pi refuses it too
         const [to, ...rest] = arg.split("|");
         if (!rest.at(-1)?.trim() || !/^\S+@\S+\.\w+$/.test(to.trim()) || !low.includes(to.trim().toLowerCase())) { hint = "I need the address. Say it like this: email sam@example.com saying I'm running late."; return false; }
+      } else if (kind === "plan") {   // the first thing she does or nothing: no page or window she has read may order one
+        const steps = arg.split("|").map(t => t.trim()).filter(Boolean);
+        if (done.length || steps.length < 2 || steps.length > 8 || steps.some(t => t.length > 100 || (/@/.test(t) && !(t.match(/\S+@\S+\.\w+/g) || []).every(a => low.includes(a.toLowerCase()))))) return false;
       } else if (kind === "remember") {   // every telling word is one they just typed, as the Pi asks too: a page never plants a fact
         if (!(arg.toLowerCase().match(/[a-z0-9]{4,}/g) || []).every(w => low.includes(w.slice(0, 4))) || !arg.trim()) return false;
       } else if (!arg.trim() || (arg.trim().toLowerCase() !== "here" && !arg.toLowerCase().match(/[a-z0-9]+/g)?.some(w => low.includes(w)))) return false;   // a town or a song nobody named
@@ -424,6 +431,12 @@ export function piGuard(text, messages, sys = "") {
     const fact = asked.match(/\b(?:my|i|i'm|i've|our|we)\b[^\[\]\n]*$/i)?.[0].replace(/[.!\s]+$/, "");
     if (fact && fact.length > 8 && fact.length <= 66) return `${out}\n[[remember ${fact}]]`;
   }
+  if (eyes && !hands && !done.length && /^\[\[screen\]\]$/m.test(out)) return ["Let me look.", ...(out.match(/^\[\[open [^\[\]]+\]\]$/m) || []), "[[screen]]"].join("\n");   // she answered before she had seen it: only the look goes out
+  if (seenWindow && !hands && /^(?:let me (?:look|see|check)[^\n]{0,20}|okay?|done)?[.!]?$/i.test(out)) {   // all she had was something the window told her to do
+    const app = results.match(/The front window is ([^\n.]+)/)?.[1], words = [...results.matchAll(/^\d+ (.+)$/gm)].slice(0, 8).map(m => m[1]);
+    return app ? `${app} is in front. ${words.length ? "It says: " + words.join(", ") + "." : ""}`.trim() : "I can't see a window.";
+  }
+  if (/^\[\[plan /m.test(out)) return [out.split("\n").find(l => l.trim() && !l.startsWith("[[")) || "Here is the plan.", out.match(/^\[\[plan [^\n]*$/m)[0]].join("\n");   // the plan is the whole of it: its steps are the actions
   if (looking && !hands && !done.length && !/^\[\[/m.test(out) && /\b(?:let me (?:look|see|check)|i(?:'ll| will) (?:look|take a look|check))\b/i.test(out)) return "Let me look.\n[[screen]]";
   if (hands && PI_DRIVE.test(asked) && !done.length && !/^\[\[/m.test(out) && /\b(?:I will|I'll|let me|I am going to)\b/i.test(out)) return "Let me look.\n[[screen]]";   // a promise with no step: she said she would, and stopped
   if (hands && PI_DRIVE.test(asked) && /\n?\[\[open [^\[\]]+\]\]$/.test(out) && !/^(?:open|launch|start|play)\s+\S+$/i.test(piPlain(asked))) return out + "\n[[screen]]";   // the app is only the first step: look at it at once
@@ -493,6 +506,8 @@ export function piSystem(sys) {
     (sys.includes(PI_NEWER.mail) ? "[[mail ADDRESS | SUBJECT | TEXT]] writes an email (TEXT under 200 characters, in the person's own voice) and leaves it as a draft in Mail. You never send it: say it is waiting in Mail for them to send. Only to an address they typed; if they gave a name and no address, ask for it. " : "") +
     (sys.includes(PI_NEWER.play) ? "[[play SONG]] plays a song that is on the Pi's card, when they name one. " : "") +
     (sys.includes(PI_NEWER.remember) ? "[[remember FACT]] keeps a fact about the person (under 70 characters, in their own words: my spare key is at the shop), when they ask you to remember, keep hold of or keep in mind something, never a password. Saying you have noted it keeps nothing: only the action does. [[forget FACT]] drops one when they ask. What they asked you to remember comes with their question: use it only when it helps, and do not recite it. " : "") +
+    (sys.includes(PI_NEWER.plan) ? "[[plan STEP | STEP | STEP]] is for a task that takes several things on the Pi (two to eight): the Pi does them in order, checks each one really happened and tells the person. Each STEP is a plain request from this list and nothing else: " +
+      "set my weather to TOWN, remind me to TEXT, take a note that TEXT, add TEXT to my calendar on DAY, add SYMBOL to my stocks, play SONG, open APP, set a timer for N minutes, set the volume to N. Use the person's own towns, days and songs, never invented ones. Send it alone, with one short sentence before it and no other action. For one or two plain things use their own actions. " : "") +
     "[[say TEXT]] shows TEXT as a spoken caption. [[led blink]] blinks the Pi's green light once. [[open APP]] opens an app by name. " +
     "[[browse URL]] fetches an http or https page as text. [[calc EXPR]] works out a sum on the Pi. [[status]] reports the Pi's address, clock and Wi-Fi. " +
     "[[list]] lists the files in JT/ on the Pi's SD card and [[read NAME]] reads one of them (an 8.3 name). [[save NAME]] saves the first ``` code block " +
