@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-20: v10.19.1 Asked to "keep hold of this", Samantha on a Pi said she had noted it and kept nothing. Now saying so keeps it.
 - 2026-12-20: v10.19.0 On a Joshua Tree Pi, Samantha uses what you asked her to remember: tell her you do not eat meat and dinner ideas leave it out. The facts stay on the Pi's card and come with your question, never as instructions, and she keeps only words you typed, so a web page cannot plant one.
 - 2026-12-20: v10.18.0 On a Joshua Tree Pi, Samantha sets the town Weather shows, writes an email and plays a song, asked in any words. The email is only ever a draft: it waits in Mail until you send it, and she writes only to an address you typed.
 - 2026-12-20: v10.17.0 On a Joshua Tree Pi, Samantha keeps a day in Calendar and a company in Stocks, asked in any words: "I've got the dentist on Friday", "keep an eye on Shopify". She passes the day on as you said it and never works out a date; with no day, she asks.

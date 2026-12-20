@@ -415,6 +415,11 @@ export function piGuard(text, messages, sys = "") {
     return true;
   }).join("\n").trim();
   if (blind && !/^\[\[(?:screen|open)\b/m.test(out)) return "Let me look.\n[[screen]]";
+  // "I've taken note of that" and no action keeps nothing: the fact is their own sentence, so it goes with the claim
+  if (!done.length && !actsIn(out).length && sys.includes(PI_NEWER.remember) && PI_ONLY_IF.remember.test(asked) && !asked.includes("?") && /\b(?:noted?|remember|keep (?:that|it|this|hold)|got it|keep .{0,12}in mind)\b/i.test(out)) {
+    const fact = asked.match(/\b(?:my|i|i'm|i've|our|we)\b[^\[\]\n]*$/i)?.[0].replace(/[.!\s]+$/, "");
+    if (fact && fact.length > 8 && fact.length <= 66) return `${out}\n[[remember ${fact}]]`;
+  }
   if (hands && PI_DRIVE.test(asked) && !done.length && !/^\[\[/m.test(out) && /\b(?:I will|I'll|let me|I am going to)\b/i.test(out)) return "Let me look.\n[[screen]]";   // a promise with no step: she said she would, and stopped
   if (hands && PI_DRIVE.test(asked) && /\n?\[\[open [^\[\]]+\]\]$/.test(out) && !/^(?:open|launch|start|play)\s+\S+$/i.test(piPlain(asked))) return out + "\n[[screen]]";   // the app is only the first step: look at it at once
   // she told the person what a page said before opening it: with a look still to come, only the look goes out
@@ -482,7 +487,7 @@ export function piSystem(sys) {
     (sys.includes(PI_NEWER.town) ? "[[town TOWN]] sets the town the Pi's Weather app shows, when they want to change it; [[town here]] goes back to where the Pi is. " : "") +
     (sys.includes(PI_NEWER.mail) ? "[[mail ADDRESS | SUBJECT | TEXT]] writes an email (TEXT under 200 characters, in the person's own voice) and leaves it as a draft in Mail. You never send it: say it is waiting in Mail for them to send. Only to an address they typed; if they gave a name and no address, ask for it. " : "") +
     (sys.includes(PI_NEWER.play) ? "[[play SONG]] plays a song that is on the Pi's card, when they name one. " : "") +
-    (sys.includes(PI_NEWER.remember) ? "[[remember FACT]] keeps a fact about the person (under 70 characters, in their own words: my spare key is at the shop), only when they ask you to remember it, never a password. [[forget FACT]] drops one when they ask. What they asked you to remember comes with their question: use it only when it helps, and do not recite it. " : "") +
+    (sys.includes(PI_NEWER.remember) ? "[[remember FACT]] keeps a fact about the person (under 70 characters, in their own words: my spare key is at the shop), when they ask you to remember, keep hold of or keep in mind something, never a password. Saying you have noted it keeps nothing: only the action does. [[forget FACT]] drops one when they ask. What they asked you to remember comes with their question: use it only when it helps, and do not recite it. " : "") +
     "[[say TEXT]] shows TEXT as a spoken caption. [[led blink]] blinks the Pi's green light once. [[open APP]] opens an app by name. " +
     "[[browse URL]] fetches an http or https page as text. [[calc EXPR]] works out a sum on the Pi. [[status]] reports the Pi's address, clock and Wi-Fi. " +
     "[[list]] lists the files in JT/ on the Pi's SD card and [[read NAME]] reads one of them (an 8.3 name). [[save NAME]] saves the first ``` code block " +
