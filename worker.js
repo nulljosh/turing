@@ -290,6 +290,7 @@ const PI_INTRO = "I'm Samantha. Ask me anything, or tell me to open an app, take
 const PI_SYSTEM_START = "You are Samantha, the assistant inside Joshua Tree";
 const PI_TASK = /\b(?:write|code|program|script|make|build|create|save|fix|change|edit|files?|card|folder|apps?|page|website|site|summari[sz]e|read|browse)\b|\b[a-z0-9_-]{1,8}\.(?:c|h|py|pk|txt|md|js|html?|sh|csv|json)\b|https?:\/\/|\b(?:[a-z0-9-]+\.)+(?:com|org|net|ca|io|dev|edu|gov)\b/i;
 // 26.22.0: a Pi whose system text names [[screen]] lets her work the window in front: read its words, click, type, press keys, ring a thing.
+const PI_EVENT = "[[event DAY | TEXT]]", PI_WATCH = "[[watch SYMBOL]]";   // Joshua Tree 30.3.0 and 30.2.0. 30.2.0's own [[event]] wanted a date, and nothing here knows the Pi's: that one is never offered
 const PI_HANDS = "[[screen]]";
 const PI_DRIVE = /\b(?:click|press|tap|type|scroll|tick|check off|select|pick|fill|screen|window|button|finish|add|move|put|rename|change|tidy|clean up|mark|cross off|play)\b|\bwhere(?:'s| is| do i| are)\b|\b(?:show|teach|help|walk) me\b|\bhow (?:do|can) i\b/i;
 const PI_WRITES = /\b(?:code|program|script|poem|haiku|story|essay|python|plank|https?:|\w+\.(?:com|org|ca|net|c|py|txt|js))\b/i;   // words to write or a page to read, not a window to work
@@ -352,7 +353,7 @@ export function piTask(messages) {   // the person's newest question, everything
   return { asked: said.at(-1) || "", said: said.join("\n").toLowerCase(), done };
 }
 const PI_ONLY_IF = { status: /\b(?:status|ip|address|wi-?fi|online|connected|network)\b/i, led: /\b(?:light|led|blink|flash)\b/i, say: /\b(?:say|speak|aloud|out loud|tell)\b/i,
-  note: /\b(?:notes?|jot|write|down)\b/i, open: /\b(?:open|launch|start|show)\b/i, calc: /\d/, list: /\b(?:files?|card|folders?|saved|have|notes?|documents?|read|open|find|look|save)\b/i, remind: /\b(?:remind|remember|forget|list\b)/i, save: /\b(?:save|file|keep|store|call(?:ed)? it|named?)\b|\.[a-z]{1,3}\b/i, app: /\b(?:apps?|games?)\b/i };
+  note: /\b(?:notes?|jot|write|down)\b/i, open: /\b(?:open|launch|start|show)\b/i, calc: /\d/, list: /\b(?:files?|card|folders?|saved|have|notes?|documents?|read|open|find|look|save)\b/i, remind: /\b(?:remind|remember|forget|list\b)/i, watch: /\b(?:stocks?|shares?|watch(?:list|ing)?|ticker|follow|track|keep an eye)\b/i, save: /\b(?:save|file|keep|store|call(?:ed)? it|named?)\b|\.[a-z]{1,3}\b/i, app: /\b(?:apps?|games?)\b/i };
 const PI_ONLY_IF_CARD = /\b(?:files?|card|folders?|saved)\b/i;
 export function piGuard(text, messages, sys = "") {
   const hands = sys.includes(PI_HANDS);
@@ -386,6 +387,11 @@ export function piGuard(text, messages, sys = "") {
     if (hands && kind === "open" && PI_DRIVE.test(asked)) return true;   // "add milk to my note" never says open
     const named = kind === "open" && namesApp(asked).includes(PI_NAMES.get(arg.trim().toLowerCase()));   // "I feel like a game of chess" never says open
     if (PI_ONLY_IF[kind] && !PI_ONLY_IF[kind].test(asked) && !named) { if (kind === "save" && /\.\w/.test(arg)) hint = `To keep it, say: save it as ${arg.trim().toLowerCase()}`; return false; }
+    if (kind === "event" || kind === "watch") {
+      if (!sys.includes(kind === "event" ? PI_EVENT : PI_WATCH)) return false;
+      const [day, what] = arg.split("|");   // every word of the day is one the person said: a date she worked out is a guess
+      if (kind === "event" && (!what?.trim() || !day.trim() || !day.toLowerCase().match(/[a-z]+|\d+/g)?.every(w => low.includes(w.slice(0, 3))))) { hint = "Which day? Say it like this: add dentist to my calendar on Friday."; return false; }
+    }
     if (done.length && !["list", "read", "browse", "save", "app"].includes(kind)) return false;
     if (kind === "save" && !low.includes(arg.trim().toLowerCase())) { hint = `To keep it, say: save it as ${arg.trim().toLowerCase()}`; return false; }   // the Pi refuses it too
     if (kind === "browse") {
@@ -457,6 +463,8 @@ export function piSystem(sys) {
     "end your answer with actions, each alone on its own line, under 80 characters, at most 4 per answer. " +
     (keeps ? "[[note TEXT]] keeps TEXT in the Pi's Notes. " : "[[note TEXT]] prints TEXT on the Pi's console. ") +
     (remind ? "[[remind TEXT]] adds TEXT to the Pi's Reminders. " : "") +
+    (sys.includes(PI_EVENT) ? "[[event DAY | TEXT]] adds TEXT (under 40 characters) to the Pi's Calendar, when they want something on a day. DAY is the day in the person's own words (friday, tomorrow, jan 5): never work out a date. If they named no day, ask which. " : "") +
+    (sys.includes(PI_WATCH) ? "[[watch SYMBOL]] adds a ticker symbol (AAPL) to the Pi's Stocks list. " : "") +
     "[[say TEXT]] shows TEXT as a spoken caption. [[led blink]] blinks the Pi's green light once. [[open APP]] opens an app by name. " +
     "[[browse URL]] fetches an http or https page as text. [[calc EXPR]] works out a sum on the Pi. [[status]] reports the Pi's address, clock and Wi-Fi. " +
     "[[list]] lists the files in JT/ on the Pi's SD card and [[read NAME]] reads one of them (an 8.3 name). [[save NAME]] saves the first ``` code block " +

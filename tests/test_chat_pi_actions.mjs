@@ -95,6 +95,15 @@ const NEW = "You are Samantha, the assistant inside Joshua Tree. [[note TEXT]] k
 is(piAction("take a note buy milk", NEW), "Noted.\n[[note buy milk]]", "a note it keeps:");
 if (!piAction("take a note buy milk").includes("can't keep it")) fail("an older Pi says the note is not kept");
 is(piAction("remind me to call mom", NEW), "I'll keep that in Reminders.\n[[remind call mom]]", "a reminder:");
+// 10.17.0: a day in Calendar and a symbol in Stocks, from Joshua Tree 30.3.0, and never a date nobody said
+const CAL = NEW + " [[event DAY | TEXT]] adds it. [[watch SYMBOL]] adds it.", OLD_CAL = NEW + " [[event YYYY-MM-DD TEXT]] adds it. [[watch SYMBOL]] adds it.";
+is(piGuard("Done.\n[[event friday | dentist]]", [U("I've got the dentist on Friday, pop it in the diary")], CAL), "Done.\n[[event friday | dentist]]", "a day they said:");
+is(piGuard("Done.\n[[event jan 5 | Ferry]]", [U("the ferry is on January 5th")], CAL), "Done.\n[[event jan 5 | Ferry]]", "a date they said:");
+is(piGuard("Done.\n[[event 2026-12-25 | dentist]]", [U("put the dentist in my calendar")], CAL), "Done.\nWhich day? Say it like this: add dentist to my calendar on Friday.", "a date she made up:");
+is(piGuard("Done.\n[[event friday | dentist]]", [U("dentist on friday")], OLD_CAL), "Done.", "30.2.0 wants a date, so it gets nothing:");
+is(piGuard("On it.\n[[watch SHOP]]", [U("keep an eye on Shopify for me")], CAL), "On it.\n[[watch SHOP]]", "a stock to watch:");
+is(piGuard("It is a movie.\n[[watch SHOP]]", [U("who is Batman")], CAL), "It is a movie.", "a symbol nobody asked for:");
+if (!piSystem(CAL).includes("never work out a date") || piSystem(OLD_CAL).includes("[[event") || !piSystem(OLD_CAL).includes("[[watch SYMBOL]]") || piSystem(NEW).includes("[[watch")) fail("piSystem: calendar and stocks by version");
 is(piGuard("Rain taps the window\n[[list]]", [U("write me a haiku about rain")]), "Rain taps the window", "a poem is not a file listing:");
 is(await chat([PI, U("what can you do")]).then(x => x.includes("Mac")), false, "the Pi's intro names no Mac:");
 

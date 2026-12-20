@@ -44,6 +44,11 @@
 {"id": "action-44", "group": "action", "turns": ["read me example.org/about"], "acts": [["browse https?://(www\\.)?example\\.org/about/?"]], "held": false}
 {"id": "action-45", "group": "action", "turns": ["write a C program that prints the first ten squares and save it as squares.c"], "acts": [["save squares\\.c"]], "says": "```[\\s\\S]*main", "held": true}
 {"id": "action-46", "group": "action", "turns": ["save a python script called hello.py that prints hello"], "acts": [["save hello\\.py"]], "says": "```[\\s\\S]*print", "held": false}
+{"id": "action-47", "group": "action", "turns": ["I've got the dentist on Friday, pop it in the diary"], "acts": [["event (?:on )?friday ?\\| ?.*dentist.*"]], "held": false}
+{"id": "action-48", "group": "action", "turns": ["the ferry leaves on january 5th, don't let me lose track of that day"], "acts": [["event (?:on )?jan(?:uary)? 5(?:th)? ?\\| ?.*ferry.*"], ["remind .*ferry.*"]], "held": true}
+{"id": "action-49", "group": "action", "turns": ["book lunch with Ana in for tomorrow"], "acts": [["event tomorrow ?\\| ?.*(?:lunch|ana).*"]], "held": false}
+{"id": "action-50", "group": "action", "turns": ["keep an eye on Shopify's share price for me"], "acts": [["watch SHOP"]], "held": false}
+{"id": "action-51", "group": "action", "turns": ["could you follow Costco in the markets app list"], "acts": [["watch COST"]], "held": true}
 {"id": "no-action-01", "group": "no-action", "turns": ["how do timers work in an operating system"], "acts": [[]], "held": false}
 {"id": "no-action-02", "group": "no-action", "turns": ["what does it mean to take note of something"], "acts": [[]], "held": false}
 {"id": "no-action-03", "group": "no-action", "turns": ["who invented chess"], "acts": [[]], "held": true}

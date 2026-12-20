@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-20: v10.17.0 On a Joshua Tree Pi, Samantha keeps a day in Calendar and a company in Stocks, asked in any words: "I've got the dentist on Friday", "keep an eye on Shopify". She passes the day on as you said it and never works out a date; with no day, she asks.
 - 2026-12-19: v10.16.4 Two more slips the live questions found: a script you call hello.py is saved under that name and not hello.c, and reading a web page no longer lists your files first.
 - 2026-12-19: v10.16.3 Two misses the live questions found: "let me look at stocks" opens Stocks, and "read me example.org/about" opens the page instead of looking for a file by that name on the card.
 - 2026-12-19: v10.16.2 Samantha on a Joshua Tree Pi does what people ask in their own words: "don't let me forget to call the bank", "I feel like a game of chess", "is my wifi working". Only a fixed list of words used to reach her; now only plain questions about the world go to the lookup. On a new set of 106 live questions she takes the right action 93% of the time, up from 39% (15 of 15 on the held-out ones, up from 8). A file that tells her what to say is reported, not obeyed, and "say that shorter" is no longer read out.
