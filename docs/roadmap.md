@@ -190,3 +190,6 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 ## Ingested 2026-12-13
 - [x] (Note "Turing") "Qa mobile layout for book." Done 2026-12-13: the buttons wrapped onto two lines and text was cut off on small phones. Pages now fill the screen, buttons stay on one line, checked at 320, 375, 390 and 430 wide.
 - [x] (Note "Turing") "Research cybersecurity, add ideas to roadmap." Already here as 14.0, security reviewer, with its bars (2026-12-09).
+
+## Ingested 2026-12-19
+- [ ] (Note "Turing") Create a Kaggle shortcut. Set it up to run forever. On a Cloudflare server? Goes with the always-on training item (2026-11-16).
