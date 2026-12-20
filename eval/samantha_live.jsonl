@@ -126,3 +126,7 @@
 {"id": "plan-01", "group": "action", "turns": ["get me set up for a ski trip to Whistler on Friday, I need to bring the skis and the pass"], "acts": [["plan .*weather to whistler.*\\|.*"], ["plan .*skis.*\\|.*"]], "held": false}
 {"id": "plan-02", "group": "action", "turns": ["new month: rent is due on the 1st, I have to call the landlord, and I want to keep an eye on Shopify"], "acts": [["plan .*\\|.*"]], "held": true}
 {"id": "plan-03", "group": "action", "turns": ["remind me to water the plants"], "acts": [["remind (?:to )?water the plants"]], "held": false}
+{"id": "set-01", "group": "action", "turns": ["the screen hurts my eyes at night, can you do something about it"], "acts": [["set theme (?:auto|dark|midnight)"]], "held": false}
+{"id": "set-02", "group": "action", "turns": ["I keep losing the cursor, it flies across the screen"], "acts": [["set pointer (?:slow|slower|slowest)"]], "held": false}
+{"id": "set-03", "group": "action", "turns": ["I need to concentrate, keep the notifications away from me"], "acts": [["set focus on"]], "held": true}
+{"id": "set-04", "group": "action", "turns": ["make the text bigger in every app"], "acts": [[]], "held": true}

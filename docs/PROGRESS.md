@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-20: v10.22.0 Samantha no longer does one thing of five and drops the rest: several things in one breath become a plan with a step for each. On the next Joshua Tree she also changes settings from loose words ("the screen hurts my eyes at night").
 - 2026-12-20: v10.21.0 Samantha plans a bigger task on the next Joshua Tree: "get me set up for a ski trip" becomes two to eight plain steps, and the Pi does and checks each one. Words planted in a window can no longer send her to a page or a file you did not name.
 - 2026-12-20: v10.20.0 Samantha can see the window in front on the next Joshua Tree: ask which button to press and she reads its words, names the button and puts a ring round it. She only looks when the question is about the screen, and never clicks.
 - 2026-12-20: v10.19.1 Asked to "keep hold of this", Samantha on a Pi said she had noted it and kept nothing. Now saying so keeps it.
