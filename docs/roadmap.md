@@ -175,7 +175,6 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] (Turing) What she can do does not need to be listed; the video shows it. How can we make the video more accessible? The video still needs to be uploaded to the landing page.
 - [ ] (Turing) Logo should look more like an LLM or robot, not a waveform (see the logo line above). Remove the mascot and old logo everywhere (landing, favicon, app icon): just the new logo.
 - [ ] (Turing landing) Still sucks, no hero background. Remove the Victorian princess. Use screenshots of the features with dither and scanlines. Remove the typewriter animation. Hero buttons hide their text on hover?
-- [x] (Turing trailer) New trailer is pretty good, but the dogfood folder files it creates must auto-delete after the trailer is made. Make a skill for the trailer.
 
 ### Ingested 2026-11-23
 
@@ -188,8 +187,6 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] Make a book like Joshua Tree.
 
 ## Ingested 2026-12-13
-- [x] (Note "Turing") "Qa mobile layout for book." Done 2026-12-13: the buttons wrapped onto two lines and text was cut off on small phones. Pages now fill the screen, buttons stay on one line, checked at 320, 375, 390 and 430 wide.
-- [x] (Note "Turing") "Research cybersecurity, add ideas to roadmap." Already here as 14.0, security reviewer, with its bars (2026-12-09).
 
 ## Ingested 2026-12-19
 - [ ] (Note "Turing") Create a Kaggle shortcut. Set it up to run forever. On a Cloudflare server? Goes with the always-on training item (2026-11-16).
