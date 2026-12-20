@@ -432,7 +432,7 @@ export function piGuard(text, messages, sys = "") {
     if (fact && fact.length > 8 && fact.length <= 66) return `${out}\n[[remember ${fact}]]`;
   }
   if (eyes && !hands && !done.length && /^\[\[screen\]\]$/m.test(out)) return ["Let me look.", ...(out.match(/^\[\[open [^\[\]]+\]\]$/m) || []), "[[screen]]"].join("\n");   // she answered before she had seen it: only the look goes out
-  if (seenWindow && !hands && /^(?:let me (?:look|see|check)[^\n]{0,20}|okay?|done)?[.!]?$/i.test(out)) {   // all she had was something the window told her to do
+  if (seenWindow && !hands && /^(?:let me (?:look|see|check)[^\n]{0,20}|ok(?:ay)?)?[.!]?$/i.test(out)) {   // all she had was something the window told her to do
     const app = results.match(/The front window is ([^\n.]+)/)?.[1], words = [...results.matchAll(/^\d+ (.+)$/gm)].slice(0, 8).map(m => m[1]);
     return app ? `${app} is in front. ${words.length ? "It says: " + words.join(", ") + "." : ""}`.trim() : "I can't see a window.";
   }
