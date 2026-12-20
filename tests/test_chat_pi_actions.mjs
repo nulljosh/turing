@@ -197,7 +197,7 @@ console.log("PASS: the Pi's Samantha gets its actions from Turing, the results t
 }
 // Joshua Tree 26.22.0 names [[screen]]: there she works the window in front, and an older Pi never hears of it.
 {
-  const HANDS = "You are Samantha, the assistant inside Joshua Tree [[led blink]] [[screen]]", list = "screen: started\nThe front window is Notes. On it, as number and words:\n1 n new\n2 shopping list\n";
+  const HANDS = "You are Samantha, the assistant inside Joshua Tree [[led blink]] [[screen]] [[click N]]", list = "screen: started\nThe front window is Notes. On it, as number and words:\n1 n new\n2 shopping list\n";
   if (piSystem("").includes("[[click") || !piSystem(HANDS).includes("[[click N]]")) fail("only a Pi with hands is told of them");
   if (piNeedsModel("where do I add a reminder", false) || !piNeedsModel("add eggs to my list", false) || !piNeedsModel("add eggs to my list", false, HANDS) || !piNeedsModel("where do I add a reminder", false, HANDS)) fail("a window's task goes to the model on that Pi alone");
   if (piNeedsModel("why is the sky blue", false, HANDS)) fail("a plain fact is still looked up");
@@ -212,5 +212,17 @@ console.log("PASS: the Pi's Samantha gets its actions from Turing, the results t
   is(piGuard("I will add eggs to your shopping note.", q, HANDS), "Let me look.\n[[screen]]", "a promise is a step:");
   is(piGuard("[[type eggs]]", [...saw, A("[[type eggs]]"), U("typed\n" + list)], HANDS), "", "the same words are not typed twice:");
   is(piGuard("[[key down]]", [...saw, A("[[key down]]"), U("pressed\n" + list)], HANDS), "[[key down]]", "the same key may be right again:");
+}
+// 10.20.0: a Pi that sees and does not touch, Joshua Tree's 33
+{
+  const EYES = "You are Samantha, the assistant inside Joshua Tree [[led blink]] [[screen]] [[show N]]", list = "screen: looked\nThe front window is Notes. On it, as number and words:\n1 New Note\n2 New Folder\n";
+  if (piSystem(EYES).includes("[[click") || !piSystem(EYES).includes("not touch it")) fail("a Pi with eyes is told of no hands");
+  if (!piNeedsModel("where do I add a folder", false, EYES) || !piNeedsModel("what's on my screen", false, EYES) || piNeedsModel("why is the sky blue", false, EYES)) fail("what is on the screen goes to the model");
+  const q = [U("how do I make a folder")], saw = [...q, A("[[screen]]"), U(list)];
+  is(piGuard("Press it.\n[[show 2]]", q, EYES), "Let me look.\n[[screen]]", "she looks before she points:");
+  is(piGuard("In Notes, press New Folder.\n[[show 2]]", saw, EYES), "In Notes, press New Folder.\n[[show 2]]", "then points:");
+  is(piGuard("Done.\n[[click 2]]", saw, EYES), "Done.", "and never clicks:");
+  is(piGuard("Let me look at that for you.", q, EYES), "Let me look.\n[[screen]]", "a promise to look is a look:");
+  is(piGuard("Noted.\n[[note call mom]]", [U("make a note to call mom")], EYES), "Noted.\n[[note call mom]]", "a note is still a note:");
 }
 console.log("pi system ok");
