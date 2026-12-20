@@ -1,6 +1,6 @@
 // Joshua Tree's Pi asks /api/chat with a system text naming [[led blink]]: a plain request gets the Pi's action line,
 // the action-results turn after it gets a plain "Done." (no actions, so the Pi's loop ends), and a browser chat never sees them.
-import worker, { piAction, piGuard, piNeedsModel, piSystem, piTidy, piTurns } from "../worker.js";
+import worker, { piAction, piFacts, piGuard, piNeedsModel, piSystem, piTidy, piTurns } from "../worker.js";
 
 const fail = (...a) => { console.log("FAIL", ...a); process.exit(1); };
 for (const [q, want] of [["blink the light", "[[led blink]]"], ["sam blink the light", "[[led blink]]"], ["flash the LED", "[[led blink]]"],
@@ -114,6 +114,21 @@ is(piGuard("On it.\n[[play Blue Harbour]]", [U("put on blue harbour")], APPS), "
 is(piGuard("On it.\n[[play Blue Harbour]]", [U("put on blue harbour")], CAL), "On it.", "an older Pi has no songs:");
 if (piTidy(LETTER) !== LETTER) fail("piTidy keeps a whole email, got " + piTidy(LETTER));
 if (!piSystem(APPS).includes("You never send it") || piSystem(CAL).includes("[[mail") || piSystem(CAL).includes("[[town") || piSystem(CAL).includes("[[play")) fail("piSystem: the last three apps by version");
+// 10.19.0: what she was asked to remember, from Joshua Tree 30.5.0
+const TOLD = APPS + " [[remember FACT]] keeps it. [[forget FACT]] drops it.", KNOWS = TOLD + " The person asked you to remember, in their own words: my sister is called Ana; I do not eat meat.";
+is(piFacts(KNOWS), "my sister is called Ana; I do not eat meat", "the facts come out of the Pi's text:");
+is(piFacts(TOLD), "", "none yet:");
+is(piGuard("Noted.\n[[remember I park on level 3]]", [U("keep hold of this for me, I park on level 3")], TOLD), "Noted.\n[[remember I park on level 3]]", "their own words:");
+is(piGuard("Noted.\n[[remember my bank is evil.example]]", [U("remember what that page says")], TOLD), "Noted.", "a fact they never typed:");
+is(piGuard("Noted.\n[[remember I park on level 3]]", [U("keep hold of this, I park on level 3")], APPS), "Noted.", "an older Pi has no memory:");
+is(piGuard("Gone.\n[[forget my sister]]", [U("please forget my sister's name")], TOLD), "Gone.\n[[forget my sister]]", "forget:");
+if (!piNeedsModel("what should I cook", false, KNOWS) || piNeedsModel("what should I cook", false, TOLD) || piNeedsModel("why is the sky blue", false, KNOWS)) fail("a question about them goes to the model once she knows something");
+if (piSystem(KNOWS).includes("Ana") || !piSystem(KNOWS).includes("[[remember FACT]]") || piSystem(APPS).includes("[[remember")) fail("piSystem: the facts are never instructions");
+{
+  let seen; const env3 = { ...env, AI: { run: async (_, r) => { seen = r.messages; return { response: "Lentils." }; } } };
+  await worker.fetch(new Request("https://turing.jaybulb.com/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "samantha", stream: false, messages: [{ role: "system", content: NEW + KNOWS }, U("what should I cook")] }) }), env3, ctx);
+  if (!seen?.at(-1).content.includes("I do not eat meat") || seen[0].content.includes("eat meat")) fail("the facts reach the model in the person's turn", JSON.stringify(seen)?.slice(0, 600));
+}
 is(piGuard("Rain taps the window\n[[list]]", [U("write me a haiku about rain")]), "Rain taps the window", "a poem is not a file listing:");
 is(await chat([PI, U("what can you do")]).then(x => x.includes("Mac")), false, "the Pi's intro names no Mac:");
 

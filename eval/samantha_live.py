@@ -128,7 +128,7 @@ def main():
     cases = [c for c in cases if not want or c["group"] == want[0]]
     for c in cases:
         began = time.time()
-        reply = ask(system, c["turns"])
+        reply = ask(system + (f" The person asked you to remember, in their own words: {c['facts']}." if c.get("facts") else ""), c["turns"])
         if reply is None:
             out += 1
             print(f"OUT  {c['id']}", flush=True)
