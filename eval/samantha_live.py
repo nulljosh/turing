@@ -40,7 +40,7 @@ def system_text(src):
     text += " Reply in one or two sentences unless asked for detail."
     start = src.index("plugins[] = {")
     for name, arg, does in re.findall(r'\{ "(.*?)", "(.*?)", "(.*?)",', src[start:src.index("};", start)]):
-        text += f" [[{name} {arg}]] {does}."
+        text += f" [[{name}{' ' + arg if arg else ''}]] {does}."
     if not text.startswith("You are Samantha, the assistant inside Joshua Tree") or "[[led blink]]" not in text or "[[remind TEXT]]" not in text:
         raise ValueError("ask.c no longer holds the system text where this looks for it")
     return text
