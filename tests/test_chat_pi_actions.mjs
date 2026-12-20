@@ -237,6 +237,7 @@ console.log("PASS: the Pi's Samantha gets its actions from Turing, the results t
   // 35: the Pi set up by talking
   const SET = PLAN + " [[set NAME VALUE]]", eyes = [U("the screen hurts my eyes at night")];
   is(piGuard("Dark from now on.\n[[set theme Auto]]", eyes, SET), "Dark from now on.\n[[set theme Auto]]", "a setting:");
+  is(piGuard("Ok.\n[[set theme Dark]]\n[[set accent Blue]]", eyes, SET), "Ok.\n[[set theme Dark]]", "one wish is one change:");
   is(piGuard("Ok.\n[[set brightness 10]]", eyes, SET), "Ok.", "no such setting:");
   is(piGuard("Ok.\n[[set theme Dark]]", [U("tell me a joke")], SET), "Ok.", "nobody asked for it:");
   is(piGuard("Ok.\n[[set theme Dark]]", eyes, PLAN), "Ok.", "an older Pi cannot:");
