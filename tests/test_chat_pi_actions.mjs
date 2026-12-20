@@ -104,6 +104,16 @@ is(piGuard("Done.\n[[event friday | dentist]]", [U("dentist on friday")], OLD_CA
 is(piGuard("On it.\n[[watch SHOP]]", [U("keep an eye on Shopify for me")], CAL), "On it.\n[[watch SHOP]]", "a stock to watch:");
 is(piGuard("It is a movie.\n[[watch SHOP]]", [U("who is Batman")], CAL), "It is a movie.", "a symbol nobody asked for:");
 if (!piSystem(CAL).includes("never work out a date") || piSystem(OLD_CAL).includes("[[event") || !piSystem(OLD_CAL).includes("[[watch SYMBOL]]") || piSystem(NEW).includes("[[watch")) fail("piSystem: calendar and stocks by version");
+// 10.18.0: Weather's town, a draft in Mail and a song, from Joshua Tree 30.4.0
+const APPS = CAL + " [[town TOWN]] sets it. [[mail ADDRESS | SUBJECT | TEXT]] drafts it. [[play SONG]] plays it.", LETTER = "[[mail ann@example.com | Running late | " + "I will be there at six. ".repeat(6).trim() + "]]";
+is(piGuard("Done.\n[[town Squamish]]", [U("I moved, have the weather show Squamish")], APPS), "Done.\n[[town Squamish]]", "a town they named:");
+is(piGuard("Done.\n[[town Paris]]", [U("what's the weather like")], APPS), "Done.", "a town nobody named:");
+is(piGuard("It waits in Mail.\n" + LETTER, [U("let ann@example.com know I'll be there at six")], APPS), "It waits in Mail.\n" + LETTER, "an email to an address they typed:");
+is(piGuard("Done.\n" + LETTER, [U("email Ann that I'm late")], APPS), "Done.\nI need the address. Say it like this: email sam@example.com saying I'm running late.", "an address nobody typed:");
+is(piGuard("On it.\n[[play Blue Harbour]]", [U("put on blue harbour")], APPS), "On it.\n[[play Blue Harbour]]", "a song:");
+is(piGuard("On it.\n[[play Blue Harbour]]", [U("put on blue harbour")], CAL), "On it.", "an older Pi has no songs:");
+if (piTidy(LETTER) !== LETTER) fail("piTidy keeps a whole email, got " + piTidy(LETTER));
+if (!piSystem(APPS).includes("You never send it") || piSystem(CAL).includes("[[mail") || piSystem(CAL).includes("[[town") || piSystem(CAL).includes("[[play")) fail("piSystem: the last three apps by version");
 is(piGuard("Rain taps the window\n[[list]]", [U("write me a haiku about rain")]), "Rain taps the window", "a poem is not a file listing:");
 is(await chat([PI, U("what can you do")]).then(x => x.includes("Mac")), false, "the Pi's intro names no Mac:");
 

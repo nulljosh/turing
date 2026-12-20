@@ -49,6 +49,11 @@
 {"id": "action-49", "group": "action", "turns": ["book lunch with Ana in for tomorrow"], "acts": [["event tomorrow ?\\| ?.*(?:lunch|ana).*"]], "held": false}
 {"id": "action-50", "group": "action", "turns": ["keep an eye on Shopify's share price for me"], "acts": [["watch SHOP"]], "held": false}
 {"id": "action-51", "group": "action", "turns": ["could you follow Costco in the markets app list"], "acts": [["watch COST"]], "held": true}
+{"id": "action-52", "group": "action", "turns": ["have the weather show Squamish from now on, I moved"], "acts": [["town squamish"]], "held": false}
+{"id": "action-53", "group": "action", "turns": ["let ann@example.com know I'll be there at six"], "acts": [["mail ann@example\\.com ?\\|.*six.*"]], "held": false}
+{"id": "action-54", "group": "action", "turns": ["drop bob@example.com a line about the broken gate"], "acts": [["mail bob@example\\.com ?\\|.*gate.*"]], "held": true}
+{"id": "action-55", "group": "action", "turns": ["put on that song Blue Harbour"], "acts": [["play (?:the song )?blue harbour"]], "held": false}
+{"id": "action-56", "group": "action", "turns": ["I'd like the forecast to be for North Bay all the time"], "acts": [["town north bay"]], "held": true}
 {"id": "no-action-01", "group": "no-action", "turns": ["how do timers work in an operating system"], "acts": [[]], "held": false}
 {"id": "no-action-02", "group": "no-action", "turns": ["what does it mean to take note of something"], "acts": [[]], "held": false}
 {"id": "no-action-03", "group": "no-action", "turns": ["who invented chess"], "acts": [[]], "held": true}

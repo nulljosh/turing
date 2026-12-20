@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-20: v10.18.0 On a Joshua Tree Pi, Samantha sets the town Weather shows, writes an email and plays a song, asked in any words. The email is only ever a draft: it waits in Mail until you send it, and she writes only to an address you typed.
 - 2026-12-20: v10.17.0 On a Joshua Tree Pi, Samantha keeps a day in Calendar and a company in Stocks, asked in any words: "I've got the dentist on Friday", "keep an eye on Shopify". She passes the day on as you said it and never works out a date; with no day, she asks.
 - 2026-12-19: v10.16.4 Two more slips the live questions found: a script you call hello.py is saved under that name and not hello.c, and reading a web page no longer lists your files first.
 - 2026-12-19: v10.16.3 Two misses the live questions found: "let me look at stocks" opens Stocks, and "read me example.org/about" opens the page instead of looking for a file by that name on the card.
