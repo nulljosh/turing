@@ -38,6 +38,18 @@ expect("pcm8 status", first.status, 200);
 expect("pcm8 bytes", (await first.arrayBuffer()).byteLength, 2);
 await worker.fetch(post({ text: "hello there", format: "pcm8" }), env("k"), ctx);
 expect("second identical line served from cache", calls, 1);
+// pcm16: the clip as ElevenLabs made it, both bytes of every sample, kept apart from the 8-bit one in the cache
+const whole = await worker.fetch(post({ text: "hello there", format: "pcm16" }), env("k"), ctx);
+expect("pcm16 status", whole.status, 200);
+expect("pcm16 type", whole.headers.get("Content-Type"), "application/octet-stream");
+const wb = await whole.arrayBuffer();
+expect("pcm16 keeps every byte", wb.byteLength, 4);
+expect("pcm16 keeps the sample", new DataView(wb).getInt16(0, true), 32767);
+expect("pcm16 asked ElevenLabs for raw 16kHz", sent.u, "https://api.elevenlabs.io/v1/text-to-dialogue?output_format=pcm_16000");
+expect("pcm16 is its own cache entry", calls, 2);
+await worker.fetch(post({ text: "hello there", format: "pcm16" }), env("k"), ctx);
+expect("pcm16 again comes from cache", calls, 2);
+calls = 1;
 // Eleven v4: Text to Dialogue at raw 16kHz PCM, the text (tags and all) passed through untouched
 await worker.fetch(post({ text: "[whispering] hi there", format: "pcm8" }), env("k"), ctx);
 expect("v4 endpoint", sent.u, "https://api.elevenlabs.io/v1/text-to-dialogue?output_format=pcm_16000");

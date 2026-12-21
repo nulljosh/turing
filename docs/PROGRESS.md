@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-21: v10.23.0 Her voice comes whole to a Joshua Tree Pi. `/api/speak` has a `pcm16` format, the clip as ElevenLabs made it; the 8-bit one the Pi asked for until now crackled under her, and Joshua heard it in the first film of her talking.
 - 2026-12-20: v10.22.1 One wish about how the Pi looks is one change, and "make the text bigger in every app" no longer writes an app.
 - 2026-12-20: v10.22.0 Samantha no longer does one thing of five and drops the rest: several things in one breath become a plan with a step for each. On the next Joshua Tree she also changes settings from loose words ("the screen hurts my eyes at night").
 - 2026-12-20: v10.21.0 Samantha plans a bigger task on the next Joshua Tree: "get me set up for a ski trip" becomes two to eight plain steps, and the Pi does and checks each one. Words planted in a window can no longer send her to a page or a file you did not name.

@@ -845,7 +845,9 @@ const ollamaReply = text => ({ model: "samantha", message: { role: "assistant", 
 const CHAT_TTL = 300;  // seconds. Chat answers can be about right now, so they are kept for five minutes, not a day
 
 // Her voice over HTTP. {"text": "..."} in, audio out: format "pcm8" is raw 8-bit unsigned mono at 16kHz,
-// what Joshua Tree's Sound Blaster driver plays with no decoder, anything else is an mp3 for browsers.
+// what Joshua Tree's Sound Blaster driver plays with no decoder, "pcm16" is the same clip as ElevenLabs made it
+// (signed 16-bit little-endian, mono, 16kHz, no header: eight bits crackle under her, Joshua heard it on
+// 2026-12-21, so the Pi asks for this one), anything else is an mp3 for browsers.
 // ElevenLabs does the voicing (the key is a Worker secret, never in the kernel); the same words come
 // back from cache for a day, so a repeated phrase never spends a second credit.
 const SPEAK_VOICE = "EXAVITQu4vr4xnSDxMaL"; // Sarah, same voice as app/voice.py
@@ -865,9 +867,9 @@ export function paceJoshua(text) {
   return text.replace(/([.!?])\s+(?=\S)/g, "$1.. ").replace(/,\s+/g, "... ");
 }
 async function speak(env, ctx, text, format, who) {
-  const pcm = format === "pcm8", voice = who === "joshua" ? JOSHUA_VOICE : SPEAK_VOICE;
+  const raw = format === "pcm16", pcm = raw || format === "pcm8", voice = who === "joshua" ? JOSHUA_VOICE : SPEAK_VOICE;
   if (who === "joshua") text = paceJoshua(text);
-  const key = new Request(`${HOME}/__speak/${SPEAK_MODEL}/${voice}/${pcm ? "pcm8" : "mp3"}/${encodeURIComponent(text)}`);
+  const key = new Request(`${HOME}/__speak/${SPEAK_MODEL}/${voice}/${raw ? "pcm16" : pcm ? "pcm8" : "mp3"}/${encodeURIComponent(text)}`);
   const hit = await caches.default.match(key);
   if (hit) return hit;
   if (!env.ELEVENLABS_API_KEY) return new Response("No voice configured", { status: 503 });
@@ -879,7 +881,7 @@ async function speak(env, ctx, text, format, who) {
     body: JSON.stringify(SPEAK_V4 ? { inputs: [{ text, voice_id: voice }], model_id: SPEAK_MODEL } : { text, model_id: SPEAK_MODEL }),
   });
   if (!r.ok) return new Response("Voice unavailable", { status: 502 });
-  const audio = pcm ? pcm16ToPcm8(await r.arrayBuffer()) : await r.arrayBuffer();
+  const audio = pcm && !raw ? pcm16ToPcm8(await r.arrayBuffer()) : await r.arrayBuffer();
   const res = new Response(audio, { headers: { "Content-Type": pcm ? "application/octet-stream" : "audio/mpeg",
     "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
   ctx.waitUntil(caches.default.put(key, res.clone()));
