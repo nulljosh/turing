@@ -183,7 +183,7 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 ### Ingested 2026-12-07
 - [ ] The landing demo's paint times out and falls back: "I couldn't reach my image model, so here's one I know by heart." Asked for an all-night diner, got Chess on her Mac. notes/attachments/2026-12-07/23883-1.png
 - [ ] Refresh icon and logo using Higgs (goes with the logo line above).
-- [ ] Make a book like Joshua Tree.
+- [x] Make a book like Joshua Tree.
 
 ## Ingested 2026-12-13
 

@@ -1,10 +1,11 @@
-"""The Turing Book: a picture book about Samantha that flips like paper, web/book/index.html, linked from the landing.
+"""Two picture books that flip like paper: The Turing Book (web/book/index.html, about Samantha, linked from the landing)
+and a Joshua Tree book (web/book/joshua-tree.html).
 
-The words live in docs/BOOK.md: each "## " heading is one page, its "art:" line names a drawing below, and every page
-stays plain enough for anyone (the check holds each page to MAX_WORDS). deploy.yml builds it before every
-deploy, so nothing generated is committed. Grown-ups get a link to the full docs on the back cover. Standard library.
+The words live in docs/BOOK.md and docs/JOSHUA-TREE-BOOK.md: each "## " heading is one page, its "art:" line names a drawing
+below, and every page stays plain enough for anyone (the check holds each page to MAX_WORDS). deploy.yml builds them before
+every deploy, so nothing generated is committed. Grown-ups get a link to the full docs on the back cover. Standard library.
 
-    python3 scripts/gen_book.py            # writes web/book/index.html and book.js
+    python3 scripts/gen_book.py            # writes web/book/index.html, web/book/joshua-tree.html and book.js
     python3 scripts/gen_book.py --check    # self-check: the pages, the art, the word limit; writes nothing
 """
 import html
@@ -15,7 +16,12 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "docs", "BOOK.md")
-OUT = os.path.join(ROOT, "web", "book", "index.html")
+BOOK_DIR = os.path.join(ROOT, "web", "book")
+OUT = os.path.join(BOOK_DIR, "index.html")
+JT_SOURCE = os.path.join(ROOT, "docs", "JOSHUA-TREE-BOOK.md")
+JT_OUT = os.path.join(BOOK_DIR, "joshua-tree.html")  # same folder as index.html, so its ../fonts and book.js paths hold
+JT_SITE = "https://joshuatree.heyitsmejosh.com"
+JT_CODE = "https://github.com/nulljosh/joshuatree"
 DOCS = "https://github.com/nulljosh/turing/tree/main/docs"
 MAX_WORDS = 80
 # the brand kit (brand/tokens.css): graphite and silver, one accent, no hues. Names say the role each plays in the drawings.
@@ -252,14 +258,38 @@ show(start ? Number(start[1]) - 1 : 0, true);
 """
 
 
-def build():
-    """The whole book as one page."""
+BOOKS = {  # one entry per picture book: its words, its page, and its cover and back cover text
+    "samantha": {
+        "source": SOURCE, "out": OUT, "art": "robot", "tag": "The Turing Book", "heading": "Samantha, the Tiny Helper",
+        "sub": "A picture book about the helper who lives in your computer.", "foot": "turing.jaybulb.com", "version": True,
+        "title": "Samantha, the Tiny Helper: The Turing Book",
+        "description": "A picture book about Samantha, the helper who lives in your computer.",
+        "end": '<p><a href="../">Meet Samantha</a> and try her for free.</p>'
+               '<p>Also a picture book: <a href="joshua-tree.html">Joshua Tree</a>.</p>'
+               f'<p>Grown-ups: how she really works is in <a href="{DOCS}">the full docs</a>.</p>',
+    },
+    "joshua-tree": {
+        "source": JT_SOURCE, "out": JT_OUT, "art": "toolbox", "tag": "A Picture Book", "heading": "Joshua Tree",
+        "sub": "An operating system built from nothing, explained in plain words.", "foot": "joshuatree.heyitsmejosh.com",
+        "version": False, "title": "Joshua Tree: A Picture Book",
+        "description": "A picture book about Joshua Tree, an operating system built from nothing.",
+        "end": f'<p><a href="{JT_SITE}">Try Joshua Tree</a> in a browser tab.</p>'
+               f'<p>Grown-ups: the code and the full docs are on <a href="{JT_CODE}">GitHub</a>.</p>',
+    },
+}
+
+
+def build(cfg):
+    """One whole book as one page, from its BOOKS entry."""
     version = open(os.path.join(ROOT, "VERSION")).read().strip()
-    book = pages(open(SOURCE, encoding="utf-8").read())
-    cover = leaf(f'<div class="band"><span class="tag">The Turing Book</span><h1>Samantha, the Tiny Helper</h1>'
-                 f'<p class="sub">A picture book about the helper who lives in your computer.</p></div>'
-                 f'<div class="hero"><span>{svg("robot")}</span></div>'
-                 f'<div class="foot"><span>turing.jaybulb.com</span><span>v{html.escape(version)}</span></div>', "cover")
+    book = pages(open(cfg["source"], encoding="utf-8").read())
+    head_title, head_desc = html.escape(cfg["title"]), html.escape(cfg["description"])
+    num = f'<span class="num">v{html.escape(version)}</span>' if cfg["version"] else ""
+    foot_v = f'<span>v{html.escape(version)}</span>' if cfg["version"] else ""
+    cover = leaf(f'<div class="band"><span class="tag">{html.escape(cfg["tag"])}</span><h1>{html.escape(cfg["heading"])}</h1>'
+                 f'<p class="sub">{html.escape(cfg["sub"])}</p></div>'
+                 f'<div class="hero"><span>{svg(cfg["art"])}</span></div>'
+                 f'<div class="foot"><span>{html.escape(cfg["foot"])}</span>{foot_v}</div>', "cover")
     inner, n = [], 1  # n: this leaf's place in the book, the same number the counter shows (the cover is 1)
     for title, art, paras in book:
         n += 1
@@ -271,9 +301,7 @@ def build():
         inner.append(leaf(cls="words", inner=f'<div class="panel" style="background:{PANELS[n % len(PANELS)]}">{svg(art)}</div>'
                           f'<h2>{html.escape(title)}</h2>{body}<span class="num">{n}</span>'))
     end = leaf(f'<div class="panel" style="background:#fff">{svg("heart")}</div><h2>Thanks for reading!</h2>'
-               f'<p><a href="../">Meet Samantha</a> and try her for free.</p>'
-               f'<p>Grown-ups: how she really works is in <a href="{DOCS}">the full docs</a>.</p>'
-               f'<span class="num">v{html.escape(version)}</span>', "end words")
+               f'{cfg["end"]}{num}', "end words")
     arts = [None] + [None if art == "quote" else (art, PANELS[(k + 2) % len(PANELS)]) for k, (_, art, _) in enumerate(book)] + [("heart", "#ffffff")]
     sheets = [cover, *inner, end]
     for k in range(len(sheets) - 1):
@@ -283,8 +311,8 @@ def build():
                                           f'<div class="back" aria-hidden="true"><div class="spread" style="background:{tint}">{svg(art)}</div></div>', 1)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Samantha, the Tiny Helper: The Turing Book</title>
-<meta name="description" content="A picture book about Samantha, the helper who lives in your computer.">
+<title>{head_title}</title>
+<meta name="description" content="{head_desc}">
 <link rel="icon" href="../icon.svg" type="image/svg+xml"><style>{CSS}</style></head>
 <body><main>
 <div class="stage"><div class="book">{''.join(sheets)}</div></div>
@@ -297,29 +325,33 @@ def build():
 
 
 def demo():
-    """Self-check: every page has words, a known drawing and few enough words; the page builds small."""
-    book = pages(open(SOURCE, encoding="utf-8").read())
-    assert 6 <= len(book) <= 16, len(book)
-    for page in book:
-        assert page[2], f"{page[0]}: no words"
-        assert page[1] in ART or page[1] == "quote", f"{page[0]}: unknown art {page[1]}"
-        assert words(page) <= MAX_WORDS, f"{page[0]}: {words(page)} words, keep a page to {MAX_WORDS} or fewer"
+    """Self-check: every page of every book has words, a known drawing and few enough words; each page builds small."""
+    sizes = []
+    for cfg in BOOKS.values():
+        book = pages(open(cfg["source"], encoding="utf-8").read())
+        assert 6 <= len(book) <= 16, len(book)
+        for page in book:
+            assert page[2], f"{page[0]}: no words"
+            assert page[1] in ART or page[1] == "quote", f"{page[0]}: unknown art {page[1]}"
+            assert words(page) <= MAX_WORDS, f"{page[0]}: {words(page)} words, keep a page to {MAX_WORDS} or fewer"
+        built = build(cfg)
+        assert "<script>" not in built, "web/_headers refuses inline scripts"
+        assert "\u2014" not in built and built.count('class="leaf') == len(book) + 2
+        assert len(built) < 60_000, f"the book is {len(built) // 1024} KB; it should stay small"
+        sizes.append(f"{len(book)} pages, {len(built) // 1024} KB")
     assert pages("intro\n## A\nart: lock\n\none\n\ntwo") == [("A", "lock", ["one", "two"])]
-    page = build()
-    assert "<script>" not in page, "web/_headers refuses inline scripts"
-    assert "\u2014" not in page and page.count('class="leaf') == len(book) + 2
-    assert len(page) < 60_000, f"the book is {len(page) // 1024} KB; it should stay small"
-    print(f"gen_book ok ({len(book)} pages, {len(page) // 1024} KB)")
+    print(f"gen_book ok ({'; '.join(sizes)})")
 
 
 if __name__ == "__main__":
     if "--check" in sys.argv:
         demo()
     else:
-        page = build()
-        os.makedirs(os.path.dirname(OUT), exist_ok=True)
-        with open(OUT, "w", encoding="utf-8") as f:
-            f.write(page)
-        with open(os.path.join(os.path.dirname(OUT), "book.js"), "w", encoding="utf-8") as f:
-            f.write(JS.lstrip())  # a file of its own: web/_headers refuses inline scripts
-        print(f"wrote {os.path.relpath(OUT, ROOT)} ({len(page) // 1024} KB)")
+        os.makedirs(BOOK_DIR, exist_ok=True)
+        for cfg in BOOKS.values():
+            built = build(cfg)
+            with open(cfg["out"], "w", encoding="utf-8") as f:
+                f.write(built)
+            print(f"wrote {os.path.relpath(cfg['out'], ROOT)} ({len(built) // 1024} KB)")
+        with open(os.path.join(BOOK_DIR, "book.js"), "w", encoding="utf-8") as f:
+            f.write(JS.lstrip())  # a file of its own, shared by both books: web/_headers refuses inline scripts
