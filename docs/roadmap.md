@@ -155,7 +155,6 @@ Source: Apple Note, screenshot `notes/attachments/2026-10-19/turing-1.png` (turi
 ## Ingested 2026-10-30
 
 ## Ingested 2026-11-16 (Joshua, landing and direction)
-- [ ] A short video card per ability (cut from the trailer footage), if the trailer alone does not carry it.
 - [ ] Chat demo: answers type out fluid and quick like a typewriter, not in slow chunks.
 - [ ] Coding with a loop: "loop until the tests pass" style keywords like Claude Code, building on write_code and run_tests.
 - [ ] Always-on training: a rented GPU at $10 to $20 a month runs a picker round whenever her misses grow, recursively. Kaggle (free) is the base while the account works; Modal or RunPod is the paid fallback, CLI-driven, no browser. Needs Joshua's signup and card. Nothing runs on his Mac on a timer (house rule); a cloud job is fine.
