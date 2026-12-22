@@ -7,7 +7,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var transcript = $('chat-transcript'), input = $('chat-input'), space = $('desk-space'), statusEl = $('chat-status');
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var typing = reduceMotion ? 0 : 14;
+  var typing = reduceMotion ? 0 : 5;
   var isLive = false, busy = false, rush = false, queued = null, reel = false, idleTimer = 0, reelTimer = 0, lastUser = 0, pending = null, lastCommand = null;
   var LOCAL = 'http://localhost:8127/v1/chat/completions';
 
@@ -664,7 +664,7 @@
       });
     }
     (function type() {
-      i = typing && !rush ? Math.min(text.length, i + (code ? 8 : 3)) : text.length;
+      i = typing && !rush ? Math.min(text.length, i + 1) : text.length;
       fill(text.slice(0, i));
       transcript.scrollTop = transcript.scrollHeight;
       if (i < text.length) return setTimeout(type, typing);
