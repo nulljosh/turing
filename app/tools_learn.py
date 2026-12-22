@@ -4,10 +4,54 @@ explain_codebase(project): reads a project's README, CLAUDE.md and folder list, 
 "explain this codebase to me", "walk me through turing".
 
 teach_me(topic): a short lesson on a topic from Wikipedia and the library, plus two quiz questions,
-using the local model. "teach me X", "give me a lesson on X".
+using the local model. "teach me X", "give me a lesson on X". A topic in SKILL_HEADS goes to its own trained head
+first, when that head is on this Mac.
 """
 import os
 import re
+
+import ram_guard
+
+SKILL_BASE = "mlx-community/Qwen2.5-1.5B-Instruct-4bit"  # the base her picker was trained from; every head is a LoRA on it
+SKILL_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
+SKILL_MAX = 600  # tokens
+# skill -> (the topics it takes, its system prompt). Its MLX adapter goes in models/samantha-skill-<skill>. A new specialist is one row.
+SKILL_HEADS = {
+    "math": (re.compile(r"^(?!.*\b(?:history|invented|discovered)\b).*\b(?:math|maths|mathematics|arithmetic|algebra|geometry|trigonometry|"
+                        r"calculus|fractions?|decimals|percentages|long division|multiplication|equations?)\b", re.I),
+             "You are Samantha, tutoring math. Teach the topic in a few short steps with one worked example, then ask one practice question."),
+}
+_skill = {}  # the one head in memory: {"name", "m", "t"}
+
+
+def skill_for(topic):
+    """The skill whose trigger words are in this topic and whose trained head is on this Mac, or None."""
+    return next((name for name, (words, _) in SKILL_HEADS.items() if words.search(topic)
+                 and os.path.isfile(os.path.join(SKILL_DIR, f"samantha-skill-{name}", "adapters.safetensors"))), None)
+
+
+def ask_skill(topic):
+    """A lesson from the topic's own head, through MLX in this process, or None when no head takes it, its base is not
+    cached (never a download mid-chat), ram_guard says no, or it fails: the caller then teaches the usual way."""
+    name = skill_for(topic)
+    if not name:
+        return None
+    try:
+        if _skill.get("name") != name:
+            _skill.clear()  # one head at a time
+            adapter = os.path.join(SKILL_DIR, f"samantha-skill-{name}")
+            ram_guard.require(ram_guard.file_bytes(adapter, 0) + ram_guard.EST_SMALL, f"her {name} head")  # before mlx_lm is even imported
+            from huggingface_hub import snapshot_download
+            snapshot_download(SKILL_BASE, local_files_only=True)
+            from mlx_lm import load
+            m, t = load(SKILL_BASE, adapter_path=adapter)
+            _skill.update(name=name, m=m, t=t)
+        from mlx_lm import generate
+        messages = [{"role": "system", "content": SKILL_HEADS[name][1]}, {"role": "user", "content": f"Teach me {topic}."}]
+        prompt = _skill["t"].apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
+        return generate(_skill["m"], _skill["t"], prompt=prompt, max_tokens=SKILL_MAX).strip() or None
+    except Exception:
+        return None
 
 
 def _repo(name=""):
@@ -108,6 +152,10 @@ def teach_me(topic):
     topic = (topic or "").strip().rstrip("?.!")
     if not topic:
         return 'Teach you about what? Say it like "teach me the history of printing".'
+
+    lesson = ask_skill(topic)
+    if lesson:
+        return lesson
 
     # Gather sources (same as research)
     import tools_research

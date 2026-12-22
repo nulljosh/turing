@@ -6,6 +6,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import urllib.error
 import unittest
 from unittest import mock
@@ -14,6 +15,7 @@ os.environ["SAMANTHA_HEADLESS"] = "1"
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
 import harness
 import tools
+import tools_learn
 import tools_llm
 
 tools_llm._own_ready = lambda: False  # these tests drive the local servers; her own coder has its own test below
@@ -155,6 +157,55 @@ class AskLLM(unittest.TestCase):
         reply, f = self.ask("qwen\t" + "x" * (tools_llm.LIMIT + 1), omlx=omlx("never"))
         self.assertIn("too long", reply)
         self.assertEqual(f.calls, [])
+
+
+class SkillHeads(unittest.TestCase):
+    """tools_learn's specialists: a topic reaches its own head only on its trigger words and only when the head is here."""
+
+    def setUp(self):
+        """An empty models folder, and MLX and the hub stood in, so nothing real loads."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(tools_learn._skill.clear)
+        self.dir = tmp.name
+        self.mlx = mock.Mock()
+        self.mlx.load.return_value = (mock.Mock(), mock.Mock())
+        self.mlx.generate.return_value = "Halves first."
+        for p in (mock.patch.object(tools_learn, "SKILL_DIR", self.dir), mock.patch.dict(sys.modules, {"mlx_lm": self.mlx, "huggingface_hub": mock.Mock()})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def install(self):
+        """Put a math head in the models folder; returns its path."""
+        head = os.path.join(self.dir, "samantha-skill-math")
+        os.makedirs(head)
+        with open(os.path.join(head, "adapters.safetensors"), "w") as f:
+            f.write("x")
+        return head
+
+    def test_only_its_own_topics_and_only_when_installed(self):
+        """No head: nothing changes. With it, math topics go there and the rest do not."""
+        self.assertIsNone(tools_learn.skill_for("fractions"))
+        self.install()
+        for topic in ("fractions", "about long division", "how to solve equations"):
+            self.assertEqual(tools_learn.skill_for(topic), "math", topic)
+        for topic in ("the history of algebra", "the history of printing", "quantum mechanics", "division of labour"):
+            self.assertIsNone(tools_learn.skill_for(topic), topic)
+
+    def test_the_head_teaches_and_loads_once(self):
+        """teach_me answers from the head with no web lookup, and the second lesson reuses the loaded one."""
+        head = self.install()
+        with mock.patch("ram_guard.require"), mock.patch("tools_research.sources", side_effect=AssertionError("looked it up")):
+            self.assertEqual([tools_learn.teach_me("fractions"), tools_learn.teach_me("algebra")], ["Halves first."] * 2)
+        self.mlx.load.assert_called_once_with(tools_learn.SKILL_BASE, adapter_path=head)
+
+    def test_no_room_teaches_the_usual_way(self):
+        """ram_guard refuses every headless run: the head is never loaded and the ordinary lesson path runs."""
+        self.install()
+        with mock.patch("tools_research.sources", return_value=[]) as sources:
+            self.assertIn("could not find sources", tools_learn.teach_me("fractions"))
+        sources.assert_called_once()
+        self.mlx.load.assert_not_called()
 
 
 class OnlyWithAYes(unittest.TestCase):
