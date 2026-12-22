@@ -664,7 +664,7 @@
       });
     }
     (function type() {
-      i = typing && !rush ? Math.min(text.length, i + 1) : text.length;
+      i = typing && !rush ? Math.min(text.length, i + (code ? 8 : 3)) : text.length;
       fill(text.slice(0, i));
       transcript.scrollTop = transcript.scrollHeight;
       if (i < text.length) return setTimeout(type, typing);
