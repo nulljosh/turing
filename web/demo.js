@@ -518,8 +518,11 @@
         return fetch('/api/draw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: subject }) })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
       }
-      // A dropped request or a timeout's error page (not JSON) gets one more try before she gives up on the asked picture.
-      return ask().catch(ask)
+      // A dropped request, an error page (not JSON) or the Worker's own "my image model didn't answer" (fallback) gets one more
+      // try before she gives up on the asked picture. If that try brings no picture either, the first reply stands.
+      return ask().then(function (x) {
+          return x.d.fallback ? ask().then(function (y) { return y.ok && y.d.image ? y : x; }, function () { return x; }) : x;
+        }, ask)
         .then(function (x) {
           statusEl.textContent = was;
           if (!x.ok || !x.d.image) return x.d.fallback ? fromMemory(x.d.answer) : x.d.answer || 'I could not draw that one.';
