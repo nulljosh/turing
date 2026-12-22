@@ -520,9 +520,11 @@
       }
       // A dropped request, an error page (not JSON) or the Worker's own "my image model didn't answer" (fallback) gets one more
       // try before she gives up on the asked picture. If that try brings no picture either, the first reply stands.
+      // The try waits a few seconds: asked again at once, a model or a network that just failed tends to fail the same way.
+      function again() { return new Promise(function (done) { setTimeout(done, 4000); }).then(ask); }
       return ask().then(function (x) {
-          return x.d.fallback ? ask().then(function (y) { return y.ok && y.d.image ? y : x; }, function () { return x; }) : x;
-        }, ask)
+          return x.d.fallback ? again().then(function (y) { return y.ok && y.d.image ? y : x; }, function () { return x; }) : x;
+        }, again)
         .then(function (x) {
           statusEl.textContent = was;
           if (!x.ok || !x.d.image) return x.d.fallback ? fromMemory(x.d.answer) : x.d.answer || 'I could not draw that one.';
