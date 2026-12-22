@@ -7,7 +7,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var transcript = $('chat-transcript'), input = $('chat-input'), space = $('desk-space'), statusEl = $('chat-status');
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var typing = reduceMotion ? 0 : 14;
+  var typing = reduceMotion ? 0 : 0.24;  // characters per millisecond, about 4 a frame at 60Hz
   var isLive = false, busy = false, rush = false, queued = null, reel = false, idleTimer = 0, reelTimer = 0, lastUser = 0, pending = null, lastCommand = null;
   var LOCAL = 'http://localhost:8127/v1/chat/completions';
 
@@ -663,11 +663,16 @@
         var pre = el('pre', ''); Highlight.paint(pre, src, fence ? fence[1] : ''); box.appendChild(btn); box.appendChild(pre); body.appendChild(box);
       });
     }
-    (function type() {
-      i = typing && !rush ? Math.min(text.length, i + (code ? 8 : 3)) : text.length;
+    // One step per painted frame, sized by the time since the last one, so the pace is even on any screen.
+    // A step counts at most 32ms: after a stall (a painting, a hidden tab) she types on instead of dumping a chunk.
+    var last = 0;
+    (function type(now) {
+      var ms = now && last ? Math.min(now - last, 32) : 16;
+      last = now;
+      i = typing && !rush && !document.hidden ? Math.min(text.length, i + ms * typing * (code ? 2.5 : 1)) : text.length;
       fill(text.slice(0, i));
       transcript.scrollTop = transcript.scrollHeight;
-      if (i < text.length) return setTimeout(type, typing);
+      if (i < text.length) return requestAnimationFrame(type);
       if (extra && extra.node) { var pic = el('div', 'chat-logo'); pic.appendChild(extra.node); d.appendChild(pic); }
       if (extra && extra.source) d.appendChild(el('div', 'chat-source', extra.source));
       var all = transcript.querySelectorAll('.chat-message');
