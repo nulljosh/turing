@@ -171,7 +171,9 @@ class SkillHeads(unittest.TestCase):
         self.mlx = mock.Mock()
         self.mlx.load.return_value = (mock.Mock(), mock.Mock())
         self.mlx.generate.return_value = "Halves first."
-        for p in (mock.patch.object(tools_learn, "SKILL_DIR", self.dir), mock.patch.dict(sys.modules, {"mlx_lm": self.mlx, "huggingface_hub": mock.Mock()})):
+        self.hub = mock.Mock()
+        self.hub.snapshot_download.return_value = os.path.join(self.dir, "base")
+        for p in (mock.patch.object(tools_learn, "SKILL_DIR", self.dir), mock.patch.dict(sys.modules, {"mlx_lm": self.mlx, "huggingface_hub": self.hub})):
             p.start()
             self.addCleanup(p.stop)
 
@@ -198,7 +200,17 @@ class SkillHeads(unittest.TestCase):
         head = self.install()
         with mock.patch("ram_guard.require"), mock.patch("tools_research.sources", side_effect=AssertionError("looked it up")):
             self.assertEqual([tools_learn.teach_me("fractions"), tools_learn.teach_me("algebra")], ["Halves first."] * 2)
-        self.mlx.load.assert_called_once_with(tools_learn.SKILL_BASE, adapter_path=head)
+        self.hub.snapshot_download.assert_called_once_with(tools_learn.SKILL_BASE, local_files_only=True)
+        self.mlx.load.assert_called_once_with(os.path.join(self.dir, "base"), adapter_path=head)  # never the repo name, which can download
+
+    def test_a_half_cached_base_teaches_the_usual_way(self):
+        """A base folder with files missing fails to load from disk, and the ordinary lesson path runs."""
+        self.install()
+        self.mlx.load.side_effect = FileNotFoundError("no safetensors")
+        with mock.patch("ram_guard.require"), mock.patch("tools_research.sources", return_value=[]) as sources:
+            self.assertIn("could not find sources", tools_learn.teach_me("fractions"))
+        sources.assert_called_once()
+        self.mlx.load.assert_called_once_with(os.path.join(self.dir, "base"), adapter_path=mock.ANY)
 
     def test_no_room_teaches_the_usual_way(self):
         """ram_guard refuses every headless run: the head is never loaded and the ordinary lesson path runs."""

@@ -44,9 +44,9 @@ def ask_skill(topic):
             adapter = os.path.join(SKILL_DIR, f"samantha-skill-{name}")
             ram_guard.require(ram_guard.file_bytes(adapter, 0) + ram_guard.EST_SMALL, f"her {name} head")  # before mlx_lm is even imported
             from huggingface_hub import snapshot_download
-            snapshot_download(SKILL_BASE, local_files_only=True)
+            base = snapshot_download(SKILL_BASE, local_files_only=True)
             from mlx_lm import load
-            m, t = load(SKILL_BASE, adapter_path=adapter)
+            m, t = load(base, adapter_path=adapter)  # the folder, not the repo name: a half-cached base fails here instead of downloading
             _skill.update(name=name, m=m, t=t)
         from mlx_lm import generate
         messages = [{"role": "system", "content": SKILL_HEADS[name][1]}, {"role": "user", "content": f"Teach me {topic}."}]
