@@ -264,6 +264,9 @@ def broken():
             out.append(f"law 14: {os.path.relpath(path, REPO)} loads or starts a model but never mentions ram_guard (app/ram_guard.py)")
     # Law 15: .editorconfig holds: source ends with a newline, no trailing spaces, no tab indents in Python.
     out += [f"law 15: {p} {why}" for p, why in style_breaks()]
+    # Law 16: the autopilot is not written yet, so this only checks that its ten-step cap stays written in SAFETY.md.
+    if "A plan over ten steps is refused." not in open(os.path.join(REPO, "docs", "SAFETY.md")).read():
+        out.append("law 16: docs/SAFETY.md no longer states the ten-step cap on a bounded autopilot plan")
     return out
 
 
