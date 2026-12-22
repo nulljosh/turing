@@ -23,4 +23,4 @@ Never put anything you want to keep in `~/dogfood`.
 
 ## Hero loop
 
-`web/reel/hero-loop.mp4` and its poster `hero-loop.jpg` are the trailer with the title cards and captions cut and only her screen kept. After a new cut, update the by-second timings in `web/hero.js`.
+`web/reel/hero-loop.mp4` and its poster `hero-loop.jpg` are the trailer with the title cards and captions cut and only her screen kept. After a new cut, update the by-second timings in `web/hero.js` and the `#t=start,end` of each ability card in `web/index.html`.
