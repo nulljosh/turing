@@ -38,3 +38,4 @@
 2026-12-09 19:33 complete base=Qwen/Qwen3.5-2B sft=95.6 dpo=95.0 test=hard-ea5a9c39 v=61 best next=v62
 2026-12-16 08:41 complete base=Qwen/Qwen2.5-1.5B-Instruct sft=95.2 dpo=95.4 test=hard-ea5a9c39 v=62 next=v63
 2026-12-18 12:58 complete base=Qwen/Qwen3.5-0.8B sft=93.8 dpo=93.8 test=hard-ea5a9c39 v=63 next=v64
+2026-12-22 14:18 complete base=google/gemma-4-E2B-it sft=95.6 dpo=95.8 test=hard-ea5a9c39 v=64 best (logged, waiting for its day)
