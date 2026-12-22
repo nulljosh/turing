@@ -314,7 +314,14 @@ with mock.patch.object(tools_coder, "_repo", return_value=(loop_dir, None)), \
     out = tools_coder.loop("loop until the tests pass in demo: fix app.py", confirm=loop_confirm)
 assert isinstance(out, str) and open(os.path.join(loop_dir, "app.py")).read() == "print('new')\n", "a no writes nothing"
 assert "Write app.py?" in asked_loop, asked_loop
+assert out.startswith("Not done") and "the user said no" in out, out  # tests never run are not a pass
 answer[0] = True
+# the model says "Done." while the tests fail: the loop runs them itself and says so
+open(os.path.join(loop_dir, "test_app.py"), "w").write("import unittest\n\n\nclass T(unittest.TestCase):\n    def test_bad(self):\n        self.assertTrue(False)\n")
+with mock.patch.object(tools_coder, "_repo", return_value=(loop_dir, None)), \
+        mock.patch.object(c, "ask_model", side_effect=lambda *a, **k: "Done."):
+    out = tools_coder.loop("loop until the tests pass in demo: fix app.py", confirm=loop_confirm)
+assert out.startswith("Not done") and "RUN python3 -m unittest: exit 1" in out, out
 bare = tempfile.mkdtemp(dir=os.path.expanduser("~"))
 open(os.path.join(bare, "app.py"), "w").write("print('old')\n")
 with mock.patch.object(tools_coder, "_repo", return_value=(bare, None)), \
