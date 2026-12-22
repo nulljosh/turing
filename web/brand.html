@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="mascot.svg">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
@@ -12,7 +12,7 @@
 @font-face{font-family:"Samantha Sans";font-weight:400;font-display:swap;src:url(fonts/SamanthaSans-Regular.woff2) format("woff2")}
 @font-face{font-family:"Samantha Sans";font-weight:500;font-display:swap;src:url(fonts/SamanthaSans-Medium.woff2) format("woff2")}
 @font-face{font-family:"Samantha Sans";font-weight:600;font-display:swap;src:url(fonts/SamanthaSans-Semibold.woff2) format("woff2")}
-/* one column, true black or white, the landing page's own tokens; the only color is hers, in the mascot */
+/* one column, true black or white, the landing page's own tokens */
 :root{--bg:#ffffff;--fg:#151515;--muted:#666666;--line:#e4e4e4;--card:#fafafa;--accent:#3a3d44;--on-accent:#fff;--r-sm:6px;--r-md:10px;--r-pill:999px;--s-1:8px;--s-2:16px;--s-3:24px;--s-4:40px;--s-5:64px;
 --sans:"Samantha Sans",-apple-system,"Helvetica Neue",Helvetica,Lato,Arial,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--fg:#f2f2f2;--muted:#9a9a9a;--line:#2a2a2a;--card:#0d0d0d;--accent:#d3d6db;--on-accent:#000;color-scheme:dark}}
@@ -45,11 +45,12 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px} .no li
 </head>
 <body>
 <main id="main">
-<div class="head"><img alt="Samantha's mascot" src="mascot.svg"><div><h1>Samantha</h1><p class="muted">Brand kit. Black, white, silver, one typeface, her face, set the way SF and Helvetica are.</p></div></div>
+<div class="head"><img alt="Samantha's logo" src="logo.svg"><div><h1>Samantha</h1><p class="muted">Brand kit. Black, white, silver, one typeface, her glasses, set the way SF and Helvetica are.</p></div></div>
 
 <section><h2>Logos</h2><div class="logos">
-<div class="tile"><img alt="Mascot" src="mascot.svg"><b>Mascot</b><span>Her portrait as a flat icon. Copper hair, round glasses, freckles. Nav, hero, and the face on the Mac and iPhone app icon.</span></div>
-</div><p class="muted" style="margin-top:var(--s-2)">App icons are drawn in the icon composer, mascot face over her hair and shoulders. The engraved SAMANTHA / TURING medallion stays in the repo as history. No text inside any icon.</p></section>
+<div class="tile"><img alt="Logo" src="logo.svg"><b>Logo</b><span>Her round glasses with a spark in one lens, graphite on silver. Nav, footer and browser tab.</span></div>
+<div class="tile"><img alt="App icon" src="icon-512.png"><b>App icon</b><span>The same glasses on brushed aluminum. Mac, iPhone and home screen.</span></div>
+</div><p class="muted" style="margin-top:var(--s-2)">App icons are built in the icon composer. The engraved SAMANTHA / TURING medallion stays in the repo as history. No text inside any icon.</p></section>
 
 <section><h2>Color</h2><div class="sw">
 <div><i style="background:#000"></i><p><b>Black</b><br><code>#000000</code> bg, dark</p></div>

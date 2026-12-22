@@ -228,7 +228,7 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `web/art/` | Dither and halftone masks (eniac.png, screen.png), the second dithered from a real screenshot of her Mac, tinted silver by CSS. |
 | `web/reel/` | hero-loop.mp4 and its poster: the trailer with the title cards and captions cut and only her screen kept, so no video text sits under the headline. The ability cards play their own seconds of the same file. |
 | `web/shots/` | Three real screenshots of her on a Mac (Chess, TextEdit, Calculator) for the feature rows. |
-| `web/brand.html` | The brand kit as a page: mascot, colors, Samantha Sans specimen, shapes, voice. Same tokens as the landing, no script. |
+| `web/brand.html` | The brand kit as a page: logo, app icon, colors, Samantha Sans specimen, shapes, voice. Same tokens as the landing, no script. |
 | `brand/tokens.css` | The landing's design tokens (copied from the top of web/landing.css) as one stylesheet, for anything that wants them. |
 | `brand/mark.svg` | The mascot, copied from web/mascot.svg. |
 | `brand/icon-1024.png` | The app icon master: opaque, no alpha; web icons and favicons are cut from it. |
@@ -456,15 +456,16 @@ Both keys live in `~/.config/fish/secrets.fish`, never in the repo. Keep that fi
 One page for the look. The visual version is `web/brand.html`, live at /brand.html on the site. The source of truth stays where it lives (tokens in `web/index.html`, rules in `CLAUDE.md`); this points at all of it.
 
 ### Files
-`brand/` holds the kit's assets: `tokens.css` (the landing's tokens), `mark.svg` (the mascot) and `icon-1024.png` (the app icon master, opaque, no alpha, the same picture as `gui/Samantha.icon`). Web sizes are `web/icon-192.png`, `icon-512.png`, `favicon-32.png` and `apple-touch-icon.png`, all cut from that master. The words stay here in `docs/ARCHITECTURE.md`.
+`brand/` holds the kit's assets: `tokens.css` (the landing's tokens), `mark.svg` (the old mascot) and `icon-1024.png` (the app icon master, opaque, no alpha, the same picture as `gui/Samantha.icon`). Web sizes are `web/icon-192.png`, `icon-512.png`, `favicon-32.png` and `apple-touch-icon.png`, all cut from that master. The words stay here in `docs/ARCHITECTURE.md`.
 
 ### Logos
 | Use | File |
 |-----|------|
-| The mascot: her portrait as a flat icon (copper hair, round glasses, freckles), friendly, never smug | `web/mascot.svg` |
-| App icon on Apple platforms: the mascot, cream tile, shoulders bleeding to the edge (`gui/Samantha.icon`, `brand/icon-1024.png`). Joshua keeps it (2026-10-17) | `brand/icon-1024.png` |
+| The logo: her round glasses with a spark in one lens, graphite on silver | `web/logo.svg` |
+| App icon: the same glasses on brushed aluminum (`gui/Samantha.icon`, `brand/icon-1024.png`) | `brand/icon-1024.png` |
+| The old mascot: her portrait as a flat icon, kept for the record | `web/mascot.svg` |
 | Her flower mark, rebuilt byte for byte by `tools_logo.icon_svg()`, mark 70 to 80 percent of the tile | `web/icon.svg`, `web/samantha-logo.png` |
-| Medallion: engraved SAMANTHA / TURING, kept for the record, the footer uses the mascot from 6.0 | `web/badge.svg`, `art/badge-source.svg` |
+| Medallion: engraved SAMANTHA / TURING, kept for the record | `web/badge.svg`, `art/badge-source.svg` |
 
 Every app icon goes through the icon composer skill. Never put text in an icon.
 
