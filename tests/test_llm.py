@@ -187,9 +187,10 @@ class SkillHeads(unittest.TestCase):
         """No head: nothing changes. With it, math topics go there and the rest do not."""
         self.assertIsNone(tools_learn.skill_for("fractions"))
         self.install()
-        for topic in ("fractions", "about long division", "how to solve equations"):
+        for topic in ("fractions", "about long division", "how to solve equations", "quadratic equations"):
             self.assertEqual(tools_learn.skill_for(topic), "math", topic)
-        for topic in ("the history of algebra", "the history of printing", "quantum mechanics", "division of labour"):
+        for topic in ("the history of algebra", "the history of printing", "quantum mechanics", "division of labour",
+                      "chemical equations", "how to balance equations", "solving equations in chemistry", "molecular geometry"):
             self.assertIsNone(tools_learn.skill_for(topic), topic)
 
     def test_the_head_teaches_and_loads_once(self):

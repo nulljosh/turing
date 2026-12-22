@@ -17,8 +17,10 @@ SKILL_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 SKILL_MAX = 600  # tokens
 # skill -> (the topics it takes, its system prompt). Its MLX adapter goes in models/samantha-skill-<skill>. A new specialist is one row.
 SKILL_HEADS = {
-    "math": (re.compile(r"^(?!.*\b(?:history|invented|discovered)\b).*\b(?:math|maths|mathematics|arithmetic|algebra|geometry|trigonometry|"
-                        r"calculus|fractions?|decimals|percentages|long division|multiplication|equations?)\b", re.I),
+    # "equations" needs a math word before it: chemistry and physics have their own
+    "math": (re.compile(r"^(?!.*\b(?:history|invented|discovered|chem\w*|molecul\w*|physics|biology)\b).*\b(?:math|maths|mathematics|arithmetic|"
+                        r"algebra|geometry|trigonometry|calculus|fractions?|decimals|percentages|long division|multiplication|"
+                        r"(?:solve|solving|linear|quadratic|cubic|polynomial|algebraic|simultaneous|differential|systems? of) equations?)\b", re.I),
              "You are Samantha, tutoring math. Teach the topic in a few short steps with one worked example, then ask one practice question."),
 }
 _skill = {}  # the one head in memory: {"name", "m", "t"}
