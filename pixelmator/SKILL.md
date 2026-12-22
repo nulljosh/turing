@@ -82,6 +82,7 @@ Add `--engine magick` to draw the same plan with ImageMagick instead of Pixelmat
   Samantha's `paint_image` picks the budget for you: "paint lake.jpg as a sketch", "... like stained glass", "... as pointillism".
 - `--out` repeats: `--out a.png --out a.pxd`.
 - Speed: about 10 layers a second, slower as the document fills. 3000 layers is roughly ten minutes. Start it with `run_in_background` and wait for the notification. Do not poll.
+- `python3 ~/.claude/skills/pixelmator/probe.py --layers 200` times other ways to make layers (fill inside `make`, a group layer) against today's. Run it before changing how `pxm.py` builds.
 - The GIF takes about 60 frames however many layers there are.
 - Reference images must be yours or public domain.
 
