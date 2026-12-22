@@ -29,10 +29,12 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 LOG = os.path.join(ROOT, "eval", "kaggle-nightly.log")
 KERNEL = json.load(open(os.path.join(HERE, "kernel-metadata.json")))["id"]
 # ponytail: a fixed rotation; add a base here when one earns a slot. Gemma 4 E2B (Apache, built-in function calling) is
-# the best new candidate; a base the Kaggle image cannot load just logs an error round and the rotation moves on.
+# the best new candidate, then Granite 4.2 3B (Apache), then LFM3-1.7B (LFM licence with a revenue cap: read it before
+# shipping one); a base the Kaggle image cannot load just logs an error round and the rotation moves on.
 REFUSED = " (next round refused, retrying)"
 WAIT = " (logged, waiting for its day)"  # rotate.py: the round is logged, the next one waits for the picker's day
-BASES = ["google/gemma-4-E2B-it", "Qwen/Qwen3.5-2B", "Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen3.5-0.8B"]
+BASES = ["google/gemma-4-E2B-it", "ibm-granite/granite-4.2-3b", "LiquidAI/LFM3-1.7B",
+         "Qwen/Qwen3.5-2B", "Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen3.5-0.8B"]
 
 
 def kaggle(*args):
@@ -147,7 +149,7 @@ def demo():
     assert scores(log) == ("Qwen/Qwen3.5-2B", 91.5, None), scores(log)
     assert scores("nothing") == (None, None, None)
     assert scores("DPO picks the right tool on 92.0%")[2] == 92.0
-    assert next_round([]) == (BASES[0], 100) and next_round(["a"] * 5) == (BASES[1], 105)
+    assert next_round([]) == (BASES[0], 100) and next_round(["a"] * 7) == (BASES[1], 107)
     a = "2026-12-02 13:52 complete base=x sft=96.0 dpo=96.0"
     assert resume([a]) == ([a], False) and resume(["b", a + REFUSED]) == (["b", a], True)
     assert next_round(resume([a + REFUSED])[0]) == next_round([a])  # a retry pushes the same base and seed
