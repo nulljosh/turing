@@ -285,4 +285,49 @@ assert c.expected_outputs('`node range.js --json 3 9` prints `{"min":3,"max":9}`
 said14 = "The output of `python3 app.py` is now as expected:\n\n```\nmean 13.0 spread 7\n```\n"
 assert c.edits_in(said14) == [] and c.edits_in(said14, "app.py") == [], c.edits_in(said14, "app.py")
 assert c.edits_in("Here is app.py:\n```\nprint(1)\n```") == [("app.py", "print(1)")]  # code under a plain name still writes
+# the loop ("loop until the tests pass in X: Y", tools_coder.loop) runs this same Session. tests/test_coder.py is in no
+# workflow, so the loop's own checks live here: the project's tests set the command, a yes writes and runs, a no writes
+# nothing, and a project with no tests never reaches the model.
+import tools_coder  # noqa: E402
+from unittest import mock  # noqa: E402
+loop_dir = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(loop_dir, "app.py"), "w").write("print('old')\n")
+open(os.path.join(loop_dir, "test_app.py"), "w").write("import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertTrue(True)\n")
+answer, asked_loop, said_loop = [True], [], []
+edit_then_done = iter(["--- app.py\nprint('new')\n---", "Done."])
+def loop_confirm(name, args):
+    """The outer confirm the loop gets: every prompt is recorded. The request itself gets a yes (a no there stops before
+    any write is offered), each write and run gets answer[0]."""
+    asked_loop.append(args[0])
+    return answer[0] or args[0].startswith("loop until")
+with mock.patch.object(tools_coder, "_repo", return_value=(loop_dir, None)), \
+        mock.patch.object(c, "ask_model", side_effect=lambda *a, **k: next(edit_then_done, "Done.")):
+    out = tools_coder.loop("loop until the tests pass in demo: fix app.py", log=said_loop.append, confirm=loop_confirm)
+assert out == "Done.", out
+assert open(os.path.join(loop_dir, "app.py")).read() == "print('new')\n", "a yes writes the change"
+assert "Write app.py?" in asked_loop and "Run: python3 -m unittest?" in asked_loop, asked_loop
+assert any(t.startswith("--- a/app.py") for t in said_loop), said_loop
+answer[0], asked_loop = False, []
+edit_then_done = iter(["--- app.py\nprint('newer')\n---", "Done."])
+with mock.patch.object(tools_coder, "_repo", return_value=(loop_dir, None)), \
+        mock.patch.object(c, "ask_model", side_effect=lambda *a, **k: next(edit_then_done, "Done.")):
+    out = tools_coder.loop("loop until the tests pass in demo: fix app.py", confirm=loop_confirm)
+assert isinstance(out, str) and open(os.path.join(loop_dir, "app.py")).read() == "print('new')\n", "a no writes nothing"
+assert "Write app.py?" in asked_loop, asked_loop
+assert out.startswith("Not done") and "the user said no" in out, out  # tests never run are not a pass
+answer[0] = True
+# the model says "Done." while the tests fail: the loop runs them itself and says so
+open(os.path.join(loop_dir, "test_app.py"), "w").write("import unittest\n\n\nclass T(unittest.TestCase):\n    def test_bad(self):\n        self.assertTrue(False)\n")
+with mock.patch.object(tools_coder, "_repo", return_value=(loop_dir, None)), \
+        mock.patch.object(c, "ask_model", side_effect=lambda *a, **k: "Done."):
+    out = tools_coder.loop("loop until the tests pass in demo: fix app.py", confirm=loop_confirm)
+assert out.startswith("Not done") and "RUN python3 -m unittest: exit 1" in out, out
+bare = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+open(os.path.join(bare, "app.py"), "w").write("print('old')\n")
+with mock.patch.object(tools_coder, "_repo", return_value=(bare, None)), \
+        mock.patch.object(c, "ask_model", side_effect=AssertionError("the model was called")):
+    out = tools_coder.loop("loop until the tests pass in demo: fix app.py", confirm=loop_confirm)
+assert "no tests I can run" in out, out
+shutil.rmtree(bare)
+shutil.rmtree(loop_dir)
 print("code_cli ok")

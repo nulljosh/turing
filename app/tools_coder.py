@@ -132,8 +132,47 @@ def _edits(proj_path, request, plan):
     return text, _extract_blocks(text)
 
 
+_LOOP = re.compile(r"^(?:loop|keep looping|keep coding) until (?:the )?tests? pass(?:es)?(?: in (?P<proj>[^\s:,]+))?[:,]?\s*(?P<what>.*)$", re.I)
+
+
+def loop(query, log=None, confirm=None):
+    """"loop until the tests pass in nimble: fix the parser": the terminal coder's own loop (code_cli.Session.ask) on that
+    project. It reads the code, proposes whole-file changes, runs the tests and tries again until they pass or it gives
+    up. Every write and every run asks through the same confirm, and the request asks once before anything is read.
+    The tests run once more at the end: without a pass there, the answer says "Not done" and shows that run.
+    None when query is not this phrase."""
+    m = _LOOP.match(query.strip())
+    if not m:
+        return None
+    proj, what = m.group("proj"), m.group("what").strip()
+    if not proj:
+        return 'Loop in which project? Say it like "loop until the tests pass in nimble: fix the parser".'
+    if not what:
+        return f'Fix what in {proj}? Say it like "loop until the tests pass in {proj}: fix the parser".'
+    if confirm is None:
+        return "Needs confirmation: I loop on code only with a yes for each change and each run."
+    if not confirm("code", (f"loop until the tests pass in {proj}: {what}",)):  # Law 3: a no runs nothing, before any read
+        return "Okay, I will not."
+    path, err = _repo(proj)
+    if err:
+        return err
+    import code_cli  # the terminal coder, reused as it is: its reads stay in the project, its writes and runs ask
+    test = code_cli.test_command(path)
+    if not test:
+        return f"{proj} has no tests I can run, so there is nothing to loop on until they pass."
+    session = code_cli.Session(path, confirm=lambda q: confirm("code", (q,)), say=log or (lambda text: None))
+    reply = session.ask(what) or "The loop ended without a reply."
+    ran = session.run(test)  # the model's "Done." proves nothing: only a real pass, on the files as they are now, does
+    if not ran.startswith(f"RUN {test}: exit 0\n") or "Ran 0 tests" in ran:  # unittest before 3.12 exits 0 on no tests
+        return f"Not done: I have not seen the tests pass in {proj}.\n{ran}\n\nThe model's last words, not confirmed: {reply}"
+    return reply
+
+
 def route(query, log=None, confirm=None):
-    """Router for "code X in Y" / "add X to Y". Phrase-routed only: shows plan and diffs, asks once."""
+    """Router for "loop until the tests pass in X", "code X in Y" / "add X to Y". Phrase-routed only: shows plan and diffs, asks once."""
+    looped = loop(query, log=log, confirm=confirm)
+    if looped:
+        return looped
     m = re.match(r"^(?:code|add) (?P<what>.+) (?:in|to) (?P<proj>\S+)$", query, re.I)
     if not m:
         return None

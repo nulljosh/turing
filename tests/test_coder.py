@@ -323,6 +323,23 @@ class RouteBranches(unittest.TestCase):
         """code() hands the phrase to route() and explains the shape when it does not match."""
         self.assertIn("Say it like", tools_coder.code("make it blue"))
 
+    def test_loop_phrase_parts(self):
+        """"loop until the tests pass in X: Y" reads the project and the change; other sentences are not this route."""
+        m = tools_coder._LOOP.match("loop until the tests pass in demo: fix the parser")
+        self.assertEqual((m.group("proj"), m.group("what")), ("demo", "fix the parser"))
+        self.assertEqual(tools_coder._LOOP.match("loop until the tests pass fix it").group("proj"), None)
+        self.assertIsNone(tools_coder.loop("run the tests"))
+        self.assertIsNone(tools_coder.loop("code dark mode in demo"))
+
+    def test_loop_asks_back_and_asks_first(self):
+        """No project or no change asks back; no yes runs nothing; no way to ask writes nothing; no tests say so."""
+        self.assertIn("Loop in which project", tools_coder.route("loop until the tests pass: fix x"))
+        self.assertIn("Fix what in demo", tools_coder.route("loop until the tests pass in demo"))
+        self.assertEqual(tools_coder.route("loop until the tests pass in demo: fix x", confirm=lambda n, a: False), "Okay, I will not.")
+        self.assertIn("Needs confirmation", tools_coder.route("loop until the tests pass in demo: fix x", confirm=None))
+        self.assertIn("no tests I can run", tools_coder.route("loop until the tests pass in demo: fix x", confirm=lambda n, a: True))
+        self.assertEqual(open(self.app).read(), "print('old')\n")
+
 
 if __name__ == "__main__":
     unittest.main()
