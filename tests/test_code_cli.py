@@ -296,9 +296,10 @@ open(os.path.join(loop_dir, "test_app.py"), "w").write("import unittest\n\n\ncla
 answer, asked_loop, said_loop = [True], [], []
 edit_then_done = iter(["--- app.py\nprint('new')\n---", "Done."])
 def loop_confirm(name, args):
-    """The outer confirm the loop gets: every prompt is recorded and answered with answer[0]."""
+    """The outer confirm the loop gets: every prompt is recorded. The request itself gets a yes (a no there stops before
+    any write is offered), each write and run gets answer[0]."""
     asked_loop.append(args[0])
-    return answer[0]
+    return answer[0] or args[0].startswith("loop until")
 with mock.patch.object(tools_coder, "_repo", return_value=(loop_dir, None)), \
         mock.patch.object(c, "ask_model", side_effect=lambda *a, **k: next(edit_then_done, "Done.")):
     out = tools_coder.loop("loop until the tests pass in demo: fix app.py", log=said_loop.append, confirm=loop_confirm)
