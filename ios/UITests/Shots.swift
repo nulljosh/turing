@@ -15,7 +15,12 @@ final class Shots: XCTestCase {
     func testEveryScreen() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--mock"]
-        app.launch()
+        // A fresh simulator sometimes times out on its first launch: only that gets a second try, and the second one counts.
+        let slowStart = XCTExpectedFailure.Options()
+        slowStart.isStrict = false
+        slowStart.issueMatcher = { $0.compactDescription.contains("Timed out while requesting launch progress") }
+        XCTExpectFailure("a fresh simulator can be slow to launch the app", options: slowStart) { app.launch() }
+        if app.state != .runningForeground { app.launch() }
         sleep(3)
         shot("home")
 
