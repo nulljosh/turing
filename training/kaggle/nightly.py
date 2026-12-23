@@ -14,6 +14,7 @@ winning run can be trained again to fetch its weights.
 
     python3 training/kaggle/nightly.py           # needs KAGGLE_API_TOKEN
     python3 training/kaggle/nightly.py --check   # self-check, no network
+    git show origin/train-log:eval/kaggle-nightly.log | python3 training/kaggle/nightly.py --compare   # did recorded steps help?
 """
 import json
 import os
@@ -93,6 +94,23 @@ def pretrained(text):
     """How many recorded steps the kernel really learned first, 0 when it printed none."""
     found = re.search(r"pretrain: (\d+) recorded steps", text)
     return int(found.group(1)) if found else 0
+
+
+def compare(lines):
+    """One line per base and hard set that has scored rounds both with and without recorded steps: the average of each side,
+    how many rounds are in it, and the gap in points. Says so when there is no such pair yet."""
+    rounds = {}
+    for line in lines:
+        found, score = re.search(r" base=(\S+) .*pretrain=(\d+) test=(hard-\S+)", line), line_score(line)
+        if found and score is not None:
+            base, steps, tag = found.groups()
+            rounds.setdefault((base, tag), ([], []))[int(steps) > 0].append(score)
+    out = []
+    for (base, tag), (without, first) in sorted(rounds.items()):
+        if without and first:
+            a, b = sum(without) / len(without), sum(first) / len(first)
+            out.append(f"{base} on {tag}: {b:.1f} with recorded steps (rounds: {len(first)}), {a:.1f} without (rounds: {len(without)}), {b - a:+.1f} points")
+    return out or ["no base has scored both with and without recorded steps on the same hard set yet"]
 
 
 def launch(base, seed):
@@ -177,8 +195,17 @@ def demo():
     assert [pretrain_rows(next_round(["a"] * n)[1]) for n in (0, lap - 1, lap, 2 * lap - 1, 2 * lap)] == [0, 0, 600, 600, 0]
     assert pretrained('{"data": "pretrain: 587 recorded steps\\n"}') == 587 and pretrained("x") == 0
     assert line_score(h.replace(" test=", " pretrain=600 test=")) == 62.5  # the count is never read as a score
+    ran = lambda base, score, steps, tag: f"2026-12-22 01:00 complete base={base} sft={score} dpo=None pretrain={steps} test={tag} v=1 best next=v2"  # noqa: E731
+    pair = [ran("x", 60.0, 0, "hard-1"), ran("x", 62.0, 0, "hard-1"), ran("x", 64.0, 587, "hard-1")]
+    assert compare(pair) == ["x on hard-1: 64.0 with recorded steps (rounds: 1), 61.0 without (rounds: 2), +3.0 points"], compare(pair)
+    # another base, another hard set, an unscored round, the easy set and a round from before the count never make a pair
+    alone = [pair[0], ran("y", 70.0, 600, "hard-1"), ran("x", 70.0, 600, "hard-2"), ran("x", None, 600, "hard-1"), h]
+    assert compare(alone) == compare([]) == compare([ran("x", 90.0, n, "easy") for n in (0, 600)]) and "yet" in compare([])[0]
     print("nightly ok")
 
 
 if __name__ == "__main__":
-    demo() if "--check" in sys.argv else main()
+    if "--compare" in sys.argv:
+        print("\n".join(compare(sys.stdin.read().splitlines())))
+    else:
+        demo() if "--check" in sys.argv else main()
