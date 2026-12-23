@@ -119,6 +119,19 @@ class Converse(unittest.TestCase):
         with mock.patch("shutil.which", return_value=None):
             self.assertFalse(voice.record("/tmp/x.wav"))
 
+    def test_a_quiet_room_keeps_listening(self):
+        """Nothing heard for a whole turn: she mentions microphone access and keeps waiting, never a crash."""
+        rec = mock.Mock()
+        rec.wait.side_effect = [subprocess.TimeoutExpired("rec", 45), 0]
+        with tempfile.TemporaryDirectory() as d, mock.patch("shutil.which", return_value="/bin/rec"), \
+                mock.patch("subprocess.Popen", return_value=rec), mock.patch("builtins.print") as said:
+            path = os.path.join(d, "turn.wav")
+            with open(path, "wb") as f:
+                f.write(b"\0" * 2000)
+            self.assertTrue(voice.record(path))
+        self.assertIn("microphone access", said.call_args[0][0])
+        self.assertEqual(rec.wait.call_count, 2)
+
     def test_wake_off_by_default_answers_everything(self):
         """No wake= passed: every transcript is a command, exactly today's behavior, no gating at all."""
         answered, said, _ = self.run_loop(["what is 2 plus 2"])
