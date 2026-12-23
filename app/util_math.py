@@ -93,9 +93,9 @@ _TEMPS = ("c", "f", "k")
 def convert_units(text):
     """Convert a quantity between units of length, weight, volume, time or temperature, like "5 km to miles"."""
     t = re.sub(r"\blight[ -]years?\b", "lightyear", text.lower().strip().rstrip("?").strip())  # one word, so "1 light year to km" parses like the rest
-    m = re.fullmatch(r"\s*(-?\d+(?:\.\d+)?)\s*([a-z°]+)\s+(?:to|in|into|as)\s+([a-z°]+)\s*", t)
+    m = re.fullmatch(r"\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*([a-z°]+)\s+(?:to|in|into|as)\s+([a-z°]+)\s*", t)  # "1,000 lbs to kg": thousands commas
     if m:
-        n, a, b = float(m.group(1)), m.group(2), m.group(3)
+        n, a, b = float(m.group(1).replace(",", "")), m.group(2), m.group(3)
     else:  # "how many ounces in a pound": one of the second unit, in the first (dogfood 5.11.2)
         m = re.fullmatch(r"(?:how many )?([a-z°]+) (?:are |is )?(?:there )?in (?:a |an |one )?([a-z°]+)", t)
         if not m:

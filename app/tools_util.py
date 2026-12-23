@@ -400,9 +400,9 @@ ROUTES = (
     (re.compile(r"^(?:calc(?:ulate)?|compute|work out|math)[: ]+(.+)$", _I), "calculate", lambda m: m.group(1)),
     (re.compile(r"^(?:convert )?(-?\d+) (?:to|in|into) roman(?: numerals?)?$", _I), "roman_numeral", lambda m: m.group(1)),
     (re.compile(r"^convert (.+)$", _I), "convert_units", lambda m: m.group(1)),
-    (re.compile(r"^(?:what(?:'s| is) )?(-?\d+(?:\.\d+)?\s*(?:light[ -]years?|[a-z°]+)\s+(?:to|in|into|as)\s+(?:light[ -]years?|[a-z°]+))\??$", _I), "convert_units", lambda m: m.group(1)),  # "5 feet in cm", "2 light years in miles"
+    (re.compile(r"^(?:what(?:'s| is) )?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:light[ -]years?|[a-z°]+)\s+(?:to|in|into|as)\s+(?:light[ -]years?|[a-z°]+))\??$", _I), "convert_units", lambda m: m.group(1)),  # "5 feet in cm", "2 light years in miles"
     (re.compile(r"^(how many (?:" + _UNIT_WORDS + r") (?:are |is )?(?:there )?in (?:a |an |one )?(?:" + _UNIT_WORDS + r"))\??$", _I), "convert_units", lambda m: m.group(1)),  # "how many ounces in a pound", units only: "letters in mississippi" is not one
-    (re.compile(r"^how many (" + _UNIT_WORDS + r") (?:is|are) (-?\d+(?:\.\d+)?) (" + _UNIT_WORDS + r")\??$", _I), "convert_units", lambda m: f"{m.group(2)} {m.group(3)} to {m.group(1)}"),  # "how many km is 26.2 miles"
+    (re.compile(r"^how many (" + _UNIT_WORDS + r") (?:is|are) (-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?) (" + _UNIT_WORDS + r")\??$", _I), "convert_units", lambda m: f"{m.group(2)} {m.group(3)} to {m.group(1)}"),  # "how many km is 26.2 miles"
     (re.compile(r"^how many (?:letters|characters|chars) (?:are )?(?:there )?in (.+?)\??$", _I), "word_count", lambda m: m.group(1)),
     (re.compile(r"^(?:what(?:'s| is) )?(?:the )?((?:square root|sqrt) of .+)$", _I), "calculate", lambda m: m.group(1)),
     (re.compile(r"^(?:define|look up|dictionary)[: ]+(?:the word )?[\"']?([\w' -]+?)[\"']?(?: in the dictionary)?$|^(?:what(?:'s| is) )?the (?:definition|dictionary meaning) of [\"']?([\w' -]+?)[\"']?$", _I), "define_word", lambda m: m.group(1) or m.group(2)),
