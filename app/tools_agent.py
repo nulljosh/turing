@@ -150,7 +150,7 @@ TOOL_FAMILIES = {name: tuple(members.split()) for name, members in {
     "notes_calendar_mail": "new_note search_notes append_note new_reminder list_reminders complete_reminder calendar_today calendar_tomorrow add_event free_when unread_mail needs_attention",
     "apps_and_day": "open_app quit_app running_apps dark_mode do_not_disturb clipboard screenshot timer weather morning_brief",
     "sound": "say music set_volume list_voices set_voice trim_audio extract_audio add_music transcribe_video",
-    "mac_status": "battery disk_space uptime memory_usage cpu_load ip_address wifi_name system_info bluetooth_status list_shortcuts list_mcp_tools",
+    "mac_status": "battery disk_space uptime memory_usage cpu_load ip_address wifi_name system_info bluetooth_status set_bluetooth list_shortcuts list_mcp_tools",
     "math_and_time": "calculate convert_units tip is_prime roman_numeral time_in convert_time current_date days_until date_math",
     "random_and_codes": "flip_coin roll_dice random_number make_password make_uuid hash_text base64_encode base64_decode reverse_text shout morse_code json_pretty",
     "images": "make_logo paint_image remove_background upscale_image enhance_image grayscale_image rotate_image flip_image resize_image crop_square convert_image image_info",
