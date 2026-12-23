@@ -24,11 +24,20 @@ def _headless():
 
 
 def _run(argv, timeout=60):
-    """Run a command and return its stdout, or "" when it failed or is missing."""
+    """Run a command and return what it printed, errors last, or "" when it could not run or is missing."""
     try:
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout).stdout
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+        return done.stdout + done.stderr
     except (OSError, subprocess.SubprocessError):
         return ""
+
+
+def _hands(action, did, timeout=10):
+    """Send one action to cliclick and return did, or what to allow when macOS is blocking it. cliclick only warns
+    about that ("Accessibility privileges not enabled") and carries on, so without this she would claim a click."""
+    if "accessibility privileges" in _run(["cliclick", action], timeout=timeout).lower():
+        return "I could not do that. Accessibility needs to be allowed for this terminal in System Settings."
+    return did
 
 
 def screen_boxes():
@@ -136,8 +145,7 @@ def click_text(target):
         hit = find(target, boxes)
     if not hit:
         return f"I do not see {target} on the screen."
-    _run(["cliclick", f"c:{hit[1]},{hit[2]}"], timeout=10)
-    return f"Clicked {hit[0]}."
+    return _hands(f"c:{hit[1]},{hit[2]}", f"Clicked {hit[0]}.")
 
 
 def type_text(text):
@@ -150,8 +158,7 @@ def type_text(text):
         return f"Would type {text}."
     if not shutil.which("cliclick"):
         return "To type for you I need cliclick: brew install cliclick, then ask again."
-    _run(["cliclick", "t:" + text], timeout=30)
-    return f"Typed {text}."
+    return _hands("t:" + text, f"Typed {text}.", timeout=30)
 
 
 def press_key(key):
@@ -163,5 +170,4 @@ def press_key(key):
         return f"Would press {name}."
     if not shutil.which("cliclick"):
         return "To press keys for you I need cliclick: brew install cliclick, then ask again."
-    _run(["cliclick", "kp:" + KEYS[name]], timeout=10)
-    return f"Pressed {name}."
+    return _hands("kp:" + KEYS[name], f"Pressed {name}.")

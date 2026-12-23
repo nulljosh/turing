@@ -3,6 +3,7 @@
 Run: python3 tests/test_gui.py
 """
 import os
+import subprocess
 import sys
 import unittest
 from unittest import mock
@@ -98,6 +99,15 @@ class Hands(unittest.TestCase):
             for p in patches:
                 p.stop()
         self.assertEqual(self.ran, [["cliclick", "t:hello world"], ["cliclick", "kp:esc"]])
+
+    def test_blocked_by_macos_is_never_a_success(self):
+        """cliclick warns and carries on without Accessibility: she says what to allow, never that she clicked."""
+        warned = subprocess.CompletedProcess([], 0, stdout="", stderr="WARNING: Accessibility privileges not enabled. Many actions may fail.\n")
+        with mock.patch.dict(os.environ, {"SAMANTHA_HEADLESS": "0"}), mock.patch("shutil.which", return_value="/bin/cliclick"), \
+                mock.patch.object(tools_gui, "ax_boxes", return_value=[("OK", 1, 1)]), \
+                mock.patch("subprocess.run", return_value=warned):
+            for reply in (tools_gui.click_text("OK"), tools_gui.type_text("hi"), tools_gui.press_key("tab")):
+                self.assertIn("Accessibility needs to be allowed", reply)
 
     def test_plain_replies_when_something_is_missing(self):
         """No cliclick, an unreadable screen, empty asks, and headless mode: each a sentence, nothing clicked."""

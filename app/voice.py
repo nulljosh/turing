@@ -41,8 +41,15 @@ def record(path, seconds=MAX_SECONDS):
     if not rec:
         return False
     # start on the first sound above 1%, stop after 1.5s below it
-    subprocess.run([rec, "-q", "-c", "1", "-r", "16000", path, "silence", "1", "0.1", "1%", "1", "1.5", "1%",
-                    "trim", "0", str(seconds)], timeout=seconds + 15, check=False)
+    proc = subprocess.Popen([rec, "-q", "-c", "1", "-r", "16000", path, "silence", "1", "0.1", "1%", "1", "1.5", "1%",
+                             "trim", "0", str(seconds)])
+    try:
+        proc.wait(timeout=seconds + 15)
+    except subprocess.TimeoutExpired:  # a quiet room, or macOS handing over silence because the mic is not allowed
+        print("I have not heard anything yet. If you were talking, allow microphone access for this terminal.")
+        proc.wait()
+    finally:
+        proc.kill()  # does nothing once rec has ended; Ctrl+C must not leave the mic open
     return os.path.exists(path) and os.path.getsize(path) > 1000
 
 
