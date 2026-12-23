@@ -452,8 +452,8 @@
     .filter(function (w, i, a) { return a.indexOf(w) === i; }).sort(function (a, b) { return b.length - a.length; }).map(function (w) { return w.replace(/[°]/g, "\\$&"); }).join("|");
   U.convert_units = function (text) {
     var t = text.toLowerCase().trim().replace(/\?$/, "").trim().replace(/\blight[ -]years?\b/g, "lightyear");
-    var m = /^\s*(-?\d+(?:\.\d+)?)\s*([a-z°]+)\s+(?:to|in|into|as)\s+([a-z°]+)\s*$/.exec(t), n, a, b;
-    if (m) { n = parseFloat(m[1]); a = m[2]; b = m[3]; }
+    var m = /^\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*([a-z°]+)\s+(?:to|in|into|as)\s+([a-z°]+)\s*$/.exec(t), n, a, b;
+    if (m) { n = parseFloat(m[1].replace(/,/g, "")); a = m[2]; b = m[3]; }
     else {
       m = /^(?:how many )?([a-z°]+) (?:are |is )?(?:there )?in (?:a |an |one )?([a-z°]+)$/.exec(t);
       if (!m) return 'Say it like "5 km to miles".';
@@ -907,9 +907,9 @@
     [/^(?:calc(?:ulate)?|compute|work out|math)[: ]+(.+)$/i, function (m) { return ["calculate", m[1]]; }],
     [/^(?:convert )?(-?\d+) (?:to|in|into) roman(?: numerals?)?$/i, function (m) { return ["roman_numeral", m[1]]; }],
     [/^convert (.+)$/i, function (m) { return ["convert_units", m[1]]; }],
-    [/^(?:what(?:'s| is) )?(-?\d+(?:\.\d+)?\s*(?:light[ -]years?|[a-z°]+)\s+(?:to|in|into|as)\s+(?:light[ -]years?|[a-z°]+))\??$/i, function (m) { return ["convert_units", m[1]]; }],
+    [/^(?:what(?:'s| is) )?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:light[ -]years?|[a-z°]+)\s+(?:to|in|into|as)\s+(?:light[ -]years?|[a-z°]+))\??$/i, function (m) { return ["convert_units", m[1]]; }],
     [new RegExp("^(how many (?:" + UNIT_WORDS + ") (?:are |is )?(?:there )?in (?:a |an |one )?(?:" + UNIT_WORDS + "))\\??$", "i"), function (m) { return ["convert_units", m[1]]; }],
-    [new RegExp("^how many (" + UNIT_WORDS + ") (?:is|are) (-?\\d+(?:\\.\\d+)?) (" + UNIT_WORDS + ")\\??$", "i"), function (m) { return ["convert_units", m[2] + " " + m[3] + " to " + m[1]]; }],
+    [new RegExp("^how many (" + UNIT_WORDS + ") (?:is|are) (-?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?) (" + UNIT_WORDS + ")\\??$", "i"), function (m) { return ["convert_units", m[2] + " " + m[3] + " to " + m[1]]; }],
     [/^how many (?:letters|characters|chars) (?:are )?(?:there )?in (.+?)\??$/i, function (m) { return ["word_count", m[1]]; }],
     [/^(?:what(?:'s| is) )?(?:the )?((?:square root|sqrt) of .+)$/i, function (m) { return ["calculate", m[1]]; }],
     [/^(?:define|look up|dictionary)[: ]+(?:the word )?["']?([\w' -]+?)["']?(?: in the dictionary)?$|^(?:what(?:'s| is) )?the (?:definition|dictionary meaning) of ["']?([\w' -]+?)["']?$/i, function (m) { return ["define_word", (m[1] || m[2])]; }],

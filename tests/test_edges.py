@@ -190,6 +190,8 @@ class Dates(unittest.TestCase):
             for q, want in (("between 1 and 100", "1..100"), ("1-100", "1..100"), ("-5 to 5", "-5..5"), ("-5-5", "-5..5")):
                 self.assertEqual(u.random_number(q), want, q)
         self.assertEqual(u.convert_units("150 lbs to kg"), "150 lb is 68.0389 kg.")
+        self.assertEqual(u.convert_units("1,000 lbs to kg"), "1000 lb is 453.5924 kg.")  # thousands commas
+        self.assertTrue(u.convert_units("1,00 lbs to kg").startswith("Say it"))  # a broken comma is not a number
 
     def test_routes(self):
         """What people type reaches date_math, and "what day is it" still reaches the clock."""
@@ -247,6 +249,7 @@ class TimeZones(unittest.TestCase):
     def test_routes_leave_units_alone(self):
         """A bare number is a unit, not a clock: convert 5 km to miles stays a unit conversion."""
         self.assertEqual(tools.plan("convert 5 km to miles"), [("convert_units", ("5 km to miles",))])
+        self.assertEqual(tools.plan("how many kg is 1,000 lbs"), [("convert_units", ("1,000 lbs to kg",))])
         self.assertEqual(tools.plan("convert 3pm pst to tokyo"), [("convert_time", ("3pm pst to tokyo",))])
         self.assertEqual(tools.plan("what time is it in tokyo"), [("time_in", ("tokyo",))])
 
