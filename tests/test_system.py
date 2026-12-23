@@ -165,6 +165,40 @@ class SetBluetooth(unittest.TestCase):
         m.assert_called_once()
 
 
+class SetBrightness(unittest.TestCase):
+    """One step up or down through the brightness keys; asks which way; says so when System Events refuses."""
+
+    def test_up(self):
+        """"up" presses the brighter key and says one step brighter."""
+        with mock.patch.object(tools_system, "_app", return_value="") as m:
+            self.assertEqual(tools_system.set_brightness("up"), "Screen one step brighter.")
+        self.assertEqual(m.call_args[0][0], tools_system._BRIGHT_UP)
+
+    def test_down(self):
+        """"down" presses the dimmer key and says one step dimmer."""
+        with mock.patch.object(tools_system, "_app", return_value="") as m:
+            self.assertEqual(tools_system.set_brightness("down"), "Screen one step dimmer.")
+        self.assertEqual(m.call_args[0][0], tools_system._BRIGHT_DOWN)
+
+    def test_free_text_dim(self):
+        """Free text like "make it darker" reads as down."""
+        with mock.patch.object(tools_system, "_app", return_value="") as m:
+            tools_system.set_brightness("make it darker")
+        self.assertEqual(m.call_args[0][0], tools_system._BRIGHT_DOWN)
+
+    def test_no_direction_asks(self):
+        """No direction is an honest question, and no key is pressed."""
+        with mock.patch.object(tools_system, "_app", side_effect=AssertionError("called")):
+            self.assertEqual(tools_system.set_brightness(""), "Brighter or dimmer? Say up or down.")
+
+    def test_refused_by_system_events(self):
+        """A System Events error is reported as a permission problem, never as a success."""
+        with mock.patch.object(tools_system, "_app", return_value="execution error: not allowed to send keystrokes (1002)"):
+            reply = tools_system.set_brightness("up")
+        self.assertIn("Accessibility", reply)
+        self.assertNotIn("one step", reply)
+
+
 class Routing(unittest.TestCase):
     """Every system phrasing reaches its tool end to end through tools.do."""
 
@@ -213,6 +247,17 @@ class Routing(unittest.TestCase):
         with mock.patch.object(tools, "set_bluetooth", side_effect=AssertionError("ran without a yes")):
             self.assertEqual(tools.do("bluetooth off", confirm=lambda n, a: False), "Okay, I will not.")
 
+    def test_brighter_routes_to_set_brightness_up(self):
+        """"Make the screen brighter" routes to set_brightness "up" on a yes."""
+        with mock.patch.object(tools, "set_brightness", return_value="Screen one step brighter.") as m:
+            self.assertEqual(tools.do("make the screen brighter", confirm=lambda n, a: True), "Screen one step brighter.")
+        self.assertEqual(m.call_args[0][0], "up")
+
+    def test_dim_routes_to_set_brightness_down_asks_first(self):
+        """"Dim the screen" routes to set_brightness "down", and a no through confirm never runs it."""
+        with mock.patch.object(tools, "set_brightness", side_effect=AssertionError("ran without a yes")):
+            self.assertEqual(tools.do("dim the screen", confirm=lambda n, a: False), "Okay, I will not.")
+
     def test_close_the_github_tab_still_closes_a_tab(self):
         """The new "close the app X" phrasing must not steal "close the github tab" from close_tab."""
         with mock.patch.object(tools, "close_tab", return_value="Closed."):
@@ -230,7 +275,7 @@ class Routing(unittest.TestCase):
 
     def test_writes_are_classified(self):
         """quit_app and do_not_disturb ask first, same as complete_reminder and add_event."""
-        self.assertTrue({"quit_app", "do_not_disturb", "set_bluetooth"} <= tools.WRITES)
+        self.assertTrue({"quit_app", "do_not_disturb", "set_bluetooth", "set_brightness"} <= tools.WRITES)
 
 
 
