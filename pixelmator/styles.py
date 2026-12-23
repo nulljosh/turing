@@ -22,7 +22,7 @@ STYLES = {
     "glass": "stained glass: rich color, thick black lead",
 }
 # How many cells each style reads best at: mosaic and glass want tiles you can see, squares and poster want detail.
-BUDGET = {"squares": 40000, "poster": 20000, "dots": 9000, "sketch": 30000, "mosaic": 3500, "glass": 1800}
+BUDGET = {"squares": 40000, "poster": 20000, "dots": 9000, "sketch": 30000, "mosaic": 7000, "glass": 3600}
 PAPER, INK, GROUT, LEAD = "#F4EFE4", "#2B2723", "#1E1C1A", "#101010"
 
 
@@ -120,13 +120,12 @@ def draw(cs, scale, style="squares"):
         return "#000000", [{"kind": "rect", "box": (x0 * scale, y0 * scale, x1 * scale - 1, y1 * scale - 1),
                             "fill": _nearest(f, centers)} for x0, y0, x1, y1, f in cs]
     if style in ("mosaic", "glass"):
-        # The gap grows with the tile, so small tiles stay tiles and not specks.
+        # The gap grows with the tile, so small tiles stay tiles and not specks. The tiniest (8 px or less) get none:
+        # they are the eyes and mouth of a face, and a gap would bury half of each one in grout.
         for x0, y0, x1, y1, f in cs:
             side = min(x1 - x0, y1 - y0) * scale
-            gap = max(1, min(6, round(side * (0.06 if style == "mosaic" else 0.1))))
+            gap = 0 if side <= 8 else max(1, min(6, round(side * (0.06 if style == "mosaic" else 0.1))))
             box = (x0 * scale + gap, y0 * scale + gap, x1 * scale - 1 - gap, y1 * scale - 1 - gap)
-            if box[2] < box[0] or box[3] < box[1]:
-                continue
             out.append({"kind": "roundrect" if style == "mosaic" else "rect", "box": box,
                         "fill": f if style == "mosaic" else _rich(f), "radius": max(1, gap)})
         return (GROUT if style == "mosaic" else LEAD), out
