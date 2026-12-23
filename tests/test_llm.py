@@ -5,6 +5,7 @@ Run: python3 tests/test_llm.py
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import urllib.error
@@ -177,9 +178,9 @@ class SkillHeads(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
-    def install(self):
-        """Put a math head in the models folder; returns its path."""
-        head = os.path.join(self.dir, "samantha-skill-math")
+    def install(self, name="math"):
+        """Put a skill's head in the models folder; returns its path."""
+        head = os.path.join(self.dir, f"samantha-skill-{name}")
         os.makedirs(head)
         with open(os.path.join(head, "adapters.safetensors"), "w") as f:
             f.write("x")
@@ -202,6 +203,18 @@ class SkillHeads(unittest.TestCase):
             self.assertEqual([tools_learn.teach_me("fractions"), tools_learn.teach_me("algebra")], ["Halves first."] * 2)
         self.hub.snapshot_download.assert_called_once_with(tools_learn.SKILL_BASE, local_files_only=True)
         self.mlx.load.assert_called_once_with(os.path.join(self.dir, "base"), adapter_path=head)  # never the repo name, which can download
+
+    def test_a_new_specialist_is_one_row(self):
+        """A second row in SKILL_HEADS gets its own topics, adapter and prompt, and takes the first head's place in memory."""
+        math, chess = self.install(), self.install("chess")
+        row = (re.compile(r"\bchess\b", re.I), "You are Samantha, tutoring chess.")
+        with mock.patch.dict(tools_learn.SKILL_HEADS, {"chess": row}), mock.patch("ram_guard.require"):
+            for topic, name in (("fractions", "math"), ("chess openings", "chess")):
+                self.assertEqual(tools_learn.teach_me(topic), "Halves first.")
+                self.assertEqual(tools_learn._skill["name"], name)
+        self.assertEqual([c.kwargs["adapter_path"] for c in self.mlx.load.call_args_list], [math, chess])
+        messages = self.mlx.load.return_value[1].apply_chat_template.call_args.args[0]
+        self.assertEqual([m["content"] for m in messages], [row[1], "Teach me chess openings."])
 
     def test_a_half_cached_base_teaches_the_usual_way(self):
         """A base folder with files missing fails to load from disk, and the ordinary lesson path runs."""
