@@ -272,8 +272,9 @@ _AGAINST = {"say": r"\bset\b.*\bvoice\b|\bvoice\b.*\bset\b|morse|clock say|how (
             "timer": r"how many|\bin (?:seconds|minutes|hours)\b"}
 # What follows one of these is the user's own words to keep, not a sign of another tool: "remind me to call mark".
 # A sentence that ends by naming a note to add to is append_note's, so it gets no pass.
-_CONTENT_AFTER = {"new_reminder": r"\bremind me (?:to|about)\b",
-                  "new_note": r"(?:\b(?:new|make|take|add|write|save|start|leave) (?:a |a new )?note(?: saying\b| that says\b|:)|\bnote to self\b)"
+_CONTENT_AFTER = {"new_reminder": r"\bremind me (?:(?:at|in|on|by|after|before|this|next|later|today|tonight|tomorrow)\b[\w:' ]{0,30}? )?(?:to|about)\b"
+                                  r"|\b(?:set|add|create|make) (?:a|a new|another) reminder (?:to|about)\b|\bdon'?t let me forget (?:to|about)\b",
+                  "new_note": r"(?:\b(?:new|make|take|add|write|save|start|leave) (?:a |a new )?note(?: saying\b| that\b|:)|\bnote to self\b)"
                               r"(?!.*\b(?:to|in) (?:my|the) [\w ]{1,30} notes?\b)"}
 
 

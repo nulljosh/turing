@@ -309,8 +309,17 @@ def converse(listen=None, say=None, show=print, turns=None, wake=None, confirm=N
             turns -= 1
         import face
         face.set_state("listen")
-        text = listen()
-        face.set_state("idle")
+        try:
+            text = listen()
+        except ImportError:  # plain python3 instead of the project's own: Whisper is not installed there
+            show("I can't turn speech into text with this Python. From the project folder, run ./.venv/bin/pip install mlx-whisper, "
+                 "then ./.venv/bin/python app/chat.py --voice.")
+            return answered
+        except ram_guard.NoRoom as e:  # memory ran short after the check at the start
+            show(str(e))
+            return answered
+        finally:
+            face.set_state("idle")
         if text is None:
             show("I can't hear the microphone: install sox (brew install sox) and allow microphone access for this terminal.")
             return answered

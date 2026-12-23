@@ -12,6 +12,8 @@ from tools_dev import _repo, _shell
 _CRED_PATTERN = re.compile(r"^\.(env|key|pem|p8)$|^(secret|password|api_?key|token)", re.I)
 _LOCK_PATTERN = re.compile(r"^(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|poetry\.lock|uv\.lock|Gemfile\.lock|go\.sum|Package\.resolved)$", re.I)
 
+SHOW_MAX = 12000  # characters of the project's files shown to the model, whole files only
+
 PROMPT_PLAN = ("Plan this change to the project: {request}\n\nKey context:\n{context}\n\nWrite a concise 2-3 "
                "sentence plan: what files will change and why.")
 
@@ -61,14 +63,35 @@ def _gather_context(proj_path, request):
     if status:
         parts.append(f"Status:\n{status[:300]}")
 
-    try:
-        entries = [e for e in sorted(os.listdir(proj_path)) if not e.startswith(".") and os.path.isfile(os.path.join(proj_path, e))]
-        if entries:
-            parts.append(f"Files: {', '.join(entries[:15])}")
-    except OSError:
-        pass
+    files = _files(proj_path)
+    if files:
+        parts.append(f"Files: {', '.join(files[:60])}")
 
-    return "\n\n".join(parts)[:2000]
+    return "\n\n".join(parts)[:3000]
+
+
+def _files(proj_path):
+    """The project's files she may read and change, subfolders too, as paths relative to it."""
+    import code_cli  # the terminal coder's list: git's own, without build folders or secrets
+    return [f for f in code_cli.list_files(proj_path) if _safe_path(proj_path, os.path.join(proj_path, f))]
+
+
+def _whole_files(proj_path, said):
+    """{path: whole text} of the project's files that fit in SHOW_MAX characters, the ones named in `said` first."""
+    shown, left = {}, SHOW_MAX
+    for rel in sorted(_files(proj_path), key=lambda f: (f not in said, os.path.basename(f) not in said)):
+        full = os.path.join(proj_path, rel)
+        try:
+            if os.path.getsize(full) > SHOW_MAX * 4:  # too long to show whole, whatever its encoding
+                continue
+            with open(full, encoding="utf-8") as f:
+                text = f.read()
+        except (OSError, UnicodeDecodeError):  # missing, or a picture and not text
+            continue
+        if text and len(text) <= left:
+            shown[rel] = text
+            left -= len(text)
+    return shown
 
 
 def _extract_blocks(text):
@@ -101,24 +124,15 @@ def _plan(proj_path, request):
 
 
 def _edits(proj_path, request, plan):
-    """Ask the model for edits. Returns (raw_reply, [(filename, content), ...]) or (None, [])."""
+    """Ask the model for edits. Returns (raw_reply, [(filename, content), ...]) or (None, []). An edit replaces the whole
+    file, so one to a file the model was not shown whole is refused: (why, None)."""
     try:
         import tools_llm
     except ImportError:
         return None, []
 
-    context_parts = []
-    try:
-        for entry in sorted(os.listdir(proj_path))[:10]:
-            full = os.path.join(proj_path, entry)
-            if os.path.isfile(full) and _safe_path(proj_path, full) and not entry.startswith("."):
-                head = _read_head(full, lines=5)
-                if head:
-                    context_parts.append(f"{entry}:\n{head}")
-    except OSError:
-        pass
-
-    context = "\n\n".join(context_parts)[:1500]
+    shown = _whole_files(proj_path, f"{request}\n{plan}")
+    context = "\n\n".join(f"{rel}:\n{text}" for rel, text in shown.items())
     prompt = PROMPT_CODE.format(plan=plan, context=context or "(no files shown)")
     reply = tools_llm.ask_llm(prompt)
 
@@ -129,7 +143,13 @@ def _edits(proj_path, request, plan):
     if text.startswith(("I could not", "The local model")):
         return None, []
 
-    return text, _extract_blocks(text)
+    edits = _extract_blocks(text)
+    seen = {os.path.realpath(os.path.join(proj_path, rel)) for rel in shown}
+    for fname, _ in edits:
+        full = os.path.realpath(os.path.join(proj_path, fname.lstrip("/")))
+        if os.path.isfile(full) and os.path.getsize(full) and full not in seen and _safe_path(proj_path, full):
+            return f"I have not read all of {fname}, so I will not replace it. Name that file in your request. If you did, it is too long for me.", None
+    return text, edits
 
 
 _LOOP = re.compile(r"^(?:loop|keep looping|keep coding) until (?:the )?tests? pass(?:es)?(?: in (?P<proj>[^\s:,]+))?[:,]?\s*(?P<what>.*)$", re.I)
@@ -199,6 +219,9 @@ def route(query, log=None, confirm=None):
     reply, edits = _edits(path, what, plan)
     if not reply:
         return "Could not generate edits: the local model is not ready."
+
+    if edits is None:
+        return reply
 
     if not edits:
         return "The model did not return any edits in the expected format."

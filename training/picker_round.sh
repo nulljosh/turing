@@ -21,6 +21,7 @@ fi
 # ram_guard (app/ram_guard.py): a local MLX round on a Mac under 16 GB needs SAMANTHA_ALLOW_LOCAL_MODEL=1 on purpose (2026-12-08: an 8 GB Mac froze).
 python3 app/ram_guard.py --gate train "a local picker round" || { echo "Train on Kaggle instead: gh workflow run train.yml (docs/TRAINING.md)"; exit 1; }
 
+python3 training/feedback_to_data.py  # her rated turns (~/.samantha/feedback.jsonl) into hands-data/feedback.jsonl, which gen_hands_data.py learns from
 python3 training/gen_hands_data.py
 if [ ! -f "${CAND}/.trained" ]; then  # a rerun after a finished train goes straight to scoring
   DATA=./hands-data LORA_ARGS="--batch-size 4 --num-layers 16 --learning-rate 1e-5 --seed 0" \

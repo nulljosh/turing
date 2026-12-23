@@ -252,6 +252,31 @@ class Helpers(unittest.TestCase):
         with mock.patch.object(tools_llm, "ask_llm", return_value="The local model is down.\n(Answered by x)"):
             self.assertEqual(tools_coder._edits(self.proj, "x", "plan"), (None, []))
 
+    def test_edits_show_whole_files_in_subfolders(self):
+        """A file in a subfolder is shown to its last line, not only its first five."""
+        import tools_llm
+        os.mkdir(os.path.join(self.proj, "src"))
+        with open(os.path.join(self.proj, "src", "main.py"), "w") as f:
+            f.write("".join(f"line{i} = {i}\n" for i in range(40)))
+        with mock.patch.object(tools_llm, "ask_llm", return_value="--- src/main.py\nnew = 1\n---\n(Answered by Qwen)") as ask:
+            _, edits = tools_coder._edits(self.proj, "x", "Change src/main.py.")
+        self.assertEqual(edits, [("src/main.py", "new = 1")])
+        self.assertIn("line39 = 39", ask.call_args[0][0])
+
+    def test_a_file_she_did_not_read_whole_is_never_replaced(self):
+        """A file too long to show is left out of the prompt, and route() refuses to replace it."""
+        import tools_llm
+        big = os.path.join(self.proj, "big.py")
+        body = "x = 1\n" * tools_coder.SHOW_MAX
+        with open(big, "w") as f:
+            f.write(body)
+        with mock.patch.object(tools_llm, "ask_llm", return_value="--- big.py\nx = 2\n---\n(Answered by Qwen)"), \
+                mock.patch("tools_coder._repo", return_value=(self.proj, None)), mock.patch("tools_coder._shell", return_value=""):
+            reply = tools_coder.route("code x in demo", confirm=lambda n, a: True)
+        self.assertIn("I have not read all of big.py", reply)
+        with open(big) as f:
+            self.assertEqual(f.read(), body)
+
 
 class RouteBranches(unittest.TestCase):
     """Every way route() stops short, plus the test-runner step, on a temp project with the model stood in."""

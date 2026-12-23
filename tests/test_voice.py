@@ -114,6 +114,15 @@ class Converse(unittest.TestCase):
         self.assertEqual(answered, 0)
         self.assertIn("install sox", shown[-1])
 
+    def test_no_whisper_or_no_memory_is_a_sentence(self):
+        """Whisper not installed, or refused for memory mid-talk: the loop ends with a plain reason, not a crash."""
+        for error, reason in ((ModuleNotFoundError("No module named 'mlx_whisper'"), "install mlx-whisper"),
+                              (voice.ram_guard.NoRoom("Not loading her ears"), "Not loading her ears")):
+            shown = []
+            answered = voice.converse(listen=mock.Mock(side_effect=error), say=mock.Mock(), show=shown.append, turns=1)
+            self.assertEqual(answered, 0)
+            self.assertIn(reason, shown[-1])
+
     def test_record_without_sox(self):
         """No rec binary: record says so by returning False."""
         with mock.patch("shutil.which", return_value=None):
