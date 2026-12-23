@@ -1,11 +1,12 @@
 """training/gen_hands_data.py: the picker's training set never holds a held-out phrasing, and every tool row it
 teaches is one the guard would let through, so she is never trained into a pick tools.do() then refuses. Also
-training/math_rows.py, the math tutoring head's lessons.
+training/math_rows.py, the math tutoring head's lessons, and eval/math_head.py, its bar.
 
 Run: python3 tests/test_hands_data.py
 """
 import json
 import os
+import random
 import sys
 import tempfile
 import unittest
@@ -14,7 +15,9 @@ os.environ["SAMANTHA_HEADLESS"] = "1"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "app"))
 sys.path.insert(0, os.path.join(REPO, "training"))
+sys.path.append(os.path.join(REPO, "eval"))
 import gen_hands_data
+import math_head
 import math_rows
 import tools
 import tools_learn
@@ -75,6 +78,45 @@ class MathRows(unittest.TestCase):
         train, valid = ({row["messages"][1]["content"] for row in rows} for rows in math_rows.build())
         self.assertIn("Teach me fractions.", train)
         self.assertFalse(train & valid)
+
+
+class MathBar(unittest.TestCase):
+    """eval/math_head.py: the math head's bar asks fresh questions and only passes a right lesson on the right topic."""
+
+    def lessons(self):
+        """{topic: a right lesson} for every topic of the bar, from the same maker as its training rows."""
+        rng = random.Random(1)
+        return {topic: math_rows.lesson(problem, steps, rng)
+                for (problem, steps, _, _), (_, topics) in zip(math_rows.LESSONS, math_head.TOPICS) for topic in topics}
+
+    def test_topics_are_fresh_and_reach_the_head(self):
+        """33 topics, all taken by the math head, none in its train or valid rows."""
+        topics = [topic for _, topics in math_head.TOPICS for topic in topics]
+        self.assertEqual((len(topics), len(set(topics)), len(math_head.TOPICS)), (33, 33, len(math_rows.LESSONS)))
+        used = {row["messages"][1]["content"] for rows in math_rows.build() for row in rows}
+        for topic in topics:
+            self.assertRegex(topic, tools_learn.SKILL_HEADS["math"][0])
+            self.assertNotIn(tools_learn.skill_messages("math", topic)[1]["content"], used)
+
+    def test_right_lessons_meet_the_bar(self):
+        """Right lessons all pass; none at all, or one wrong sum, misses the bar."""
+        lessons = self.lessons()
+        self.assertEqual(math_head.score(lessons), (33, 0, []))
+        self.assertTrue(math_head.meets_bar(33, 0))
+        self.assertFalse(math_head.meets_bar(*math_head.score({})[:2]))
+        lessons["how fractions add up"] += " 2 + 2 = 5."
+        self.assertEqual(math_head.score(lessons), (32, 1, [("how fractions add up", "wrong sum")]))
+        self.assertFalse(math_head.meets_bar(32, 1))
+
+    def test_each_fault_is_caught(self):
+        """One broken lesson for each thing the bar asks for."""
+        good = "1. Split it.\n2. Add.\n\nExample: What is 12 × 3? 12 × 3 = 36.\n\nYour turn: What is 14 × 3?"
+        self.assertEqual(math_head.fault(good, "×"), "")
+        for old, new, why in (("= 36", "= 35", "wrong sum"), ("= 36", "= 36. 4 ÷ 0 = 0", "wrong sum"),
+                              ("Your turn: ", "", "not one example, then one practice question"), ("2. Add.", "Add.", "no numbered steps"),
+                              ("12 × 3 = 36", "It is 36", "no sum in the example"), ("14 × 3", "14 + 3", "practice question off the topic"),
+                              ("14 × 3", "12 × 3", "practice question is the example again")):
+            self.assertEqual(math_head.fault(good.replace(old, new), "×"), why)
 
 
 if __name__ == "__main__":
