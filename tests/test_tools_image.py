@@ -277,6 +277,8 @@ class TestEveryToolScript(unittest.TestCase):
     CASES = [
         (tools_image.upscale_image, "{p}", ["-filter", "Lanczos", "-resize", "300%"], "upscaled.png", "Upscaled 3x"),
         (tools_image.enhance_image, "{p}", ["-auto-level", "-auto-gamma", "-unsharp", "0x1"], "enhanced.png", "Enhanced"),
+        (tools_image.enhance_image, "{p} brighter", ["-modulate", "125"], "adjusted.png", "Brightened"),
+        (tools_image.enhance_image, "{p} less contrast", ["+sigmoidal-contrast", "4x50%"], "adjusted.png", "Lowered the contrast"),
         (tools_image.grayscale_image, "{p}", ["-colorspace", "Gray"], "grayscale.png", "Converted to grayscale"),
         (tools_image.rotate_image, "{p} by 180", ["-rotate", "180"], "rotated.png", "Rotated 180 degrees"),
         (tools_image.rotate_image, "{p}", ["-rotate", "90"], "rotated.png", "Rotated 90 degrees"),
@@ -329,6 +331,20 @@ class TestEveryToolScript(unittest.TestCase):
                 self.assertIn("none", argv)
         finally:
             os.remove(path)
+
+
+class TestAdjustPhrases(unittest.TestCase):
+    """Asking for one adjustment by name reaches enhance_image with that adjustment on the argument."""
+
+    def test_the_phrases_name_a_known_adjustment(self):
+        """Each phrase routes to enhance_image, and the word it hands over is one the tool knows."""
+        import tools
+        for said, want in (("brighten ~/a.jpg", "brighter"), ("darken the photo ~/a.jpg", "darker"), ("sharpen ~/a.jpg", "sharper"),
+                           ("make ~/a.jpg a bit darker", "darker"), ("make ~/a.jpg more colourful", "more colorful"),
+                           ("increase the contrast of ~/a.jpg", "more contrast"), ("lower the contrast on ~/a.jpg", "less contrast")):
+            with self.subTest(said=said):
+                self.assertEqual(tools.plan(said), [("enhance_image", (f"~/a.jpg {want}",))])
+                self.assertIn(want, tools_image._ADJUST)
 
 
 class TestNoPixelmator(unittest.TestCase):
