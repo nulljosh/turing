@@ -32,7 +32,15 @@ row = k.encode(Tok(), [{"role": "system", "content": "s"}, {"role": "user", "con
 assert row["labels"][-3:] == [ord("{"), ord("}"), ord("!")] and row["labels"][0] == -100
 assert abs(k.dpo_logit(-1.0, -2.0, -3.0, -3.0, beta=0.1) - 0.1) < 1e-9  # chosen rose 1 nat over the reference, rejected held
 assert k.dpo_logit(-2.0, -2.0, -1.0, -3.0, beta=0.5) < 0  # the policy moved toward the rejected call: negative margin
-print("ok")
 
 assert k.parse_tool('{"tool": "weather", "arg": "x"}') == "weather" and k.parse_tool("no pick") is None and k.parse_tool("{bad json}") is None
 assert k.parse_tool('{"tool": null, "arg": ""}') is None
+
+# recorded behaviour: one row per step, each seeing only the steps before it; an empty demo gives none and the limit holds
+demo = {"confirmed_task": "Book a table", "action_reprs": ["[button]  Reserve -> CLICK", "[textbox]  Name -> TYPE: Ada"]}
+rows = [r["messages"] for r in k.behaviour_rows([{"confirmed_task": "", "action_reprs": ["x"]}, {"confirmed_task": "y", "action_reprs": None}, demo], 9)]
+assert [m[-1]["content"] for m in rows] == ["[button] Reserve -> CLICK", "[textbox] Name -> TYPE: Ada"], rows
+assert rows[0][1]["content"] == "Task: Book a table\nSteps so far:\nnone"
+assert rows[1][1]["content"] == "Task: Book a table\nSteps so far:\n[button] Reserve -> CLICK"
+assert len(k.behaviour_rows([demo, demo], 3)) == 3 and k.load_behaviour(Tok(), 0) == []
+print("ok")
