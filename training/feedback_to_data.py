@@ -7,6 +7,10 @@ are deduped by the query's own words, and never a phrasing eval/actions.py's CAS
 CASES or eval/hands.py's own test set (hands-data/test.jsonl) already use: the roadmap's "never copy a test
 case into training", the same rule gen_hands_data.py follows.
 
+Preference pairs: each "wrong, I meant X" is also a pair, the call she made (rejected) against the call the correction
+asks for (chosen), for the DPO stage in training/kaggle_train.py. They are written to pairs.jsonl only once there are
+PAIR_MIN of them, so a DPO run never trains on a handful of rows.
+
 Not run automatically. Read the output, then retrain by hand.
 
 Run: python3 training/feedback_to_data.py [--in ~/.samantha/feedback.jsonl] [--out hands-data/feedback.jsonl]
@@ -16,6 +20,7 @@ import os
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAIR_MIN = 60  # the roadmap's bar: DPO waits until there are this many preference pairs
 sys.path.insert(0, os.path.join(REPO, "app"))
 sys.path.insert(0, os.path.join(REPO, "eval"))
 sys.path.insert(0, os.path.join(REPO, "training"))
@@ -56,6 +61,17 @@ def _row(system, text, call):
                                      {"role": "assistant", "content": call}]})
 
 
+def _retarget(correction):
+    """The (tool, arg) a correction asks for, found by running it through the real router, or None when it names no
+    real command."""
+    import tools
+    picked = tools.plan(correction)
+    if not picked:
+        return None
+    tool, args = picked[0]
+    return tool, (args[0] if args else "")
+
+
 def read_feedback(path):
     """Every line of feedback.jsonl that actually parses."""
     if not os.path.exists(path):
@@ -74,7 +90,6 @@ def read_feedback(path):
 
 def build(entries):
     """Feedback entries into deduped, eval-safe training rows."""
-    import tools
     from gen_hands_data import SYSTEM
 
     reserved = reserved_phrases()
@@ -91,11 +106,10 @@ def build(entries):
             correction = (e.get("correction") or "").strip()
             if not correction:
                 continue  # a down with no correction says what was wrong, never what was right: nothing to learn
-            picked = tools.plan(correction)
-            if not picked:
+            got = _retarget(correction)
+            if not got:
                 continue  # the correction itself does not name a real command: no honest label to give it
-            tool, args = picked[0]
-            arg = args[0] if args else ""
+            tool, arg = got
         else:
             tool = e.get("tool") or None
             tool = None if tool == "answer" else tool
@@ -106,15 +120,61 @@ def build(entries):
     return rows
 
 
+def build_pairs(entries):
+    """Each "wrong, I meant X" as a preference pair for DPO: the call she made (rejected) and the call the correction
+    asks for (chosen), in kaggle_train.py's {"messages", "chosen", "rejected"} shape. Ups, and downs with no correction,
+    give no pair: they name no better call. Deduped by query and eval-safe, the same as build()."""
+    from gen_hands_data import SYSTEM
+
+    reserved = reserved_phrases()
+    pairs, seen = [], set()
+    for e in entries:
+        query = (e.get("query") or "").strip()
+        key = query.lower().rstrip(".?!")
+        if not query or key in seen or key in reserved or not (e.get("rating") or 0) < 0:
+            continue
+        correction = (e.get("correction") or "").strip()
+        got = _retarget(correction) if correction else None
+        if not got:
+            continue
+        tool, arg = got
+        bad = e.get("tool") or None
+        bad = None if bad == "answer" else bad
+        bad_args = e.get("args") or []
+        bad_arg = bad_args[0] if bad_args else ""
+        if (tool, arg) == (bad, bad_arg):
+            continue  # she picked the very call the correction asks for: there is no preference to learn
+        pairs.append({"messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": query}],
+                      "chosen": _call(tool, arg), "rejected": _call(bad, bad_arg)})
+        seen.add(key)
+    return pairs
+
+
+def write_pairs(pairs, path):
+    """Write the pairs to path, one JSON row each, but only once there are PAIR_MIN of them. Returns how many were
+    written, 0 when there are too few."""
+    if len(pairs) < PAIR_MIN:
+        return 0
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write("\n".join(json.dumps(p) for p in pairs) + "\n")
+    return len(pairs)
+
+
 def main():
     """Read feedback.jsonl, write picker training rows. Never run automatically; a retrain is by hand."""
     src = _flag("--in", os.path.expanduser(os.environ.get("SAMANTHA_FEEDBACK", "~/.samantha/feedback.jsonl")))
     dst = _flag("--out", os.path.join(REPO, "hands-data", "feedback.jsonl"))
-    rows = build(read_feedback(src))
+    entries = read_feedback(src)
+    rows = build(entries)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "w") as f:
         f.write("\n".join(rows) + ("\n" if rows else ""))
     print(f"feedback_to_data: {len(rows)} rows -> {dst}")
+    pairs, pairs_dst = build_pairs(entries), os.path.join(os.path.dirname(dst), "pairs.jsonl")
+    written = write_pairs(pairs, pairs_dst)
+    print(f"feedback_to_data: {written} preference pairs -> {pairs_dst}" if written else
+          f"feedback_to_data: {len(pairs)} preference pairs, need {PAIR_MIN} before DPO: none written")
 
 
 if __name__ == "__main__":
