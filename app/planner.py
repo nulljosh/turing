@@ -34,6 +34,9 @@ SYSTEM = ('Break the user\'s job into an ordered list of tool calls. Reply with 
           'on a step that should only run when the step right before it showed something changed or '
           'something was found, otherwise leave it null.')
 
+FAMILY = ('Which families of tools does the user\'s job need? Reply with JSON only, nothing else: '
+          '{"families": ["<family>", ...]}. Name as few as will do the job. Each family and its tools: ')
+
 # Tools whose result is something she made herself, never text read from outside: the only tools a later
 # step may pull a placeholder value from. Same list followup.py trusts for "open it"/"read it".
 _SAFE_PRODUCERS = ("find_file", "write_document", "write_code")
@@ -78,10 +81,26 @@ def plan(request, max_steps=MAX_STEPS):
 
 
 def _query_model(request, tool_names, model=None):
-    """Ask MODEL for a JSON plan over tool_names. Returns the model's raw "steps" list (not yet validated),
-    or None when Ollama is down, times out, or the reply is not JSON with a "steps" list at all."""
-    body = json.dumps({"model": model or MODEL, "stream": False, "think": False, "format": "json", "messages": [
-        {"role": "system", "content": SYSTEM + " Tools: " + ", ".join(sorted(tool_names)) + "."},
+    """Ask MODEL for a JSON plan in two steps: which families the job needs, then the steps, offered only those
+    families' tools (all of them when it names no real family). Returns the model's raw "steps" list (not yet
+    validated), or None when Ollama is down, times out, or the reply is not JSON with a "steps" list at all."""
+    import tools  # noqa: F401  (first: tools.py imports tools_agent as it loads)
+    import tools_agent
+    found = tools_agent.families(sorted(tool_names))
+    picked = _ask(model or MODEL, FAMILY + tools_agent.listing(found) + ".", request)
+    if picked is None:
+        return None
+    want = picked.get("families")
+    offered = {f: found[f] for f in want if isinstance(f, str) and f in found} if isinstance(want, list) else {}
+    reply = _ask(model or MODEL, SYSTEM + " Tools by family: " + tools_agent.listing(offered or found) + ".", request)
+    steps = reply.get("steps") if reply else None
+    return steps if isinstance(steps, list) else None
+
+
+def _ask(model, system, request):
+    """One JSON question to Ollama: the reply's object, {} when it holds none, None when Ollama did not answer."""
+    body = json.dumps({"model": model, "stream": False, "think": False, "format": "json", "messages": [
+        {"role": "system", "content": system},
         {"role": "user", "content": request}]}).encode()
     req = urllib.request.Request(OLLAMA_CHAT, body, {"Content-Type": "application/json"})
     try:
@@ -92,10 +111,10 @@ def _query_model(request, tool_names, model=None):
     text = re.sub(r"(?s)<think>.*?</think>", "", msg.get("content", "")).strip()
     try:
         found = re.search(r"\{.*\}", text, re.S)
-        steps = json.loads(found.group(0)).get("steps") if found else None
-    except (json.JSONDecodeError, AttributeError):
-        return None
-    return steps if isinstance(steps, list) else None
+        reply = json.loads(found.group(0)) if found else None
+    except json.JSONDecodeError:
+        return {}
+    return reply if isinstance(reply, dict) else {}
 
 
 def _validate(raw_steps, tool_names):
