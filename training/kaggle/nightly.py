@@ -14,6 +14,7 @@ winning run can be trained again to fetch its weights.
 
     python3 training/kaggle/nightly.py           # needs KAGGLE_API_TOKEN
     python3 training/kaggle/nightly.py --check   # self-check, no network
+    python3 training/kaggle/nightly.py --compare < LOG   # each base with and without recorded human steps first
 """
 import json
 import os
@@ -95,6 +96,24 @@ def pretrained(text):
     return int(found.group(1)) if found else 0
 
 
+def compare(lines):
+    """One line per base and hard set scored both ways: the mean score with recorded steps first, the mean without, and the
+    gap. Rounds that scored nothing are left out; a line with no pretrain= is from before the stage existed, so it had none."""
+    rounds = {}
+    for line in lines:
+        base, tag, score = re.search(r" base=(\S+)", line), re.search(r" test=(\S+)", line), line_score(line)
+        if score is None or not base or not tag or tag.group(1) in ("easy", "unnamed"):
+            continue
+        steps = re.search(r" pretrain=(\d+)", line)
+        rounds.setdefault((base.group(1), tag.group(1)), ([], []))[bool(steps and int(steps.group(1)))].append(score)
+    out = []
+    for (base, tag), (without, first) in rounds.items():
+        if without and first:
+            a, b = sum(first) / len(first), sum(without) / len(without)
+            out.append(f"{base} on {tag}: {a:.1f} with recorded steps first ({len(first)} rounds), {b:.1f} without ({len(without)}), {a - b:+.1f}")
+    return out
+
+
 def launch(base, seed):
     """Push kaggle_train.py with this base and seed baked in (a script kernel has no environment of its own)."""
     with tempfile.TemporaryDirectory() as d:
@@ -139,7 +158,7 @@ def main(may_launch=True):
         state, tag, ran = "error" if "ERROR" in status else "complete", test_tag(text), ran_version(lines)
         best = " best" if is_best(lines, tag, line_score(f"sft={sft} dpo={dpo}")) else ""
         lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} pretrain={pretrained(text)} test={tag} v={ran}{best}")
-        print(lines[-1])
+        print("\n".join([lines[-1], *compare(lines)]))
     if not may_launch:
         if not retry:
             write(lines[:-1] + [lines[-1] + WAIT])
@@ -177,8 +196,15 @@ def demo():
     assert [pretrain_rows(next_round(["a"] * n)[1]) for n in (0, lap - 1, lap, 2 * lap - 1, 2 * lap)] == [0, 0, 600, 600, 0]
     assert pretrained('{"data": "pretrain: 587 recorded steps\\n"}') == 587 and pretrained("x") == 0
     assert line_score(h.replace(" test=", " pretrain=600 test=")) == 62.5  # the count is never read as a score
+    p = h.replace(" test=", " pretrain=600 test=").replace("62.5", "64.5")
+    assert compare([h, p]) == ["x on hard-1: 64.5 with recorded steps first (1 rounds), 62.5 without (1), +2.0"], compare([h, p])
+    failed = "2026-12-10 01:00 error base=x sft=None dpo=None pretrain=600 test=hard-1 v=60"
+    assert compare([h, failed]) == compare([h, p.replace("hard-1", "hard-2")]) == compare([a, p]) == []  # no fair pair yet
     print("nightly ok")
 
 
 if __name__ == "__main__":
-    demo() if "--check" in sys.argv else main()
+    if "--compare" in sys.argv:
+        print("\n".join(compare(sys.stdin.read().splitlines())) or "no base has been scored both ways on one hard set yet")
+    else:
+        demo() if "--check" in sys.argv else main()
