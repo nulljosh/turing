@@ -36,7 +36,7 @@ NOT_FOR_MODELS = {"ask_llm", "see_screen", "see_image", "see_camera", "jt_look",
 WRITES = {"ask_llm", "see_screen", "see_image", "see_camera", "click_text", "type_text", "press_key", "ask_screen", "read_screen", "remember", "forget", "close_tab", "call_mcp_tool", "new_note", "new_reminder", "make_logo", "paint_image", "run_shortcut", "make_shortcut", "keep_memory", "copy_to_clipboard", "sleep_display", "save_research", "write_document", "run_code", "code",
           "remove_background", "upscale_image", "enhance_image", "grayscale_image", "rotate_image", "flip_image",
           "resize_image", "crop_square", "convert_image", "download_file", "render_blend", "convert_3d", "make_3d", "text_3d", "make_symbol", "make_wordmark", "make_avatar", "trim_video", "vertical_video", "trim_audio", "extract_audio", "mute_video", "make_gif", "speed_video", "cut_out_video", "join_videos", "caption_video", "compress_video", "still_frame", "add_music", "move_file", "copy_file", "rename_file", "zip_file", "unzip_file", "trash_file",
-          "complete_reminder", "add_event", "append_note", "quit_app", "do_not_disturb", "set_bluetooth", "run_tests", "set_voice", "restyle", "keep_look", "send_email", "jt_boot", "jt_stop", "jt_type", "jt_look"}
+          "complete_reminder", "add_event", "append_note", "quit_app", "do_not_disturb", "set_brightness", "set_bluetooth", "run_tests", "set_voice", "restyle", "keep_look", "send_email", "jt_boot", "jt_stop", "jt_type", "jt_look"}
 
 
 # A pick with no argument to check (disk_space, uptime...) or a loose one needs evidence in the sentence: some word that
@@ -53,7 +53,7 @@ _EVIDENCE = {
     "free_when": r"\bfree\b|\bbusy\b|availab|do i have time|when am i|\bschedule\b|open slot|\bgaps?\b|\bam i open\b|\bopenings?\b|fit (?:\w+ )?in\b",
     # Round eight covered 36 tools with zero picker training data; their evidence predates them (round-eight
     # gap). Words come from each tool's own docstring/templates, never copied out of eval/actions.py verbatim.
-    "bluetooth_status": r"bluetooth", "set_bluetooth": r"bluetooth", "calendar_tomorrow": r"tomorrow|\btmrw\b|\btmr\b",
+    "bluetooth_status": r"bluetooth", "set_bluetooth": r"bluetooth", "set_brightness": r"bright|\bdim(?:mer)?\b|darker", "calendar_tomorrow": r"tomorrow|\btmrw\b|\btmr\b",
     "running_apps": r"running|active apps?|active programs|open apps|apps open|what's open|apps are open|application|programs|\bhave open\b|apps? (?:are )?(?:currently |now )?(?:open|visible)|visible apps\b",
     "blender_info": r"blender|\.blend|\.glb|\.obj|\.fbx|3d|scene", "render_blend": r"render|blender|\.blend", "make_symbol": r"symbol|glyph", "make_wordmark": r"wordmark|logotype|logo", "make_avatar": r"avatar|profile|pfp", "text_3d": r"text|word|logo|letters|3d", "make_3d": r"make|create|build|cube|sphere|cone|cylinder|torus|3d", "convert_3d": r"convert|\.blend|\.glb|\.gltf|\.obj|\.fbx|\.stl|\.ply|3d|glb|obj|stl|ply|fbx",
     "check_page": r"page|site|html|check|test|debug|black|blank|broken", "caption_video": r"caption|subtitle|subs|srt|vtt|video|\.mp4|\.mov|\.mkv|\.webm", "compress_video": r"compress|shrink|smaller|size|video|\.mp4|\.mov|\.mkv|\.webm", "still_frame": r"still|frame|screenshot|picture|grab|video|\.mp4|\.mov|\.mkv|\.webm", "add_music": r"music|song|track|soundtrack|mp3|m4a|video|\.mp4|\.mov|\.mkv|\.webm", "join_videos": r"join|merge|combine|stitch|together|video|\.mp4|\.mov|\.mkv|\.webm", "cut_out_video": r"remove|delete|cut|section|part|video|\.mp4|\.mov|\.mkv|\.webm", "speed_video": r"speed|fast|slow|faster|slower|\dx|video|\.mp4|\.mov|\.mkv|\.webm", "make_gif": r"gif|animation|animate|video|\.mp4|\.mov|\.mkv|\.webm", "mute_video": r"mute|silence|silent|remove|strip|audio|sound|video|\.mp4|\.mov|\.mkv|\.webm", "extract_audio": r"extract|pull|rip|audio|sound|mp3|video|\.mp4|\.mov", "trim_audio": r"trim|cut|clip|audio|sound|\.mp3|\.m4a|\.wav|\.aac|\.flac|\.ogg", "video_info": r"video|\.mp4|\.mov|\.mkv|\.webm|how long|clip", "trim_video": r"trim|cut|clip|\.mp4|\.mov|\.mkv|\.webm|video", "vertical_video": r"vertical|portrait|9:16|phone|\.mp4|\.mov|\.mkv|\.webm|video",
@@ -438,6 +438,13 @@ def _sound(tool, arg, query, sure=None):
             return bool(re.search(r"\boff\b|disable|turn off", q_lower))
         if a == "on":
             return bool(re.search(r"\bon\b|enable|turn on", q_lower))
+        return False
+    if tool == "set_brightness":  # "up" or "down": the sentence has to say which way, not just mention brightness
+        a = (arg.lower().split() or [""])[0]
+        if a == "down":
+            return bool(re.search(r"\bdown\b|dim|darker|lower|decrease", q_lower))
+        if a == "up":
+            return bool(re.search(r"\bup\b|bright|higher|increase", q_lower))
         return False
 
     # add_event's argument is the event title, which the model sometimes pads with the time phrase
