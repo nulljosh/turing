@@ -363,7 +363,11 @@ class AgentGrounding(unittest.TestCase):
         # 2026-12-23: words she is asked to keep are not a sign of another tool; the command around them still is.
         self.assertTrue(tools._sound("new_reminder", "call Mark", "remind me to call Mark"))
         self.assertTrue(tools._sound("new_note", "research heat pumps", "make a note: research heat pumps"))
-        self.assertFalse(tools._sound("new_reminder", "call mom", "mark the call mom reminder as done"))
+        for q in ("remind me tomorrow to call Mark", "remind me at 5 to call Mark", "set a reminder to call Mark", "don't let me forget to call Mark"):
+            self.assertTrue(tools._sound("new_reminder", "call Mark", q), q)
+        self.assertTrue(tools._sound("new_note", "the draft is due friday", "make a note that the draft is due friday"))
+        for q in ("mark the call mom reminder as done", "mark my reminder to call mom complete", "what reminders about call mom did i set"):
+            self.assertFalse(tools._sound("new_reminder", "call mom", q), q)
         self.assertFalse(tools._sound("new_note", "eggs to my groceries note", "add a note saying eggs to my groceries note"))
         self.assertIn("Which project", tools.needs_target("open_in_editor", "this code project", "open this code project in my IDE"))
         with mock.patch.object(tools, "pick", return_value=("ask", "Which file? Name it.")):
