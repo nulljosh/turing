@@ -224,6 +224,14 @@ class PreferencePairTests(unittest.TestCase):
         self.assertIsNone(json.loads(pairs[0]["rejected"])["tool"])
         self.assertEqual([m["role"] for m in pairs[0]["messages"]], ["system", "user"])
 
+    def test_pair_has_the_shape_the_dpo_stage_reads(self):
+        """kaggle_train.dpo_stage reads each pair's messages, chosen and rejected: the calls parse as the picker's own picks."""
+        import kaggle_train
+        pairs = self.pairs([{"query": "open the chrom thing", "tool": "answer", "args": [], "rating": -1, "correction": "open chrome"}])
+        self.assertEqual(kaggle_train.parse_tool(pairs[0]["chosen"]), "open_app")
+        self.assertIsNone(kaggle_train.parse_tool(pairs[0]["rejected"]))
+        self.assertEqual(pairs[0]["messages"][-1]["content"], "open the chrom thing")
+
     def test_ups_and_bare_downs_make_no_pair(self):
         """An up names no better call, and a down with no correction names none either: neither makes a pair."""
         pairs = self.pairs([
