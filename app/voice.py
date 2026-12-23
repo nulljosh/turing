@@ -9,6 +9,7 @@ anything that writes still asks first (answer y or n out loud or on the keyboard
 While she's speaking, a real run of loud sound on the mic (not one click) kills `say` and drops straight back
 into listening, same as talking over a person. No new model, just an energy check on the raw mic stream.
 
+Needs sox and ffmpeg (brew install sox ffmpeg).
 The first run downloads the Whisper weights (about 1.6GB) and macOS asks once for microphone access.
 """
 import os
@@ -290,6 +291,9 @@ def converse(listen=None, say=None, show=print, turns=None, wake=None, confirm=N
         if not ok:
             show(why)
             return 0
+        if not shutil.which("ffmpeg"):  # Whisper opens every recording with it, and crashes without it
+            show("I need ffmpeg to turn speech into text: brew install ffmpeg, then try again.")
+            return 0
 
     def mic():
         """One turn from the microphone: a short chunk while idle for a wake word, the full window otherwise."""
@@ -318,6 +322,8 @@ def converse(listen=None, say=None, show=print, turns=None, wake=None, confirm=N
         except ram_guard.NoRoom as e:  # memory ran short after the check at the start
             show(str(e))
             return answered
+        except KeyboardInterrupt:  # Ctrl+C is one of the two ways to stop
+            return answered
         finally:
             face.set_state("idle")
         if text is None:
@@ -340,8 +346,11 @@ def converse(listen=None, say=None, show=print, turns=None, wake=None, confirm=N
             reply, topic, subject = chat.safe_turn(question, history, topic, subject)
         history.append((question, reply))
         show(f"Samantha: {reply}")
-        say(reply)
         answered += 1
+        try:
+            say(reply)
+        except KeyboardInterrupt:
+            return answered
     return answered
 
 
