@@ -28,15 +28,27 @@ class PlanParsingAndValidation(unittest.TestCase):
     def test_a_sound_two_step_plan_is_kept(self):
         """A valid model reply becomes a validated plan with the right tools and args."""
         raw = [{"tool": "find_file", "arg": "resume.docx", "if": None}, {"tool": "move_file", "arg": "{step1.path}\tDocuments", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: fake_reply(raw)):
             steps = planner.plan("find resume.docx and move it to Documents")
         self.assertEqual([s["tool"] for s in steps], ["find_file", "move_file"])
         self.assertEqual(steps[1]["arg"], "{step1.path}\tDocuments")
 
+    def test_the_plan_is_asked_over_the_picked_families_only(self):
+        """The model names families first; the plan question then lists only their tools."""
+        picked = io.BytesIO(json.dumps({"message": {"content": json.dumps({"families": ["files"]})}}).encode())
+        raw = [{"tool": "find_file", "arg": "resume.docx", "if": None}]
+        with mock.patch("urllib.request.urlopen", side_effect=[picked, fake_reply(raw)]) as asked:
+            planner.plan("find resume.docx")
+        system = json.loads(asked.call_args_list[1][0][0].data)["messages"][0]["content"]
+        offered = system.split(" Tools: ")[1].rstrip(".").split(", ")
+        self.assertIn("find_file", offered)
+        self.assertNotIn("battery", offered)
+        self.assertLessEqual(len(offered), 12)
+
     def test_an_invented_tool_name_throws_the_whole_plan_out(self):
         """One step naming a tool that does not exist voids the whole plan, not just that step."""
         raw = [{"tool": "find_file", "arg": "resume.docx", "if": None}, {"tool": "delete_everything", "arg": "", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: fake_reply(raw)):
             # no "and"/"then" in this request, so the no-model fallback also finds nothing: an honest []
             steps = planner.plan("find resume.docx and nuke the drive")
         self.assertEqual(steps, [])
@@ -44,21 +56,21 @@ class PlanParsingAndValidation(unittest.TestCase):
     def test_a_tool_hidden_from_models_is_rejected(self):
         """NOT_FOR_MODELS names (ask_llm, click_text, ...) are real tools but never a sound plan step."""
         raw = [{"tool": "battery", "arg": "", "if": None}, {"tool": "click_text", "arg": "Sign in", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: fake_reply(raw)):
             steps = planner.plan("check my battery then click sign in")
         self.assertEqual(steps, [])
 
     def test_a_placeholder_pointing_at_an_unsafe_producer_is_rejected(self):
         """read_page's result is text she read, never something a later step may reuse as a value."""
         raw = [{"tool": "read_page", "arg": "example.com", "if": None}, {"tool": "move_file", "arg": "{step1.path}\tDesktop", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: fake_reply(raw)):
             steps = planner.plan("read example.com then move it")
         self.assertEqual(steps, [])
 
     def test_a_placeholder_pointing_forward_is_rejected(self):
         """A step cannot reuse a value from a step that has not run yet."""
         raw = [{"tool": "move_file", "arg": "{step2.path}\tDesktop", "if": None}, {"tool": "find_file", "arg": "resume.docx", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: fake_reply(raw)):
             steps = planner.plan("move it then find resume.docx")
         self.assertEqual(steps, [])
 

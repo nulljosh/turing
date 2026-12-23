@@ -160,16 +160,21 @@ TOOL_FAMILIES = {name: tuple(members.split()) for name, members in {
 }.items()}
 
 
-def _offered(family):
-    """The schemas for one turn of agent(): open_family, plus the tools of the family that is open. A model tool
-    no family names lands in "other", so a new tool is never out of reach."""
-    import tools  # here, not at the top: tools.py imports this module as it loads
-    menu = tools.model_tools()
+def _families(menu):
+    """(families, one line listing them) for the tool names in menu. A name no family holds lands in "other",
+    so a new tool is never out of reach."""
     families = dict(TOOL_FAMILIES)
     rest = tuple(n for n in menu if not any(n in members for members in families.values()))
     if rest:
         families["other"] = rest
-    listing = "; ".join(f"{name}: {', '.join(n for n in members if n in menu)}" for name, members in families.items())
+    return families, "; ".join(f"{name}: {', '.join(n for n in members if n in menu)}" for name, members in families.items())
+
+
+def _offered(family):
+    """The schemas for one turn of agent(): open_family, plus the tools of the family that is open."""
+    import tools  # here, not at the top: tools.py imports this module as it loads
+    menu = tools.model_tools()
+    families, listing = _families(menu)
     opener = {"type": "function", "function": {
         "name": "open_family", "description": f"Get the tools of one family, then call one of them. Families: {listing}",
         "parameters": {"type": "object", "properties": {"family": {"type": "string", "enum": list(families)}}, "required": ["family"]}}}

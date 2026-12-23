@@ -77,25 +77,45 @@ def plan(request, max_steps=MAX_STEPS):
     return _fallback_split(request)
 
 
-def _query_model(request, tool_names, model=None):
-    """Ask MODEL for a JSON plan over tool_names. Returns the model's raw "steps" list (not yet validated),
-    or None when Ollama is down, times out, or the reply is not JSON with a "steps" list at all."""
-    body = json.dumps({"model": model or MODEL, "stream": False, "think": False, "format": "json", "messages": [
-        {"role": "system", "content": SYSTEM + " Tools: " + ", ".join(sorted(tool_names)) + "."},
-        {"role": "user", "content": request}]}).encode()
+def _chat(system, user, model):
+    """One JSON-mode question to Ollama. The reply's text, or None when Ollama is down or times out."""
+    body = json.dumps({"model": model, "stream": False, "think": False, "format": "json", "messages": [
+        {"role": "system", "content": system},
+        {"role": "user", "content": user}]}).encode()
     req = urllib.request.Request(OLLAMA_CHAT, body, {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=180) as r:
             msg = json.load(r)["message"]
     except (urllib.error.URLError, OSError, ValueError, KeyError):
         return None
-    text = re.sub(r"(?s)<think>.*?</think>", "", msg.get("content", "")).strip()
+    return re.sub(r"(?s)<think>.*?</think>", "", msg.get("content", "")).strip()
+
+
+def _list_in(text, key):
+    """The list under key in a model's JSON reply, or None when there is none."""
     try:
         found = re.search(r"\{.*\}", text, re.S)
-        steps = json.loads(found.group(0)).get("steps") if found else None
+        value = json.loads(found.group(0)).get(key) if found else None
     except (json.JSONDecodeError, AttributeError):
         return None
-    return steps if isinstance(steps, list) else None
+    return value if isinstance(value, list) else None
+
+
+def _query_model(request, tool_names, model=None):
+    """Ask MODEL for a JSON plan in two steps: first which tool families the job needs, then a plan over only
+    those families' tools. A reply naming no real family offers every tool, so a job is never out of reach.
+    Returns the model's raw "steps" list (not yet validated), or None when Ollama is down, times out, or the
+    reply is not JSON with a "steps" list at all."""
+    import tools  # noqa: F401  (loads first: tools.py imports tools_agent)
+    import tools_agent
+    families, listing = tools_agent._families(sorted(tool_names))
+    text = _chat('Which tool families does the user\'s job need? Reply with JSON only: {"families": ["<name>"]}. '
+                 f"Families: {listing}.", request, model or MODEL)
+    if text is None:
+        return None
+    picked = {n for f in _list_in(text, "families") or [] for n in families.get(str(f), ())} & set(tool_names)
+    text = _chat(SYSTEM + " Tools: " + ", ".join(sorted(picked or tool_names)) + ".", request, model or MODEL)
+    return None if text is None else _list_in(text, "steps")
 
 
 def _validate(raw_steps, tool_names):
