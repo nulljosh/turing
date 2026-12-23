@@ -17,9 +17,17 @@ import tools
 import untrusted
 
 
-def fake_reply(steps):
-    """An Ollama /api/chat response body carrying this plan as its message content."""
-    return io.BytesIO(json.dumps({"message": {"content": json.dumps({"steps": steps})}}).encode())
+def fake_reply(steps, families=None, asked=None):
+    """A stand-in urlopen: every call gets a fresh /api/chat body carrying this plan (and these families, for
+    the first of the two questions). asked, when given, collects each call's system prompt."""
+    content = json.dumps({"steps": steps, "families": families})
+
+    def urlopen(req, timeout=None):
+        """One Ollama reply."""
+        if asked is not None:
+            asked.append(json.loads(req.data)["messages"][0]["content"])
+        return io.BytesIO(json.dumps({"message": {"content": content}}).encode())
+    return urlopen
 
 
 class PlanParsingAndValidation(unittest.TestCase):
@@ -28,15 +36,26 @@ class PlanParsingAndValidation(unittest.TestCase):
     def test_a_sound_two_step_plan_is_kept(self):
         """A valid model reply becomes a validated plan with the right tools and args."""
         raw = [{"tool": "find_file", "arg": "resume.docx", "if": None}, {"tool": "move_file", "arg": "{step1.path}\tDocuments", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", fake_reply(raw)):
             steps = planner.plan("find resume.docx and move it to Documents")
         self.assertEqual([s["tool"] for s in steps], ["find_file", "move_file"])
         self.assertEqual(steps[1]["arg"], "{step1.path}\tDocuments")
 
+    def test_she_picks_families_first_and_is_offered_only_their_tools(self):
+        """The first question is which families; the second lists only the tools inside those."""
+        raw, asked = [{"tool": "find_file", "arg": "resume.docx", "if": None}], []
+        with mock.patch("urllib.request.urlopen", fake_reply(raw, ["files"], asked)):
+            planner.plan("find resume.docx")
+        self.assertEqual(len(asked), 2)
+        self.assertIn("files: ", asked[0])
+        self.assertIn("web: ", asked[0])
+        self.assertIn("find_file", asked[1])
+        self.assertNotIn("web_search", asked[1])
+
     def test_an_invented_tool_name_throws_the_whole_plan_out(self):
         """One step naming a tool that does not exist voids the whole plan, not just that step."""
         raw = [{"tool": "find_file", "arg": "resume.docx", "if": None}, {"tool": "delete_everything", "arg": "", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", fake_reply(raw)):
             # no "and"/"then" in this request, so the no-model fallback also finds nothing: an honest []
             steps = planner.plan("find resume.docx and nuke the drive")
         self.assertEqual(steps, [])
@@ -44,21 +63,21 @@ class PlanParsingAndValidation(unittest.TestCase):
     def test_a_tool_hidden_from_models_is_rejected(self):
         """NOT_FOR_MODELS names (ask_llm, click_text, ...) are real tools but never a sound plan step."""
         raw = [{"tool": "battery", "arg": "", "if": None}, {"tool": "click_text", "arg": "Sign in", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", fake_reply(raw)):
             steps = planner.plan("check my battery then click sign in")
         self.assertEqual(steps, [])
 
     def test_a_placeholder_pointing_at_an_unsafe_producer_is_rejected(self):
         """read_page's result is text she read, never something a later step may reuse as a value."""
         raw = [{"tool": "read_page", "arg": "example.com", "if": None}, {"tool": "move_file", "arg": "{step1.path}\tDesktop", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", fake_reply(raw)):
             steps = planner.plan("read example.com then move it")
         self.assertEqual(steps, [])
 
     def test_a_placeholder_pointing_forward_is_rejected(self):
         """A step cannot reuse a value from a step that has not run yet."""
         raw = [{"tool": "move_file", "arg": "{step2.path}\tDesktop", "if": None}, {"tool": "find_file", "arg": "resume.docx", "if": None}]
-        with mock.patch("urllib.request.urlopen", return_value=fake_reply(raw)):
+        with mock.patch("urllib.request.urlopen", fake_reply(raw)):
             steps = planner.plan("move it then find resume.docx")
         self.assertEqual(steps, [])
 

@@ -160,20 +160,30 @@ TOOL_FAMILIES = {name: tuple(members.split()) for name, members in {
 }.items()}
 
 
+def families(names):
+    """Each family with those of its tools that are in names. A tool no family names lands in "other", so a
+    new tool is never out of reach."""
+    found = {family: tuple(n for n in members if n in names) for family, members in TOOL_FAMILIES.items()}
+    rest = tuple(n for n in names if not any(n in members for members in TOOL_FAMILIES.values()))
+    if rest:
+        found["other"] = rest
+    return found
+
+
+def listing(found):
+    """families() written out for a model: "web: open_url, web_search; files: find_file"."""
+    return "; ".join(f"{family}: {', '.join(members)}" for family, members in found.items())
+
+
 def _offered(family):
-    """The schemas for one turn of agent(): open_family, plus the tools of the family that is open. A model tool
-    no family names lands in "other", so a new tool is never out of reach."""
+    """The schemas for one turn of agent(): open_family, plus the tools of the family that is open."""
     import tools  # here, not at the top: tools.py imports this module as it loads
     menu = tools.model_tools()
-    families = dict(TOOL_FAMILIES)
-    rest = tuple(n for n in menu if not any(n in members for members in families.values()))
-    if rest:
-        families["other"] = rest
-    listing = "; ".join(f"{name}: {', '.join(n for n in members if n in menu)}" for name, members in families.items())
+    found = families(menu)
     opener = {"type": "function", "function": {
-        "name": "open_family", "description": f"Get the tools of one family, then call one of them. Families: {listing}",
-        "parameters": {"type": "object", "properties": {"family": {"type": "string", "enum": list(families)}}, "required": ["family"]}}}
-    return [opener] + [tools._schema(menu[n]) for n in families.get(family, ()) if n in menu]
+        "name": "open_family", "description": f"Get the tools of one family, then call one of them. Families: {listing(found)}",
+        "parameters": {"type": "object", "properties": {"family": {"type": "string", "enum": list(found)}}, "required": ["family"]}}}
+    return [opener] + [tools._schema(menu[n]) for n in found.get(family, ())]
 
 
 def agent(task, max_steps=6, log=None, confirm=None):
