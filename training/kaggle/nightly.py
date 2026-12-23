@@ -83,11 +83,24 @@ def next_round(lines):
     return BASES[n % len(BASES)], 100 + n
 
 
+def pretrain_rows(seed):
+    """How many recorded human steps this round learns before the task rows: none on even laps of the rotation, 600 on odd
+    ones, so each base gets a round with and a round without them on the same hard set."""
+    return 600 * ((seed - 100) // len(BASES) % 2)
+
+
+def pretrained(text):
+    """How many recorded steps the kernel really learned first, 0 when it printed none."""
+    found = re.search(r"pretrain: (\d+) recorded steps", text)
+    return int(found.group(1)) if found else 0
+
+
 def launch(base, seed):
     """Push kaggle_train.py with this base and seed baked in (a script kernel has no environment of its own)."""
     with tempfile.TemporaryDirectory() as d:
         src = open(os.path.join(ROOT, "training", "kaggle_train.py")).read()
         head = (f'import os\nos.environ.setdefault("BASE", "{base}")\nos.environ.setdefault("SEED", "{seed}")\n'
+                f'os.environ.setdefault("PRETRAIN", "{pretrain_rows(seed)}")\n'
                 'os.environ.setdefault("SCORE_N", "500")\n')  # the whole hard set, not the first 200 rows
         open(os.path.join(d, "kernel.py"), "w").write(head + src)
         shutil.copy(os.path.join(HERE, "kernel-metadata.json"), d)
@@ -125,7 +138,7 @@ def main(may_launch=True):
         base, sft, dpo = scores(text)
         state, tag, ran = "error" if "ERROR" in status else "complete", test_tag(text), ran_version(lines)
         best = " best" if is_best(lines, tag, line_score(f"sft={sft} dpo={dpo}")) else ""
-        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} test={tag} v={ran}{best}")
+        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} pretrain={pretrained(text)} test={tag} v={ran}{best}")
         print(lines[-1])
     if not may_launch:
         if not retry:
@@ -160,6 +173,10 @@ def demo():
     assert is_best([], "hard-1", 50.0) and is_best([h], "hard-1", 63.0) and not is_best([h], "hard-1", 62.5)
     assert is_best([h], "hard-2", 10.0) and not is_best([h], "easy", 99.0)  # another set starts its own record
     assert ran_version([h]) == "59" and ran_version([a]) == "?" and ran_version([]) == "?"
+    lap = len(BASES)
+    assert [pretrain_rows(next_round(["a"] * n)[1]) for n in (0, lap - 1, lap, 2 * lap - 1, 2 * lap)] == [0, 0, 600, 600, 0]
+    assert pretrained('{"data": "pretrain: 587 recorded steps\\n"}') == 587 and pretrained("x") == 0
+    assert line_score(h.replace(" test=", " pretrain=600 test=")) == 62.5  # the count is never read as a score
     print("nightly ok")
 
 
