@@ -10,7 +10,8 @@ import tools_registry as R  # noqa: E402
 
 STOPPED = [("rename_file", "photo.heic\tjpg", "change photo.heic to jpg"), ("roll_dice", "", "toss a coin"),
            ("move_file", "file.pdf\tfolder", "put the file to my folder"),
-           ("run_tests", "", "pass the salt please"), ("trash_file", "~/Code/scratch", "my bin of scratch paper is ~/Code/scratch"), ("calculate", "the capital of 3", "what's the capital of 3"), ("summarize", "the cat", "sum of the cat")]
+           ("run_tests", "", "pass the salt please"), ("trash_file", "~/Code/scratch", "my bin of scratch paper is ~/Code/scratch"), ("calculate", "the capital of 3", "what's the capital of 3"), ("summarize", "the cat", "sum of the cat"),
+           ("weather", "", "what's it like out there for new grads"), ("weather", "", "it looks like we are out of milk")]
 RUNS = [("roll_dice", "", "Give me a dice roll"), ("move_file", "photo.jpg\tPictures", "Put photo.jpg in Pictures for me"),
         ("rename_file", "file.txt\tupdated_file.txt", "Change file.txt to updated_file.txt"), ("wifi_name", "", "Tell me the SSID"),
         # heldout14 (2026-10-11): right picks the evidence cues were widened for
@@ -20,7 +21,9 @@ RUNS = [("roll_dice", "", "Give me a dice roll"), ("move_file", "photo.jpg\tPict
         ("write_document", "a doc about our onboarding flow", "write me a doc about our onboarding flow"),
         ("git_status", "the turing repo", "what did i change in the turing repo"),
         ("run_tests", "plaintxt", "does the plaintxt suite pass"),
-        ("trash_file", "~/Code/scratch", "bin the folder ~/Code/scratch"), ("calculate", "sqrt(144) + 3", "what's sqrt(144) + 3")]
+        ("trash_file", "~/Code/scratch", "bin the folder ~/Code/scratch"), ("calculate", "sqrt(144) + 3", "what's sqrt(144) + 3"),
+        # heldout15 (2026-12-22): asking about the weather without the word
+        ("weather", "Oslo", "whats it like out in Oslo"), ("weather", "", "How's it looking out there?")]
 
 
 class GuardProbes(unittest.TestCase):
