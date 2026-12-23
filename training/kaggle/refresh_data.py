@@ -10,6 +10,7 @@ everything new, with no leaks between the two.
   same set.
 
     python3 training/kaggle/refresh_data.py DIR   # DIR holds the downloaded dataset; prints "changed" or "same"
+    python3 training/kaggle/refresh_data.py DIR --feedback hands-data   # also add her rated turns (by hand, opt in)
     python3 training/kaggle/refresh_data.py --check
 """
 import glob
@@ -98,9 +99,29 @@ def fingerprint(d):
     return h.hexdigest()
 
 
-def refresh(d, hard=None, extra=None):
+def fed_rows(path, seen, train=True):
+    """Rows of a file training/feedback_to_data.py wrote (her rated turns), kept when their sentence is new to `seen`,
+    which grows with each kept one. A train row whose pick the guard would refuse is dropped, as gen_hands_data.py
+    drops it. A missing file gives []."""
+    import tools
+    out = []
+    for r in read_rows(path):
+        key = norm(user_text(r))
+        if not key or key in seen:
+            continue
+        if train:
+            pick = json.loads(r["messages"][-1]["content"])
+            if pick["tool"] and not tools._sound(pick["tool"], pick["arg"], user_text(r)):
+                continue
+        seen.add(key)
+        out.append(r)
+    return out
+
+
+def refresh(d, hard=None, extra=None, feedback=None):
     """Rewrite the dataset in d in place. Returns (changed, manifest). `hard` and `extra` override the repo's rows
-    (the self-check passes its own)."""
+    (the self-check passes its own). `feedback` is a folder of training/feedback_to_data.py's output (feedback.jsonl,
+    pairs.jsonl), or None: only then are her rated turns added, and never by the nightly job, which has no such folder."""
     from feedback_to_data import reserved_phrases
     before = fingerprint(d)
     hard = hard_rows() if hard is None else hard
@@ -111,10 +132,14 @@ def refresh(d, hard=None, extra=None):
     for path in glob.glob(os.path.join(REPO, "eval", "heldout*.jsonl")):
         seen |= {norm(json.loads(line)["text"]) for line in open(path)}
     new = teacher_rows(seen) if extra is None else [r for r in extra if norm(user_text(r)) not in seen]
+    fed_pairs = []
+    if feedback:
+        fed_pairs = fed_rows(os.path.join(feedback, "pairs.jsonl"), set(seen), train=False)
+        new += fed_rows(os.path.join(feedback, "feedback.jsonl"), seen)
     tag = "hard-" + hashlib.sha256("".join(json.dumps(r) for r in hard).encode()).hexdigest()[:8]
     out = {"train.jsonl": train + new, "valid.jsonl": leak(read_rows(os.path.join(d, "valid.jsonl"))), "test.jsonl": hard}
-    if os.path.exists(os.path.join(d, "pairs.jsonl")):
-        out["pairs.jsonl"] = leak(read_rows(os.path.join(d, "pairs.jsonl")))
+    if os.path.exists(os.path.join(d, "pairs.jsonl")) or fed_pairs:
+        out["pairs.jsonl"] = leak(read_rows(os.path.join(d, "pairs.jsonl"))) + fed_pairs
     for name, rows in out.items():
         with open(os.path.join(d, name), "w") as f:
             f.writelines(json.dumps(r) + "\n" for r in rows)
@@ -140,6 +165,16 @@ def demo():
         assert changed and texts == ["set a timer for 5 minutes", "whats the battery at"], texts
         assert m["test"].startswith("hard-") and m["added"] == 1 and m["test_rows"] == 1
         assert refresh(d, hard=hard, extra=[])[0] is False, "a second refresh with nothing new must not publish"
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as fb:
+        with open(os.path.join(fb, "feedback.jsonl"), "w") as f:
+            f.write(json.dumps(row("that was a lovely idea", '{"tool": null, "arg": ""}')) + "\n"
+                    + json.dumps(row("open the pod bay doors", '{"tool": null, "arg": ""}')) + "\n")  # held-out: dropped
+        with open(os.path.join(fb, "pairs.jsonl"), "w") as f:
+            f.write(json.dumps({"messages": [{"role": "system", "content": "s"}, {"role": "user", "content": "that was a lovely idea"}],
+                                "chosen": '{"tool": null, "arg": ""}', "rejected": '{"tool": "open_app", "arg": "x"}'}) + "\n")
+        _, m = refresh(d, hard=hard, extra=[], feedback=fb)
+        assert [user_text(r) for r in read_rows(os.path.join(d, "train.jsonl"))] == ["that was a lovely idea"]
+        assert len(read_rows(os.path.join(d, "pairs.jsonl"))) == 1 and m["added"] == 1
     print("refresh_data ok")
 
 
@@ -147,5 +182,6 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         demo()
     else:
-        changed, manifest = refresh(sys.argv[1])
+        fb = sys.argv[sys.argv.index("--feedback") + 1] if "--feedback" in sys.argv else None
+        changed, manifest = refresh(sys.argv[1], feedback=fb)
         print("changed" if changed else "same", json.dumps(manifest, sort_keys=True))
