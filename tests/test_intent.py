@@ -223,6 +223,36 @@ class FamilyFirst(unittest.TestCase):
             tools_agent.agent("flip a coin and tell me", max_steps=1)
         self.assertEqual(ran, [1])
 
+    def _sent(self, *messages):
+        """Run agent() on scripted replies: its answer, and the last conversation the model was sent."""
+        sent, reply = [], _ollama_seq(*messages)
+
+        def urlopen(req, timeout=None):
+            """Keep the request's messages, then hand back the next scripted reply."""
+            sent.append(json.loads(req.data)["messages"])
+            return reply(req, timeout)
+        with mock.patch.object(tools, "_named_page", return_value=None), mock.patch("urllib.request.urlopen", urlopen):
+            return tools_agent.agent("how much room is left on this mac"), sent[-1]
+
+    def test_an_answer_after_only_an_invented_tool_is_handed_back(self):
+        """free_space is not a tool, so nothing ran: the model's closing number is a guess, never her answer."""
+        answer, _ = self._sent(_call("free_space"), _say("You have 200 GB free."))
+        self.assertIsNone(answer)
+
+    def test_an_invented_tool_is_answered_with_the_real_names(self):
+        """With a family open, the model is told which tools it can call instead of the one it made up."""
+        _, sent = self._sent(_call("open_family", family="mac_status"), _call("free_space"), _say("unused"))
+        self.assertIn("No tool named free_space", sent[-1]["content"])
+        self.assertIn("disk_space", sent[-1]["content"])
+
+    def test_an_invented_family_is_not_opened(self):
+        """A family that does not exist is refused with the real ones, and the open family stays open."""
+        _, sent = self._sent(_call("open_family", family="mac_status"), _call("open_family", family="storage"),
+                             _call("free_space"), _say("unused"))
+        self.assertIn("No family named storage", sent[-3]["content"])
+        self.assertIn("mac_status", sent[-3]["content"])
+        self.assertIn("disk_space", sent[-1]["content"])
+
 
 class WiredIntoScreenAgent(unittest.TestCase):
     """tools_screen_agent.screen_task(): a click/type proposal that carries attacker content is stopped
