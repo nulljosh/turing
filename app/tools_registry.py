@@ -270,6 +270,17 @@ _AGAINST = {"say": r"\bset\b.*\bvoice\b|\bvoice\b.*\bset\b|morse|clock say|how (
             "screenshot": r"^(?!.*(?:shot|grab|captur|pic)).*what'?s on (?:the |my )?screen",  # round twenty-three: block project context confusion
             "open_url": r"\blog (?:me )?in(?:to)?\b|\bclick\b|\bcontent\b|\btext from\b|track down|\bskim\b|\btldr\b|report back|what'?s on|^search for\b|\bfolder\b",
             "timer": r"how many|\bin (?:seconds|minutes|hours)\b"}
+# What follows one of these is the user's own words to keep, not a sign of another tool: "remind me to call mark".
+# A sentence that ends by naming a note to add to is append_note's, so it gets no pass.
+_CONTENT_AFTER = {"new_reminder": r"\bremind me (?:to|about)\b",
+                  "new_note": r"(?:\b(?:new|make|take|add|write|save|start|leave) (?:a |a new )?note(?: saying\b| that says\b|:)|\bnote to self\b)"
+                              r"(?!.*\b(?:to|in) (?:my|the) [\w ]{1,30} notes?\b)"}
+
+
+def _names_another(tool, q_lower):
+    """True when the command itself, not the words it was asked to keep, is about a different tool."""
+    kept = re.search(_CONTENT_AFTER[tool], q_lower) if tool in _CONTENT_AFTER else None
+    return tool in _AGAINST and bool(re.search(_AGAINST[tool], q_lower[:kept.end()] if kept else q_lower))
 
 
 SURE_SKIPS_CUES = 0.95  # calibrated on heldout10 (run 12): evidence-only stops at or above this were 11 right, 0 wrong
@@ -297,7 +308,7 @@ def _sound(tool, arg, query, sure=None):
             return True
         except (TypeError, ValueError):
             pass
-    if tool in _AGAINST and re.search(_AGAINST[tool], q_lower):
+    if _names_another(tool, q_lower):
         return False
     if tool in _KNOWLEDGE_SENSITIVE and _is_general_knowledge_question(q_lower):
         return False
@@ -589,7 +600,7 @@ def needs_target(tool, arg, query):
     evidence = _ASK_EVIDENCE.get(tool) or _EVIDENCE.get(tool)
     if evidence and not re.search(evidence, q_lower):
         return None
-    if tool in _AGAINST and re.search(_AGAINST[tool], q_lower):
+    if _names_another(tool, q_lower):
         return None
     if not arg.strip() and tool in _NEEDS_ARG:  # round thirty-seven: the tool is plainly meant but the sentence gives it nothing to work on
         return _NEEDS_ARG[tool]
