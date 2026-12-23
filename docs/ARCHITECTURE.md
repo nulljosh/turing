@@ -132,7 +132,7 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `training/harvest_voice.py` | Voice data harvester. Collects training examples from git commits (183 pairs extracted from fleet repos), used for style transfer beyond documentation alone. |
 | `training/run_lora_capped.py` | Utility to run LoRA training with memory caps, protecting against OOM crashes on the 16GB machine. |
 | `training/train_resilient.sh` | Wrapper script for resilient training runs (retries on crash, memory limits), run from the repo root; `LORA_ARGS` passes extra mlx_lm.lora flags. |
-| `training/kaggle_train.py` | LoRA-trains a bigger picker (1.5B by default) on a free Kaggle or Colab GPU from the same hands-data rows, masks the prompt, merges and saves one folder to download; steps in docs/TRAINING.md. Pure helpers are tested without torch. |
+| `training/kaggle_train.py` | LoRA-trains a bigger picker (1.5B by default) on a free Kaggle or Colab GPU from the same hands-data rows, after an optional first pass over recorded human steps (`PRETRAIN`), masks the prompt, merges and saves one folder to download; steps in docs/TRAINING.md. Pure helpers are tested without torch. |
 | `scripts/mac-shots.sh` | Pictures of the Mac app's screens, light and dark, on GitHub's Mac (`apps.yml`), with `tests/mock_pipe.py` answering in place of her models. |
 | `scripts/train.sh` | The `train` command: starts a Kaggle round through train.yml (`train coder`, `picker`, `agent` or `auto`) and shows the last runs and scores (`train status`). Never trains on the Mac. |
 | `scripts/hf_publish.sh` | Refreshes her Hugging Face page (trommatic/samantha-hands-gguf): fills the version into scripts/hf_card.md and uploads it as the model card, plus the GGUF with `--model`. Run after every release. |
@@ -229,7 +229,7 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `web/footer.js` | The engraved footer plate, one WebGL fragment shader: a language model writing, every tone a hatch of ink lines. Animates only on screen. |
 | `web/art/` | Dither and halftone masks (eniac.png, screen.png), the second dithered from a real screenshot of her Mac, tinted silver by CSS. |
 | `web/reel/` | hero-loop.mp4 and its poster: the trailer with the title cards and captions cut and only her screen kept, so no video text sits under the headline. |
-| `web/shots/` | Three real screenshots of her on a Mac (Chess, TextEdit, Calculator) for the feature rows. |
+| `web/shots/` | Real screenshots of her on a Mac (Chess, TextEdit, Calculator). The landing shows the video instead of a list of what she can do. |
 | `web/brand.html` | The brand kit as a page: logo, app icon, colors, Samantha Sans specimen, shapes, voice. Same tokens as the landing, no script. |
 | `brand/tokens.css` | The landing's design tokens (copied from the top of web/landing.css) as one stylesheet, for anything that wants them. |
 | `brand/mark.svg` | The mascot, copied from web/mascot.svg. |

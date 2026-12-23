@@ -5,7 +5,7 @@ Paste this file into a Kaggle notebook (GPU on), with hands-data's train.jsonl a
 samantha-hands. It LoRA-trains the base on the same chat rows the Mac uses (system, user words, assistant tool call), masks the
 prompt so only the tool call is learned, merges the adapter into the base and writes OUT as one folder to download.
 Steps for the Mac side (convert, score, compare) are in docs/TRAINING.md. Untested on a real GPU until Joshua runs it.
-Settings come from the environment: BASE, DATA, OUT, EPOCHS, MAXLEN. ponytail: plain Trainer, no quantization; a 1.5B fits a 16 GB card."""
+Settings come from the environment: BASE, DATA, OUT, EPOCHS, MAXLEN, PRETRAIN (steps of recorded human behaviour to learn first). ponytail: plain Trainer, no quantization; a 1.5B fits a 16 GB card."""
 import glob
 import json
 import os
@@ -26,6 +26,11 @@ EPOCHS = float(os.environ.get("EPOCHS", "2"))
 MAXLEN = int(os.environ.get("MAXLEN", "512"))
 SCORE_N = int(os.environ.get("SCORE_N", "200"))  # rows scored in-kernel after each stage
 BETA = float(os.environ.get("BETA", "0.1"))  # DPO: how far the policy may move from the SFT model on each preference pair
+PRETRAIN = int(os.environ.get("PRETRAIN", "0"))  # recorded human steps learned before the task rows, 0 for none; nightly.py turns it on every other lap
+# Mind2Web (osunlp, CC-BY-4.0): people doing real tasks on real websites, every step recorded. Train split only. Read from
+# Hugging Face's parquet copy, two columns, because the original files carry gigabytes of page source.
+BEHAVIOUR = "hf://datasets/osunlp/Mind2Web@refs/convert/parquet/default/*train/*.parquet"
+BEHAVIOUR_SYSTEM = "You are given a task a person did on a website and the steps they took so far. Reply with the step they took next."
 
 
 def mask_prompt(prompt_ids, full_ids):
@@ -95,6 +100,39 @@ def load_rows(path, tok):
     return rows
 
 
+def behaviour_rows(demos, limit):
+    """Up to `limit` chat rows from recorded tasks ({"confirmed_task", "action_reprs"}), one per step: the task and the last
+    five steps the person took, then the step they took next. A demo with no task or no steps gives none."""
+    rows = []
+    for demo in demos:
+        task, done = " ".join((demo.get("confirmed_task") or "").split()), []
+        for step in demo.get("action_reprs") or [] if task else []:
+            if len(rows) >= limit:
+                return rows
+            step = " ".join(step.split())
+            if not step:
+                continue
+            rows.append({"messages": [{"role": "system", "content": BEHAVIOUR_SYSTEM},
+                                      {"role": "user", "content": f"Task: {task}\nSteps so far:\n" + ("\n".join(done[-5:]) or "none")},
+                                      {"role": "assistant", "content": step}]})
+            done.append(step)
+    return rows
+
+
+def load_behaviour(tok, limit):
+    """The recorded steps, encoded, or [] when they cannot be read: the round then trains on the task rows alone."""
+    if limit <= 0:
+        return []
+    try:
+        from datasets import load_dataset
+        demos = load_dataset("parquet", data_files={"train": BEHAVIOUR}, columns=["confirmed_task", "action_reprs"], split="train", streaming=True)
+        rows = [encode(tok, r["messages"]) for r in behaviour_rows(demos, limit)]
+    except Exception as err:  # noqa: BLE001 (no internet or a moved dataset must not cost the round)
+        print(f"could not read the recorded steps, skipping them: {err}", flush=True)
+        return []
+    return [r for r in rows if any(x != -100 for x in r["labels"])]  # a row cut before its answer has nothing to learn
+
+
 def main():
     """Train, merge and save. Heavy imports live here so the helpers above are testable without torch."""
     import sys
@@ -117,9 +155,6 @@ def main():
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
     model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM"))
-    args = TrainingArguments(output_dir="/kaggle/working/run", num_train_epochs=EPOCHS, per_device_train_batch_size=4,
-                             gradient_accumulation_steps=4, learning_rate=1e-4, lr_scheduler_type="cosine", warmup_steps=30,
-                             bf16=bf16, logging_steps=25, eval_strategy="epoch", save_strategy="no", report_to=[], remove_unused_columns=False, seed=SEED)
     from transformers import TrainerCallback
 
     class NanStop(TrainerCallback):
@@ -131,10 +166,22 @@ def main():
             g = (logs or {}).get("grad_norm")
             if g is not None and g != g:
                 NanStop.hit, control.should_training_stop = True, True
-    Trainer(model=model, args=args, train_dataset=train, eval_dataset=valid, callbacks=[NanStop()],
-            data_collator=lambda rows: {k: torch.tensor(v) for k, v in pad_batch(rows, tok.pad_token_id).items()}).train()
-    if NanStop.hit:
-        sys.exit(f"grad_norm went NaN on {BASE}: stopped early, nothing saved")
+
+    def fit(rows, epochs, warmup, evaluate):
+        """Train the adapter on these rows, carrying on from whatever it has already learned."""
+        args = TrainingArguments(output_dir="/kaggle/working/run", num_train_epochs=epochs, per_device_train_batch_size=4,
+                                 gradient_accumulation_steps=4, learning_rate=1e-4, lr_scheduler_type="cosine", warmup_steps=warmup,
+                                 bf16=bf16, logging_steps=25, eval_strategy=evaluate, save_strategy="no", report_to=[], remove_unused_columns=False, seed=SEED)
+        Trainer(model=model, args=args, train_dataset=rows, eval_dataset=valid, callbacks=[NanStop()],
+                data_collator=lambda rows: {k: torch.tensor(v) for k, v in pad_batch(rows, tok.pad_token_id).items()}).train()
+        if NanStop.hit:
+            sys.exit(f"grad_norm went NaN on {BASE}: stopped early, nothing saved")
+
+    recorded = load_behaviour(tok, PRETRAIN)
+    print(f"pretrain: {len(recorded)} recorded steps", flush=True)  # nightly.py logs this count
+    if recorded:  # Helix 2.5's order: how people do things first, then her own task
+        fit(recorded, 1, 5, "no")
+    fit(train, EPOCHS, 30, "epoch")
     merged = model.merge_and_unload()
     pairs_path = os.path.join(DATA, "pairs.jsonl")
     held = [json.loads(line) for line in open(os.path.join(DATA, "test.jsonl" if os.path.exists(os.path.join(DATA, "test.jsonl")) else "valid.jsonl"))]

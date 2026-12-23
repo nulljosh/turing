@@ -116,13 +116,15 @@ Ask her to draft something in our voice, or answer a question about one of our o
 ### Open backlog
 
 - [ ] **Copy Helix 2.5's recipe:** pretrain on recorded human behaviour before task training (Figure Helix 2.5, 2026-09-17). Helix 2.5 raised zero-shot success from 9% to 56% on chores in unseen homes.
+  - [x] The stage itself: `training/kaggle_train.py` learns recorded website steps (Mind2Web) before the tool rows, on every other lap of the picker's rotation (`pretrain_rows` in `training/kaggle/nightly.py`).
+  - [ ] The answer: run both kinds of lap on Kaggle, compare `pretrain=600` with `pretrain=0` for each base on the same hard set, then keep it or drop it.
 - [ ] **Voice and face, next:** `--character <name>` to switch faces and voices by name; her idle loop on the landing page; Secretary's phone calls in her voice (waiting on Twilio support ticket 29739232 to restore account access).
 - [ ] **This week: computer use.** Give her a task ("book the 3pm slot on this page", "fill in this form from my notes") and she drives the Mac to finish it, like ChatGPT's agent. She already has see_screen, click_text, type_text, press_key and a six-step agent. Missing, in build order:
   - [ ] Every click and keystroke shown before it runs, one yes covers one task, Escape stops her at once (Escape shipped in 4.17.1; one-yes-per-task still open)
   - [ ] A test bench of ten local tasks (TextEdit, Finder, Safari on a local page, System Settings read-only) scored headless, so each round is measured
 - [ ] **Frontier gaps.** Where she trails the big models, cheapest fix first:
   - [ ] Invented tool names ("free_space", "date_today"): snapping to the closest name was tried and dropped (one good snap in 1895 picks, six wrong ones, "remove_file" became move_file); the family-first picker below is the real fix
-  - [ ] Argument shape: tools read loose wording themselves ("between 1 and 100", "dec 25 2026", "150 lbs to kg") instead of the picker learning every format
+  - [ ] Argument shape: tools read loose wording themselves ("between 1 and 100", "dec 25 2026", "150 lbs to kg") instead of the picker learning every format. Those three are read now, and so are "july 4" and "1-100". Left: numbers with a comma in them ("1,000 lbs to kg")
   - [ ] Gives up to "agent" on one-step asks: more single-step training templates for tools she hands off
   - [ ] Multi-step planning: the agent loop above is the fix
   - [ ] Writing quality: route drafts and long answers to the local 8B, keep the 0.5B for picking

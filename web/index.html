@@ -90,7 +90,8 @@
       <div class="ground">
         <div class="screen">
           <div class="screen-bar"><i></i><i></i><i></i><b>Samantha, on a real Mac</b><button type="button" class="hero-sound" aria-pressed="false">Sound on</button></div>
-          <video class="hero-video" src="reel/hero-loop.mp4" poster="reel/hero-loop.jpg" autoplay muted loop playsinline preload="auto" aria-label="Samantha at work on a real Mac: she opens Calculator and Chess, types in TextEdit, boots Joshua Tree, writes code, makes logos, captions a video and answers questions"></video>
+          <video class="hero-video" src="reel/hero-loop.mp4" poster="reel/hero-loop.jpg" autoplay muted loop playsinline preload="auto" aria-label="Samantha at work on a real Mac" aria-describedby="hero-desc"></video>
+          <p class="sr" id="hero-desc">The video shows Samantha on a real Mac. She opens Calculator and Chess, types into TextEdit, boots Joshua Tree, writes a script, makes two logos, adds captions to a video and answers questions, such as whether 91 is prime and the time in Tokyo.</p>
         </div>
       </div>
     </header>
@@ -146,13 +147,6 @@
           <div class="fact"><b>94%</b><span>right picks on a sealed test she never saw</span></div>
           <div class="fact"><b>1.5B</b><span>parameters in the model that picks her tool</span></div>
           <div class="fact"><b>$0</b><span>no account, no subscription, no server</span></div>
-        </div>
-        <div class="frows">
-          <article class="frow"><figure><img src="shots/chess.jpg" alt="Samantha opened Chess on a real Mac" width="544" height="382" loading="lazy"></figure><div><p class="label">Hands</p><h3>She opens your apps</h3><p>Chess, Calculator, anything you have. She clicks and types for you, and stops the moment you press Escape.</p></div></article>
-          <article class="frow"><figure><div class="chatcard" role="img" aria-label="Samantha asks before she adds a reminder to call dad at 5 PM"><p class="you">remind me to call dad at 5pm</p><div class="ask"><p>Add this reminder?</p><p class="what">Call dad, today at 5:00 PM</p><p class="yn"><span>No</span><span class="yes">Yes</span></p></div></div></figure><div><p class="label">Words</p><h3>She writes where you work</h3><p>Notes, reminders, drafts and code, always shown to you first and saved only on your yes.</p></div></article>
-          <article class="frow"><figure><div class="chatcard" role="img" aria-label="Samantha answers: the time in Tokyo, and whether 91 is prime"><p class="you">time in tokyo</p><p class="tool">time_in(tokyo)</p><p>It is 8:36 AM in Tokyo.</p><p class="you">is 91 prime</p><p class="tool">is_prime(91)</p><p>91 is not prime: 7 &times; 13.</p></div></figure><div><p class="label">Answers</p><h3>She works it out</h3><p>Sums, units, time zones and the weather. When she can't find a source, she says "I don't know".</p></div></article>
-          <article class="frow"><figure><div class="chatcard" role="img" aria-label="Samantha's own coder wrote a Python palindrome check in her Mac app"><p class="you">write a python function that checks if a word is a palindrome</p><pre><span class="lang">python</span><code><b>def</b> is_palindrome(word):
-    <b>return</b> word == word[::-1]</code></pre><p class="tool">Answered by Samantha's coder on this Mac</p></div></figure><div><p class="label">Builds</p><h3>She makes the thing</h3><p>Ask for a function, a script or a one page website. A small coding model writes it inside the app, with no server. She shows you the file, and it lands only on your yes.</p></div></article>
         </div>
         <div class="cells">
           <article class="cell"><p class="label">Private</p><h3>Nothing leaves</h3><p>She runs on your Mac. Your words, files and screen never go to a server.</p></article>
@@ -224,7 +218,7 @@
     <script src="samantha.js"></script>
     <script src="highlight.js"></script>
     <script src="glyphs.js"></script>
-    <script src="demo.js?v=7"></script>
+    <script src="demo.js?v=8"></script>
     <script src="hero.js?v=5"></script>
     <script src="paint.js" defer></script>
     <script src="footer.js?v=1"></script>

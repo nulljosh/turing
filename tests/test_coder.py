@@ -285,6 +285,14 @@ class RouteBranches(unittest.TestCase):
         with mock.patch("tools_coder._plan", side_effect=AssertionError("read")):
             self.assertEqual(tools_coder.route("code x in demo", confirm=lambda n, a: False), "Okay, I will not.")
 
+    def test_project_word_after_the_name(self):
+        """"code feature in xyz project" names xyz: the route matches and the first no stops it before any read."""
+        seen = []
+        with mock.patch("tools_coder._plan", side_effect=AssertionError("read")):
+            reply = tools_coder.route("code feature in demo project", confirm=lambda n, a: seen.append(a) or False)
+        self.assertEqual(reply, "Okay, I will not.")
+        self.assertEqual(seen, [("feature in demo",)])
+
     def test_model_not_ready(self):
         """No plan, no edits, or edits in the wrong shape each end with a plain sentence."""
         with mock.patch("tools_coder._plan", return_value=None):
