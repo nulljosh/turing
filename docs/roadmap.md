@@ -86,7 +86,7 @@ Read beside ChatGPT, Claude, Gemini, Perplexity, Pi, Locally AI, Enclave, Privat
   - [ ] screen_bench ran on the Mac 2026-10-01: 10/15 (2 were Ollama timeouts under load, 3 real: search and form stop early, a dead button claimed success). Dead button fixed in 4.18.1 (11/15); login, cookies, search and form failed because the 1.7B gives up early. She is now reminded of the job once before she stops, with what is on screen if a step has run (2026-12-22, not yet measured). Left: run screen_bench again to see if that helped, then press Escape once during a real screen job.
   - [ ] Paint one photo per style on the Mac (`paint lake.jpg as a sketch`, and the other five): the cloud previews used Pillow, this checks the real ImageMagick output. Mosaic and glass lost detail on faces, so they now use twice the tiles and the tiniest ones have no gap around them (2026-12-22, not yet looked at on a real photo). Left: run `python3 eval/smoke_images.py` on the Mac (it paints the Mona Lisa in all six styles and says where they are; no model loads), then look at them.
   - [x] Painting styles shipped as 4.17.4, and 4.18.0 shipped 2026-10-01 with its simpler badge.
-- [ ] Try voice and on-screen control on the Mac: `python3 app/chat.py --voice` needs the microphone once, and "click ..." needs Screen Recording and Accessibility permission for the terminal.
+- [ ] Try voice and on-screen control on the Mac: `./.venv/bin/python app/chat.py --voice` (plain `python3` may not have Whisper installed) needs the microphone once, and "click ..." needs Screen Recording and Accessibility permission for the terminal.
 
 ### How we compete with trillion-dollar labs
 
