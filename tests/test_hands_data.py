@@ -56,6 +56,35 @@ class HandsData(unittest.TestCase):
         self.assertEqual(refused[:10], [], f"{len(refused)} rows the guard refuses")
 
 
+class FeedbackRows(unittest.TestCase):
+    """Her rated turns (hands-data/feedback.jsonl) reach the next retrain's train set, never its test set or an eval's."""
+
+    def test_feedback_reaches_train_not_test(self):
+        """A rated sentence lands in train.jsonl; a sentence an eval already owns is kept out of it."""
+        from actions import CASES
+        owned = CASES[0][0]
+        rows = [("that was a lovely idea", json.dumps({"tool": None, "arg": ""})),
+                (owned, json.dumps({"tool": None, "arg": ""}))]
+        here, tmp = os.getcwd(), tempfile.mkdtemp()
+        try:
+            os.chdir(tmp)
+            os.makedirs("hands-data")
+            with open("hands-data/feedback.jsonl", "w") as f:
+                for text, call in rows:
+                    f.write(json.dumps({"messages": [{"role": "system", "content": "s"}, {"role": "user", "content": text},
+                                                     {"role": "assistant", "content": call}]}) + "\n")
+            gen_hands_data.main()
+            with open("hands-data/train.jsonl") as f:
+                train = {json.loads(line)["messages"][1]["content"] for line in f}
+            with open("hands-data/test.jsonl") as f:
+                test = {json.loads(line)["messages"][1]["content"] for line in f}
+        finally:
+            os.chdir(here)
+        self.assertIn("that was a lovely idea", train)
+        self.assertNotIn("that was a lovely idea", test)
+        self.assertNotIn(owned, train)
+
+
 class MathRows(unittest.TestCase):
     """training/math_rows.py: the math tutoring head's lessons are right, and asked the way the head is asked."""
 
