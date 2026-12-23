@@ -98,7 +98,8 @@ _EVIDENCE = {
     "clipboard": r"clipboard|copied|\bcopy\b|pasteboard|^paste\b",
     "battery": r"battery|\bcharge\b|charging|power level|plugged in|\bjuice\b|\bpower\b|battery life",
     "weather": r"weather|forecast|\brain(?:ing|y)?\b|\bsnow(?:ing|y)?\b|\btemperature\b|need a (?:jacket|coat)|umbrella|degrees out|sunny|cloudy|storm|cold (?:is it|out)"
-               r"|hot (?:is it|out)|nice out|\boutside\b|\btemp\b",
+               r"|hot (?:is it|out)|nice out|\boutside\b|\btemp\b"
+               r"|\bit (?:like|looking) out(?: there)?(?: in [\w ]+| today| tonight| right now| now)?\W*$",  # "what's it like out in Oslo"; a longer tail ("out there for new grads") is chat
     # Round fifteen: tools a wrong pick reached with a copied argument and no word about the tool itself
     # ("flip good morning backwards" flip_image, "kill slack" shout, "make x.png into jpg" grayscale_image).
     # Words come from each tool's own docstring and templates.
