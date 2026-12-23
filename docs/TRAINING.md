@@ -81,6 +81,17 @@ One-time: kaggle.com, Settings, verify your phone (the GPU stays locked until yo
 4. Paste `training/kaggle_train.py` into one cell and run it. About an hour for 2 epochs. Change the base with the BASE variable (default `Qwen/Qwen2.5-1.5B-Instruct`).
 5. When it prints `saved`, zip `/kaggle/working/hands-merged` and download it.
 
+### Teaching her your ratings (by hand, on the Mac)
+The daily Kaggle rounds cannot see `~/.samantha/feedback.jsonl`, so your ratings reach them only when you add them. Once they are in the dataset, later rounds keep them. No model loads on the Mac.
+```
+python3 training/feedback_to_data.py          # then read hands-data/feedback.jsonl: these are your own words
+uvx kaggle datasets download joshuatrommel/samantha-hands -p /tmp/samantha-hands --unzip
+python3 training/kaggle/refresh_data.py /tmp/samantha-hands --feedback hands-data
+echo '{"id": "joshuatrommel/samantha-hands"}' > /tmp/samantha-hands/dataset-metadata.json
+uvx kaggle datasets version -p /tmp/samantha-hands -m "add rated turns"
+```
+The last line uploads them. The next picker round trains on them.
+
 ### Back on the Mac
 ```
 ./.venv/bin/mlx_lm.convert --hf-path hands-merged --mlx-path hands-merged-mlx -q
