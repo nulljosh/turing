@@ -518,13 +518,15 @@
         return fetch('/api/draw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: subject }) })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
       }
-      // A dropped request, an error page (not JSON) or the Worker's own "my image model didn't answer" (fallback) gets one more
-      // try before she gives up on the asked picture. If that try brings no picture either, the first reply stands.
-      // The try waits a few seconds: asked again at once, a model or a network that just failed tends to fail the same way.
-      function again() { return new Promise(function (done) { setTimeout(done, 4000); }).then(ask); }
+      // A dropped request, an error page (not JSON) or the Worker's own "my image model didn't answer" (fallback) gets more
+      // tries before she gives up on the asked picture: one more after a reply, two after no reply at all. If the extra try
+      // after a reply brings no picture either, the first reply stands.
+      // Each try waits a few seconds: asked again at once, a model or a network that just failed tends to fail the same way.
+      // The last waits longer, so a slow picture the Worker kept in its cache can be picked up.
+      function again(ms) { return new Promise(function (done) { setTimeout(done, ms); }).then(ask); }
       return ask().then(function (x) {
-          return x.d.fallback ? again().then(function (y) { return y.ok && y.d.image ? y : x; }, function () { return x; }) : x;
-        }, again)
+          return x.d.fallback ? again(4000).then(function (y) { return y.ok && y.d.image ? y : x; }, function () { return x; }) : x;
+        }, function () { return again(4000).catch(function () { return again(12000); }); })
         .then(function (x) {
           statusEl.textContent = was;
           if (!x.ok || !x.d.image) return x.d.fallback ? fromMemory(x.d.answer) : x.d.answer || 'I could not draw that one.';
