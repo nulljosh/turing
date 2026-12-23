@@ -107,17 +107,12 @@ _HOLIDAYS = {"christmas": (12, 25), "new year": (1, 1), "new years": (1, 1), "ha
 
 
 def days_until(target):
-    """How many days from today until a date (2026-12-25) or a holiday (christmas, halloween, new year)."""
+    """How many days from today until a date (2026-12-25, dec 25 2026, july 4) or a holiday (christmas, halloween, new year)."""
     key, today = re.sub(r"'|^the |\s+day$", "", target.lower().strip()).strip(" ?."), date.today()  # "new year's day" is "new years"
-    try:
-        if re.fullmatch(r"\d{4}", key):  # a bare year is its first day
-            key = f"{key}-01-01"
-        if key in _HOLIDAYS:
-            d = date(today.year, *_HOLIDAYS[key])
-            d = d if d >= today else date(today.year + 1, *_HOLIDAYS[key])
-        else:
-            d = date.fromisoformat(key)
-    except ValueError:
+    if re.fullmatch(r"\d{4}", key):  # a bare year is its first day
+        key = f"{key}-01-01"
+    d = _day(key)
+    if not d:
         return 'Give me a date like 2026-12-25, or a holiday like christmas.'
     n = (d - today).days
     return "That is today." if n == 0 else f"{abs(n)} day{'s' * (abs(n) != 1)} {'until' if n > 0 else 'since'} {d.strftime('%B %-d, %Y')}."

@@ -177,6 +177,19 @@ class Dates(unittest.TestCase):
             self.assertEqual(u.date_math("5 days from tomorrow"), "5 days from tomorrow is Monday, September 28, 2026.")
             self.assertEqual(u.date_math("weekday today"), "September 22, 2026 is a Tuesday.")
             self.assertEqual(u.date_math("weekday christmas"), "December 25, 2026 will be a Friday.")
+            for q in ("2026-12-25", "dec 25 2026", "December 25th, 2026", "the 25th of december", "dec 25", "christmas"):
+                self.assertEqual(u.days_until(q), "94 days until December 25, 2026.", q)
+            self.assertEqual(u.days_until("yesterday"), "1 day since September 21, 2026.")
+            self.assertTrue(u.days_until("feb 30 2026").startswith("Give me a date"))
+
+    def test_loose_ranges_and_units(self):
+        """A dash between two numbers is a range, a minus sign is still a minus, and "lbs" is a pound."""
+        import tools_util as u
+        import util_math
+        with mock.patch.object(util_math.random, "randint", side_effect=lambda lo, hi: f"{lo}..{hi}"):
+            for q, want in (("between 1 and 100", "1..100"), ("1-100", "1..100"), ("-5 to 5", "-5..5"), ("-5-5", "-5..5")):
+                self.assertEqual(u.random_number(q), want, q)
+        self.assertEqual(u.convert_units("150 lbs to kg"), "150 lb is 68.0389 kg.")
 
     def test_routes(self):
         """What people type reaches date_math, and "what day is it" still reaches the clock."""

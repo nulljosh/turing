@@ -562,18 +562,10 @@
   var HOLIDAYS = { christmas: [12, 25], "new year": [1, 1], "new years": [1, 1], halloween: [10, 31], "canada day": [7, 1],
                    "valentines day": [2, 14], "valentine's day": [2, 14] };
   U.days_until = function (target) {
-    var key = target.toLowerCase().trim().replace(/'|^the |\s+day$/g, "").replace(/^[ ?.]+|[ ?.]+$/g, ""), now = new Date(), y = now.getFullYear();
+    var key = target.toLowerCase().trim().replace(/'|^the |\s+day$/g, "").replace(/^[ ?.]+|[ ?.]+$/g, ""), today = todayUTC();
     if (/^\d{4}$/.test(key)) key = key + "-01-01";
-    var today = Date.UTC(y, now.getMonth(), now.getDate()), d;
-    if (HOLIDAYS[key]) {
-      d = Date.UTC(y, HOLIDAYS[key][0] - 1, HOLIDAYS[key][1]);
-      if (d < today) d = Date.UTC(y + 1, HOLIDAYS[key][0] - 1, HOLIDAYS[key][1]);
-    } else {
-      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
-      d = m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN;
-      if (m && new Date(d).getUTCMonth() !== +m[2] - 1) d = NaN;
-    }
-    if (isNaN(d)) return "Give me a date like 2026-12-25, or a holiday like christmas.";
+    var d = parseDay(key);
+    if (d === null) return "Give me a date like 2026-12-25, or a holiday like christmas.";
     var n = Math.round((d - today) / 864e5), dt = new Date(d);
     if (n === 0) return "That is today.";
     return Math.abs(n) + " day" + (Math.abs(n) === 1 ? "" : "s") + " " + (n > 0 ? "until" : "since") + " " +
@@ -670,7 +662,7 @@
     return n === 1 ? String(rolls[0]) : rolls.join(" + ") + " = " + sum;
   };
   U.random_number = function (bounds) {
-    var nums = ((bounds || "").match(/-?\d+/g) || []).slice(0, 2).map(Number);
+    var nums = ((bounds || "").replace(/(\d)-(?=\d)/g, "$1 ").match(/-?\d+/g) || []).slice(0, 2).map(Number);
     return String(nums.length === 2 ? rnd(Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])) : rnd(1, 100));
   };
   U.make_password = function (length) {
