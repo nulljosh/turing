@@ -148,7 +148,7 @@ TOOL_FAMILIES = {name: tuple(members.split()) for name, members in {
     "documents": "read_file list_dir read_document find_in_document ask_document summarize translate write_document define_word word_count explain_codebase teach_me",
     "files": "find_file recent_downloads folder_size move_file copy_file rename_file zip_file unzip_file trash_file reveal_in_finder",
     "notes_calendar_mail": "new_note search_notes append_note new_reminder list_reminders complete_reminder calendar_today calendar_tomorrow add_event free_when unread_mail needs_attention",
-    "apps_and_day": "open_app quit_app running_apps dark_mode do_not_disturb clipboard screenshot timer weather morning_brief",
+    "apps_and_day": "open_app quit_app running_apps dark_mode do_not_disturb set_brightness clipboard screenshot timer weather morning_brief",
     "sound": "say music set_volume list_voices set_voice trim_audio extract_audio add_music transcribe_video",
     "mac_status": "battery disk_space uptime memory_usage cpu_load ip_address wifi_name system_info bluetooth_status set_bluetooth list_shortcuts list_mcp_tools",
     "math_and_time": "calculate convert_units tip is_prime roman_numeral time_in convert_time current_date days_until date_math",
