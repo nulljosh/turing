@@ -124,11 +124,11 @@ Ask her to draft something in our voice, or answer a question about one of our o
   - [ ] Every click and keystroke shown before it runs, one yes covers one task, Escape stops her at once (Escape shipped in 4.17.1; one-yes-per-task still open)
   - [ ] A test bench of ten local tasks (TextEdit, Finder, Safari on a local page, System Settings read-only) scored headless, so each round is measured
 - [ ] **Frontier gaps.** Where she trails the big models, cheapest fix first:
-  - [ ] Invented tool names ("free_space", "date_today"): snapping to the closest name was tried and dropped (one good snap in 1895 picks, six wrong ones, "remove_file" became move_file); the family-first picker below is the real fix
+  - [ ] Invented tool names ("free_space", "date_today"): snapping to the closest name was tried and dropped (one good snap in 1895 picks, six wrong ones, "remove_file" became move_file); the family-first picker below is the real fix. Family-first is in place for the multi-step agent() loop (app/tools_agent.py, TOOL_FAMILIES); the single-command pick() is still flat, so this stays open
   - [x] Argument shape: tools read loose wording themselves ("between 1 and 100", "dec 25 2026", "150 lbs to kg") instead of the picker learning every format. Those three are read now, and so are "july 4", "1-100" and numbers with a comma in them ("1,000 lbs to kg")
-  - [ ] Gives up to "agent" on one-step asks: more single-step training templates for tools she hands off
+  - [ ] Gives up to "agent" on one-step asks: more single-step training templates for tools she hands off. Not started: which tools to add needs the misses in ~/.samantha/misses.jsonl, and the Kaggle round that measures it has not run
   - [ ] Multi-step planning: the agent loop above is the fix
-  - [ ] Writing quality: route drafts and long answers to the local 8B, keep the 0.5B for picking
+  - [x] Writing quality: drafts, summaries, translations and long answers go to the biggest local model (app/tools_write.py, app/tools.py, app/tools_llm.py fallback, qwen3:8b by default); the picker stays on its small model. Checked by reading the code (2026-12-23), not measured
   - [x] Long documents and images: chunked reading for documents, see_screen's vision model for images. Done: ask_document answers from the passages that match the question (`_passages` in app/tools_docs.py), and see_image looks at a picture with the same vision model (app/tools_see.py)
 - [ ] Painting hands (pixelmator/): paint her own screenshot at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, run the speed probes (`pixelmator/probe.py`: group layers, fill inside make) on the Mac and keep the fastest
 - [ ] Picker trick: constrained output. Tried once (round six, tool-name logits trie) and it collapsed accuracy instead of helping; worth another look feeding the prefix through the chat template's own generation-prompt path
