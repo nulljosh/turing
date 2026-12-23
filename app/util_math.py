@@ -137,7 +137,7 @@ def roll_dice(spec="1d6"):
 
 def random_number(bounds=""):
     """A random whole number between two numbers, 1 to 100 when none are given."""
-    nums = [int(x) for x in re.findall(r"-?\d+", bounds)[:2]]
+    nums = [int(x) for x in re.findall(r"-?\d+", re.sub(r"(\d)-(?=\d)", r"\1 ", bounds))[:2]]  # "1-100" is a range, not minus 100
     lo, hi = (min(nums), max(nums)) if len(nums) == 2 else (1, 100)
     return str(random.randint(lo, hi))
 
