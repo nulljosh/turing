@@ -140,6 +140,31 @@ class BluetoothStatus(unittest.TestCase):
             self.assertEqual(tools_system.bluetooth_status(), "Could not read Bluetooth status.")
 
 
+class SetBluetooth(unittest.TestCase):
+    """Runs the named Shortcut if it exists; otherwise an honest sentence and nothing else."""
+
+    def test_shortcut_present_on(self):
+        """"on" lists Shortcuts, finds the exact match, and runs it."""
+        with mock.patch.object(tools_system, "_shell", side_effect=["Turn On Bluetooth\nOther Shortcut", ""]) as m:
+            reply = tools_system.set_bluetooth("on")
+        self.assertEqual(reply, "Ran Turn On Bluetooth.")
+        self.assertEqual(m.call_count, 2)
+
+    def test_shortcut_present_off(self):
+        """"off" looks for the off-named Shortcut, not the on one."""
+        with mock.patch.object(tools_system, "_shell", side_effect=["Turn Off Bluetooth", ""]) as m:
+            reply = tools_system.set_bluetooth("off")
+        self.assertEqual(reply, "Ran Turn Off Bluetooth.")
+        self.assertEqual(m.call_args[0][0], ["shortcuts", "run", "Turn Off Bluetooth"])
+
+    def test_shortcut_missing(self):
+        """No matching Shortcut is an honest sentence, and shortcuts run never fires."""
+        with mock.patch.object(tools_system, "_shell", return_value="Some Other Shortcut") as m:
+            reply = tools_system.set_bluetooth("on")
+        self.assertIn("Turn On Bluetooth", reply)
+        m.assert_called_once()
+
+
 class Routing(unittest.TestCase):
     """Every system phrasing reaches its tool end to end through tools.do."""
 
@@ -178,6 +203,16 @@ class Routing(unittest.TestCase):
         with mock.patch.object(tools, "bluetooth_status", return_value="Bluetooth is on."):
             self.assertEqual(tools.do("bluetooth status", confirm=lambda n, a: True), "Bluetooth is on.")
 
+    def test_set_bluetooth_on(self):
+        """"Turn on bluetooth" routes to set_bluetooth on a yes."""
+        with mock.patch.object(tools, "set_bluetooth", return_value="Ran Turn On Bluetooth."):
+            self.assertEqual(tools.do("turn on bluetooth", confirm=lambda n, a: True), "Ran Turn On Bluetooth.")
+
+    def test_set_bluetooth_off_asks_first(self):
+        """"Bluetooth off" routes to set_bluetooth, and a no through confirm never runs it."""
+        with mock.patch.object(tools, "set_bluetooth", side_effect=AssertionError("ran without a yes")):
+            self.assertEqual(tools.do("bluetooth off", confirm=lambda n, a: False), "Okay, I will not.")
+
     def test_close_the_github_tab_still_closes_a_tab(self):
         """The new "close the app X" phrasing must not steal "close the github tab" from close_tab."""
         with mock.patch.object(tools, "close_tab", return_value="Closed."):
@@ -195,7 +230,7 @@ class Routing(unittest.TestCase):
 
     def test_writes_are_classified(self):
         """quit_app and do_not_disturb ask first, same as complete_reminder and add_event."""
-        self.assertTrue({"quit_app", "do_not_disturb"} <= tools.WRITES)
+        self.assertTrue({"quit_app", "do_not_disturb", "set_bluetooth"} <= tools.WRITES)
 
 
 

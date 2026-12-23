@@ -1008,7 +1008,7 @@
 
   // the system family, same tools as tools_system.py: dark mode, running apps, quit, do not disturb, bluetooth.
   // The stand-in Mac has no System Events, no Shortcuts and no real Bluetooth radio to read.
-  ["dark_mode", "running_apps", "quit_app", "do_not_disturb", "bluetooth_status", "make_shortcut", "keep_memory"]
+  ["dark_mode", "running_apps", "quit_app", "do_not_disturb", "set_bluetooth", "bluetooth_status", "make_shortcut", "keep_memory"]
     .forEach(function (name) { U[name] = function () { return REAL_MAC; }; U.NEEDS_MAC.push(name); });
   // system's own phrasings go in FRONT of every route above, same reason as organizer's: "close the app slack"
   // would otherwise fall through to nothing, and "what apps are running" would fall through to agent().
@@ -1026,6 +1026,8 @@
      function () { return ["do_not_disturb", "on"]; }],
     [/^turn off (?:do not disturb|dnd|focus)$|^(?:do not disturb|dnd|focus) off$|^disable (?:do not disturb|dnd|focus)$/i,
      function () { return ["do_not_disturb", "off"]; }],
+    [/^turn on bluetooth$|^enable bluetooth$/i, function () { return ["set_bluetooth", "on"]; }],
+    [/^turn off bluetooth$|^disable bluetooth$|^bluetooth off$/i, function () { return ["set_bluetooth", "off"]; }],
     [/^(?:is )?bluetooth(?: status| on| enabled)?\??$|^what(?:'s| is) (?:my )?bluetooth (?:status|doing)\??$|^what(?:'s| is) connected (?:via |over )?bluetooth\??$/i,
      function () { return ["bluetooth_status", ""]; }]
   ].concat(ROUTES);
