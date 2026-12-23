@@ -82,8 +82,8 @@ def plan(request, max_steps=MAX_STEPS):
 
 def _query_model(request, tool_names, model=None):
     """Ask MODEL for a JSON plan in two steps: which families the job needs, then the steps, offered only those
-    families' tools (all of them when it names no real family). Returns the model's raw "steps" list (not yet
-    validated), or None when Ollama is down, times out, or the reply is not JSON with a "steps" list at all."""
+    families' tools. Returns the model's raw "steps" list (not yet validated), or None when Ollama is down,
+    times out, names no real family (never a choice over every tool), or replies with no "steps" list."""
     import tools  # noqa: F401  (first: tools.py imports tools_agent as it loads)
     import tools_agent
     found = tools_agent.families(sorted(tool_names))
@@ -92,7 +92,9 @@ def _query_model(request, tool_names, model=None):
         return None
     want = picked.get("families")
     offered = {f: found[f] for f in want if isinstance(f, str) and f in found} if isinstance(want, list) else {}
-    reply = _ask(model or MODEL, SYSTEM + " Tools by family: " + tools_agent.listing(offered or found) + ".", request)
+    if not offered:
+        return None
+    reply = _ask(model or MODEL, SYSTEM + " Tools by family: " + tools_agent.listing(offered) + ".", request)
     steps = reply.get("steps") if reply else None
     return steps if isinstance(steps, list) else None
 

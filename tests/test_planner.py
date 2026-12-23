@@ -17,7 +17,7 @@ import tools
 import untrusted
 
 
-def fake_reply(steps, families=None, asked=None):
+def fake_reply(steps, families=("files",), asked=None):
     """A stand-in urlopen: every call gets a fresh /api/chat body carrying this plan (and these families, for
     the first of the two questions). asked, when given, collects each call's system prompt."""
     content = json.dumps({"steps": steps, "families": families})
@@ -51,6 +51,14 @@ class PlanParsingAndValidation(unittest.TestCase):
         self.assertIn("web: ", asked[0])
         self.assertIn("find_file", asked[1])
         self.assertNotIn("web_search", asked[1])
+
+    def test_no_real_family_never_lists_every_tool(self):
+        """A model that names no real family is not asked a second question over the whole tool list."""
+        for families in (None, [], ["nonsense"]):
+            asked = []
+            with mock.patch("urllib.request.urlopen", fake_reply([], families, asked)):
+                self.assertIsNone(planner._query_model("find resume.docx", set(tools.model_tools())))
+            self.assertEqual(len(asked), 1)
 
     def test_an_invented_tool_name_throws_the_whole_plan_out(self):
         """One step naming a tool that does not exist voids the whole plan, not just that step."""
