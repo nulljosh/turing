@@ -881,24 +881,19 @@
   // No theme commands and no barrel roll in the reel: moving a visitor's whole page unasked reads as a bug.
   // ---- idle reel: if nobody types, she shows what she does. Silent, and it stops the moment you touch anything ----
   var REEL = [
-    // pictures first: the part nobody has seen a 0.5B do
-    'draw an all-night diner glowing on a dark empty city corner, oil painting', 'paint the mona lisa', 'draw a lighthouse at dusk', 'make me a logo for a surf school', 'paint the eniac', 'paint her screenshot as a mosaic', 'draw a fox in the snow',
-    // her Mac: apps, the web, sound, the screen
-    'open chrome and go to en.wikipedia.org/wiki/Alan_Turing', 'set the volume to 40', 'play some music', 'skip this song', 'take a screenshot', 'what apps are running', 'joshua tree status', 'how much disk space is free', 'is bluetooth on', 'uptime',
-    // notes, reminders, calendar, time
-    'write a note to buy milk', 'remind me to call mom tomorrow at 9', 'list my reminders', 'what is on my calendar today', 'add dentist to my calendar tomorrow at 3', 'time in tokyo', 'days until christmas', 'set a timer for 1 minute',
-    // files and documents
-    'show me the files in ~/Documents', 'read the file ~/notes.txt', 'find budget.pdf', 'how big is ~/Downloads',
-    // words
-    'define serendipity', 'translate hello to french', 'word count of the quick brown fox', 'reverse text hello', 'base64 encode turing', 'morse code sos', 'pretty print json {"a":1}',
-    // numbers and chance
-    'what is 17*23', 'convert 72 f to c', 'is 91 prime', 'roll 2d6', 'flip a coin', 'make a password',
-    // knowledge and research
-    "what's the weather in tokyo", 'who painted the mona lisa', 'who invented the telephone', 'research how lora works',
-    // code: the big model writes it, it lands as a code box with a Copy button
+    // starts simple and takes on harder work as it goes: quick answers first, then her Mac, then lookups and files, then pictures, then code
+    // 1. sums, chance and words, answered at once with no network
+    'what is 17*23', 'convert 72 f to c', 'is 91 prime', 'flip a coin', 'roll 2d6', 'make a password', 'reverse text hello', 'morse code sos', 'word count of the quick brown fox',
+    // 2. her Mac, one step each: sound, the screen, apps, notes, reminders, time
+    'set the volume to 40', 'take a screenshot', 'what apps are running', 'how much disk space is free', 'is bluetooth on', 'uptime', 'write a note to buy milk', 'remind me to call mom tomorrow at 9', 'list my reminders', 'set a timer for 1 minute', 'play some music', 'skip this song', 'what is on my calendar today', 'add dentist to my calendar tomorrow at 3', 'time in tokyo', 'days until christmas',
+    // 3. past the Mac: lookups, the web, files, Joshua Tree
+    "what's the weather in tokyo", 'who painted the mona lisa', 'who invented the telephone', 'define serendipity', 'translate hello to french', 'open chrome and go to en.wikipedia.org/wiki/Alan_Turing', 'show me the files in ~/Documents', 'read the file ~/notes.txt', 'find budget.pdf', 'how big is ~/Downloads', 'joshua tree status', 'research how lora works', 'pretty print json {"a":1}', 'base64 encode turing',
+    // 4. pictures: a model draws it, then she rebuilds it from squares. The diner is the longest wait, so it comes last here.
+    'paint the mona lisa', 'paint the eniac', 'make me a logo for a surf school', 'paint her screenshot as a mosaic', 'draw a lighthouse at dusk', 'draw a fox in the snow', 'draw an all-night diner glowing on a dark empty city corner, oil painting',
+    // 5. code: the big model writes it, it lands as a code box with a Copy button
     'write a python function that reverses a string', 'write a C function that reverses a string in place',
     'write a Swift function that checks whether a string is a palindrome', 'write a JavaScript function that debounces another function',
-    // images, her page, and back to the start
+    // back to the start: an image edit, then the reel begins again from the simple ones
     'grayscale cat.png'];  // no scrolling or page resets in the reel: it yanked the page out from under a visitor
   // more phrasings for the input's autocomplete only. The reel stays short.
   var MORE = ['scroll to the questions', 'reset the page', 'boot joshua tree', 'what did joshua tree say', 'type ls into joshua tree and press enter', 'screenshot joshua tree', 'what is joshua tree showing', 'stop joshua tree', 'what are my reminders', 'search notes for eggs', 'what apps are running', 'turn on dark mode', 'git status', 'recent commits', 'take a note pick up milk', 'set a timer for 1 minute', 'open chrome and go to github.com', 'change the title to Hello there', 'draw a robot reading a book', 'draw a sailboat on a calm lake', 'imagine a city on the moon', 'do a barrel roll', 'tip on 45', 'roman numerals for 2026', 'sha256 of turing', 'base64 encode hello', 'morse sos', 'flip a coin', 'generate a strong password',
