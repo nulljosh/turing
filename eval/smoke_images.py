@@ -1,6 +1,6 @@
-"""Live smoke run of the ten image tools through real ImageMagick, checking what comes out.
+"""Live smoke run of the ten image tools and the six painting styles through real ImageMagick, checking what comes out.
 
-Not part of CI (it needs a Mac with ImageMagick installed). ./gate.sh --full runs it, headless and in seconds:
+Not part of CI (it needs a Mac with ImageMagick installed). ./gate.sh --full runs it, headless:
 no app to open, no window to poll. Headless, the tools write to a scratch folder (tools_image.output), never the Desktop or the original.
 
 Run: python3 eval/smoke_images.py
@@ -17,6 +17,7 @@ import tools
 
 SAMPLE = os.path.expanduser("~/samantha-smoke/mona.jpg")
 import tools_image  # noqa: E402
+import tools_logo  # noqa: E402
 DESK = os.path.dirname(tools_image.output("x"))  # headless, so a scratch folder, never the real Desktop
 
 
@@ -67,7 +68,12 @@ def main():
     check("convert_image", SAMPLE + " to png", lambda: size("samantha-converted.png") == (603, 900), "a PNG of the same size")
     check("upscale_image", SAMPLE, lambda: size("samantha-upscaled.png") == (1809, 2700), "three times bigger")
     check("remove_background", SAMPLE, lambda: magick("identify", "-format", "%A", f"{DESK}/samantha-nobg.png") == "Blend", "has a transparent background")
-    print(f"{'BROKEN' if fails else 'ok'}: {fails} of 10 image tools failed")
+    for style in tools_logo.PAINT_STYLES:  # the Mona Lisa has a face: open these to see whether it survives
+        name = "samantha-painting.png" if style == "squares" else f"samantha-painting-{style}.png"
+        check("paint_image", f"{SAMPLE} as a {style}", lambda: size(name)[1] == 2048 and
+              int(magick("identify", "-format", "%k", f"{DESK}/{name}")) > 2, f"{style}, 2048 tall and not blank")
+    print(f"paintings to look at: {DESK}/samantha-painting*.png")
+    print(f"{'BROKEN' if fails else 'ok'}: {fails} of 16 image checks failed")
     sys.exit(1 if fails else 0)
 
 
