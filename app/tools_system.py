@@ -1,5 +1,6 @@
-"""Samantha's system family: dark mode, what's running, quitting an app, and Do Not Disturb and Bluetooth on or
-off, both run as Shortcuts the user makes (no CLI for either on this Mac, and nothing gets installed to get one).
+"""Samantha's system family: dark mode, what's running, quitting an app, brightness one step up or down (the brightness
+keys), and Do Not Disturb and Bluetooth on or off, both run as Shortcuts the user makes (no CLI for either on this Mac,
+and nothing gets installed to get one).
 Every AppleScript rides through tools_apps._app, argv only, never spliced into the script; every shell command
 through _shell here, a fixed argv, never a string a model wrote.
 """
@@ -118,6 +119,30 @@ def set_bluetooth(arg=""):
     return f"Ran {match}."
 
 
+# ---------- brightness: one step up or down, through the brightness keys ----------
+
+# No CLI for the panel and nothing gets installed, so this presses the brightness keys through System Events: one step
+# per ask, never an exact level, and only the built-in display answers. Needs Accessibility for the app running her.
+_BRIGHT_UP = 'tell application "System Events" to key code 144'
+_BRIGHT_DOWN = 'tell application "System Events" to key code 145'
+
+
+def set_brightness(arg=""):
+    """Brighten or dim the built-in screen one step: "up" or "down". Presses the brightness key through System Events,
+    so it needs Accessibility permission for the app running her, and it cannot set an exact level. Asks first."""
+    a = (arg or "").strip().lower()
+    if re.search(r"\bdown\b|dim|darker|lower|decrease", a):
+        script, word = _BRIGHT_DOWN, "dimmer"
+    elif re.search(r"\bup\b|bright|higher|increase", a):
+        script, word = _BRIGHT_UP, "brighter"
+    else:
+        return "Brighter or dimmer? Say up or down."
+    out = _app(script)
+    if "error" in out.lower():
+        return "I could not change the brightness. Give the app running me Accessibility permission in System Settings."
+    return f"Screen one step {word}."
+
+
 # ---------- bluetooth: read only status ----------
 
 def bluetooth_status():
@@ -142,7 +167,7 @@ def bluetooth_status():
     return "Bluetooth is on. " + (f"Connected: {', '.join(devices)}." if devices else "No devices connected.")
 
 
-TOOLS = (dark_mode, running_apps, quit_app, do_not_disturb, set_bluetooth, bluetooth_status)
+TOOLS = (dark_mode, running_apps, quit_app, do_not_disturb, set_brightness, set_bluetooth, bluetooth_status)
 
 # (pattern, tool name, what to hand it), same shape as tools_organizer.ROUTES. tools.py splices these in AHEAD of
 # the base router: "close the app slack" needs the "app" word so it never steals "close the github tab" (close_tab),
@@ -160,6 +185,10 @@ ROUTES = (
      "do_not_disturb", lambda m: "on"),
     (re.compile(r"^turn off (?:do not disturb|dnd|focus)$|^(?:do not disturb|dnd|focus) off$|^disable (?:do not disturb|dnd|focus)$", _I),
      "do_not_disturb", lambda m: "off"),
+    (re.compile(r"^(?:make (?:the )?(?:screen|display) )?brighter$|^(?:increase|turn up) (?:the )?brightness$|^brightness up$", _I),
+     "set_brightness", lambda m: "up"),
+    (re.compile(r"^(?:make (?:the )?(?:screen|display) )?dimmer$|^(?:decrease|turn down|lower) (?:the )?brightness$|^brightness down$|^dim (?:the )?(?:screen|display)$", _I),
+     "set_brightness", lambda m: "down"),
     (re.compile(r"^turn on bluetooth$|^enable bluetooth$", _I), "set_bluetooth", lambda m: "on"),
     (re.compile(r"^turn off bluetooth$|^disable bluetooth$|^bluetooth off$", _I), "set_bluetooth", lambda m: "off"),
     (re.compile(r"^(?:is )?bluetooth(?: status| on| enabled)?\??$|^what(?:'s| is) (?:my )?bluetooth (?:status|doing)\??$|^what(?:'s| is) connected (?:via |over )?bluetooth\??$", _I),
