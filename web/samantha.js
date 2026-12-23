@@ -20,6 +20,7 @@
     var sorted = APPS.slice().sort();
     var found = sorted.find(function (a) { return a.toLowerCase() === key; }) ||
                 sorted.find(function (a) { return a.toLowerCase().indexOf(key) === 0; }) || null;
+    if (!found && key.indexOf("app ") === 0) return appMatch(key.slice(4));  // "open app notes"
     // "photoshop" is what people call any photo editor: without Photoshop, it means the one this Mac has
     return !found && (key === "photoshop" || key === "adobe photoshop") ? appMatch("pixelmator") : found;
   }
@@ -792,6 +793,11 @@
     [new RegExp("^(?:remove|cut out|erase|delete|take out) the background (?:from|of|in|on) " + P + "$", "i"), function (m) { return ["remove_background", m[1]]; }],
     [new RegExp("^(?:upscale|enlarge|blow up) " + P + "$", "i"), function (m) { return ["upscale_image", m[1]]; }],
     [new RegExp("^(?:enhance|auto[- ]?enhance|fix up|improve) " + P + "$", "i"), function (m) { return ["enhance_image", m[1]]; }],
+    [new RegExp("^(brighten|darken|sharpen) " + P + "$", "i"), function (m) { return ["enhance_image", m[2] + " " + m[1].toLowerCase().replace(/en$/, "er")]; }],
+    [new RegExp("^make " + P + " (?:a (?:bit|little) )?(brighter|darker|sharper|(?:more|less) colou?rful)$", "i"),
+     function (m) { return ["enhance_image", m[1] + " " + m[2].toLowerCase().replace("colour", "color")]; }],
+    [new RegExp("^(?:(increase|raise|boost|turn up)|lower|reduce|turn down) (?:the )?contrast (?:of|on|in) " + P + "$", "i"),
+     function (m) { return ["enhance_image", m[2] + (m[1] ? " more" : " less") + " contrast"]; }],
     [new RegExp("^rotate " + P + "(?: by (\\d+)(?: degrees)?)?$", "i"), function (m) { return ["rotate_image", m[1] + " by " + (m[2] || 90)]; }],
     [new RegExp("^flip " + P + "(?: (horizontally|vertically|horizontal|vertical|upside down))?$", "i"),
      function (m) { return ["flip_image", m[1] + (/^(?:vertically|vertical|upside down)$/i.test(m[2] || "") ? " vertical" : "")]; }],

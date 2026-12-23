@@ -121,12 +121,31 @@ def upscale_image(path):
     return _magick_edit(full, args, "upscaled.png", "Upscaled 3x", "Failed to upscale image.", timeout=300)
 
 
+# one named adjustment: the word after the path, the magick arguments, what she says
+_ADJUST = {
+    "brighter": (["-modulate", "125"], "Brightened"),
+    "darker": (["-modulate", "80"], "Darkened"),
+    "sharper": (["-unsharp", "0x2"], "Sharpened"),
+    "more contrast": (["-sigmoidal-contrast", "4x50%"], "Raised the contrast"),
+    "less contrast": (["+sigmoidal-contrast", "4x50%"], "Lowered the contrast"),
+    "more colorful": (["-modulate", "100,140"], "Made the colors stronger"),
+    "less colorful": (["-modulate", "100,60"], "Made the colors softer"),
+}
+
+
 def enhance_image(path):
     """Automatically enhance colors and contrast with ImageMagick (`-auto-level -auto-gamma -unsharp 0x1`).
-    Takes the path of an image file."""
+    Takes the path of an image file, or 'path brighter' for one adjustment (brighter, darker, sharper,
+    more contrast, less contrast, more colorful, less colorful)."""
+    match = re.match(rf"^(.+?)\s+({'|'.join(_ADJUST)})$", path.strip(), re.I)
+    if match:
+        path = match.group(1)
     full = _image(path)
     if not full:
         return f"No image at {path}."
+    if match:
+        args, done = _ADJUST[match.group(2).lower()]
+        return _magick_edit(full, args, "adjusted.png", done, "Failed to adjust image.")
     args = ["-auto-level", "-auto-gamma", "-unsharp", "0x1"]
     return _magick_edit(full, args, "enhanced.png", "Enhanced", "Failed to enhance image.")
 
@@ -245,6 +264,11 @@ ROUTES = (
     (re.compile(rf"^(?:remove|cut out|erase|delete|take out) the background (?:from|of|in|on) {_P}$", _I), "remove_background", lambda m: m.group(1)),
     (re.compile(rf"^(?:upscale|enlarge|blow up) {_P}$", _I), "upscale_image", lambda m: m.group(1)),
     (re.compile(rf"^(?:enhance|auto[- ]?enhance|fix up|improve) {_P}$", _I), "enhance_image", lambda m: m.group(1)),
+    (re.compile(rf"^(brighten|darken|sharpen) {_P}$", _I), "enhance_image", lambda m: f"{m.group(2)} {m.group(1).lower()[:-2]}er"),
+    (re.compile(rf"^make {_P} (?:a (?:bit|little) )?(brighter|darker|sharper|(?:more|less) colou?rful)$", _I), "enhance_image",
+     lambda m: f"{m.group(1)} {m.group(2).lower().replace('colour', 'color')}"),
+    (re.compile(rf"^(?:(increase|raise|boost|turn up)|lower|reduce|turn down) (?:the )?contrast (?:of|on|in) {_P}$", _I), "enhance_image",
+     lambda m: f"{m.group(2)} {'more' if m.group(1) else 'less'} contrast"),
     (re.compile(rf"^rotate {_P}(?: by (\d+)(?: degrees)?)?$", _I), "rotate_image", lambda m: f"{m.group(1)} by {m.group(2) or 90}"),
     (re.compile(rf"^flip {_P}(?: (horizontally|vertically|horizontal|vertical|upside down))?$", _I), "flip_image",
      lambda m: m.group(1) + (" vertical" if (m.group(2) or "").lower() in ("vertically", "vertical", "upside down") else "")),
