@@ -472,6 +472,16 @@ def build(held, per_template, seed):
     return rows
 
 
+def feedback_rows(path):
+    """Her rated turns as {sentence: tool call}, from the file training/feedback_to_data.py writes; {} until there is
+    one. The sentences are the user's own words, so main() keeps them out of the test set and every eval phrasing."""
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        rows = [json.loads(line)["messages"] for line in f if line.strip()]
+    return {m[1]["content"]: m[2]["content"] for m in rows}
+
+
 def main():
     """Generate training, validation, and test data for tool picking, write JSONL files."""
     from actions import CASES
@@ -483,6 +493,12 @@ def main():
             reserved |= {json.loads(line)["text"].lower().rstrip(".?!") for line in f if line.strip()}
     train = {k: v for k, v in build(0, 9, seed=7).items() if k.lower().rstrip(".?!") not in reserved}
     test = {k: v for k, v in build(1, 4, seed=11).items() if k not in train}
+    taken = {k.rstrip(".?!") for k in reserved} | {k.lower().rstrip(".?!") for k in test}
+    for text, call in feedback_rows(os.path.join("hands-data", "feedback.jsonl")).items():  # her rated turns, the next retrain's to learn
+        pick = json.loads(call)
+        if text.lower().rstrip(".?!") in taken or (pick["tool"] and not tools._sound(pick["tool"], pick["arg"], text)):
+            continue  # an eval's or the test set's sentence, or a pick the guard would refuse: never taught
+        train.setdefault(text, call)
     items = list(train.items())
     random.Random(3).shuffle(items)
     valid, items = items[:80], items[80:]
