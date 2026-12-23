@@ -37,6 +37,10 @@ SYSTEM = ('Break the user\'s job into an ordered list of tool calls. Reply with 
 FAMILY = ('Which families of tools does the user\'s job need? Reply with JSON only, nothing else: '
           '{"families": ["<family>", ...]}. Name as few as will do the job. Each family and its tools: ')
 
+TOOL = ('Which of these tools does the user\'s job need? Reply with JSON only, nothing else: '
+        '{"tools": ["<name>", ...]}. Name as few as will do the job. The tools: ')
+MAX_CHOICE = 12  # the most tools listed in one question
+
 # Tools whose result is something she made herself, never text read from outside: the only tools a later
 # step may pull a placeholder value from. Same list followup.py trusts for "open it"/"read it".
 _SAFE_PRODUCERS = ("find_file", "write_document", "write_code")
@@ -92,11 +96,30 @@ def _query_model(request, tool_names, model=None):
         return None
     want = picked.get("families")
     offered = {f: found[f] for f in want if isinstance(f, str) and f in found} if isinstance(want, list) else {}
+    if sum(map(len, offered.values())) > MAX_CHOICE:
+        offered = _narrow(model or MODEL, offered, request)
     if not offered:
         return None
-    reply = _ask(model or MODEL, SYSTEM + " Tools by family: " + tools_agent.listing(offered) + ".", request)
+    reply =_ask(model or MODEL, SYSTEM + " Tools by family: " + tools_agent.listing(offered) + ".", request)
     steps = reply.get("steps") if reply else None
     return steps if isinstance(steps, list) else None
+
+
+def _narrow(model, offered, request):
+    """Too many tools to list at once: ask inside one family at a time, and give each an equal share of
+    MAX_CHOICE. A job has at most MAX_STEPS steps, so no more families than that are asked about. {} when no
+    real tool was named, None when Ollama did not answer."""
+    asked = list(offered)[:MAX_STEPS]
+    narrowed = {}
+    for family in asked:
+        reply = _ask(model, TOOL + ", ".join(offered[family]) + ".", request)
+        if reply is None:
+            return None
+        want = reply.get("tools")
+        names = [n for n in offered[family] if isinstance(want, list) and n in want]
+        if names:
+            narrowed[family] = tuple(names[:MAX_CHOICE // len(asked)])
+    return narrowed
 
 
 def _ask(model, system, request):
