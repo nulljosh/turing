@@ -207,6 +207,50 @@ class FeedbackToDataTests(unittest.TestCase):
         self.assertIn(reserved_query.lower().rstrip(".?!"), feedback_to_data.reserved_phrases())
 
 
+class PreferencePairTests(unittest.TestCase):
+    """training/feedback_to_data.py's DPO pairs: a correction is a pair, and nothing is written below PAIR_MIN."""
+
+    def pairs(self, entries):
+        """build_pairs() from feedback_to_data.py, imported lazily for the same sys.path reason as above."""
+        import feedback_to_data
+        return feedback_to_data.build_pairs(entries)
+
+    def test_correction_makes_a_pair(self):
+        """The call she made is the rejected one, and the call the correction asks for is the chosen one."""
+        import json
+        pairs = self.pairs([{"query": "open the chrom thing", "tool": "answer", "args": [], "rating": -1, "correction": "open chrome"}])
+        self.assertEqual(len(pairs), 1)
+        self.assertEqual(json.loads(pairs[0]["chosen"])["tool"], "open_app")
+        self.assertIsNone(json.loads(pairs[0]["rejected"])["tool"])
+        self.assertEqual([m["role"] for m in pairs[0]["messages"]], ["system", "user"])
+
+    def test_ups_and_bare_downs_make_no_pair(self):
+        """An up names no better call, and a down with no correction names none either: neither makes a pair."""
+        pairs = self.pairs([
+            {"query": "fire up google chrome for me", "tool": "open_app", "args": ["chrome"], "rating": 1},
+            {"query": "open the chrom thing", "tool": "answer", "args": [], "rating": -1, "correction": None},
+        ])
+        self.assertEqual(pairs, [])
+
+    def test_never_pairs_an_eval_phrasing(self):
+        """A query eval/actions.py's CASES already uses is refused as a pair, whatever the correction says."""
+        import feedback_to_data  # noqa: F401  (puts eval/ on sys.path for the import below)
+        from actions import CASES
+        pairs = self.pairs([{"query": CASES[0][0], "tool": "answer", "args": [], "rating": -1, "correction": "open chrome"}])
+        self.assertEqual(pairs, [])
+
+    def test_too_few_pairs_are_not_written(self):
+        """Below PAIR_MIN nothing is written at all; at PAIR_MIN the file holds one row per pair."""
+        import feedback_to_data
+        pair = {"messages": [], "chosen": "{}", "rejected": "{}"}
+        path = os.path.join(tempfile.mkdtemp(), "pairs.jsonl")
+        self.assertEqual(feedback_to_data.write_pairs([pair] * (feedback_to_data.PAIR_MIN - 1), path), 0)
+        self.assertFalse(os.path.exists(path))
+        self.assertEqual(feedback_to_data.write_pairs([pair] * feedback_to_data.PAIR_MIN, path), feedback_to_data.PAIR_MIN)
+        with open(path) as f:
+            self.assertEqual(len([x for x in f if x.strip()]), feedback_to_data.PAIR_MIN)
+
+
 class MissTests(unittest.TestCase):
     """She notes what she could not do on her own, and a headless run never touches the real file."""
 
