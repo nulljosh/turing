@@ -163,12 +163,6 @@ section.lit { animation: lit 1.6s ease-out; }
 .cell:last-child { border-right: 0; }
 .cell .label { margin-bottom: var(--s-3); }
 .cell p:last-child { margin-top: 12px; color: var(--band-sub); font-size: 15px; line-height: 22px; }
-/* one short clip of the trailer per ability (page.js plays each once as it scrolls into view) */
-.clips { border-top: 1px solid var(--band-line); }
-.clips .cell { padding: var(--s-3); }
-.clips .cell:nth-child(3) { border-right: 0; }
-.clips .cell:nth-child(-n+3) { border-bottom: 1px solid var(--band-line); }
-.clips video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: var(--s-2); background: #000; border: 3px solid var(--ink); border-radius: 12px; }
 
 /* plain sections */
 .sec { padding: var(--s-6) 0; }
