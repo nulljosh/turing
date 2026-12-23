@@ -292,6 +292,8 @@ CASES = [
     ("close the app slack", "quit_app", "slack"),
     ("turn on do not disturb", "do_not_disturb", "on"),
     ("turn off focus", "do_not_disturb", "off"),
+    ("turn on bluetooth", "set_bluetooth", "on"),
+    ("turn off bluetooth", "set_bluetooth", "off"),
     ("bluetooth status", "bluetooth_status", ""),
     ("is bluetooth on", "bluetooth_status", ""),
     # these must still route where they always did, not get stolen by the new system family

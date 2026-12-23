@@ -1,5 +1,5 @@
-"""Samantha's system family: dark mode, what's running, quitting an app, and the honest edges around Do Not
-Disturb and Bluetooth (no blueutil and no brightness CLI on this Mac, and nothing gets installed to get them).
+"""Samantha's system family: dark mode, what's running, quitting an app, and Do Not Disturb and Bluetooth on or
+off, both run as Shortcuts the user makes (no CLI for either on this Mac, and nothing gets installed to get one).
 Every AppleScript rides through tools_apps._app, argv only, never spliced into the script; every shell command
 through _shell here, a fixed argv, never a string a model wrote.
 """
@@ -101,11 +101,28 @@ def do_not_disturb(arg=""):
     return f"Ran {match}."
 
 
-# ---------- bluetooth: read only, no blueutil on this Mac ----------
+# ---------- bluetooth on or off: a Shortcut, the same way Do Not Disturb runs ----------
+
+def set_bluetooth(arg=""):
+    """Turn Bluetooth on or off, by running a Shortcut named "Turn On Bluetooth" / "Turn Off Bluetooth" if one
+    exists. This Mac has no CLI for the Bluetooth radio, so when that Shortcut is missing this says so plainly
+    and does nothing else. Asks first."""
+    a = (arg or "").strip().lower()
+    wanted = "Turn Off Bluetooth" if re.search(r"\boff\b", a) else "Turn On Bluetooth"
+    names = [n.strip() for n in _shell(["shortcuts", "list"]).splitlines() if n.strip()]
+    match = next((n for n in names if n.lower() == wanted.lower()), None)
+    if not match:
+        return (f'I do not see a Shortcut called "{wanted}". Make one in the Shortcuts app that turns Bluetooth '
+                'on or off, and I can run it.')
+    _shell(["shortcuts", "run", match], timeout=60)
+    return f"Ran {match}."
+
+
+# ---------- bluetooth: read only status ----------
 
 def bluetooth_status():
-    """Bluetooth on or off, and any connected device names, from system_profiler. Read only: this Mac has no
-    blueutil, so turning Bluetooth on or off is not something Samantha can do."""
+    """Bluetooth on or off, and any connected device names, from system_profiler. Read only: turning it on or off
+    is set_bluetooth's job, through a Shortcut."""
     out = _shell(["system_profiler", "SPBluetoothDataType"], timeout=15)
     if not out:
         return "Could not read Bluetooth status."
@@ -125,7 +142,7 @@ def bluetooth_status():
     return "Bluetooth is on. " + (f"Connected: {', '.join(devices)}." if devices else "No devices connected.")
 
 
-TOOLS = (dark_mode, running_apps, quit_app, do_not_disturb, bluetooth_status)
+TOOLS = (dark_mode, running_apps, quit_app, do_not_disturb, set_bluetooth, bluetooth_status)
 
 # (pattern, tool name, what to hand it), same shape as tools_organizer.ROUTES. tools.py splices these in AHEAD of
 # the base router: "close the app slack" needs the "app" word so it never steals "close the github tab" (close_tab),
@@ -143,6 +160,8 @@ ROUTES = (
      "do_not_disturb", lambda m: "on"),
     (re.compile(r"^turn off (?:do not disturb|dnd|focus)$|^(?:do not disturb|dnd|focus) off$|^disable (?:do not disturb|dnd|focus)$", _I),
      "do_not_disturb", lambda m: "off"),
+    (re.compile(r"^turn on bluetooth$|^enable bluetooth$", _I), "set_bluetooth", lambda m: "on"),
+    (re.compile(r"^turn off bluetooth$|^disable bluetooth$|^bluetooth off$", _I), "set_bluetooth", lambda m: "off"),
     (re.compile(r"^(?:is )?bluetooth(?: status| on| enabled)?\??$|^what(?:'s| is) (?:my )?bluetooth (?:status|doing)\??$|^what(?:'s| is) connected (?:via |over )?bluetooth\??$", _I),
      "bluetooth_status", lambda m: ""),
 )

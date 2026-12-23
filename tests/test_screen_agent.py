@@ -147,6 +147,38 @@ class LooksAfterActing(unittest.TestCase):
         self.assertIn("Nothing on the screen changed.", fake_llm.calls[1]["messages"][-1]["content"])
         self.assertIn("BEGIN DATA SHE READ", fake_llm.calls[1]["messages"][-1]["content"])
 
+    def test_quitting_early_gets_one_check_against_the_screen(self):
+        """"Done" one click into a sign in: she is shown the screen and the job once, goes on, and is then believed."""
+        fake_llm = FakeOllama(call("click_text", target="Sign in"), say("Done."), call("click_text", target="Next"),
+                              say("Signed in."))
+        screen = [("Sign in", 0, 0)]
+
+        def click(target):
+            """Sign in leads to Next, Next to the welcome page."""
+            screen[:] = [("Next" if target == "Sign in" else "Welcome", 0, 0)]
+            return f"Clicked {target}."
+        with mock.patch("urllib.request.urlopen", fake_llm), \
+                mock.patch.object(tools_screen_agent, "_look", side_effect=lambda: list(screen)), \
+                mock.patch.object(tools_screen_agent.time, "sleep"), \
+                mock.patch.object(tools_screen_agent, "_tools", return_value={"click_text": click}):
+            result = tools_screen_agent.screen_task("sign me in")
+        self.assertEqual(result, "Signed in.")
+        self.assertEqual(len(fake_llm.calls), 4)
+        asked = fake_llm.calls[2]["messages"][-1]["content"]
+        self.assertIn("The job was: sign me in", asked)
+        self.assertIn("BEGIN DATA SHE READ", asked)
+
+    def test_quitting_before_any_step_is_reminded_without_a_look(self):
+        """"Done" before any step: she is reminded of the job once, and the screen is not read without a yes."""
+        fake_llm = FakeOllama(say("Done."), say("I can't do that."))
+        with mock.patch("urllib.request.urlopen", fake_llm), \
+                mock.patch.object(tools_screen_agent, "_look") as look, \
+                mock.patch.object(tools_screen_agent, "_tools", return_value={"click_text": lambda target: "Clicked."}):
+            result = tools_screen_agent.screen_task("accept the cookie banner")
+        self.assertEqual(result, "I can't do that.")
+        look.assert_not_called()
+        self.assertIn("The job was: accept the cookie banner", fake_llm.calls[1]["messages"][-1]["content"])
+
     def test_narrated_step_gets_nudged_into_a_call(self):
         """"Let me click Sign in" with no tool call is a plan, not an answer: she is told to act, then acts."""
         fake_llm = FakeOllama(say("Let me click Sign in first."), call("click_text", target="Sign in"), say("Signed in."))
