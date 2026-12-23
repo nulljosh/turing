@@ -173,7 +173,7 @@ def route(query, log=None, confirm=None):
     looped = loop(query, log=log, confirm=confirm)
     if looped:
         return looped
-    m = re.match(r"^(?:code|add) (?P<what>.+) (?:in|to) (?P<proj>\S+)$", query, re.I)
+    m = re.match(r"^(?:code|add) (?P<what>.+) (?:in|to) (?P<proj>\S+?)(?: project)?$", query, re.I)  # "code feature in xyz project" names xyz
     if not m:
         return None
 
