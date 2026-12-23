@@ -743,6 +743,7 @@ const HOME = "https://turing.jaybulb.com";
 
 // The image model behind "draw anything". Flux schnell makes a picture in four steps; the page rebuilds it from squares.
 const DRAWER = "@cf/black-forest-labs/flux-1-schnell";
+const DRAW_WAIT = 20000;  // ms before the Worker stops waiting and says so
 const NOT_DRAWN = /\b(?:nude|naked|nsfw|porn\w*|sex\w*|erotic|gore|gory|beheading|suicide|self.?harm|child abuse|loli\w*|rape|terroris\w*|bomb.?making|swastika)\b/i;
 
 async function draw(env, ctx, q) {
@@ -750,14 +751,18 @@ async function draw(env, ctx, q) {
   const key = new Request(`${HOME}/__draw/${encodeURIComponent(q.toLowerCase())}`);
   const hit = await caches.default.match(key);
   if (hit) return hit;
-  let out, quota = false;
-  try { out = await env.AI.run(DRAWER, { prompt: q, steps: 4 }); } catch (e) { out = null; quota = isQuota(e); }
+  const picture = (image) => Response.json({ image: "data:image/jpeg;base64," + image }, { headers: { "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
+  let out, quota = false, timer;
+  try {
+    const run = env.AI.run(DRAWER, { prompt: q, steps: 4 });
+    // only a real picture is cached: a failure must not be remembered for a day. One that arrives late is kept for the page's next try.
+    ctx.waitUntil(run.then((o) => o?.image && caches.default.put(key, picture(o.image)), () => {}));
+    // a model that hangs must not hang the request: the page would get no readable reply at all
+    out = await Promise.race([run, new Promise((_, no) => { timer = setTimeout(() => no(new Error("the image model took too long")), DRAW_WAIT); })]);
+  } catch (e) { out = null; quota = isQuota(e); } finally { clearTimeout(timer); }
   // fallback: the page paints one it knows by heart instead, so a visitor never sees a dead end
   if (!out || !out.image) return Response.json({ answer: quota ? "I've drawn all I can for today, so here's one I know by heart." : "My image model didn't answer, so here's one I know by heart.", fallback: true }, { status: 503 });
-  // only a real picture is cached: a failure must not be remembered for a day
-  const res = Response.json({ image: "data:image/jpeg;base64," + out.image }, { headers: { "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
-  ctx.waitUntil(caches.default.put(key, res.clone()));
-  return res;
+  return picture(out.image);
 }
 
 // Workers AI's free plan stops at 10,000 neurons a day (it resets at 00:00 UTC) and then every run throws.
