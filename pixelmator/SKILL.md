@@ -70,11 +70,11 @@ Add `--engine magick` to draw the same plan with ImageMagick instead of Pixelmat
   | style | looks like | `--shapes` |
   |---|---|---|
   | `squares` | flat squares edge to edge (default) | 40000 |
-  | `mosaic` | rounded tiles with dark grout | 3500 |
+  | `mosaic` | rounded tiles with dark grout | 7000 |
   | `dots` | overlapping dabs on cream paper, pointillism | 9000 |
   | `poster` | eight bold colors, a screen print | 20000 |
   | `sketch` | pencil cross-hatching, darker tones get more layers | 30000 |
-  | `glass` | stained glass, rich color and black lead | 1800 |
+  | `glass` | stained glass, rich color and black lead | 3600 |
 
   ```bash
   python3 $PXM paint lake.jpg --engine magick --style sketch --shapes 30000 --detail 512 --size 2048 --out lake-sketch.png

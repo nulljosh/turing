@@ -337,7 +337,7 @@ def paint_image(path):
         return "ImageMagick (`magick`) is not installed, so I can't paint this."
     # pixelmator/pxm.py's quadtree planner and its ImageMagick engine draw the plan in seconds; this
     # never touches Pixelmator Pro, only the magick engine.
-    shapes = {"squares": 40000, "poster": 20000, "dots": 9000, "sketch": 30000, "mosaic": 3500, "glass": 1800}[style]
+    shapes = {"squares": 40000, "poster": 20000, "dots": 9000, "sketch": 30000, "mosaic": 7000, "glass": 3600}[style]
     result = _run([sys.executable, PXM, "paint", full, "--out", out, "--engine", "magick", "--shapes", str(shapes),
                    "--detail", "1024" if style == "squares" else "512", "--size", "2048", "--style", style], timeout=120)
     what = "40,000 squares" if style == "squares" else f"the {style} style"

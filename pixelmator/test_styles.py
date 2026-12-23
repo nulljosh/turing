@@ -77,6 +77,14 @@ class Draw(unittest.TestCase):
         ground = sum(1 for p in prims if min(p["box"][1], p["box"][3]) >= h * 2)
         self.assertGreater(ground, sky)
 
+    def test_the_tiniest_tiles_are_not_lost_in_the_grout(self):
+        """Mosaic and glass: an 8 px tile fills its whole cell, so a face keeps its eyes; a bigger one keeps its gap."""
+        for style in ("mosaic", "glass"):
+            _, (tiny, big) = styles.draw([(0, 0, 2, 2, "#808080"), (4, 4, 12, 12, "#808080")], 4, style)
+            self.assertEqual(tiny["box"], (0, 0, 7, 7), style)
+            self.assertGreater(big["box"][0], 16, style)
+            self.assertLess(big["box"][2], 47, style)
+
     def test_unknown_style_is_a_plain_error(self):
         """A style that does not exist names the ones that do."""
         with self.assertRaisesRegex(ValueError, "mosaic"):
