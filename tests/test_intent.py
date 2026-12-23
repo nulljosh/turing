@@ -196,6 +196,34 @@ class WiredIntoAgent(unittest.TestCase):
         self.assertEqual(result, "Noted.")
 
 
+class FamilyFirst(unittest.TestCase):
+    """tools_agent.agent() picks in two steps: a family, then a tool inside it."""
+
+    def test_every_model_tool_has_one_family_and_no_choice_is_huge(self):
+        """A new model tool needs a family, and no family or list of families outgrows the limit."""
+        named = [n for members in tools_agent.TOOL_FAMILIES.values() for n in members]
+        self.assertEqual(sorted(named), sorted(set(named)))
+        self.assertEqual(set(tools.model_tools()) - set(named), set())
+        self.assertLessEqual(len(tools_agent.TOOL_FAMILIES), 13)
+        self.assertLessEqual(max(map(len, tools_agent.TOOL_FAMILIES.values())), 12)
+
+    def test_a_family_opens_only_its_own_tools(self):
+        """Before a family is open the only choice is which one; after, its tools join."""
+        names = lambda family: [s["function"]["name"] for s in tools_agent._offered(family)]
+        self.assertEqual(names(None), ["open_family"])
+        self.assertEqual(names("files"), ["open_family", *tools_agent.TOOL_FAMILIES["files"]])
+
+    def test_opening_a_family_is_not_a_step(self):
+        """With one step allowed, she can still open a family and then use a tool in it."""
+        replies = _ollama_seq(_call("open_family", family="random_and_codes"), _call("flip_coin"), _say("unused"))
+        ran = []
+        with mock.patch.dict(tools.TOOLS, {"flip_coin": lambda: ran.append(1) or "Heads."}), \
+                mock.patch.object(tools, "_named_page", return_value=None), \
+                mock.patch("urllib.request.urlopen", replies):
+            tools_agent.agent("flip a coin and tell me", max_steps=1)
+        self.assertEqual(ran, [1])
+
+
 class WiredIntoScreenAgent(unittest.TestCase):
     """tools_screen_agent.screen_task(): a click/type proposal that carries attacker content is stopped
     before confirm, even though ordinary click targets are never blocked."""

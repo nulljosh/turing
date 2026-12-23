@@ -142,6 +142,40 @@ def _generate_hands(backend, model, tok, query):
     return out["choices"][0]["text"], 1.0
 
 
+# Two-step picking for agent(): a family first, then a tool inside it, so no one choice is much over twelve.
+TOOL_FAMILIES = {name: tuple(members.split()) for name, members in {
+    "web": "open_url web_search current_tab read_page list_tabs switch_tab read_tab check_page download_file research research_more save_research",
+    "documents": "read_file list_dir read_document find_in_document ask_document summarize translate write_document define_word word_count explain_codebase teach_me",
+    "files": "find_file recent_downloads folder_size move_file copy_file rename_file zip_file unzip_file trash_file reveal_in_finder",
+    "notes_calendar_mail": "new_note search_notes append_note new_reminder list_reminders complete_reminder calendar_today calendar_tomorrow add_event free_when unread_mail needs_attention",
+    "apps_and_day": "open_app quit_app running_apps dark_mode do_not_disturb clipboard screenshot timer weather morning_brief",
+    "sound": "say music set_volume list_voices set_voice trim_audio extract_audio add_music transcribe_video",
+    "mac_status": "battery disk_space uptime memory_usage cpu_load ip_address wifi_name system_info bluetooth_status set_bluetooth list_shortcuts list_mcp_tools",
+    "math_and_time": "calculate convert_units tip is_prime roman_numeral time_in convert_time current_date days_until date_math",
+    "random_and_codes": "flip_coin roll_dice random_number make_password make_uuid hash_text base64_encode base64_decode reverse_text shout morse_code json_pretty",
+    "images": "make_logo paint_image remove_background upscale_image enhance_image grayscale_image rotate_image flip_image resize_image crop_square convert_image image_info",
+    "3d_and_marks": "blender_info render_blend convert_3d make_3d text_3d make_symbol make_wordmark make_avatar",
+    "video": "video_info trim_video vertical_video mute_video make_gif speed_video cut_out_video join_videos caption_video compress_video still_frame",
+    "code_and_joshua_tree": "git_status recent_commits run_tests run_code open_prs open_in_editor jt_status jt_boot jt_stop jt_log jt_type jt_screenshot",
+}.items()}
+
+
+def _offered(family):
+    """The schemas for one turn of agent(): open_family, plus the tools of the family that is open. A model tool
+    no family names lands in "other", so a new tool is never out of reach."""
+    import tools  # here, not at the top: tools.py imports this module as it loads
+    menu = tools.model_tools()
+    families = dict(TOOL_FAMILIES)
+    rest = tuple(n for n in menu if not any(n in members for members in families.values()))
+    if rest:
+        families["other"] = rest
+    listing = "; ".join(f"{name}: {', '.join(n for n in members if n in menu)}" for name, members in families.items())
+    opener = {"type": "function", "function": {
+        "name": "open_family", "description": f"Get the tools of one family, then call one of them. Families: {listing}",
+        "parameters": {"type": "object", "properties": {"family": {"type": "string", "enum": list(families)}}, "required": ["family"]}}}
+    return [opener] + [tools._schema(menu[n]) for n in families.get(family, ()) if n in menu]
+
+
 def agent(task, max_steps=6, log=None, confirm=None):
     """Multi-step: let qwen3:8b drive TOOLS until it has an answer. None when it answers without using a tool."""
     import tools  # here, not at the top: tools.py imports this module as it loads
@@ -159,9 +193,12 @@ def agent(task, max_steps=6, log=None, confirm=None):
             log(f"  [tools.read_page({named})]")
         messages[1]["content"] += f"\n\nI already fetched {named} for you.{untrusted.fence(tools.read_page(named))}"
     acted = bool(named)
-    for _ in range(max_steps):
+    family, steps = None, 0
+    for _ in range(max_steps * 2):  # opening a family is not a step, so there is room for one before each
+        if steps == max_steps:
+            break
         body = json.dumps({"model": tools.AGENT_MODEL, "messages": messages, "stream": False, "think": False,
-                           "tools": [tools._schema(f) for f in tools.model_tools().values()]}).encode()
+                           "tools": _offered(family)}).encode()
         req = urllib.request.Request(tools.OLLAMA_CHAT, body, {"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=180) as r:
@@ -175,9 +212,14 @@ def agent(task, max_steps=6, log=None, confirm=None):
             # where the loss chart's data comes from and printing a half-written tool call as the reply. None
             # hands the question back to the answer chain, which looks things up instead.
             return re.sub(r"(?s)<think>.*?</think>", "", msg.get("content", "")).strip() if acted else None
-        acted = True
+        steps += any(c["function"]["name"] != "open_family" for c in calls)
         for c in calls:
             name, args = c["function"]["name"], c["function"].get("arguments") or {}
+            if name == "open_family":  # only changes what is offered next: nothing runs, so it is not acting
+                family = str(args.get("family") or "")
+                messages.append({"role": "tool", "tool_name": name, "content": f"Opened {family}. Call one of the tools offered now."})
+                continue
+            acted = True
             fn = tools.model_tools().get(name)
             # law 12: before confirm ever runs, an automatic check that a proposed WRITE traces to what the
             # user asked, not to something a reading tool's result talked her into proposing. A failed check
