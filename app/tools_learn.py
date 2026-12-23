@@ -32,6 +32,11 @@ def skill_for(topic):
                  and os.path.isfile(os.path.join(SKILL_DIR, f"samantha-skill-{name}", "adapters.safetensors"))), None)
 
 
+def skill_messages(name, topic):
+    """What a skill's head is asked: its system prompt and the topic. Its training rows (training/math_rows.py) use the same words."""
+    return [{"role": "system", "content": SKILL_HEADS[name][1]}, {"role": "user", "content": f"Teach me {topic}."}]
+
+
 def ask_skill(topic):
     """A lesson from the topic's own head, through MLX in this process, or None when no head takes it, its base is not
     cached (never a download mid-chat), ram_guard says no, or it fails: the caller then teaches the usual way."""
@@ -49,8 +54,7 @@ def ask_skill(topic):
             m, t = load(base, adapter_path=adapter)  # the folder, not the repo name: a half-cached base fails here instead of downloading
             _skill.update(name=name, m=m, t=t)
         from mlx_lm import generate
-        messages = [{"role": "system", "content": SKILL_HEADS[name][1]}, {"role": "user", "content": f"Teach me {topic}."}]
-        prompt = _skill["t"].apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
+        prompt = _skill["t"].apply_chat_template(skill_messages(name, topic), add_generation_prompt=True, tokenize=False)
         return generate(_skill["m"], _skill["t"], prompt=prompt, max_tokens=SKILL_MAX).strip() or None
     except Exception:
         return None
