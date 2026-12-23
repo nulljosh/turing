@@ -136,10 +136,10 @@ Ask her to draft something in our voice, or answer a question about one of our o
 - [ ] Picker trick: preference pairs. Every "wrong, I meant X" in ~/.samantha/feedback.jsonl is a bad pick and a good one; train on the pair with DPO (TRL) once there are 60+ rows, not just the good half
 - [ ] Outside benchmark: score her on the Berkeley Function Calling Leaderboard next to other small models, so her numbers are not only our own test sets
 - [ ] From Joshua's notebook (2026-10-04), key phrases she should handle:
-  - [ ] "open app X and handle xyz": open, then drive it with click_text/type_text through the screen agent, end to end
+  - [x] "open app X and handle xyz": open, then drive it with click_text/type_text through the screen agent, end to end (tools_routes.py, tools_screen_agent.open_app_and_task; tests/test_open_app_and_task.py)
   - [ ] Full app support: every app's main actions reachable by voice, not just open/switch/quit
   - [ ] Photoshop, Pixelmator, video and audio editors: real edits (trim a clip, cut audio, apply an adjustment), not just paint_image and transcribe
-  - [ ] "code feature in xyz project": the v6 coding harness (read the repo, edit, run tests, ask before writing), beyond today's write_code
+  - [x] "code feature in xyz project": the v6 coding harness (read the repo, edit, run tests, ask before writing), beyond today's write_code (tools_coder.route; tests/test_coder.py)
   - [ ] "make a promo video about xyz with these assets": ElevenLabs voice plus Higgsfield clips plus ffmpeg, the way the Turing promo was made; costs money, asks first with the price
   - [ ] "build me a game with Unreal Engine": hand off to the Unreal pipeline (the unreal-game skill) from her chat
 - [ ] Hugging Face page: publish the GGUF and the adapter with a model card (what she does, the measured numbers, the limits); needs Joshua's HF token
