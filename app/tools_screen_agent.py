@@ -124,7 +124,8 @@ def _run_job(task, max_steps, log, confirm, halted, own):
     tools_by_name = _tools()
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}]
     last, nudges = None, 0  # the previous step when it changed nothing; times she was told to act, not narrate
-    for _ in range(max_steps):
+    checked, ran = False, None  # her first "done" was checked; a real step ran (None: she has not tried one yet)
+    for step in range(max_steps):
         if halted():
             return STOPPED
         body = json.dumps({"model": MODEL, "messages": messages, "stream": False, "think": False,
@@ -148,6 +149,19 @@ def _run_job(task, max_steps, log, confirm, halted, own):
                 continue
             if last is not None and last[0] == "click_text":  # eval/screen_bench.py "dead": the last action changed nothing, yet she said done
                 return f"That didn't work: {last[0]} changed nothing on the screen, so I stopped. Take a look."
+            # The small model also quits with steps left (eval/screen_bench.py: login, cookies, search, form), so
+            # once per job she checks the asked job before stopping. She reads the screen for it only after a step the
+            # user said yes to; if she never tried a step, the reminder of the job goes alone.
+            again = not checked and step < max_steps - 1
+            seen = _look() if again and ran else None
+            if again and (seen or ran is None):
+                import tools_gui
+                checked = True
+                messages.append({"role": "user", "content": f"Check before you stop. The job was: {task}\n"
+                                 + (untrusted.fence(tools_gui.screen_change([], seen)) if seen else "")
+                                 + "If a step of that job is left, make the next tool call now. If the job is done or "
+                                   "blocked, give your full answer again."})
+                continue
             return said or "I stopped there."
         for c in calls:
             name, args = c["function"]["name"], c["function"].get("arguments") or {}
@@ -190,6 +204,7 @@ def _run_job(task, max_steps, log, confirm, halted, own):
                     if still and still == last:
                         return f"I got stuck: {name} did nothing twice in a row, so I stopped. Take a look at the screen."
                     last = still
+            ran = bool(ran or fn)
             if log:
                 log(f"  [{name}({', '.join(map(str, args.values()))})]")
             content = untrusted.fence(result) if name in untrusted.READING else str(result)
