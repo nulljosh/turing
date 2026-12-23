@@ -90,6 +90,15 @@ class OpenAppAndTask(unittest.TestCase):
         # Log should show open_app and the screen step
         self.assertTrue(any("open_app" in line for line in log))
 
+    def test_the_word_app_before_the_name(self):
+        """"open app notes and handle ..." opens Notes and drives it, and an app whose own name starts with "App" still wins."""
+        result, _ = self.run_task("open app notes and handle my shopping list")
+        self.assertIn(["open", "-a", "Notes"], self.run_calls)
+        self.assertIn("Made shopping list.", result)
+        tools.installed_apps = lambda: {"app store": "App Store", "notes": "Notes"}
+        self.assertEqual(tools._app_match("app store"), "App Store")
+        self.assertIsNone(tools._app_match("app nonexistent"))
+
     def test_multiple_apps_open_and_goal(self):
         """Test with different apps: Safari, Calculator, Mail."""
         for app_name, app_display in [("safari", "Safari"), ("calculator", "Calculator"), ("mail", "Mail")]:

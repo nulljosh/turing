@@ -79,6 +79,8 @@ def _app_match(name):
     # "photoshop" is what people call any photo editor: without Photoshop, it means the one this Mac has
     if not found and key in ("photoshop", "adobe photoshop"):
         return _app_match("pixelmator")
+    if not found and key.startswith("app "):  # "open app notes"; "app store" was already found by its own name
+        return _app_match(key[4:])
     return found
 
 

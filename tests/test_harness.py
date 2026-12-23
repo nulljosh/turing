@@ -360,6 +360,11 @@ class AgentGrounding(unittest.TestCase):
         self.assertEqual(tools.repair("append_note", "ideas\nproject ideas", "append ideas to the project ideas note"), "ideas\tproject ideas")
         self.assertFalse(tools._sound("music", "playing", "what kind of music do you like"))
         self.assertFalse(tools._sound("weather", "", "can you believe the weather today"))
+        # 2026-12-23: words she is asked to keep are not a sign of another tool; the command around them still is.
+        self.assertTrue(tools._sound("new_reminder", "call Mark", "remind me to call Mark"))
+        self.assertTrue(tools._sound("new_note", "research heat pumps", "make a note: research heat pumps"))
+        self.assertFalse(tools._sound("new_reminder", "call mom", "mark the call mom reminder as done"))
+        self.assertFalse(tools._sound("new_note", "eggs to my groceries note", "add a note saying eggs to my groceries note"))
         self.assertIn("Which project", tools.needs_target("open_in_editor", "this code project", "open this code project in my IDE"))
         with mock.patch.object(tools, "pick", return_value=("ask", "Which file? Name it.")):
             self.assertEqual(tools.do("trash this file"), "Which file? Name it.")
