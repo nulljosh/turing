@@ -1,4 +1,5 @@
 """Her 1.5B asks before acting when it was not sure of the tool name (tools_agent.UNSURE)."""
+import math
 import os
 import sys
 import unittest
@@ -18,6 +19,20 @@ class Unsure(unittest.TestCase):
         pieces = [('{"', 1.0), ("tool", 1.0), ('":', 1.0), (' "', 0.99), ("calc", 0.4), ('",', 1.0), (' "arg": "', 1.0), ("2+2", 0.2), ('"}', 1.0)]
         self.assertEqual(tools_agent._tool_confidence(pieces), 0.4)
         self.assertEqual(tools_agent._tool_confidence([("hello", 0.1)]), 1.0)
+
+    def test_a_family_first_reply_fits_and_picks_its_tool(self):
+        """A picker trained to name the family first gets room for the longer reply and a prompt with thinking off, as in training."""
+        pieces = [('{"family": "', 0.3), ("random_and_codes", 0.3), ('", "tool": "', 1.0), ("flip_coin", 0.9), ('", "arg": ""}', 1.0)]
+        stream = mock.Mock(return_value=[mock.Mock(text=t, token=0, logprobs=[math.log(p)]) for t, p in pieces])
+        tok = mock.Mock()
+        with mock.patch.dict(sys.modules, {"mlx_lm": mock.Mock(stream_generate=stream)}):
+            raw, sure = tools_agent._generate_hands("mlx", None, tok, "flip a coin")
+            with mock.patch.object(tools_agent, "_hands", ("mlx", None, tok)):
+                self.assertEqual(tools_agent.pick("flip a coin"), ("flip_coin", ""))
+        self.assertEqual(raw, "".join(t for t, _ in pieces))
+        self.assertAlmostEqual(sure, 0.9)  # the tool name's own sureness, not the family's
+        self.assertGreaterEqual(stream.call_args.kwargs["max_tokens"], 64)  # what the training kernel scores these rounds with
+        self.assertIs(tok.apply_chat_template.call_args.kwargs["enable_thinking"], False)
 
     def test_unsure_pick_needs_a_yes(self):
         """No one to ask: she does nothing. A no: nothing runs. A yes: it runs once."""
