@@ -32,8 +32,8 @@
         "documented": 19
       },
       "app/chat_pipe.py": {
-        "total": 19,
-        "documented": 19
+        "total": 21,
+        "documented": 21
       },
       "app/code_agent.py": {
         "total": 24,
@@ -104,8 +104,8 @@
         "documented": 8
       },
       "app/mac_apps.py": {
-        "total": 12,
-        "documented": 12
+        "total": 13,
+        "documented": 13
       },
       "app/mac_helper.py": {
         "total": 1,
@@ -552,8 +552,8 @@
         "documented": 1
       },
       "tests/live_apps.py": {
-        "total": 4,
-        "documented": 4
+        "total": 6,
+        "documented": 6
       },
       "tests/mock_pipe.py": {
         "total": 2,
@@ -728,8 +728,8 @@
         "documented": 32
       },
       "tests/test_mac_apps.py": {
-        "total": 5,
-        "documented": 5
+        "total": 6,
+        "documented": 6
       },
       "tests/test_mail_send.py": {
         "total": 26,
