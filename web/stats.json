@@ -1,5 +1,5 @@
 {
-  "version": "10.25.1",
+  "version": "10.25.2",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -120,8 +120,8 @@
         "documented": 15
       },
       "app/ram_guard.py": {
-        "total": 14,
-        "documented": 14
+        "total": 21,
+        "documented": 21
       },
       "app/robot.py": {
         "total": 6,
@@ -140,8 +140,8 @@
         "documented": 11
       },
       "app/tools_agent.py": {
-        "total": 13,
-        "documented": 13
+        "total": 14,
+        "documented": 14
       },
       "app/tools_apps.py": {
         "total": 16,
@@ -491,6 +491,10 @@
         "total": 15,
         "documented": 15
       },
+      "eval/small.py": {
+        "total": 6,
+        "documented": 6
+      },
       "eval/smoke_images.py": {
         "total": 5,
         "documented": 5
@@ -516,8 +520,8 @@
         "documented": 1
       },
       "tests/live_apps.py": {
-        "total": 2,
-        "documented": 2
+        "total": 4,
+        "documented": 4
       },
       "tests/mock_pipe.py": {
         "total": 2,
@@ -918,6 +922,14 @@
       "training/shell_rows.py": {
         "total": 6,
         "documented": 6
+      },
+      "training/talk_rows.py": {
+        "total": 14,
+        "documented": 14
+      },
+      "training/talk_teacher.py": {
+        "total": 8,
+        "documented": 8
       },
       "training/teacher_phrasings.py": {
         "total": 5,

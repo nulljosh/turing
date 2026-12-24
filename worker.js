@@ -815,7 +815,7 @@ async function flux(env, model, plan) {
 async function draw(env, ctx, q) {
   const wont = answer => Response.json({ answer }, { status: 400 });
   if (NOT_DRAWN.test(q)) return wont("I won't draw that one. Try something else.");
-  const key = new Request(`${HOME}/__draw.v2/${encodeURIComponent(q.toLowerCase())}`);
+  const key = new Request(`${HOME}/__draw.v3/${encodeURIComponent(q.toLowerCase())}`);
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const picture = (image) => Response.json({ image: "data:image/jpeg;base64," + image }, { headers: { "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });

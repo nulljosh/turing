@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-24: v10.25.2 Pictures get the count right for small groups: five apples and two pears, four kittens, six friends round a fire. Past seven or so she can still be one or two off. A training track for her own small model is ready too (all of Fieldbook, open conversation data, lessons in her voice); its first round waits for free Kaggle hours.
 - 2026-12-24: v10.25.1 On the site she knows how old someone is, who they married and who runs a country or a company now: she opens the right page, reads the part that matters and works the age out from the birth date.
 - 2026-12-24: v10.25.0 Samantha holds a conversation on the site: she answers how you feel, remembers what was said before, and "how old is he" knows who he is. Pictures are made by a better model from a proper plan, shown whole after the squares, and "make it night time" changes the last one. 57 test conversations check it every week.
 - 2026-12-23: v10.24.3 Anything typed or pressed in a terminal asks by itself, and so do Enter, Space and Delete where they can send, press or delete. Every step she takes in an app or on a website is kept in a journal.

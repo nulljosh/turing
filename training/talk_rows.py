@@ -23,6 +23,8 @@ SMALL_SYSTEM = ("You are Samantha, a small assistant who lives on this computer.
 ASKED = "so what's {n} actually about?"   # the exam's wording, in no lesson
 NOT_HER = re.compile(r"(?i)as an ai\b|language model|open ?assistant|laion|chat ?gpt|openai|how (?:can|may) i (?:help|assist)|i'm an ai\b|i am an ai\b|https?://|knowledge cutoff")
 A_FACT = re.compile(r"(?i)^(?:who|whom|whose|when|where|how (?:many|much|old|tall|far|long)|what (?:year|date|is the (?:capital|population|name|largest|biggest|tallest))|which)\b")
+MADE_UP = re.compile(r"(?i)\bi (?:missed it|forgot|let it slide|lost track|just checked|already (?:did|set|sent|added)|remember(?: when| that| you))\b|\byou (?:told|mentioned|asked) me (?:once|before|last|yesterday|earlier today)\b|\blast time (?:you|we)\b"
+                     r"|\b(?:got|been|was) (?:cleared|deleted|wiped)\b|\bnothing in it now\b|\b(?:on|in) (?:the|your) (?:list|calendar|notes) now\b|\b(?:it|that|music|timer|reminder|playlist|alarm)(?:'s| is) (?:set|saved|added|going|playing|running|on|open|up)(?: now)?[.,!]")   # she can't see or remember these
 GREETING = re.compile(r"(?i)^(?:hi|hello|hey|good (?:morning|evening|afternoon))\b[^?]{0,30}$")
 
 
@@ -133,12 +135,12 @@ def assistant_rows(messages, limit=3):
 
 
 def her_rows(lines, most=0.02):
-    """Her own conversations, minus the ones that would teach her a tic: no opening of three words may start more than `most` of her replies."""
+    """Her own conversations, minus the ones where she claims what she can't see or remember, and the ones that would teach her a tic: no opening of three words may start more than `most` of her replies."""
     convs, seen, rows = [json.loads(line)["turns"] for line in lines if line.strip()], {}, []
     cap = max(3, int(most * sum(len(c) // 2 for c in convs)))
     for turns in convs:
         opens = [" ".join(t.lower().split()[:3]) for t in turns[1::2] if not re.match(r"LOOKUP|DO:", t)]
-        if any(seen.get(o, 0) >= cap for o in opens):
+        if any(seen.get(o, 0) >= cap for o in opens) or any(MADE_UP.search(t) for t in turns[1::2]):
             continue
         for o in opens:
             seen[o] = seen.get(o, 0) + 1
@@ -180,6 +182,7 @@ def check_rows():
             {"message_id": "c", "parent_id": "a", "role": "assistant", "lang": "en", "text": "Go for a walk.", "rank": 0}, {"message_id": "d", "parent_id": None, "role": "prompter", "lang": "es", "text": "hola"}]
     assert [m["content"] for m in assistant_rows(tree)[0]["messages"][1:]] == ["how do i relax", "Go for a walk."] and len(assistant_rows(tree)) == 1
     assert len(her_rows([json.dumps({"turns": ["x", f"Oh no, not {i}"]}) for i in range(100)])) == 3
+    assert not her_rows([json.dumps({"turns": ["you never reminded me", "I missed it. You told me once."]})]) and her_rows([json.dumps({"turns": ["play something", "DO: play music"]})])
     print("ok: the lessons, the exam kept apart, and the filters")
 
 

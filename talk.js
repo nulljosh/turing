@@ -93,7 +93,8 @@ SHAPE: square, wide or tall
 PROMPT: <one paragraph, 40 to 90 words>
 
 The prompt:
-- Keep every thing they asked for: subject, count, colours, place, time, action, mood, style. Never swap or drop one. For a count of three or more, name the number and lay them out so each one is in plain view and can be counted, side by side in a row or in two rows with gaps between them, none hidden or cut off: "exactly five red apples in a row, one, two, three, four, five, then two green pears beside them". Say where each subject is.
+- Keep every thing they asked for: subject, count, colours, place, time, action, mood, style. Never swap or drop one. Say where each subject is.
+- A count from four to ten comes out wrong unless you split it. Pick SHAPE: wide, put them in two rows with wide gaps, none hidden, and give each row its own small number, then the total: "Back row: three red apples. Front row: two red apples on the left and two green pears on the right. Seven pieces of fruit in all." Animals, people and toys can each get a colour or a feature instead, listed from left to right: "a golden puppy, a black puppy, a brown puppy, a white puppy". Things they gave one colour keep that colour.
 - With no style named, make it a photograph: a believable moment, where the light comes from, the lens and distance, real textures, small imperfections. Skin, fur and hands look natural. Avoid the words masterpiece, 8k, hyperrealistic, stunning.
 - With a style named (sketch, oil, pixel art, cartoon), describe that medium and drop the camera words.
 - One clear subject, whole and inside the frame unless they ask for a close-up, a simple composition, a background that belongs there.
