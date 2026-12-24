@@ -302,8 +302,8 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `docs/roadmap.md` | The plan, the majors and the open gaps. |
 | `docs/SAFETY.md` | What she will not do, and how to report a hole. |
 | `web/badge.svg` | Footer badge, engraved-style, white on black: Samantha in profile inside an ornate oval frame with SAMANTHA/TURING ribbons, and since 4.8 a starfield of constellations around her that grows at every minor version. Built by `app/tools_badge.py`, never hand-edited. |
-| `install/install.sh` | One-line Linux install: clones the repo to ~/samantha, builds a venv, installs llama-cpp-python (prebuilt CPU wheel), downloads her GGUF tool picker from the `portable` release, starts chat. |
-| `install/install.ps1` | The same one-line install for Windows PowerShell. |
+| `install/install.sh` | One-line Linux install: clones the repo to ~/samantha, builds a venv, installs llama-cpp-python (prebuilt CPU wheel), downloads her GGUF tool picker from the `portable` release in one of three sizes by the computer's memory (BENCHMARKS, "Three sizes"), starts chat. Run again, it swaps in the right size. |
+| `install/install.ps1` | The same one-line install for Windows PowerShell, with the same three sizes. |
 | `install/samantha` | The `samantha` command (symlink it into your PATH): `samantha` chats (app/chat.py), `samantha code [folder]` codes (app/code_cli.py), `samantha serve` starts her local model. On an Intel Mac, with no MLX, the model is llama.cpp's `llama_cpp.server` over `models/coder-3b-q4.gguf` (Qwen2.5-Coder-3B, 2 GB), logs in ~/Library/Logs/Samantha. Nothing calls a website. |
 | `web/sw.js` | Service worker for the installed app: network first, cache as the offline fallback, leaves /api, the promo video and cross-origin alone. |
 | `web/manifest.webmanifest` | Makes the landing page an installable app (Windows, Linux, Android, Mac) through Chrome or Edge's Install app. |
