@@ -298,13 +298,14 @@ final class Samantha: ObservableObject {
 
 /// The window's colors, the same tokens as the top of web/landing.css.
 private enum Look {
-    static let muted = Color(light: 0x3F5D70, dark: 0xA7C4D6)
-    static let paper = Color(light: 0xF6FBFD, dark: 0x001F38)
-    static let accent = Color(light: 0xCE325D, dark: 0xCE325D)
-    /// Small marks only: blue, teal, yellow, orange.
-    static let cells = [Color(light: 0x1F6FB2, dark: 0x56A3E8), Color(light: 0x007779, dark: 0x35BFB8), Color(light: 0x8A6A00, dark: 0xF8D03C), Color(light: 0xB4540A, dark: 0xF99A4B)]
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
-    static let card = Color(light: 0xFFFFFF, dark: 0x052B47)
+    static let muted = Color(light: 0x46617C, dark: 0xA9C1DA)
+    static let paper = Color(light: 0xF7FAFE, dark: 0x001A35)
+    static let accent = Color(light: 0xFF9A3D, dark: 0xFF9A3D)
+    static let link = Color(light: 0x1D5FA8, dark: 0xFFB878)   // thin things, where orange is too pale on white
+    /// Small marks only: blue, teal, yellow, coral.
+    static let cells = [Color(light: 0x1D5FA8, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x7D5800, dark: 0xF8D03C), Color(light: 0xB23A2A, dark: 0xF47A6A)]
+    static let onAccent = Color(light: 0x00203F, dark: 0x00203F)
+    static let card = Color(light: 0xFFFFFF, dark: 0x06264A)
     static let column: CGFloat = 720   // her text never runs wider than you can read
 }
 
@@ -512,7 +513,7 @@ struct ChatView: View {
         } detail: { chat }
         .frame(minWidth: 680, minHeight: 480)
         .font(Typeface.font(.body))
-        .tint(Look.accent)
+        .tint(Look.link)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .sheet(isPresented: $samantha.pairing) { PairSheet(samantha: samantha) }
         .animation(calm(.spring(duration: 0.35)), value: samantha.pending == nil)

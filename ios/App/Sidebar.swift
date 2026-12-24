@@ -85,7 +85,7 @@ struct ModelCard: View {
             switch store.model.state {
             case .downloading(let f):
                 HStack { Text("Downloading").font(Theme.title); Spacer(); Text("\(Int(f * 100))%").font(Theme.body).monospacedDigit().foregroundStyle(Theme.muted) }
-                ProgressView(value: f).tint(Theme.accent)
+                ProgressView(value: f).tint(Theme.link)
                 Text("Keep the app open. My exact tools work while you wait.").font(Typeface.sized(15, relativeTo: .subheadline)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             case .failed(let why):
                 Text("The download stopped").font(Theme.title)
@@ -121,7 +121,7 @@ struct ModelRow: View {
         case .downloading(let f):
             VStack(alignment: .leading, spacing: 6) {
                 Text("Downloading, \(Int(f * 100))%").font(Theme.body)
-                ProgressView(value: f).tint(Theme.accent)
+                ProgressView(value: f).tint(Theme.link)
             }
         case .ready:
             Label("Ready. Her picker and a 1.5B instruct model run on this iPhone.", systemImage: "checkmark.circle").foregroundStyle(Theme.ink)
@@ -173,7 +173,7 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .font(Theme.body)
-            .tint(Theme.accent)
+            .tint(Theme.link)
             .navigationTitle("Settings")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
