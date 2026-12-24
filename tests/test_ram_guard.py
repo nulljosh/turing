@@ -40,6 +40,10 @@ with tempfile.TemporaryDirectory() as d:  # a 500 MB box inside a bigger one: th
         with open(os.path.join(d, ".samantha", "no-models"), "w"):
             pass
         assert g.switched_off(), "a no-models file must switch models off"
+room = dict(running=lambda: [], env={}, off=lambda: False, memsize=lambda: 512 * 2**20)  # her smallest picker on a 500 MB computer
+assert g.room_for(281e6, available=lambda: 400e6, **room)[0], "281 MB runs at full speed in 367 MB"
+assert not g.room_for(281e6, available=lambda: 330e6, **room)[0], "in 315 MB it reads its file over and over"
+assert not g.room_for(531e6, available=lambda: 400e6, **room)[0], "the full picker does not fit there"
 if sys.platform != "darwin":  # the real readers, on GitHub's Linux and Windows
     assert g.read_memsize() > g.GB and 0 < g.read_available() <= g.read_memsize() and isinstance(g.read_running(), list)
 assert g.file_bytes("/no/such/model.gguf", 123) == 123
