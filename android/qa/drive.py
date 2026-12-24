@@ -15,6 +15,7 @@ ID = "com.nulljosh.samantha"
 PAIR = "samantha://pair?host=10.0.2.2\\&port=8128\\&token=" + "a" * 64
 os.makedirs(OUT, exist_ok=True)
 failed = []
+boxes = []  # what other apps' "isn't responding" boxes said, each one closed
 
 
 def adb(*cmd):
@@ -51,6 +52,7 @@ def someone_else_froze(seen):
     if not box or not button or box.startswith("Samantha"):
         return False
     print("     closed a box: " + box, flush=True)
+    boxes.append(box)
     sh("input", "tap", str(button[1]), str(button[2]))
     time.sleep(2)
     return True
@@ -103,12 +105,19 @@ def tap(text, wait=15):
 
 
 def say(text):
-    """Types one line to her and sends it."""
-    tap("Ask Samantha")
+    """Types one line to her and sends it. Another app's box can cover the page halfway and swallow the typing: then, and only
+    then, the line is cleared and typed again."""
     quoted = text.replace(" ", "%s")
-    sh("input", "text", "'" + quoted.replace("'", "'\\''") + "'")
-    tap("Send")
-    time.sleep(1)
+    for _ in range(3):
+        before = len(boxes)
+        tap("Ask Samantha")
+        sh("input", "text", "'" + quoted.replace("'", "'\\''") + "'")
+        tap("Send")
+        time.sleep(1)
+        someone_else_froze(words())
+        if len(boxes) == before or find(text, 2):
+            return
+        sh("input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * 80)
 
 
 def start(*extra):
