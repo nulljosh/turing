@@ -6,7 +6,7 @@ A small, private AI that lives on your computer and does things for you. You cal
 
 [![test](https://github.com/nulljosh/turing/actions/workflows/test.yml/badge.svg)](https://github.com/nulljosh/turing/actions/workflows/test.yml)
 [![release](https://img.shields.io/github/v/release/nulljosh/turing?label=release&color=3352ff)](https://github.com/nulljosh/turing/releases)
-[![weights](https://img.shields.io/badge/weights-Hugging%20Face-3352ff?logo=huggingface)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
+[![model](https://img.shields.io/badge/model-samantha--hands--1.5b-3352ff?logo=huggingface&logoColor=white)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
 [![license](https://img.shields.io/badge/license-Apache%202.0-3352ff)](LICENSE)
 
 [![Samantha looks up Alan Turing on Wikipedia, finds the latest Python, types in Notepad, asks before deleting a file, draws, and answers in six languages](docs/trailer.gif)](https://turing.jaybulb.com)
