@@ -16,17 +16,12 @@ BASELINE="eval/baseline.json"
 # Run all checks and collect results
 echo "=== fast checks ==="
 
-OUT=$(python3 tests/test_chat.py 2>&1 | tail -1)
-CHAT=$(echo "$OUT" | cut -d/ -f1)
-
-OUT=$(python3 eval/actions.py 2>&1 | tail -1)
-ACTIONS=$(echo "$OUT" | cut -d/ -f1)
-
-OUT=$(python3 eval/web_parity.py 2>&1 | tail -1)
-PARITY=$(echo "$OUT" | cut -d/ -f1)
-
-OUT=$(SAMANTHA_HEADLESS=1 python3 app/tools.py 2>&1 | tail -1)
-TOOLS_OK=$([ "$OUT" = "tools ok" ] && echo "1" || echo "0")
+# None of these needs another's result, so they run side by side; every one still runs and every failure still stops here.
+W=$(mktemp -d); trap 'rm -rf "${W:?}"' EXIT
+python3 tests/test_chat.py >"$W/chat" 2>&1 & P1=$!
+python3 eval/actions.py >"$W/actions" 2>&1 & P2=$!
+python3 eval/web_parity.py >"$W/parity" 2>&1 & P3=$!
+SAMANTHA_HEADLESS=1 python3 app/tools.py >"$W/tools" 2>&1 & P4=$!
 
 # The docs rule: 100 percent of functions and classes documented, or nothing ships.
 python3 scripts/stats.py --check || { echo "FAIL docs coverage below 100 percent"; exit 1; }
@@ -35,6 +30,12 @@ python3 scripts/stats.py --check || { echo "FAIL docs coverage below 100 percent
 python3 eval/laws.py || { echo "FAIL a law in docs/SAFETY.md is broken"; exit 1; }
 # a workflow that does not parse fails every CI run silently (v10.8.3 to v10.10.0 never deployed): parse them all
 ruby -ryaml -e 'Dir[".github/workflows/*.yml"].each { |f| YAML.load_file(f) }' || { echo "FAIL a workflow in .github/workflows does not parse"; exit 1; }
+
+wait $P1 || true; wait $P2 || true; wait $P3 || true; wait $P4 || true   # the counts below are what decides
+CHAT=$(tail -1 "$W/chat" | cut -d/ -f1)
+ACTIONS=$(tail -1 "$W/actions" | cut -d/ -f1)
+PARITY=$(tail -1 "$W/parity" | cut -d/ -f1)
+TOOLS_OK=$([ "$(tail -1 "$W/tools")" = "tools ok" ] && echo "1" || echo "0")
 
 HANDS_PASSED=""
 HANDS_PAST=""

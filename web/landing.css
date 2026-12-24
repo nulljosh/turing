@@ -213,7 +213,7 @@ details.more p { color: var(--muted); padding: 0 0 var(--s-3); max-width: 62ch; 
 
 /* footer, laid out like Joshua Tree's: the mark and a line, a directory, the small print, then her machine across the page */
 footer { padding: var(--s-6) 0 0; overflow: hidden; }
-.foot-lead { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 32px; padding-bottom: var(--s-5); }
+footer .foot-lead { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 32px; padding-bottom: var(--s-5); }
 .foot-lead h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; }
 .foot-lead p { margin-top: 12px; max-width: 60ch; color: var(--muted); }
 .foot-dir { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 24px; padding-bottom: 56px; }
@@ -372,6 +372,7 @@ canvas { display: block; }
   .lang { padding: 14px; font-size: 15px; align-content: start; }
   .lang b { font-size: 20px; }
   .sec { padding: var(--s-5) 0; }
+  h2, .band h2 { font-size: clamp(30px, 9.2vw, 38px); line-height: 1.05; }   /* every heading fits on one line of a phone */
   .langs-sec { padding-top: 0; }
   .band, .tape { margin-top: var(--s-5); }
   .plats { margin-top: var(--s-4); }
@@ -383,7 +384,7 @@ canvas { display: block; }
   .band-art .shot:last-child { display: none; }
   #desk-vol { display: none; }
   .band { width: 100%; border-inline: 0; border-radius: 0; }
-  .foot-lead { grid-template-columns: 1fr; gap: 24px; }
+  footer .foot-lead { grid-template-columns: 1fr; gap: 24px; padding-bottom: 40px; }
   .foot-lead img { width: 56px; height: 56px; }
   .foot-dir { grid-template-columns: repeat(2, 1fr); }
 }
