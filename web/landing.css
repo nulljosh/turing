@@ -1,17 +1,17 @@
-/* Turing landing. Deep teal for the big fields, raspberry for anything you press or said, on clrs.cc navy. Blue, teal,
-   yellow and orange stay as small as the cells of the tape. No purple. */
+/* Turing landing. Navy, one orange for anything you press or said, and blue, teal, yellow and coral as small as the cells
+   of the tape. The same orange in dark and light, always with navy text on it. No purple, no teal fields. */
 :root {
   color-scheme: dark;
-  /* the tape's cells: c1 raspberry (white on it), c2 blue, c3 teal, c4 yellow, c5 orange (ink on those four) */
-  --c1: #ce325d; --c2: #56a3e8; --c3: #35bfb8; --c4: #f8d03c; --c5: #f99a4b;
-  --c1-lit: #fd9eb1; --c2-lit: #91c3f7; --c3-lit: #68dcd2; --c4-lit: #f9d85e; --c5-lit: #fdb67c;
-  --bg: #001f38; --bg2: #0a3652; --card-bg: #052b47; --fg: #eef6fb; --muted: #a7c4d6; --line: #1c4a67;
-  --accent: #fd9eb1; --on-accent: #fff; --btn: var(--c1); --btn-hover: #b4244e; --ember: #fd9eb1; --ember-ink: #fd9eb1;
-  --tk-k: #fd9eb1; --tk-s: #68dcd2; --tk-n: #91c3f7; --tk-c: #a7c4d6;
-  --ink: #00233d; --field: #007779; --on-field: #fff; --field-soft: #01424f; --field-line: #17606d;
-  --band-art: #68dcd2;
-  --hero-btn: #fff; --on-hero-btn: #00233d; --hero-btn2: #001f38; --on-hero-btn2: #fff; --dock: #01434f; --dock-key: #001f38;
-  --desk-hover: rgba(0, 31, 56, .35); --dots: .12; --scan: rgba(0, 25, 40, .12); --shade: rgba(0, 14, 25, .38); --scene: #99e0e0; --scene-hot: #fd9eb1;
+  /* the tape's cells, navy ink on every one: c1 orange, c2 blue, c3 teal, c4 yellow, c5 coral */
+  --c1: #ff9a3d; --c2: #56a3e8; --c3: #35bfb8; --c4: #f8d03c; --c5: #f47a6a;
+  --c1-lit: #ffb878; --c2-lit: #91c3f7; --c3-lit: #68dcd2; --c4-lit: #f9d85e; --c5-lit: #ffab9f;
+  --bg: #001a35; --bg2: #0b3158; --card-bg: #06264a; --fg: #f0f6fc; --muted: #a9c1da; --line: #1d4570;
+  --accent: #ffb878; --on-accent: #00203f; --btn: var(--c1); --btn-hover: #ffb267; --ember: #ffb878; --ember-ink: #ffb878;
+  --tk-k: #ffb878; --tk-s: #68dcd2; --tk-n: #91c3f7; --tk-c: #a9c1da;
+  --ink: #00203f; --field: #0f3f73; --on-field: #fff; --field-soft: #0b2f58; --field-line: #25527f;
+  --band-art: #91c3f7;
+  --hero-btn: var(--c1); --on-hero-btn: var(--ink); --hero-btn2: #001a35; --on-hero-btn2: #fff; --dock: #0a2d55; --dock-key: #001a35;
+  --desk-hover: rgba(0, 26, 53, .35); --dots: .12; --scan: rgba(0, 20, 45, .12); --shade: rgba(0, 12, 28, .38); --scene: #7fb2e6; --scene-hot: #ff9a3d;
 
   --ring: color-mix(in srgb, var(--accent) 60%, transparent);
   --r-sm: 6px; --r-md: 10px; --r-pill: 999px; --r-sq: 12px;
@@ -22,13 +22,13 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --c1-lit: #b4244e; --c2-lit: #1f62ab; --c3-lit: #016e6b; --c4-lit: #8a5a00; --c5-lit: #a8480c;
-  --bg: #f6fbfd; --bg2: #dff1f6; --card-bg: #fff; --fg: #00233d; --muted: #3f5d70; --line: #c8e2ea;
-  --accent: #b4244e; --ember: #b4244e; --ember-ink: #b4244e;
-  --tk-k: #b4244e; --tk-s: #016e6b; --tk-n: #1f62ab; --tk-c: #3f5d70;
-  --field: #84d9d8; --on-field: #00233d; --field-soft: #d2f1f3; --field-line: #a9d9dc;
-  --hero-btn: var(--c1); --on-hero-btn: #fff; --hero-btn2: #fff; --on-hero-btn2: #00233d; --dock: #eaf8fa; --dock-key: #00233d;
-  --desk-hover: rgba(255, 255, 255, .4); --dots: .06; --scan: rgba(10, 90, 100, .08); --shade: rgba(8, 55, 75, .2); --scene: #017a80; --scene-hot: #ce325d;
+  --c1-lit: #1d5fa8; --c2-lit: #1d5fa8; --c3-lit: #016e6b; --c4-lit: #7d5800; --c5-lit: #b23a2a;
+  --bg: #f7fafe; --bg2: #e3eff9; --card-bg: #fff; --fg: #00254a; --muted: #46617c; --line: #cfe1f0;
+  --accent: #1d5fa8; --ember: #1d5fa8; --ember-ink: #1d5fa8;
+  --tk-k: #1d5fa8; --tk-s: #016e6b; --tk-n: #b23a2a; --tk-c: #46617c;
+  --field: #b5d7f6; --on-field: #00254a; --field-soft: #dcedfb; --field-line: #b4d2ec;
+  --hero-btn2: #fff; --on-hero-btn2: #00254a; --dock: #f0f7fd; --dock-key: #00254a;
+  --desk-hover: rgba(255, 255, 255, .4); --dots: .06; --scan: rgba(20, 70, 120, .07); --shade: rgba(10, 50, 95, .2); --scene: #2b6cb0; --scene-hot: #f0801a;
 }
 @font-face { font-family: "Samantha Sans"; src: url(fonts/SamanthaSans-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Samantha Sans"; src: url(fonts/SamanthaSans-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
@@ -42,7 +42,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 p { margin: 0; }
 a { color: inherit; text-decoration-color: var(--ember); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 a:hover { color: var(--ember-ink); }
-::selection { background: var(--c1); color: #fff; }
+::selection { background: var(--c1); color: var(--ink); }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--fg); color: var(--bg); padding: 10px 14px; border-radius: 8px; z-index: 100; font-weight: 600; text-decoration: none; }
 .skip:focus { left: 8px; }
 .inner { max-width: var(--wrapw); margin: 0 auto; padding: 0 var(--s-3); }
@@ -113,9 +113,9 @@ section.lit { animation: lit 1.6s ease-out; }
 .hero .btn-solid, .hero .btn-solid:hover { background: var(--hero-btn); color: var(--on-hero-btn); }
 .hero-stop { position: absolute; z-index: 3; right: 18px; top: 18px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--ink); color: #fff; font: 600 14px/1 var(--font); cursor: pointer; }
 .hero-stop[hidden] { display: none; }
-.hero-stop:hover { background: #001f38; }
+.hero-stop:hover { background: #001a35; }
 .hero.playing .desk, .hero.playing .desk-space, .hero.playing .hero-copy { position: static; }
-.hero.playing .hero-film { position: absolute; inset: 0; z-index: 2; aspect-ratio: auto; max-width: none; margin: 0; border: 0; border-radius: 0; background: #001f38; visibility: visible; }
+.hero.playing .hero-film { position: absolute; inset: 0; z-index: 2; aspect-ratio: auto; max-width: none; margin: 0; border: 0; border-radius: 0; background: #001a35; visibility: visible; }
 .hero.playing .hero-film .win-bar { display: none; }
 .hero.playing .hero-video { object-fit: contain; }
 .hero.playing .desk { visibility: hidden; }
@@ -175,8 +175,8 @@ section.lit { animation: lit 1.6s ease-out; }
 .tile code { font: 600 14px var(--mono); }
 .says { display: grid; gap: 8px; margin-top: auto; padding-top: var(--s-2); justify-items: start; }
 .say { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 18px; background: var(--line); color: var(--fg); font: 500 14px/1.35 var(--font); text-align: left; cursor: pointer; transition: background .12s, color .12s; }
-.say:hover, .lang:hover { background: var(--c1); color: #fff; }
-.lang:hover span { color: #fff; }
+.say:hover, .lang:hover { background: var(--c1); color: var(--ink); }
+.lang:hover span { color: var(--ink); }
 .say:focus-visible, .lang:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
 .langs-sec { padding-top: 0; }
 .langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-4); }
@@ -186,7 +186,7 @@ section.lit { animation: lit 1.6s ease-out; }
 
 /* the tape from her icon: cells run past, one at a time, and the head in the middle holds the one it reads */
 .tape { position: relative; height: 104px; margin: var(--s-5) 0 0; overflow: hidden; }
-.tape i { position: absolute; top: 17px; left: calc(50% - 2032px); width: 4464px; height: 64px; background: url(tape.svg?v=2) 0 0 / 400px 64px repeat-x; animation: tape 10s cubic-bezier(.6, 0, .2, 1) infinite; }
+.tape i { position: absolute; top: 17px; left: calc(50% - 2032px); width: 4464px; height: 64px; background: url(tape.svg?v=3) 0 0 / 400px 64px repeat-x; animation: tape 10s cubic-bezier(.6, 0, .2, 1) infinite; }
 .tape::after { content: ""; position: absolute; left: 50%; top: 5px; width: 88px; height: 88px; box-sizing: border-box; transform: translateX(-50%); border: 8px solid var(--fg); border-radius: 26px; }
 @keyframes tape { 0%, 12% { transform: translateX(0); } 20%, 32% { transform: translateX(-80px); } 40%, 52% { transform: translateX(-160px); } 60%, 72% { transform: translateX(-240px); } 80%, 92% { transform: translateX(-320px); } 100% { transform: translateX(-400px); } }
 @media (prefers-reduced-motion: reduce) { .tape i { animation: none; } }
@@ -250,7 +250,7 @@ canvas { display: block; }
 .chat-message-content { color: var(--fg); }
 .chat-logo { margin: 8px 0; text-align: center; }
 .chat-logo svg { width: 160px; height: 160px; }
-.chat-user { width: fit-content; max-width: 85%; margin-left: auto; padding: 8px 14px; background: var(--c1); color: #fff; border-radius: 18px; }
+.chat-user { width: fit-content; max-width: 85%; margin-left: auto; padding: 8px 14px; background: var(--c1); color: var(--ink); border-radius: 18px; }
 .chat-source { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .chat-code { position: relative; margin: 8px 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
 .chat-code pre { margin: 0; padding: 12px 64px 12px 12px; font: 13px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
@@ -276,7 +276,7 @@ canvas { display: block; }
 .sam:has(.chat-user) .tries { display: none; }
 .auto .sam .tries { display: grid; }
 .blank .desk-paint-info { visibility: hidden; }
-.film-you { flex: none; max-width: 85%; margin-left: auto; padding: 8px 14px; border-radius: 18px; background: var(--c1); color: #fff; }
+.film-you { flex: none; max-width: 85%; margin-left: auto; padding: 8px 14px; border-radius: 18px; background: var(--c1); color: var(--ink); }
 .film-she { flex: none; min-height: 1.5em; }
 .film-note { display: none; }
 .auto .film-note { display: block; }
@@ -287,7 +287,7 @@ canvas { display: block; }
 .dock { grid-area: dock; justify-self: center; display: flex; gap: 10px; margin: 0 16px 16px; padding: 10px 12px 13px; border-radius: 22px; background: var(--dock); }
 .app { position: relative; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 13px; background: var(--cell); cursor: pointer; transition: transform .15s; }
 .app svg { display: block; width: 26px; height: 26px; margin: auto; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.app[data-app="Paint"] svg, .app[data-app="Calendar"] svg, .app[data-app="Terminal"] svg { stroke: #fff; }
+.app[data-app="Terminal"] svg { stroke: #fff; }
 .app:hover { transform: translateY(-4px); }
 .app.open::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--on-field); }
 .app:focus-visible, .desk-icon:focus-visible { outline: 3px solid var(--on-field); outline-offset: 2px; }
@@ -330,7 +330,7 @@ canvas { display: block; }
 .win-keys button, .win-clear { min-height: 42px; border: 0; border-radius: 12px; background: var(--line); color: var(--fg); font-size: 16px; cursor: pointer; }
 .win-keys button:hover { background: color-mix(in srgb, var(--line) 70%, var(--fg)); }
 .win-keys .op { color: var(--accent); }
-.win-keys .go { background: var(--c1); color: #fff; }
+.win-keys .go { background: var(--c1); color: var(--ink); }
 .win-clear { min-height: 32px; margin-bottom: 8px; padding: 0 12px; font-size: 13px; }
 .win-sum { display: block; min-height: 44px; font-size: 32px; font-variant-numeric: tabular-nums; text-align: right; overflow: hidden; text-overflow: ellipsis; }
 .win-do { display: flex; align-items: center; gap: 6px; min-height: 36px; }
@@ -339,7 +339,7 @@ canvas { display: block; }
 .win-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
 .win-month i { color: var(--muted); font-style: normal; }
 .win-month span { padding: 5px 0; border-radius: 8px; }
-.win-month .on { background: var(--c1); color: #fff; font-weight: 600; }
+.win-month .on { background: var(--c1); color: var(--ink); font-weight: 600; }
 .win-body.term { font: 13px/1.5 var(--mono); min-height: 190px; }
 .win-log { white-space: pre-wrap; overflow-wrap: anywhere; }
 .win-log .you { color: var(--accent); }
@@ -465,3 +465,5 @@ canvas { display: block; }
 .win-keys .op:hover { color: var(--fg); }
 .band { --band: var(--field-soft); --band-sub: color-mix(in srgb, var(--fg) 78%, var(--field-soft)); --band-line: var(--field-line); border-color: var(--field-line); }
 .nav-steps .done, .nav-steps .now, .nav-text .nav-hit { color: var(--ink); }
+/* the last screen is a band of its own, so the page does not fade out to white. The dot scene takes its paper from --bg */
+footer { --bg: var(--field-soft); --line: var(--field-line); background: var(--bg); }
