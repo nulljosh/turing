@@ -69,7 +69,7 @@ def main():
     path = sys.argv[1]
     ok, why = ram_guard.room_for(os.path.getsize(path), "her picker", headless_ok=True)
     print(why)
-    if not ok:
+    if not ok and not os.environ.get("GITHUB_ACTIONS"):  # on GitHub's own machines the point is to see what really happens
         sys.exit(1)
     import tools_agent
     from llama_cpp import Llama

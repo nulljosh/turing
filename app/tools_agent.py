@@ -82,7 +82,7 @@ def _load_hands():
     """MLX when it's importable (Apple Silicon): the 1.5B first (_hands_model), else the 0.5B plus hands-adapter, also when the
     1.5B is broken or half there; otherwise llama-cpp-python over the GGUF export (training/export_gguf.py), same prompt and
     decoding everywhere. Returns (backend, model, tok_or_none) or None when neither is here, or when ram_guard says there
-    is no room (tests, a Mac under 16 GB, another model running, too little free memory): then nothing is imported."""
+    is no room (tests, another model running, too little free memory, a no-models file): then nothing is imported."""
     if not ram_guard.room_for(_hands_bytes(), "her picker")[0]:
         return None
     try:
