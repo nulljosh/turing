@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-24: v10.29.0 `samantha code` does file and terminal jobs: pipes, redirects and `&&` chains run on one yes, joined by her own code and never a shell (28 of 33 on the app bench, the bar). "Directions to the airport" opens the route. A tool name she makes up is caught before anything runs. The site and the trailer are black and white, with seven programs she built, two of them new.
 - 2026-12-24: v10.28.0 The Mac app writes code with the cloud model when this Mac can't run hers and that is set up, takes /compact and /clear, shows one clean sheet from the title down, and the public download sets itself up on Intel Macs too.
 - 2026-12-24: v10.27.2 Black and white: the site and the iPhone, Mac and Android apps drop the coloured buttons and bands, and the only colour left is her tape and icon. While she thinks, the Mac app shows her tape stepping through its cells. On a Mac that can't run her coder, the app writes code with the same cloud model as samantha code, when that is set up, and says so.
 - 2026-12-24: v10.27.1 The iPhone app as Apple wants it: no product names in what Siri reads out, and Apple's own Swift library beside ours in the upload.
