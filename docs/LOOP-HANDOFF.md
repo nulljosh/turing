@@ -1,6 +1,6 @@
 # Turing loop handoff (2026-12-24, v10.27, the loop runs to 11.0 and then 12.0)
 
-The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 in [ROAD-TO-1000.md](ROAD-TO-1000.md), what shipped in [PROGRESS.md](PROGRESS.md). This file says what is running, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md`.
+The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 further down the same page, what shipped in [PROGRESS.md](PROGRESS.md). This file says what is running, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md`.
 
 ## This Mac (read first)
 
