@@ -835,7 +835,7 @@ const answerText = b => (typeof b?.answer === "string" ? b.answer : b?.message?.
 // must not be served to the next visitor from a day-old copy. Questions that never change keep the full day.
 async function cached(ctx, kind, q, make, seen, ttl = 86400) {
   // the same question a bit later is the same answer: no second trip to Wikipedia, no second model run
-  const key = new Request(`${HOME}/__${kind}.v12/${encodeURIComponent(q.toLowerCase())}`); // bump .vN when answers change so a cached answer never outlives a fix (v12: chat declines for greetings were cached for a day)
+  const key = new Request(`${HOME}/__${kind}.v13/${encodeURIComponent(q.toLowerCase())}`); // bump .vN when answers change so a cached answer never outlives a fix (v13: the picker's empty answers were cached for a day)
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const body = await make();
