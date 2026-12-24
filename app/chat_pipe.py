@@ -206,18 +206,29 @@ def _stdio():
 CODING = re.compile(r"\b(?:write|make|build|create|code|give me|show me|fix|debug|finish)\b.*\b(?:program|function|script|code|class|method|algorithm|regex|snippet)s?\b", re.I | re.S)
 
 
-def _hosted_code(question, log, where=None, chat=None):
+def _local_coder_here():
+    """True when this Mac can answer a coding question itself: there is room for her coder, and her own coder is ready or a
+    model server or model file is already here (app/tools_llm.py). Having the RAM alone is not enough: a Mac with no coder never answers."""
+    import os
+    import ram_guard
+    import tools_llm
+    if not ram_guard.room_for(ram_guard.EST_3B, "her coder")[0]:
+        return False
+    return bool(tools_llm._own_ready() or os.path.exists(tools_llm.LOCAL_GGUF)
+                or tools_llm._get(tools_llm.OMLX + "/v1/models") is not None or tools_llm._get(tools_llm.OLLAMA + "/api/tags") is not None)
+
+
+def _hosted_code(question, log, where=None, chat=None, here=_local_coder_here):
     """Code from the hosted model `samantha code` uses, for a Mac that can't run her own coder. None when this is not a coding
     request or this Mac can run hers. Only the question is sent, only when ~/.samantha/cloud.json is there, and the reply names the model."""
     if not CODING.search(question):
         return None
     import code_cloud
-    import ram_guard
-    if chat is None and ram_guard.room_for(ram_guard.EST_3B, "her coder")[0]:
+    if here():
         return None
     where = where or code_cloud.settings()
     if not where:
-        return "This Mac can't run my coding model, and the cloud one is not set up here."
+        return "This Mac can't run my coding model. A model in the cloud can write this instead, once it is set up on this Mac."
     name = code_cloud.NAMES["quick"]
     log(f"  [{name} on Cloudflare]")
     ask = [{"role": "system", "content": "You write code inside a chat window. Give one short sentence, then the code in one fenced block with its language named. No preamble, no emojis."},
@@ -267,8 +278,16 @@ def _check():
     assert got == [{"answer": "hi yourself"}, {"working": "delete_everything()"},
                    {"confirm": {"name": "delete_everything", "args": []}}, {"answer": "Okay, I will not."}], got
     said = []
-    got = _hosted_code("write a program in rust that adds", said.append, {"url": "x", "key": "k"}, lambda *a, **k: {"content": "Here.\n```rust\n```"})
+    got = _hosted_code("write a program in rust that adds", said.append, {"url": "x", "key": "k"}, lambda *a, **k: {"content": "Here.\n```rust\n```"}, here=lambda: False)
     assert got.startswith("Here.") and "not on this Mac" in got and said, got
+    assert _hosted_code("write a program in rust", said.append, here=lambda: True) is None, "her own coder answers"
+    import code_cloud
+    keep, code_cloud.settings = code_cloud.settings, lambda: None  # no cloud file here: the check never reads one or sends anything
+    try:
+        got = _hosted_code("write a program in rust", said.append, here=lambda: False)
+    finally:
+        code_cloud.settings = keep
+    assert "can't run my coding model" in got and "in the cloud" in got, got
     assert _hosted_code("what is five plus five", said.append) is None
     print("chat_pipe ok")
 
