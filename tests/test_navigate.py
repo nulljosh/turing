@@ -125,7 +125,7 @@ class Apps(unittest.TestCase):
         ran, asked = [], []
 
         def helper(*args):
-            """Answer like swift/hands.swift."""
+            """Answer like gui/helpers/hands.swift."""
             if args[0] == "list":
                 return self.LIST
             ran.append(args)

@@ -7,8 +7,8 @@ import numpy as np
 from model import TinyGPT
 
 DATA = os.path.expanduser("~/Documents/Code/turing/data/train.jsonl")
-OUT = os.path.expanduser("~/Documents/Code/turing/scratch/scratch.log")
-CKPT = os.path.expanduser("~/Documents/Code/turing/scratch/ada1-scratch.safetensors")
+OUT = os.path.expanduser("~/Documents/Code/turing/training/scratch/scratch.log")
+CKPT = os.path.expanduser("~/Documents/Code/turing/training/scratch/ada1-scratch.safetensors")
 
 BLOCK = 128
 BATCH = 32
@@ -68,7 +68,7 @@ def main():
             log.flush()
 
     model.save_weights(CKPT)
-    with open(os.path.expanduser("~/Documents/Code/turing/scratch/vocab.json"), "w") as f:
+    with open(os.path.expanduser("~/Documents/Code/turing/training/scratch/vocab.json"), "w") as f:
         json.dump(chars, f)
     log.write("done\n")
 

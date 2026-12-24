@@ -1,11 +1,11 @@
-// Samantha's painting hands, in the browser. Same quadtree as pixelmator/pxm.py paint_layers.
+// Samantha's painting hands, in the browser. Same quadtree as scripts/pixelmator/pxm.py paint_layers.
 // The same quadtree as paint_layers in pxm.py: split the cell with the most color error.
 const c = document.getElementById('paint-c'), ctx = c.getContext('2d');
 // Paint at the screen's real pixels, one canvas pixel per image pixel, so nothing gets stretched.
 const SIDE = Math.round(420 * Math.min(2, window.devicePixelRatio || 1));
 const BUDGET = 30000;
 let S, w, h, run = 0, style = 'squares';
-// Same six styles as pixelmator/styles.py, each at the cell count it reads best at on this smaller canvas.
+// Same six styles as scripts/pixelmator/styles.py, each at the cell count it reads best at on this smaller canvas.
 const STYLE_CELLS = {mosaic: 1200, dots: 3500, poster: 12000, sketch: 9000, glass: 700};
 const pics = [['mona.jpg', 'Mona Lisa'], ['shots/shot1.jpg', 'Chess on her Mac'], ['eniac.jpg', 'The ENIAC']];
 let pic = 0;

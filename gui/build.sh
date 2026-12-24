@@ -34,7 +34,7 @@ lipo -create $BINS -output "$APP/Contents/MacOS/SamanthaGUI" && rm -f $BINS
 mkdir -p "$APP/Contents/Helpers"
 for H in ocr ax pdf hands; do
   BINS=""
-  for A in ${ARCHS:-$(uname -m)}; do swiftc -O -target "$A-apple-macos13.0" "../swift/$H.swift" -o "build/$H-$A"; BINS="$BINS build/$H-$A"; done
+  for A in ${ARCHS:-$(uname -m)}; do swiftc -O -target "$A-apple-macos13.0" "helpers/$H.swift" -o "build/$H-$A"; BINS="$BINS build/$H-$A"; done
   lipo -create $BINS -output "$APP/Contents/Helpers/$H" && rm -f $BINS
   codesign --force --sign - "$APP/Contents/Helpers/$H" >/dev/null 2>&1 || true
 done

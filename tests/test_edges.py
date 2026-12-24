@@ -258,10 +258,10 @@ class Logo(unittest.TestCase):
     """Her icon is hers: the committed files are exactly what her designer draws, and every layer type renders."""
 
     def test_the_icon_is_rebuilt_from_her_designer(self):
-        """web/icon.svg and icon.svg are byte for byte tools_logo.icon_svg(): nobody hand-edits her logo."""
+        """web/icon.svg is byte for byte tools_logo.icon_svg(): nobody hand-edits her logo."""
         import tools_logo
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for path in ("web/icon.svg", "icon.svg"):
+        for path in ("web/icon.svg",):
             with open(os.path.join(here, path)) as f:
                 self.assertEqual(f.read(), tools_logo.icon_svg(), path)
 
@@ -316,9 +316,9 @@ class Logo(unittest.TestCase):
 
         tmp = tempfile.mkdtemp()
         try:
-            os.makedirs(os.path.join(tmp, "art"))
+            os.makedirs(os.path.join(tmp, "brand", "art"))
             os.makedirs(os.path.join(tmp, "web"))
-            with open(os.path.join(tmp, "art", "mark-candidate.svg"), "w") as f:
+            with open(os.path.join(tmp, "brand", "art", "mark-candidate.svg"), "w") as f:
                 f.write("<g><path d='M0 0'/></g>")
 
             good = [[0] * 60 for _ in range(60)]
@@ -330,17 +330,17 @@ class Logo(unittest.TestCase):
                  mock.patch.object(tools_logo, "_run", return_value=""):
                 ok, why = tools_logo.promote_mark(root=tmp)
             self.assertTrue(ok, why)
-            for path in ("art/mark.svg", "icon.svg", "web/icon.svg"):
+            for path in ("brand/art/mark.svg", "web/icon.svg"):
                 self.assertTrue(os.path.exists(os.path.join(tmp, path)), path)
 
             # a second promote of the same, now-shipped candidate is identical: it must refuse and change nothing
-            with open(os.path.join(tmp, "icon.svg")) as f:
+            with open(os.path.join(tmp, "web", "icon.svg")) as f:
                 before = f.read()
             with mock.patch.object(tools_logo, "_rasterize_grid", return_value=good):
                 ok2, why2 = tools_logo.promote_mark(root=tmp)
             self.assertFalse(ok2)
             self.assertIn("identical", why2)
-            with open(os.path.join(tmp, "icon.svg")) as f:
+            with open(os.path.join(tmp, "web", "icon.svg")) as f:
                 self.assertEqual(f.read(), before)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

@@ -52,7 +52,7 @@ fi
 read -r hp hf hr <<< "$(score "$CAND" eval/heldout3.jsonl)"
 echo "heldout3 (blind, read once): ${hp} right, ${hf} past guard, ${hr} refused. 5.0 needs under 10 and 0."
 if [ "$hf" -lt 10 ] && [ "$hr" -eq 0 ]; then
-  echo "Clears the 5.0 bar. To ship: mv hands-adapter hands-adapter-old && mv ${CAND} hands-adapter, then ./release.sh 5.0.0"
+  echo "Clears the 5.0 bar. To ship: mv hands-adapter hands-adapter-old && mv ${CAND} hands-adapter, then ./scripts/release.sh 5.0.0"
 else
   echo "Does not clear 5.0 yet. Shipping it is still a win if it beats the shipped adapter; commit ${LOG} either way."
 fi

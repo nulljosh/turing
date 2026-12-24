@@ -242,7 +242,7 @@ def broken():
         text = open(os.path.join(REPO, path)).read()
         if "—" in text:
             out.append(f"law 7: em dash in {path}")
-    for path in sorted(glob.glob(os.path.join(REPO, "app", "*.py")) + glob.glob(os.path.join(REPO, "scripts", "*.py")) + glob.glob(os.path.join(REPO, "tests", "*.py")) + glob.glob(os.path.join(REPO, "training", "*.py")) + glob.glob(os.path.join(REPO, "eval", "*.py")) + glob.glob(os.path.join(REPO, "pixelmator", "*.py"))):
+    for path in sorted(glob.glob(os.path.join(REPO, "app", "*.py")) + glob.glob(os.path.join(REPO, "scripts", "*.py")) + glob.glob(os.path.join(REPO, "tests", "*.py")) + glob.glob(os.path.join(REPO, "training", "*.py")) + glob.glob(os.path.join(REPO, "eval", "*.py")) + glob.glob(os.path.join(REPO, "scripts", "pixelmator", "*.py"))):
         with open(path) as f:
             n = sum(1 for _ in f)
         if n > MAX_LINES:

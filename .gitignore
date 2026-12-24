@@ -5,7 +5,7 @@ data/
 *.resilient.log
 train.log
 train-1b.log
-scratch/scratch.log
+training/scratch/scratch.log
 __pycache__/
 .wrangler/
 .faq_embeddings.json
@@ -24,7 +24,7 @@ training/scratch-picker/__pycache__/
 hands-adapter-*/
 *.npz
 models/
-art/mark-candidate.svg
+brand/art/mark-candidate.svg
 .DS_Store
 # worktree symlinks
 .venv

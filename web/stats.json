@@ -295,39 +295,39 @@
         "total": 7,
         "documented": 7
       },
-      "pixelmator/arc_text.py": {
+      "scripts/pixelmator/arc_text.py": {
         "total": 3,
         "documented": 3
       },
-      "pixelmator/probe.py": {
+      "scripts/pixelmator/probe.py": {
         "total": 2,
         "documented": 2
       },
-      "pixelmator/pxm.py": {
+      "scripts/pixelmator/pxm.py": {
         "total": 24,
         "documented": 24
       },
-      "pixelmator/pxm_spec.py": {
+      "scripts/pixelmator/pxm_spec.py": {
         "total": 9,
         "documented": 9
       },
-      "pixelmator/styles.py": {
+      "scripts/pixelmator/styles.py": {
         "total": 12,
         "documented": 12
       },
-      "pixelmator/test_probe.py": {
+      "scripts/pixelmator/test_probe.py": {
         "total": 7,
         "documented": 7
       },
-      "pixelmator/test_pxm.py": {
+      "scripts/pixelmator/test_pxm.py": {
         "total": 54,
         "documented": 54
       },
-      "pixelmator/test_pxm_run.py": {
+      "scripts/pixelmator/test_pxm_run.py": {
         "total": 48,
         "documented": 48
       },
-      "pixelmator/test_styles.py": {
+      "scripts/pixelmator/test_styles.py": {
         "total": 11,
         "documented": 11
       },
@@ -852,8 +852,7 @@
       "roadmap.md": true,
       "LICENSE": true,
       "SAFETY.md": true,
-      "architecture.svg": true,
-      "icon.svg": true
+      "architecture.svg": true
     }
   },
   "measured": {

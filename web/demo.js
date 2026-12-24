@@ -517,7 +517,7 @@
     paint: function (cmd) {
       closeWins();  // the picture is the show: nothing sits on top of it
       var text = (cmd || '').toLowerCase().trim();
-      // "as a mosaic", "in pencil style", "like stained glass": the same six styles as pixelmator/styles.py
+      // "as a mosaic", "in pencil style", "like stained glass": the same six styles as scripts/pixelmator/styles.py
       var STYLE_WORDS = { mosaic: 'mosaic', tiles: 'mosaic', dots: 'dots', dot: 'dots', pointillism: 'dots', poster: 'poster', 'pop art': 'poster', sketch: 'sketch', pencil: 'sketch', drawing: 'sketch', 'stained glass': 'glass', glass: 'glass', squares: 'squares' };
       var how = 'squares', styleMatch = /\s+(?:as|in|like)\s+(?:a |an )?(stained glass|pop art|pointillism|mosaic|tiles|dots?|poster|sketch|pencil|drawing|glass|squares)(?:\s+(?:style|painting))?[.!?]*$/.exec(text);
       if (styleMatch) { how = STYLE_WORDS[styleMatch[1]]; text = text.slice(0, styleMatch.index); }

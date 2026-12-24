@@ -1,7 +1,7 @@
 // Hero: one scene. Her real screen (reel/hero-loop.mp4, cut from the trailer by trailer/film/render.py --loop, with no
 // words on it) is the picture, and the title lies over it. The readout follows the video: the command she was given and
 // what she said back, typed out. Anything marked data-trailer plays the whole trailer in the same place, with sound,
-// then the loop comes back. The corner button pauses the loop, or closes the trailer. Reduced motion: a still picture.
+// then the loop comes back. The corner button closes the trailer and only shows while it plays; a click on the loop itself pauses it. Reduced motion: a still picture.
 (function () {
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var hero = document.querySelector('.hero'), v = document.querySelector('.hero-video'), stop = document.querySelector('.hero-stop');
@@ -30,18 +30,16 @@
   }
   function play() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
   function playing() { return hero.classList.contains('playing'); }
-  function label() { stop.textContent = playing() ? 'Close' : v.paused ? 'Play' : 'Pause'; }
 
   if (still) { v.removeAttribute('autoplay'); v.pause(); show(1); } else { play(); show(0); }
   v.addEventListener('timeupdate', function () { if (!playing()) show(cueAt(v.currentTime)); });
-  v.addEventListener('play', label); v.addEventListener('pause', label); label();
 
   // with no JavaScript the link opens the file
   function trailer(on) {
     hero.classList.toggle('playing', on); v.controls = on; v.loop = !on; v.muted = !on;
+    stop.hidden = !on;
     v.src = on ? 'reel/trailer.mp4' : loop;
     if (on || !still) play();
-    label();
   }
   document.querySelectorAll('[data-trailer]').forEach(function (a) {
     a.addEventListener('click', function (e) {
@@ -49,7 +47,11 @@
       scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
     });
   });
-  stop.addEventListener('click', function () { if (playing()) trailer(false); else if (v.paused) play(); else v.pause(); });
+  stop.addEventListener('click', function () { trailer(false); });
+  hero.addEventListener('click', function (e) {
+    if (playing() || still || e.target.closest('a, button')) return;
+    if (v.paused) play(); else v.pause();
+  });
   v.addEventListener('ended', function () { if (playing()) trailer(false); });
   addEventListener('keydown', function (e) { if (e.key === 'Escape' && playing() && !document.fullscreenElement) trailer(false); });
 })();

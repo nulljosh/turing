@@ -59,7 +59,7 @@ def collect_coverage():
     total_items = 0
     total_documented = 0
 
-    for folder in ("app", "scripts", "pixelmator", "eval", "tests", "training"):
+    for folder in ("app", "scripts", "scripts/pixelmator", "eval", "tests", "training"):
         for py_file in sorted((repo_root / folder).glob("*.py")):
             total, documented = count_docstrings(py_file)
             if total > 0:
@@ -82,8 +82,7 @@ def check_house_docs():
         "roadmap.md": Path("docs/roadmap.md").exists(),
         "LICENSE": Path("LICENSE").exists(),
         "SAFETY.md": Path("docs/SAFETY.md").exists(),
-        "architecture.svg": Path("architecture.svg").exists(),
-        "icon.svg": Path("icon.svg").exists()
+        "architecture.svg": Path("docs/architecture.svg").exists()
     }
     return docs
 

@@ -103,6 +103,7 @@ section.lit { animation: lit 1.6s ease-out; }
 .readout .said::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -.18em; background: #fff; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .hero-stop { position: absolute; right: 18px; bottom: 18px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: rgba(13, 18, 48, .86); color: #fff; font: 600 14px/1 var(--font); cursor: pointer; }
+.hero-stop[hidden] { display: none; }
 .hero-stop:hover { background: #0d1230; }
 .hero.playing .hero-film { width: 100%; z-index: 1; background: #070a1c; -webkit-mask-image: none; mask-image: none; }
 .hero.playing .hero-film::after { display: none; }
@@ -132,10 +133,13 @@ section.lit { animation: lit 1.6s ease-out; }
 .try { padding: var(--s-6) 0 0; }
 .try h2 { margin-bottom: var(--s-2); }
 .try .try-line { color: var(--muted); max-width: 600px; margin: 0 auto; min-height: 3.2em; }
-.stage { --band: var(--c2); --band-art: #a98cff; position: relative; overflow: hidden; margin: var(--s-4) clamp(0px, 3vw, 44px) 0; padding: clamp(20px, 6vw, 88px) clamp(12px, 7vw, 120px); background: var(--band); }
-.art { position: relative; overflow: hidden; background: var(--band); }
-.art::before { content: ""; position: absolute; inset: 0; background: var(--band-art); -webkit-mask: var(--img) center / cover no-repeat; mask: var(--img) center / cover no-repeat; }
-.stage-art { position: absolute; inset: 0; }
+.stage { --band: var(--c2); position: relative; overflow: hidden; margin: var(--s-4) clamp(0px, 3vw, 44px) 0; padding: clamp(20px, 6vw, 88px) clamp(12px, 7vw, 120px); background: var(--band); }
+/* Behind the demo: flat violet, a dither that grows toward the bottom (dots plus a ramp, pushed to pure black and white
+   by the contrast, then multiplied in), and scanlines. No picture. */
+.stage-art { position: absolute; inset: 0; isolation: isolate; background: var(--band); }
+.stage-art::before, .stage-art::after { content: ""; position: absolute; inset: 0; }
+.stage-art::before { background: radial-gradient(circle, #000, #fff) 0 0 / 6px 6px, linear-gradient(#fff 25%, #000 130%); background-blend-mode: hard-light; filter: contrast(18); mix-blend-mode: multiply; opacity: .22; }
+.stage-art::after { background: repeating-linear-gradient(rgba(7, 10, 28, .16) 0 1px, transparent 1px 4px); }
 .try-media { position: relative; max-width: 980px; margin: 0 auto; text-align: left; }
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: var(--bg); box-shadow: 0 24px 64px rgba(0, 0, 0, .3); display: flex; flex-direction: column; }
 .demo-hint { margin-top: var(--s-1); font-size: 13px; color: var(--muted); text-align: center; text-wrap: balance; }

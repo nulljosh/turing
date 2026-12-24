@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" role="img" aria-label="How Turing works. Your words arrive from the Mac, iPhone, Windows, Linux, terminal or website. An exact router reads them first, then a small picker model, then a guard checks the pick. Reading happens at once. Anything that writes, sends or deletes waits for your yes. Her tools use your computer, websites and small local models.">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#fff;text-anchor:middle}.t{font-size:20px;font-weight:700}.s{font-size:14px}.l{fill:none;stroke:#8ea2ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#8ea2ff"/></marker></defs>
+<rect width="960" height="500" rx="20" fill="#070a1c"/>
+<g fill="#ffffff"><rect x="40" y="36" width="880" height="62" rx="14"/></g>
+<text x="480" y="62" class="t" style="fill:#0d1230">You ask, by typing or talking</text>
+<text x="480" y="84" class="s" style="fill:#0d1230">Mac, iPhone, Windows, Linux, a terminal, the website, or another AI over MCP</text>
+<path class="l" marker-end="url(#a)" d="M145 98v36"/><path class="l" marker-end="url(#a)" d="M250 187h30"/><path class="l" marker-end="url(#a)" d="M485 187h30"/><path class="l" marker-end="url(#a)" d="M720 187h30"/><path class="l" marker-end="url(#a)" d="M835 240v58"/>
+<rect x="40" y="138" width="210" height="100" rx="14" fill="#3352ff"/><text x="145" y="180" class="t">Router</text><text x="145" y="204" class="s">exact rules, instant</text><text x="145" y="223" class="s">app/tools.py</text>
+<rect x="284" y="138" width="201" height="100" rx="14" fill="#7a3ff2"/><text x="384" y="180" class="t">Picker</text><text x="384" y="204" class="s">1.5B model, loose wording</text><text x="384" y="223" class="s">app/tools_agent.py</text>
+<rect x="519" y="138" width="201" height="100" rx="14" fill="#087a6b"/><text x="619" y="180" class="t">Guard</text><text x="619" y="204" class="s">refuses a pick that</text><text x="619" y="223" class="s">doesn't fit your words</text>
+<rect x="754" y="138" width="166" height="100" rx="14" fill="#cf1f66"/><text x="837" y="180" class="t">Your yes</text><text x="837" y="204" class="s">before she writes,</text><text x="837" y="223" class="s">sends or deletes</text>
+<rect x="40" y="302" width="880" height="162" rx="14" fill="#141a3a"/><text x="480" y="334" class="t">173 tools, each a plain Python function</text>
+<g fill="#0b6cbf"><rect x="64" y="354" width="196" height="86" rx="12"/><rect x="276" y="354" width="196" height="86" rx="12"/><rect x="488" y="354" width="196" height="86" rx="12"/><rect x="700" y="354" width="196" height="86" rx="12"/></g>
+<text x="162" y="392" class="t">Your computer</text><text x="162" y="416" class="s">apps, files, reminders</text>
+<text x="374" y="392" class="t">Websites</text><text x="374" y="416" class="s">click, type, read</text>
+<text x="586" y="392" class="t">Answers</text><text x="586" y="416" class="s">sums, facts, your notes</text>
+<text x="798" y="392" class="t">Small models</text><text x="798" y="416" class="s">chat, code, on your machine</text>
+</svg>

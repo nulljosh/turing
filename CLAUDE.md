@@ -7,8 +7,8 @@ Turing is the project. Samantha is its first model, a small on-device assistant.
 
 ## Layout
 - `app/`: her code (router `tools.py`, `tools_*`, `harness.py`, `chat.py`, `voice.py`, and `code_cli.py` for `samantha code`).
-- `gui/`: the Mac app. `ios/`: the iPhone app. `install/`: Windows, Linux and the `samantha` launcher. `web/` + `worker.js`: turing.jaybulb.com.
-- `training/`: data and Kaggle. `eval/`: benches, laws, blind sets. `scripts/`: stats and publishing.
+- `gui/`: the Mac app (its Swift helpers in `gui/helpers/`). `ios/`: the iPhone app. `install/`: Windows, Linux and the `samantha` launcher. `web/` + `worker.js`: turing.jaybulb.com.
+- `training/`: data and Kaggle. `eval/`: benches, laws, blind sets. `scripts/`: stats, publishing and the painter. `brand/`: the logo and icon sources.
 - Markdown lives in `docs/`; only README.md and CLAUDE.md sit at the root. No AGENTS.md.
 
 ## Never
@@ -24,7 +24,7 @@ Turing is the project. Samantha is its first model, a small on-device assistant.
 ## Shipping
 - Work on main, `./gate.sh` before a push, commit subjects start with the area (`picker: ...`, `site: ...`). Check every workflow after a push and fix a red one first. A check that can't run yet skips green, never red.
 - Patch for a fix, minor for a new ability, major when a roadmap family's bars all pass. A release: bump `VERSION`, run `python3 scripts/stats.py`, add one line (newest first) to `docs/PROGRESS.md`, commit `Release vX.Y.Z: what shipped`. `release.yml` tags it; `deploy.yml` deploys and checks the live `/stats.json`.
-- Keep in step: the landing, README, `docs/ARCHITECTURE.md`, `docs/TRAINING.md` (at minors), the Hugging Face card (`./scripts/hf_publish.sh`).
+- Keep in step: the landing, README, `docs/BENCHMARKS.md`, `docs/ARCHITECTURE.md`, `docs/TRAINING.md` (at minors), the Hugging Face card (`./scripts/hf_publish.sh`).
 - The Mac download: take the `mac-app` artifact of the apps.yml run, `GUI_APP=<Samantha.app> ./gui/package.sh`, then `gh release upload mac-app gui/dist/SamanthaGUI.zip --clobber`.
 
 ## Training

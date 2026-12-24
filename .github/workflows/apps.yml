@@ -5,7 +5,7 @@ name: apps
 on:
   push:
     branches: [main, "apps-*"]
-    paths: ["ios/**", "gui/**", "swift/**", "web/fonts/**", "scripts/mac-shots.sh", "tests/mock_pipe.py", ".github/workflows/apps.yml"]
+    paths: ["ios/**", "gui/**", "web/fonts/**", "scripts/mac-shots.sh", "tests/mock_pipe.py", ".github/workflows/apps.yml"]
   workflow_dispatch:
 permissions:
   contents: read

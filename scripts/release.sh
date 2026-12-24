@@ -1,18 +1,18 @@
 #!/bin/sh
 # Cut a release: run the checks, bump the version, tag, push, publish on GitHub, deploy the site.
-# Usage: ./release.sh 0.8.0 "what shipped, one line"
+# Usage: ./scripts/release.sh 0.8.0 "what shipped, one line"
 # Patch for a fix, minor for a new ability, major when she changes shape.
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 V="$1"; NOTE="$2"
-[ -n "$V" ] && [ -n "$NOTE" ] || { echo 'usage: ./release.sh X.Y.Z "what shipped"'; exit 2; }
+[ -n "$V" ] && [ -n "$NOTE" ] || { echo 'usage: ./scripts/release.sh X.Y.Z "what shipped"'; exit 2; }
 echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "version must look like 1.2.3"; exit 2; }
 git rev-parse "v$V" >/dev/null 2>&1 && { echo "v$V already exists"; exit 1; }
 
 # Her mark is no longer redrawn here: that asked the website's image model, and she never calls the website.
 
-# scratch/ holds a weights file git always calls changed. Everything else must be committed.
-[ -z "$(git status --porcelain | grep -v ' scratch/')" ] || { echo "commit your work first"; exit 1; }
+# training/scratch/ holds a weights file git always calls changed. Everything else must be committed.
+[ -z "$(git status --porcelain | grep -v ' training/scratch/')" ] || { echo "commit your work first"; exit 1; }
 
 # Never release on top of a red build. v0.9.0 shipped over five failing runs because nothing looked.
 CI=$(gh run list --workflow test.yml --branch main -L 1 --json status,conclusion -q '.[0] | .status + " " + (.conclusion // "")')

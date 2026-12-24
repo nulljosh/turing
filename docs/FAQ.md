@@ -154,13 +154,13 @@ A similarity score (Python's difflib, comparing the question to every FAQ questi
 
 ## How do I boot into Samantha and chat with her?
 
-Run `./samantha` from the turing repo root. It activates the venv and launches `app/chat.py`'s plain text loop, type a question, get an answer, `exit` or Ctrl+C to quit.
+Run `install/samantha` from the turing repo root. It activates the venv and launches `app/chat.py`'s plain text loop, type a question, get an answer, `exit` or Ctrl+C to quit.
 
 ## Is there a TUI, not just a plain CLI?
 
-Yes. `./samantha --tui` launches a full-screen curses interface (`app/chat.py`'s `tui()` function, stdlib `curses`, no new dependency), same conversation logic as the plain CLI, just a scrolling full-screen view instead of line-by-line prints. `./samantha` with no flag stays plain-text.
+Yes. `install/samantha --tui` launches a full-screen curses interface (`app/chat.py`'s `tui()` function, stdlib `curses`, no new dependency), same conversation logic as the plain CLI, just a scrolling full-screen view instead of line-by-line prints. `install/samantha` with no flag stays plain-text.
 
-## What happens if I run ./samantha with no flags at all?
+## What happens if I run install/samantha with no flags at all?
 
 Plain-text mode, the default. No flag means the ordinary line-by-line CLI (`app/chat.py`'s `chat()` function), not the TUI. Only `--tui` changes that.
 
