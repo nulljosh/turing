@@ -36,6 +36,14 @@ assert k.dpo_logit(-2.0, -2.0, -1.0, -3.0, beta=0.5) < 0  # the policy moved tow
 assert k.parse_tool('{"tool": "weather", "arg": "x"}') == "weather" and k.parse_tool("no pick") is None and k.parse_tool("{bad json}") is None
 assert k.parse_tool('{"tool": null, "arg": ""}') is None
 
+# two-step picking: the family is written before the tool, and the tool still reads back the same
+call = k.family_first('{"tool": "battery", "arg": ""}', {"battery": "mac_status"})
+assert call == '{"family": "mac_status", "tool": "battery", "arg": ""}' and k.parse_tool(call) == "battery", call
+assert k.family_first('{"tool": "new_one", "arg": ""}', {"battery": "mac_status"}).startswith('{"family": "other", ')
+assert k.family_first('{"tool": null, "arg": ""}', {"battery": "mac_status"}) == '{"family": null, "tool": null, "arg": ""}'
+assert k.family_first('{"tool": "agent", "arg": ""}', {"battery": "mac_status"}).startswith('{"family": "agent", ')
+assert k.family_first('{"tool": "battery", "arg": ""}', {}) == '{"tool": "battery", "arg": ""}' and k.family_first("not a call", {"a": "b"}) == "not a call"
+
 # recorded behaviour: one row per step, each seeing only the steps before it; an empty demo gives none and the limit holds
 demo = {"confirmed_task": "Book a table", "action_reprs": ["[button]  Reserve -> CLICK", "[textbox]  Name -> TYPE: Ada"]}
 rows = [r["messages"] for r in k.behaviour_rows([{"confirmed_task": "", "action_reprs": ["x"]}, {"confirmed_task": "y", "action_reprs": None}, demo], 9)]
