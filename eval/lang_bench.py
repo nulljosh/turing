@@ -106,10 +106,10 @@ def write_answer(out, lang, task, reply):
                    "completions": [join(task, reply)], "reply": reply}, f)
 
 
-def ask(lang, out, card=True, post=None):
+def ask(lang, out, card=True, post=None, per=PER):
     """Her answers to one language's problems, written for the container. Plank's card goes in front, as in samantha code."""
     system = coder40.SYSTEM + ("\n\n" + plank_card.CARD if lang == "plank" and card else "")
-    for task in load_tasks(lang):
+    for task in load_tasks(lang, per):
         text = ASK.format(name=LANGS[lang][0], prompt=task["prompt"].rstrip())
         reply = coder40.code_cli.ask_model([{"role": "system", "content": system}, {"role": "user", "content": text}], post) or ""
         if reply.startswith("(no local model answered"):
@@ -251,6 +251,7 @@ def main():
     ap.add_argument("--url", default=coder40.code_cli.LLM_URL)
     ap.add_argument("--model", default=coder40.code_cli.MODEL)
     ap.add_argument("--out", default="lang-out")
+    ap.add_argument("--per", type=int, default=PER, help="problems a language; fewer is a trial, not a score")
     ap.add_argument("--no-card", action="store_true", help="Plank from memory: what training put there")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
@@ -267,7 +268,7 @@ def main():
     if a.here:
         return run_here(a.here)
     coder40.code_cli.LLM_URL, coder40.code_cli.MODEL = a.url, a.model
-    ask(a.ask, a.out, card=not a.no_card)
+    ask(a.ask, a.out, card=not a.no_card, per=a.per)
 
 
 if __name__ == "__main__":
