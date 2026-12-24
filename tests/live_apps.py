@@ -54,6 +54,33 @@ def say(text):
     return reply or ""
 
 
+def by_sight():
+    """"click ..." on a Mac, with TextEdit in front: a menu opens, then she finds her own sentence by reading the
+    screen's pixels, clicks it and types there. Each step is checked on the screen, not on what she says."""
+    import tools_gui as gui
+    if not shutil.which("cliclick"):
+        print("SKIP by sight: no cliclick here")
+        return
+    said = gui.click_text("Format")
+    print(said)
+    if "Accessibility" in said:
+        print("SKIP by sight: this Mac runner does not allow cliclick")
+        return
+    time.sleep(2)
+    menu = [b[0] for b in gui.screen_boxes()]
+    shot("textedit-menu")
+    assert said.startswith("Clicked") and any("Plain Text" in line for line in menu), (said, menu)
+    print(gui.press_key("escape"))
+    time.sleep(1)
+    seen = gui.find("Hello from Samantha", gui.screen_boxes())
+    assert seen, "her sentence is on the screen and she did not see it"
+    print(gui.click_text("Hello from Samantha"), gui.press_key("end"), gui.type_text(" Found by sight."))
+    time.sleep(1)
+    after = [b[0] for b in gui.screen_boxes()]
+    shot("textedit-by-sight")
+    assert any("Found by sight" in line for line in after), after
+
+
 words = "Hello from Samantha. She typed this herself."
 if sys.platform == "linux":
     os.environ["SAMANTHA_BROWSER_HEADLESS"] = "0"
@@ -87,4 +114,6 @@ else:
             done = subprocess.run(ask, capture_output=True, text=True, encoding="utf-8", errors="replace")
             print(done.stdout[:3000], done.stderr[:1500])
     assert words in got, got
+    if sys.platform == "darwin":
+        by_sight()
 print("ok")

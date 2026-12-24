@@ -552,8 +552,8 @@
         "documented": 1
       },
       "tests/live_apps.py": {
-        "total": 4,
-        "documented": 4
+        "total": 5,
+        "documented": 5
       },
       "tests/mock_pipe.py": {
         "total": 2,
