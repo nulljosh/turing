@@ -1,5 +1,6 @@
 """She uses real software on a real machine, in CI only (it opens windows): Notepad on Windows, TextEdit on a Mac, a
-browser window on Linux. Leaves pictures in shots/. A Mac runner that will not allow Accessibility is a skip, not a pass."""
+browser window on Linux and a Mac. Leaves pictures in shots/. A Mac runner that will not allow Accessibility skips TextEdit,
+which is not a pass, and still does the website."""
 import os
 import shutil
 import subprocess
@@ -81,17 +82,22 @@ def by_sight():
     assert any("Found by sight" in line for line in after), after
 
 
-words = "Hello from Samantha. She typed this herself."
-if sys.platform == "linux":
+def website(name):
+    """Two real websites in a real browser window, then the window closes. Filmed on Linux only."""
     os.environ["SAMANTHA_BROWSER_HEADLESS"] = "0"
     got = say("open example.com, click Learn more and look around")
-    shot("linux-browser")
+    shot(name + "-browser")
     assert "I can open or press" in got, got
-    cut = film("film-linux")
+    cut = film("film-" + name) if sys.platform == "linux" else (lambda: None)
     got = say("open wikipedia, search for Alan Turing and tell me when he was born")
     cut()
     assert "1912" in got, got
     nav._live["hands"].b.quit()
+
+
+words = "Hello from Samantha. She typed this herself."
+if sys.platform == "linux":
+    website("linux")
 else:
     if sys.platform == "win32":  # an empty desktop at a normal size, for the picture
         subprocess.run(["powershell", "-NoProfile", "-Command", "try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch {}; (New-Object -ComObject Shell.Application).MinimizeAll()"])
@@ -99,7 +105,8 @@ else:
     cut = film("film-" + app) if sys.platform == "win32" else (lambda: None)
     got = say(f"open {app} and look around")
     if "Accessibility" in got:
-        print("SKIP: this Mac runner does not allow Accessibility")
+        print("SKIP: this Mac runner does not allow Accessibility, so only the website is checked")
+        website("mac")  # her own browser window needs no permission
         sys.exit(0)
     if sys.platform == "darwin":
         say("in textedit, click New Document")
@@ -116,4 +123,5 @@ else:
     assert words in got, got
     if sys.platform == "darwin":
         by_sight()
+        website("mac")
 print("ok")
