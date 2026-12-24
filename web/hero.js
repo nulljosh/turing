@@ -63,7 +63,7 @@
         var band = d.cls === 'far' ? 22 : 13;
         var x = side ? 96 - band + rnd() * band - 4 : 2 + rnd() * band;
         var y = 4 + (slot + .15 + rnd() * .7) * (88 / slots);
-        var hot = d.cls !== 'far' && rnd() < .3;
+        var hot = d.cls !== 'far' && rnd() < .62;
         var t = layer.appendChild(el('span', 'tok' + (hot ? ' hot' : ''), words[(i * 7 + di * 5 + 2) % words.length]));
         t.style.cssText = 'left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;--s:' + d.size + 'px;opacity:' + d.o + ';' +
           'animation-duration:' + (5 + rnd() * 5).toFixed(1) + 's;animation-delay:' + (-rnd() * 10).toFixed(1) + 's;--r:' + Math.round(rnd() * 30 - 15) + 'deg';

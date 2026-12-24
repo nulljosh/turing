@@ -1,6 +1,7 @@
 """She uses real software on a real machine, in CI only (it opens windows): Notepad on Windows, TextEdit on a Mac, a
 browser window on Linux. Leaves pictures in shots/. A Mac runner that will not allow Accessibility is a skip, not a pass."""
 import os
+import shutil
 import sys
 import time
 
@@ -22,7 +23,7 @@ def shot(name):
     print(saved)
     path = saved.removeprefix("Saved ").rstrip(".")
     if os.path.exists(path):
-        os.replace(path, os.path.join("shots", name + ".png"))
+        shutil.move(path, os.path.join("shots", name + ".png"))
 
 
 def say(text):

@@ -21,11 +21,30 @@
   function save(key, val) { try { localStorage.setItem('samantha-' + key, JSON.stringify(val.slice(-20))); } catch (e) {} }
 
   var desk = { volume: 50, playing: false, track: 0, notes: load('notes'), reminders: load('reminders'), tab: null,
-               clipboard: 'turing.heyitsmejosh.com', timerEnd: 0 };
+               clipboard: 'turing.jaybulb.com', timerEnd: 0 };
 
   // ---- the stand-in Mac ----
   // hosts that allow being framed, each tried in a real Chromium (curl headers missed Hacker News, which refuses). GitHub, YouTube, Reddit, HN and most others refuse.
   var FRAMEABLE = /^(?:www\.)?(?:(?:[a-z-]+\.)?wikipedia\.org|heyitsmejosh\.com|example\.com|lobste\.rs|text\.npr\.org|info\.cern\.ch|archive\.org|gutenberg\.org|openlibrary\.org|xkcd\.com|wiby\.me)$/i;
+  // which computer the stand-in is. The tools one of them lacks come from her real list for it (langs.js, from app/desktop.py)
+  var L = window.SamanthaLangs, N = window.SamanthaNavigate, os = 'mac';
+  var SYSTEMS = { mac: ['Mac', "Samantha's Mac"], windows: ['Windows', 'Samantha on Windows'], linux: ['Linux', 'Samantha on Linux'], jt: ['Joshua Tree', 'Samantha in Joshua Tree'] };
+  var HELLO = { mac: 'Everything I do, I do here: your apps, your files, your screen, your voice.',
+                windows: 'I open apps, use websites and apps for you, keep notes and reminders, and take screenshots here. Mail and calendar need a Mac for now.',
+                linux: 'I open apps, use websites for you, keep notes and reminders, and control your music here. Using other apps for you is not ready on Linux.',
+                jt: 'This OS was written from scratch, and I live in it. I open its apps, write notes and answer you.' };
+  var JT_CAN = /^(?:open_app|new_note|new_reminder|list_reminders|weather|web_search|timer|music|set_volume)$/;
+  function setSystem(next) {
+    os = next; closeWins();
+    $('desk').dataset.os = os; $('desk-name').textContent = SYSTEMS[os][1];
+    document.querySelectorAll('[data-system]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.system === os)); });
+    return "I'm on " + SYSTEMS[os][0] + ' now. ' + HELLO[os];
+  }
+  // what a tool this computer lacks says, or '' when she has it here
+  function missing(tool) {
+    var no = os === 'jt' ? !JT_CAN.test(tool) && !S.util[tool] && !PAGE[tool] : os !== 'mac' && L.notHere.indexOf(tool) >= 0;
+    return no ? "I can't do that on " + SYSTEMS[os][0] + ' yet, only on a Mac. I did nothing.' : '';
+  }
   function closeWins() { var all = space.querySelectorAll('.win'); for (var k = 0; k < all.length; k++) all[k].remove(); }
   function win(id, title, build) {
     var w = $('win-' + id);
@@ -53,7 +72,7 @@
     if (all.length > 4) all[0].remove();
     // a window is a glance, not furniture: it leaves after a few seconds so it never sits on the picture
     clearTimeout(w._away);
-    w._away = setTimeout(function () { w.remove(); }, id === 'Google Chrome' ? 14000 : 6000);
+    w._away = setTimeout(function () { w.remove(); }, id === 'Browser' ? 30000 : id === 'Google Chrome' ? 14000 : 6000);
   }
 
   function list(body, items, empty) {
@@ -721,6 +740,7 @@
     (function type() { narr.textContent = text.slice(0, ++i); if (i < text.length) heroTyping = setTimeout(type, 16); })();
   }
   var STORY = {
+    navigate: function (a) { return 'Using ' + a + ' for you, step by step. On your computer she shows the steps first.'; },
     paint: function () { return 'Rebuilding a painting from 30,000 squares.'; },
     draw: function (a) { return 'Imagining ' + (a.length > 50 ? a.slice(0, 50).replace(/\s+\S*$/, '') : a) + ', then rebuilding it square by square.'; },
     make_logo: function () { return 'Designing a logo dial by dial. Her model picks, the code draws.'; },
@@ -754,7 +774,48 @@
     backTimer = setTimeout(function () { say_hero(original.narr); }, 7000);
   }
 
+  // ---- computer use: her browser window on the stand-in, walking the live Wikipedia, or one of its apps ----
+  function drawPage(p) {
+    return function (page, at, mark) {
+      win('Browser', 'Browser', function (b) {
+        b.appendChild(el('div', 'win-url', page ? page.url : 'wikipedia.org'));
+        var steps = el('ol', 'nav-steps');
+        p.steps.forEach(function (s, i) { steps.appendChild(el('li', i < at ? 'done' : i === at ? 'now' : '', N.words(s))); });
+        b.appendChild(steps);
+        if (!page) return;
+        b.appendChild(el('b', 'nav-title', page.title));
+        var text = mark && mark.para || page.paras.filter(function (t) { return t.length > 80; })[0] || '', row = el('p', 'nav-text');
+        var from = mark && mark.name ? text.indexOf(mark.name) : -1, start = from > 160 ? from - 120 : 0;
+        text = (start ? '\u2026' : '') + text.slice(start, start + 340); from = mark && mark.name ? text.indexOf(mark.name) : -1;
+        if (from >= 0) { row.append(text.slice(0, from), el('mark', 'nav-hit', mark.name), text.slice(from + mark.name.length)); }
+        else if (mark && mark.para) row.appendChild(el('mark', '', text)); else row.textContent = text;
+        b.appendChild(row);
+      });
+      var w = $('win-Browser'); if (w) w.classList.add('browser');
+    };
+  }
+  function pause() { return new Promise(function (go) { setTimeout(go, reduceMotion || rush ? 0 : 1100); }); }
+  function navigate(p, lang) {
+    var call = 'navigate(' + p.target + ': ' + p.steps.map(N.words).join(' \u2192 ') + ')';
+    narrate('navigate', p.target);
+    if (os === 'jt' || p.kind === 'app' && os === 'linux') return Promise.resolve({ calls: [], text: "I can't use " + (p.kind === 'app' ? 'other apps' : 'websites') + ' for you on ' + SYSTEMS[os][0] + ' yet. I did nothing.' });
+    if (p.kind === 'site') {
+      if (!/^(?:[a-z]{2}\.)?wikipedia(?:\.org)?$/.test(p.target)) return Promise.resolve({ calls: [call], text: 'A web page may not steer other sites, so here I can only walk Wikipedia. On your computer I do this on any site: I show you those steps, you say yes once, and I stop if anything is not where you said.' });
+      return N.walk(p, lang, drawPage(p), pause).then(function (o) { return { calls: [call], text: o.text, source: o.source && 'Read live on ' + o.source }; });
+    }
+    var typed = '';
+    p.steps.forEach(function (s) {
+      if (s[0] === 'type') { typed = s[1]; if (p.target === 'Notes') { desk.notes.push(typed); if (!reel) save('notes', desk.notes); } }
+    });
+    var shown = p.target === 'Calculator' && typed ? S.util.calculate(typed) : typed;
+    if (p.target === 'Notes') TOOLS.open_app('Notes');
+    else win(p.target, p.target, function (b) { b.appendChild(el('div', 'win-row', shown || p.target)); });
+    return pause().then(function () { return { calls: [call], text: (shown ? (p.target === 'Calculator' ? shown : 'Typed "' + shown + '" into ' + p.target + '.') : 'Done in ' + p.target + '.') + ' On your computer I show the steps first and wait for your yes.' }; });
+  }
+
   function runTool(tool, arg) {
+    var no = missing(tool);
+    if (no) return Promise.resolve({ call: tool, text: no });
     narrate(tool, arg);
     var call = tool + '(' + String(arg == null ? '' : arg).trim() + ')';  // as her apps show it
     return Promise.resolve(TOOLS[tool](arg)).then(function (out) {
@@ -802,6 +863,19 @@
     if (FEEDBACK_UP.test(bareQ) || FEEDBACK_DOWN.test(bareQ) || FEEDBACK_CORRECTION.test(bareQ) || FEEDBACK_SUMMARY.test(bareQ))
       return Promise.resolve({ text: "On her real Mac that rating is saved locally so she learns from it." });
     lastCommand = q;
+    var sys = /^(?:show me|switch to|try|be on|go to)(?: you on| yourself on| the)? (mac|windows|linux|joshua tree)$/i.exec(bareQ);
+    if (sys) return Promise.resolve({ calls: [], text: setSystem(sys[1].toLowerCase() === 'joshua tree' ? 'jt' : sys[1].toLowerCase()) });
+    // Spanish, French, German, Portuguese, Italian: the English command it means, then the same road, and a reply in that language
+    var spoken = !S.route(q) && !S.exact(q) && L.english(q);
+    if (spoken) {
+      var p2 = N.plan(spoken[0], S.appMatch);
+      return (p2 ? navigate(p2, spoken[1]) : answer(spoken[0])).then(function (a) {
+        lastCommand = q;
+        return { calls: [L.names[spoken[1]] + ': ' + spoken[0]].concat(a.calls || []), text: L.reply(a.text || '', spoken[1]), node: a.node, source: a.source };
+      });
+    }
+    var p1 = N.plan(q, S.appMatch);
+    if (p1) return navigate(p1);
     var exact = S.exact(q);
     if (exact) return Promise.resolve({ text: exact });
     // bare() strips "can you", "please" and the rest, the same as every other command
@@ -882,22 +956,19 @@
   // No theme commands and no barrel roll in the reel: moving a visitor's whole page unasked reads as a bug.
   // ---- idle reel: if nobody types, she shows what she does. Silent, and it stops the moment you touch anything ----
   var REEL = [
-    // starts simple and takes on harder work as it goes: quick answers first, then her Mac, then lookups and files, then pictures, then code
-    // 1. sums, chance and words, answered at once with no network
-    'what is 17*23', 'convert 72 f to c', 'is 91 prime', 'flip a coin', 'roll 2d6', 'make a password', 'reverse text hello', 'morse code sos', 'word count of the quick brown fox',
-    // 2. her Mac, one step each: sound, the screen, apps, notes, reminders, time
-    'set the volume to 40', 'take a screenshot', 'what apps are running', 'how much disk space is free', 'is bluetooth on', 'uptime', 'write a note to buy milk', 'remind me to call mom tomorrow at 9', 'list my reminders', 'set a timer for 1 minute', 'play some music', 'skip this song', 'what is on my calendar today', 'add dentist to my calendar tomorrow at 3', 'time in tokyo', 'days until christmas',
-    // 3. past the Mac: lookups, the web, files, Joshua Tree
-    "what's the weather in tokyo", 'who painted the mona lisa', 'who invented the telephone', 'define serendipity', 'translate hello to french', 'open chrome and go to en.wikipedia.org/wiki/Alan_Turing', 'show me the files in ~/Documents', 'read the file ~/notes.txt', 'find budget.pdf', 'how big is ~/Downloads', 'joshua tree status', 'research how lora works', 'pretty print json {"a":1}', 'base64 encode turing',
-    // 4. pictures: a model draws it, then she rebuilds it from squares. The diner is the longest wait, so it comes last here.
-    'paint the mona lisa', 'paint the eniac', 'make me a logo for a surf school', 'paint her screenshot as a mosaic', 'draw a lighthouse at dusk', 'draw a fox in the snow', 'draw an all-night diner glowing on a dark empty city corner, oil painting',
-    // 5. code: the big model writes it, it lands as a code box with a Copy button
-    'write a python function that reverses a string', 'write a C function that reverses a string in place',
-    'write a Swift function that checks whether a string is a palindrome', 'write a JavaScript function that debounces another function',
-    // back to the start: an image edit, then the reel begins again from the simple ones
-    'grayscale cat.png'];  // no scrolling or page resets in the reel: it yanked the page out from under a visitor
+    // one of each thing she does, in the order that shows most first: a website, a language, a picture, a system, then the rest
+    'open wikipedia, search for alan turing and tell me when he was born',
+    'abre la calculadora', 'draw a lighthouse at dusk',
+    'show me windows', 'in notes, type buy milk', 'take a screenshot', 'quelle heure est-il à Londres',
+    'show me linux', 'play some music', 'open wikipedia, search for enigma machine, click rotor and read it', 'wie ist das Wetter in Berlin',
+    'show me joshua tree', 'open weather', 'what is 17*23',
+    'show me mac', 'remind me to call mom tomorrow at 9', 'show me the files in ~/Documents', 'set a timer for 1 minute', 'set the volume to 40',
+    'make me a logo for a surf school', 'paint the mona lisa', 'write a python function that reverses a string',
+    'abre wikipedia.org, busca Ada Lovelace y lee la página', 'who painted the mona lisa', 'translate hello to french', "what's the weather in tokyo",
+    'convert 72 f to c', 'is 91 prime', 'make a password', 'morse code sos', 'boot joshua tree', 'draw a fox in the snow', 'que horas são em Tóquio',
+    'write a JavaScript function that debounces another function', 'paint the eniac', 'grayscale cat.png'];  // no scrolling or page resets in the reel: it yanked the page out from under a visitor
   // more phrasings for the input's autocomplete only. The reel stays short.
-  var MORE = ['scroll to the questions', 'reset the page', 'boot joshua tree', 'what did joshua tree say', 'type ls into joshua tree and press enter', 'screenshot joshua tree', 'what is joshua tree showing', 'stop joshua tree', 'what are my reminders', 'search notes for eggs', 'what apps are running', 'turn on dark mode', 'git status', 'recent commits', 'take a note pick up milk', 'set a timer for 1 minute', 'open chrome and go to github.com', 'change the title to Hello there', 'draw a robot reading a book', 'draw a sailboat on a calm lake', 'imagine a city on the moon', 'do a barrel roll', 'tip on 45', 'roman numerals for 2026', 'sha256 of turing', 'base64 encode hello', 'morse sos', 'flip a coin', 'generate a strong password',
+  var MORE = ['open textedit and type hello from Samantha', 'in calculator, type 17*23', 'convert 5 miles to km', 'what is on my clipboard', 'define serendipity', 'uptime', 'what apps are running', 'word count of the quick brown fox', 'scroll to the questions', 'reset the page', 'boot joshua tree', 'what did joshua tree say', 'type ls into joshua tree and press enter', 'screenshot joshua tree', 'what is joshua tree showing', 'stop joshua tree', 'what are my reminders', 'search notes for eggs', 'what apps are running', 'turn on dark mode', 'git status', 'recent commits', 'take a note pick up milk', 'set a timer for 1 minute', 'open chrome and go to github.com', 'change the title to Hello there', 'draw a robot reading a book', 'draw a sailboat on a calm lake', 'imagine a city on the moon', 'do a barrel roll', 'tip on 45', 'roman numerals for 2026', 'sha256 of turing', 'base64 encode hello', 'morse sos', 'flip a coin', 'generate a strong password',
               'make a uuid', 'random number between 1 and 100', 'count words in the quick brown fox', 'reverse the text hello', 'what day is it',
               'convert 5 km to miles', 'calculate 15% of 80', 'factor 84', 'time in london', 'days until halloween', 'how much disk space do i have', 'edit notes.md: make it shorter', 'write a python script that prints the date to today.py'];
   var reelAt = 0;
@@ -919,8 +990,8 @@
   }
 
   function startDemo() {
-    statusEl.textContent = 'Live demo. Ask her to draw anything. A 70B and an image model on Cloudflare stand in for the small models on her Mac.';
-    say(null, [], "I'm Samantha. Tell me to do something, to the Mac up there or to this page, or ask me something. Type anything.");
+    statusEl.textContent = 'Live demo. Bigger models on Cloudflare stand in for the small ones that run on your computer.';
+    say(null, [], "I'm Samantha. Ask me something, or tell me to use the computer up there. Any of six languages works.");
     // No buttons. The reel shows what she does, and the same lines feed the input's native autocomplete.
     var suggest = $('chat-suggest');
     REEL.concat(MORE).forEach(function (q) { var o = document.createElement('option'); o.value = q; suggest.appendChild(o); });
@@ -935,6 +1006,11 @@
   });
   // Only a tap inside the demo takes over, never a scroll: on iPhone a thumb scrolling the page lands on the demo,
   // and touchstart/pointerdown fired on that and killed the reel. A click only fires on a real tap. Scrolling never pauses it.
+  document.querySelectorAll('[data-system]').forEach(function (b) { b.addEventListener('click', function () { lastUser = Date.now(); stopReel(); send('show me ' + SYSTEMS[b.dataset.system][0].toLowerCase(), idle); }); });
+  // the examples further down the page: a tap says one to her, in the demo
+  document.querySelectorAll('[data-say]').forEach(function (b) {
+    b.addEventListener('click', function () { lastUser = Date.now(); stopReel(); go($('try')); if (os !== 'mac') setSystem('mac'); send(b.dataset.say, idle); });
+  });
   var demoBox = $('demo');
   function takeOver() { if (reel) { stopReel(); input.value = ''; } idle(); }
   demoBox.addEventListener('click', takeOver);

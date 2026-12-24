@@ -31,4 +31,4 @@ Turing is the project. Samantha is its first model, a small on-device assistant.
 `train.yml` runs one Kaggle round a day, the track set by weekday (about 30 GPU hours a week, 2 sessions at once). By hand: `gh workflow run train.yml --ref main -f track=coder|practice|picker|agent`, with `-f again=true` for a second one that day. Scores land on the `train-log` branch. Details in `docs/TRAINING.md`.
 
 ## Site
-Tokens at the top of `web/landing.css`. One accent, silver (#d3d6db dark, #3a3d44 light): no reds, oranges or yellows. Every section keeps its `<h2>`, stats come from `stats.json`, `eval/a11y.py` stays clean. Every paid call spends from the Worker's daily `Budget`.
+Tokens at the top of `web/landing.css`. Five flat colours, one per section (cobalt, violet, teal, pink, sky), white text on each, on deep navy or white: no beige, no gradients. Every section keeps its `<h2>`, stats come from `stats.json`, `eval/a11y.py` stays clean. Every paid call spends from the Worker's daily `Budget`.
