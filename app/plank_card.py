@@ -38,6 +38,18 @@ Rules that catch people out:
 - Strings use double quotes only, with \n, \t, \" and \\ as escapes. A one-letter string is a character.
 - throw "why" stops with an error, and try { } catch err { } handles one. match x { 1 { } else { } } needs an else unless x is an enum.
 - There are no methods except the ones listed here. Comments start with #. A program starts at fn main() { }.
+- A whole program that reads its input: input() is the next line, read_stdin() is all of it.
+```
+fn main() {
+  let n = int(input())
+  let xs = input().split().map(fn(w) => int(w))
+  var total = 0
+  for i in 0..n {
+    total += xs[i]
+  }
+  print(total)
+}
+```
 
 Built in:
   Channel<T>(room = no limit)  Carries values between tasks: send(x), receive() or for x in channel, and close().

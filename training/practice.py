@@ -52,6 +52,7 @@ FIXES, FIXES_A_TASK = 1500, 4                                          # fix row
 MAX_RATING, MAX_CASES, MAX_ASK, MAX_REPLY = 1400, 12, 2400, 3800       # a longer row would not fit the trainer's window
 LANG_RATING, LANGS_A_PROBLEM = 1200, 4                                  # she is learning the language, not the puzzle
 RUN_SECONDS = 10
+THEIR_LANGS = {"cpp": 2, "java": 4}  # code_contests' numbers for the languages its own answers are in, for --live
 PRO = "You are a careful programmer. Answer with the complete program in one fenced code block."
 PLAN = ("\n\nFirst write a short plan, at most six lines of plain words. Then write the whole thing in one code block, "
         "with short comments, and finish it.")
@@ -299,13 +300,15 @@ def load_tasks(seed, want, answers=False, langs=tuple(LANG_WEIGHTS)):
             break
         for batch in pq.ParquetFile(fs.open(f)).iter_batches(batch_size=50, columns=columns):
             for row in batch.to_pylist():
-                good = [s for lang, s in zip(row["solutions"]["language"], row["solutions"]["solution"]) if lang == 3][:1] if answers else None
+                theirs = {lang: s for lang, s in zip(reversed(row["solutions"]["language"]), reversed(row["solutions"]["solution"]))} if answers else {}
+                good = [theirs[3]] if 3 in theirs else [] if answers else None
                 if good == []:
                     continue
                 task = contest_task(row, dev)
                 for _ in range(LANGS_A_PROBLEM if task and row["cf_rating"] <= LANG_RATING else 0):  # the easy ones, in a few languages each
-                    if len(out["lang"]) < need["lang"]:
-                        add(lang_task(task, turns[len(out["lang"])]), None)
+                    code = turns[len(out["lang"])] if len(out["lang"]) < need["lang"] else None
+                    if code and (not answers or theirs.get(THEIR_LANGS.get(code))):
+                        add(lang_task(task, code), theirs.get(THEIR_LANGS.get(code)))
                 if len(out["contest"]) < need["contest"] and task:
                     add(task, good and good[0])
         print(f"contests {len(out['contest'])}/{need['contest']} after {f.rsplit('/', 1)[-1]}", flush=True)
@@ -331,15 +334,16 @@ def load_tasks(seed, want, answers=False, langs=tuple(LANG_WEIGHTS)):
 
 def live(n):
     """Real tasks and the datasets' own answers on a throwaway runner: most must pass their tests here, or the tests, not
-    she, would fail on Kaggle. JavaScript has no answer of its own, so it is only counted. Exit 1 below seven in ten."""
+    she, would fail on Kaggle. JavaScript has no answer of its own, so it is only counted. The languages are tried on the set's own C++ and Java. Exit 1
+    below seven in ten, six for those."""
     if not may_run():
         raise PermissionError("dataset code runs only on Kaggle or in CI")
-    tasks, bad = load_tasks(0, n * 4, answers=True), 0
-    for kind in ("contest", "class", "python"):
+    tasks, bad = load_tasks(0, n * 4, answers=True, langs=tuple(THEIR_LANGS)), 0
+    for kind in ("contest", "class", "python", "lang"):
         mine = [t for t in tasks if t["kind"] == kind]
         passed = sum(right(t, t["good"]) for t in mine)
         print(f"{kind}: {passed} of {len(mine)} right answers pass")
-        bad += not mine or passed < 0.7 * len(mine)
+        bad += not mine or passed < (0.6 if kind == "lang" else 0.7) * len(mine)  # old C++ no longer builds as it was written
     for kind in SHARES:
         one = next((t for t in tasks if t["kind"] == kind), None)
         print(f"--- {kind} ---\n" + (one["ask"][-1]["content"][:900] if one else "none"))

@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 
-BUILD_SECONDS, PROGRAM_SECONDS = 90, 15
+BUILD_SECONDS, PROGRAM_SECONDS, LANG_CASES = 90, 10, 6
 BIG = "/opt/langs"  # compilers that come as an archive and not from apt
 ARCHIVES = {  # code: (address, the folder its programs are in)
     "jl": ("https://julialang-s3.julialang.org/bin/linux/x64/1.10/julia-1.10.5-linux-x86_64.tar.gz", "julia-1.10.5/bin"),
@@ -28,35 +28,36 @@ ARCHIVES = {  # code: (address, the folder its programs are in)
               "swift-5.10.1-RELEASE-ubuntu22.04/usr/bin"),
     "dart": ("https://storage.googleapis.com/dart-archive/channels/stable/release/3.5.4/sdk/dartsdk-linux-x64-release.zip", "dart-sdk/bin"),
     "plank": ("https://github.com/nulljosh/plank/releases/download/v70.0.0/plank-70.0.0.tar.gz", "plank-70.0.0")}
-TOOLS = {  # code: (name, apt packages, file name, build command or None, run command). {d} is the scratch folder
-    "adb": ("Ada", "gnat", "main.adb", "gnatmake -q -gnat2012 main.adb -o prog", "./prog"),
-    "c": ("C", "gcc", "main.c", "gcc -O1 -w main.c -o prog -lm", "./prog"),
+TOOLS = {  # code: (name, apt packages, file name, build steps or None, run). Each step is one plain program, never a shell line (law 17)
+    "adb": ("Ada", "gnat", "main.adb", ["gnatmake -q -gnat2012 main.adb -o prog"], "./prog"),
+    "c": ("C", "gcc", "main.c", ["gcc -O1 -w main.c -o prog -lm"], "./prog"),
     "clj": ("Clojure", "clojure", "main.clj", None, "clojure main.clj"),
-    "cpp": ("C++", "g++", "main.cpp", "g++ -O1 -w -std=c++17 main.cpp -o prog", "./prog"),
+    "cpp": ("C++", "g++", "main.cpp", ["g++ -O1 -w -std=c++17 main.cpp -o prog"], "./prog"),
     "cs": ("C#", "mono-mcs mono-runtime libmono-system-core4.0-cil libmono-system-numerics4.0-cil", "main.cs",
-           "mcs -r:System.Numerics -out:prog.exe main.cs", "mono prog.exe"),
-    "d": ("D", "ldc", "main.d", "ldc2 -O1 -of=prog main.d", "./prog"),
+           ["mcs -r:System.Numerics -out:prog.exe main.cs"], "mono prog.exe"),
+    "d": ("D", "ldc", "main.d", ["ldc2 -O1 -of=prog main.d"], "./prog"),
     "dart": ("Dart", "unzip", "main.dart", None, "dart main.dart"),
     "elixir": ("Elixir", "elixir", "main.exs", None, "elixir main.exs"),
-    "go": ("Go", "golang-go", "main.go", "go build -o prog main.go", "./prog"),
-    "hs": ("Haskell", "ghc", "main.hs", "ghc -v0 -O1 main.hs -o prog", "./prog"),
-    "java": ("Java", "default-jdk-headless", "Main.java", "javac -nowarn Main.java", "java -Xss64m Main"),
+    "go": ("Go", "golang-go", "main.go", ["go build -o prog main.go"], "./prog"),
+    "hs": ("Haskell", "ghc", "main.hs", ["ghc -v0 -O1 main.hs -o prog"], "./prog"),
+    "java": ("Java", "default-jdk-headless", "Main.java", ["javac -nowarn Main.java"], "java -Xss64m Main"),
     "jl": ("Julia", "", "main.jl", None, "julia --startup-file=no -O1 main.jl"),
     "js": ("JavaScript", "nodejs", "main.js", None, "node main.js"),
     "lua": ("Lua", "lua5.3", "main.lua", None, "lua5.3 main.lua"),
-    "ml": ("OCaml", "ocaml-nox", "main.ml", "ocamlfind ocamlopt -w -a -package str -linkpkg main.ml -o prog", "./prog"),
+    "ml": ("OCaml", "ocaml-nox", "main.ml", ["ocamlfind ocamlopt -w -a -package str -linkpkg main.ml -o prog"], "./prog"),
     "php": ("PHP", "php-cli", "main.php", None, "php main.php"),
     "pl": ("Perl", "perl", "main.pl", None, "perl main.pl"),
-    "plank": ("Plank", "clang-15 make", "main.pk", "plank build main.pk", "./main"),
+    "plank": ("Plank", "clang-15 make", "main.pk", ["plank build main.pk"], "./main"),
     "r": ("R", "r-base-core", "main.R", None, "Rscript main.R"),
     "rb": ("Ruby", "ruby", "main.rb", None, "ruby main.rb"),
     "rkt": ("Racket", "racket", "main.rkt", None, "racket main.rkt"),
-    "rs": ("Rust", "rustc", "main.rs", "rustc -A warnings -O main.rs -o prog", "./prog"),
-    "scala": ("Scala", "scala default-jdk-headless", "main.scala", "scalac -nowarn main.scala", "scala {main}"),
+    "rs": ("Rust", "rustc", "main.rs", ["rustc -A warnings -O main.rs -o prog"], "./prog"),
+    "scala": ("Scala", "scala default-jdk-headless", "main.scala", ["scalac -nowarn main.scala"], "scala {main}"),
     "sh": ("Bash", "bash", "main.sh", None, "bash main.sh"),
     "swift": ("Swift", "binutils libc6-dev libcurl4 libedit2 libgcc-11-dev libpython3.10 libsqlite3-0 libstdc++-11-dev libxml2 libz3-dev",
-              "main.swift", "swiftc -O -suppress-warnings main.swift -o prog", "./prog"),
-    "ts": ("TypeScript", "nodejs npm", "main.ts", "tsc --target es2020 --module commonjs --skipLibCheck main.ts || test -f main.js", "node main.js")}
+              "main.swift", ["swiftc -O -suppress-warnings main.swift -o prog"], "./prog"),
+    "ts": ("TypeScript", "nodejs npm", "main.ts", ["tsc --target es2020 --module commonjs --skipLibCheck main.ts"], "node main.js")}
+BUILT_IF = {"ts": "main.js"}  # tsc writes the program even when it complains about a type: the tests judge it, not the checker
 EXTRA_APT = {"ml": "ocaml-findlib"}
 LANG_WEIGHTS = {c: 1 for c in TOOLS if c != "js"} | {"plank": 4}  # how often each is practised; JavaScript has a kind of its own
 LANG_ASKS = ("{task}\n\nWrite a whole {name} program for this: it reads standard input and prints the answer.",
@@ -105,8 +106,10 @@ def lang_install(codes):
     os.makedirs(BIG, exist_ok=True)
     for code in [c for c in codes if c in ARCHIVES]:
         url = ARCHIVES[code][0]
-        unpack = "f=$(mktemp) && curl -fsSL -o $f '%s' && unzip -q $f -d %s; rm -f $f" if url.endswith(".zip") else "curl -fsSL '%s' | tar -xz -C %s"
-        subprocess.run(["bash", "-c", unpack % (url, BIG)], timeout=900)
+        packed = os.path.join(BIG, "packed")
+        subprocess.run(["curl", "-fsSL", "-o", packed, url], timeout=900)
+        subprocess.run(["unzip", "-q", "-o", packed, "-d", BIG] if url.endswith(".zip") else ["tar", "-xzf", packed, "-C", BIG], timeout=900)
+        os.remove(packed)
     if "plank" in codes:
         home = os.path.join(BIG, ARCHIVES["plank"][1])  # first on PATH, so this clang is the one Plank finds: Ubuntu 22.04's own is too old
         if shutil.which("clang-15") and not os.path.lexists(os.path.join(home, "clang")):
@@ -140,24 +143,26 @@ def lang_run(code, program, cases):
         with open(os.path.join(d, name), "w") as f:
             f.write(program + "\n")
         try:
-            if build:
-                p = subprocess.run(["bash", "-c", build], cwd=d, env=env, capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=BUILD_SECONDS)
-                if p.returncode:
+            for step in build or []:
+                p = subprocess.run(step.split(), cwd=d, env=env, capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=BUILD_SECONDS)
+                if p.returncode and not os.path.exists(os.path.join(d, BUILT_IF.get(code, "/"))):
                     return "does not build: " + (p.stderr + p.stdout).strip()[:600]
             for given, wanted in cases:
-                p = subprocess.run(["bash", "-c", run], cwd=d, env=env, capture_output=True, text=True, errors="replace", input=given, timeout=PROGRAM_SECONDS)
+                p = subprocess.run(run.split(), cwd=d, env=env, capture_output=True, text=True, errors="replace", input=given, timeout=PROGRAM_SECONDS)
                 if p.returncode:
                     return "stopped: " + (p.stderr or p.stdout).strip()[:600]
                 if p.stdout.split() != wanted.split():
                     return f"printed {p.stdout.strip()[:100]!r}, not {wanted.strip()[:100]!r}"
         except subprocess.TimeoutExpired:
             return "ran out of time"
+        except OSError as e:
+            return f"could not start: {e}"
     return ""
 
 
 def lang_task(task, code):
-    """A contest task as one in this language."""
-    return dict(task, id=f"{code}/{task['id']}", kind="lang", lang=code)
+    """A contest task as one in this language, with its first LANG_CASES tests: each costs a start of the language."""
+    return dict(task, id=f"{code}/{task['id']}", kind="lang", lang=code, cases=task["cases"][:LANG_CASES])
 
 
 def lang_deal(codes, n, rng):

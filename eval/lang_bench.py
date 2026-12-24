@@ -118,10 +118,10 @@ def ask(lang, out, card=True, post=None, per=PER):
         print(task["id"], len(reply), flush=True)
 
 
-HERE_RUN = {  # what MultiPL-E's published container lacks: (file name, command, what a pass prints)
-    "plank": ("answer.pk", "plank run answer.pk", "ok"), "elixir": ("answer.exs", "elixir answer.exs", ""),
-    "clj": ("answer.clj", "clojure answer.clj", "0 failures, 0 errors."), "dart": ("answer.dart", "dart answer.dart", ""),
-    "adb": ("answer.ada", "gnatchop -w answer.ada && gnatmake -q -gnatW8 -gnata -gnat2022 main.adb -o prog && ./prog", "")}
+HERE_RUN = {  # what MultiPL-E's published container lacks: (file name, steps, what a pass prints). No shell lines.
+    "plank": ("answer.pk", ["plank run answer.pk"], "ok"), "elixir": ("answer.exs", ["elixir answer.exs"], ""),
+    "clj": ("answer.clj", ["clojure answer.clj"], "0 failures, 0 errors."), "dart": ("answer.dart", ["dart answer.dart"], ""),
+    "adb": ("answer.ada", ["gnatchop -w answer.ada", "gnatmake -q -gnatW8 -gnata -gnat2012 main.adb -o prog", "./prog"], "")}
 
 
 def run_here(folder):
@@ -130,18 +130,21 @@ def run_here(folder):
     paths = [p for p in sorted(glob.glob(os.path.join(folder, "**", "*.json"), recursive=True))
              if os.path.basename(os.path.dirname(p)) in HERE_RUN and not p.endswith(".results.json")]
     for path in paths:
-        name, command, wanted = HERE_RUN[os.path.basename(os.path.dirname(path))]
+        name, steps, wanted = HERE_RUN[os.path.basename(os.path.dirname(path))]
         with open(path) as f:
             program = json.load(f)["completions"][0]
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, name), "w") as f:
                 f.write(program)
             try:
-                p = subprocess.run(["bash", "-c", command], cwd=d, capture_output=True, text=True, errors="replace",
-                                   stdin=subprocess.DEVNULL, timeout=60, env=dict(lang_rows.lang_env(), HOME=d))
+                for step in steps:  # each a plain program; the first that fails is the answer
+                    p = subprocess.run(step.split(), cwd=d, capture_output=True, text=True, errors="replace",
+                                       stdin=subprocess.DEVNULL, timeout=60, env=dict(lang_rows.lang_env(), HOME=d))
+                    if p.returncode:
+                        break
                 status = "OK" if p.returncode == 0 and wanted in p.stdout else "Exception"
                 said = {"status": status, "exit_code": p.returncode, "stdout": p.stdout[-2000:], "stderr": p.stderr[-2000:]}
-            except subprocess.TimeoutExpired:
+            except (subprocess.TimeoutExpired, OSError):
                 said = {"status": "Timeout", "exit_code": -1, "stdout": "", "stderr": ""}
         with open(path[:-5] + ".results.json", "w") as f:
             json.dump({"results": [dict(said, program=program)]}, f)
