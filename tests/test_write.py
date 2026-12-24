@@ -38,8 +38,10 @@ class WriteDocument(unittest.TestCase):
             with mock.patch("os.path.expanduser", side_effect=lambda p: p.replace("~", home)):
                 with mock.patch("tools_llm.ask_llm", return_value="   "):
                     self.assertIn("could not draft", tools_write.write_document("a doc about x"))
-                with mock.patch("tools_llm.ask_llm", return_value="I could not reach a local model."):
-                    self.assertIn("could not draft", tools_write.write_document("a doc about x"))
+                for why in ("I could not reach a local model.", "qwen3:8b sent back no answer.",
+                            "The model qwen3:8b is not on this Mac yet: run ollama pull qwen3:8b, then ask again."):
+                    with mock.patch("tools_llm.ask_llm", return_value=why):
+                        self.assertEqual(tools_write.write_document("a doc about x"), f"I could not draft that: {why}")
             self.assertEqual(os.listdir(home) if os.path.exists(home) else [], [])
 
 

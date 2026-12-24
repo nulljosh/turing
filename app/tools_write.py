@@ -38,10 +38,12 @@ def write_document(request):
     if not request:
         return 'Write what? Say it like "draft an email about the v3.1 release".'
     import tools_llm
-    draft = tools_llm.ask_llm(PROMPT.format(request=request))
-    draft = draft.rsplit("\n(Answered by", 1)[0].strip()
-    if not draft or draft.startswith(("I could not", "The local model")):
-        return f"I could not draft that: {draft or 'the local model sent back nothing'}."
+    reply = tools_llm.ask_llm(PROMPT.format(request=request))
+    if "\n(Answered by" not in reply:  # ask_llm explaining why it could not answer, never a draft (see _rewrite)
+        return f"I could not draft that: {reply.strip() or 'the local model sent back nothing.'}"
+    draft = reply.rsplit("\n(Answered by", 1)[0].strip()
+    if not draft:
+        return "I could not draft that: the local model sent back nothing."
     full = _write_target(f"~/Desktop/{_slug(request)}.md")
     if not full:
         return "I can only save inside your home folder."
