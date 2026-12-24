@@ -9,7 +9,7 @@ The trailer on turing.jaybulb.com is code: `trailer/film/film.js` draws every fr
 
 ## Cut it
 
-1. **Real screens** live in `trailer/film/shots/`. Film her on a website with `python3 trailer/film/record.py OUT NAME "open python.org, click Downloads and tell me the latest version"`. Windows and Linux come from the `everywhere` job of test.yml, the Mac and iPhone apps from apps.yml (`mac-shots`, `ios-shots`). Look at every picture before it goes in: no banners, no old dates, no personal files.
+1. **Real screens** live in `trailer/film/shots/`. Film her on a website with `python3 trailer/film/record.py OUT NAME "open python.org, click Downloads and tell me the latest version"`. Windows and Linux come from everywhere.yml, the Mac and iPhone apps from apps.yml (`mac-shots`, `ios-shots`). Look at every picture before it goes in: no banners, no old dates, no personal files.
 2. **Shots** are the `SHOTS` list in `film.js`, in beats of half a second. Change a length and `score.py` (`BEATS`, `VOICE`, the last hit) has to follow.
 3. **Look first:** `trailer/film/render.py --stills folder 13 14.7 20.5` draws single frames in seconds.
 4. **Render:** `trailer/film/score.py music.m4a`, then `trailer/film/render.py web/reel/trailer.mp4 music.m4a` (a minute and a half), then the poster `web/reel/trailer.jpg`.
