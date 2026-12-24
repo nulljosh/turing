@@ -38,11 +38,11 @@ A Linux computer with less than 2 GB gets a smaller copy of that picker. Both we
 | Picker | File | Right | Most memory it held, with no limit |
 | --- | --- | --- | --- |
 | Full | 531 MB | 591 of 900 (66%) | 766 MB |
-| Small | 281 MB | 561 of 900 (62%) | 415 MB |
+| Small | 283 MB | 563 of 900 (63%) | 419 MB |
 
-With a hard limit of 350 MB the small one is still as fast, a third of a second a request. At 300 MB it takes six seconds.
+With a hard limit of 350 MB the small one is still as fast, a quarter of a second a request. At 300 MB it takes six seconds.
 
-The small one uses fewer bits per number and keeps 34,338 of the model's 151,936 word pieces: the commonest 20,000 and every one in her tools, code, docs and training phrasings. Keeping the commonest 32,000 alone got 411 right, so her own words matter. `eval/small.py` makes it, `.github/workflows/small.yml` measures it with a hard limit and no swap.
+The small one uses fewer bits per number and keeps 36,192 of the model's 151,936 word pieces: the commonest 20,000 and every one in her tools, code, docs and training phrasings. Keeping the commonest 32,000 alone got 411 right, so her own words matter. `eval/small.py` makes it, `.github/workflows/small.yml` measures it with a hard limit and no swap.
 
 ## Training, not shipped yet
 

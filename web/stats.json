@@ -1,5 +1,5 @@
 {
-  "version": "10.25.2",
+  "version": "10.26.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -492,8 +492,8 @@
         "documented": 15
       },
       "eval/small.py": {
-        "total": 6,
-        "documented": 6
+        "total": 7,
+        "documented": 7
       },
       "eval/smoke_images.py": {
         "total": 5,
