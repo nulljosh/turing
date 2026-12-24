@@ -123,6 +123,21 @@ class Converse(unittest.TestCase):
             self.assertEqual(answered, 0)
             self.assertIn(reason, shown[-1])
 
+    def test_no_ffmpeg_is_a_sentence(self):
+        """Whisper reads recordings through ffmpeg: without it she says what to install and never opens the mic."""
+        shown = []
+        with mock.patch.object(voice.ram_guard, "room_for", return_value=(True, "")), \
+                mock.patch("shutil.which", return_value=None), mock.patch.object(voice, "record") as record:
+            self.assertEqual(voice.converse(say=mock.Mock(), show=shown.append, turns=1), 0)
+        self.assertIn("brew install ffmpeg", shown[-1])
+        record.assert_not_called()
+
+    def test_ctrl_c_stops_quietly(self):
+        """Ctrl+C while she listens or speaks ends the loop and keeps the count, never a crash."""
+        stop = mock.Mock(side_effect=KeyboardInterrupt)
+        self.assertEqual(voice.converse(listen=stop, say=mock.Mock(), show=mock.Mock(), turns=1), 0)
+        self.assertEqual(voice.converse(listen=lambda: "what is 2 plus 2", say=stop, show=mock.Mock(), turns=2), 1)
+
     def test_record_without_sox(self):
         """No rec binary: record says so by returning False."""
         with mock.patch("shutil.which", return_value=None):
