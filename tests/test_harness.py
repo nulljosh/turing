@@ -366,6 +366,14 @@ class AgentGrounding(unittest.TestCase):
         for q in ("remind me tomorrow to call Mark", "remind me at 5 to call Mark", "set a reminder to call Mark", "don't let me forget to call Mark"):
             self.assertTrue(tools._sound("new_reminder", "call Mark", q), q)
         self.assertTrue(tools._sound("new_note", "the draft is due friday", "make a note that the draft is due friday"))
+        self.assertTrue(tools._sound("new_note", "the draft is due friday", "jot down that the draft is due friday"))
+        self.assertFalse(tools._sound("new_note", "eggs", "jot down eggs in my groceries note"))
+        self.assertTrue(tools._sound("new_reminder", "bring my notes", "don't let me forget to bring my notes"))
+        self.assertFalse(tools._sound("new_reminder", "the lease", "my notes say don't let me forget to sign the lease"))
+        for q in ("search the web for bluetooth headphones", "google bluetooth headphones", "can you google bluetooth headphones"):
+            self.assertTrue(tools._sound("web_search", "bluetooth headphones", q), q)
+        for q in ("turn on bluetooth headphones", "google maps bluetooth headphones", "search my notes for bluetooth headphones"):
+            self.assertFalse(tools._sound("web_search", "bluetooth headphones", q), q)
         for q in ("mark the call mom reminder as done", "mark my reminder to call mom complete", "what reminders about call mom did i set"):
             self.assertFalse(tools._sound("new_reminder", "call mom", q), q)
         self.assertFalse(tools._sound("new_note", "eggs to my groceries note", "add a note saying eggs to my groceries note"))

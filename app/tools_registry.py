@@ -274,14 +274,22 @@ _AGAINST = {"say": r"\bset\b.*\bvoice\b|\bvoice\b.*\bset\b|morse|clock say|how (
 # A sentence that ends by naming a note to add to is append_note's, so it gets no pass.
 _CONTENT_AFTER = {"new_reminder": r"\bremind me (?:(?:at|in|on|by|after|before|this|next|later|today|tonight|tomorrow)\b[\w:' ]{0,30}? )?(?:to|about)\b"
                                   r"|\b(?:set|add|create|make) (?:a|a new|another) reminder (?:to|about)\b|\bdon'?t let me forget (?:to|about)\b",
-                  "new_note": r"(?:\b(?:new|make|take|add|write|save|start|leave) (?:a |a new )?note(?: saying\b| that\b|:)|\bnote to self\b)"
-                              r"(?!.*\b(?:to|in) (?:my|the) [\w ]{1,30} notes?\b)"}
+                  "new_note": r"(?:\b(?:new|make|take|add|write|save|start|leave) (?:a |a new )?note(?: saying\b| that\b|:)|\bnote to self\b|\bjot down\b)"
+                              r"(?!.*\b(?:to|in) (?:my|the) [\w ]{1,30} notes?\b)",
+                  # "search the web for bluetooth headphones" says where to look, so what follows is only the search
+                  "web_search": r"\bsearch (?:the web|the internet|online|google) for\b|\bweb search for\b"
+                                r"|^(?:please |can you |could you )?google (?!maps\b|calendar\b|docs\b|drive\b|sheets\b|photos\b|chrome\b)"}
+
+
+def _command(tool, q_lower):
+    """The sentence up to the words it asks her to keep or look for; all of it when it holds none."""
+    kept = re.search(_CONTENT_AFTER[tool], q_lower) if tool in _CONTENT_AFTER else None
+    return q_lower[:kept.end()] if kept else q_lower
 
 
 def _names_another(tool, q_lower):
     """True when the command itself, not the words it was asked to keep, is about a different tool."""
-    kept = re.search(_CONTENT_AFTER[tool], q_lower) if tool in _CONTENT_AFTER else None
-    return tool in _AGAINST and bool(re.search(_AGAINST[tool], q_lower[:kept.end()] if kept else q_lower))
+    return tool in _AGAINST and bool(re.search(_AGAINST[tool], _command(tool, q_lower)))
 
 
 SURE_SKIPS_CUES = 0.95  # calibrated on heldout10 (run 12): evidence-only stops at or above this were 11 right, 0 wrong
@@ -504,7 +512,7 @@ def _sound(tool, arg, query, sure=None):
         return False  # "say 8 minutes" is likely a mispicked timer
 
     # Reject new_reminder() if query says "notes" not "remind"
-    if tool == "new_reminder" and re.search(r"\bnotes?\b", q_lower) and not re.search(r"\b(?:remind|reminder)\b", q_lower):
+    if tool == "new_reminder" and re.search(r"\bnotes?\b", _command(tool, q_lower)) and not re.search(r"\b(?:remind|reminder)\b", q_lower):
         return False  # picked reminder when user said "notes"
 
     # Reject web_search for multi-step queries (dig through, poke around)
