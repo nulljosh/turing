@@ -162,6 +162,7 @@ final class Samantha: ObservableObject {
     @Published var customize: Customize?
     @Published var pair = Pair()
     @Published var pairing = false  // the Pair iPhone sheet
+    @Published var welcoming = WelcomeSheet.due || CommandLine.arguments.contains("--welcome")
     private var job: Process?
     private var stdin: FileHandle?
     private var buffer = ""
@@ -324,7 +325,7 @@ final class Samantha: ObservableObject {
 }
 
 /// The window's colors, the same tokens as the top of web/landing.css.
-private enum Look {
+enum Look {
     static let muted = Color(light: 0x5C5C64, dark: 0xA1A1A8)
     static let paper = Color(light: 0xFFFFFF, dark: 0x000000)
     static let accent = Color(light: 0x000000, dark: 0xFFFFFF)
@@ -568,6 +569,7 @@ struct ChatView: View {
         .tint(Look.link)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .sheet(isPresented: $samantha.pairing) { PairSheet(samantha: samantha) }
+        .sheet(isPresented: $samantha.welcoming) { WelcomeSheet() }
         .animation(calm(.spring(duration: 0.35)), value: samantha.pending == nil)
         .onAppear {
             samantha.start(); samantha.morningBrief(); Hotkey.register()
@@ -792,6 +794,7 @@ private struct CustomizeSheet: View {
 func runSelfCheck() -> Never {
     precondition(proseSelfTest(), "headings, lists or day titles (gui/RichText.swift) failed their self-test")
     precondition(SavedChat.stampDate(URL(fileURLWithPath: "/x/2026-12-18T09-30-00Z.json")) == ISO8601DateFormatter().date(from: "2026-12-18T09:30:00Z"))
+    precondition(welcomeSelfTest(), "the cloud address and key (gui/Welcome.swift) failed their self-test")
     precondition(highlightSelfTest(), "code colors (gui/Highlight.swift) failed its self-test")
     precondition(Typeface.available, "Samantha Sans did not load: the fonts are missing from the app's Resources/Fonts")
     precondition(parseLine("{\"answer\": \"hi\"}") == .answer("hi"))
@@ -881,6 +884,7 @@ struct SamanthaGUIApp: App {
             .commands {
                 CommandGroup(replacing: .newItem) { Button("New Chat") { samantha.newChat() }.keyboardShortcut("n") }
                 CommandGroup(after: .newItem) { Button("Pair iPhone...") { samantha.pairing = true } }
+                CommandGroup(before: .help) { Button("Welcome") { samantha.welcoming = true } }
                 CommandMenu("Customize") {
                     Button("Change voice...") { samantha.customize = .voice }
                     Button("Change look...") { samantha.customize = .look }

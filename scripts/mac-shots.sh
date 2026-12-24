@@ -44,6 +44,7 @@ for T in light dark; do
   osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $T = dark ] && echo true || echo false)"
   DAY="$(date +%Y)-$(date +%-m)-$(date +%-d)"; defaults write com.heyitsmejosh.samantha.gui briefDay "$DAY"
   shot home 2
+  shot welcome 2 --welcome
   shot chat 11 --demo "what time is it in tokyo|find my lease|how many days until christmas"
   shot rich 5 --demo "plan a weekend in tofino"
   shot code 5 --demo "write a python function that checks for a palindrome"
