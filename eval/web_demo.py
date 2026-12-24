@@ -49,15 +49,15 @@ STEPS = [
     ("make me an avatar for Sam", "Same name, same face", lambda p: p.locator("svg[aria-label='An avatar for Sam']").count() >= 1),
     ("make me a spiral logo for a surf school", "no text", lambda p: p.locator("svg[aria-label^='A wordless logo']").count() >= 1),
     ("draw a lighthouse at dusk", "Here it is", lambda p: p.wait_for_function("() => document.getElementById('paint-title').textContent.includes('lighthouse')", timeout=60000) is not None),
-    ("draw a fox in the snow", "Here it is", lambda p: p.evaluate("document.querySelector('header .sub').textContent").startswith(("Imagining", "Building"))),
+    ("draw a fox in the snow", "Here it is", lambda p: p.wait_for_function("() => document.getElementById('paint-title').textContent.includes('fox')", timeout=60000) is not None),
     ("open chrome and go to en.wikipedia.org/wiki/Alan_Turing", "live page", lambda p: p.locator(".win-frame").count() >= 1),
     ("calculate 17*23", "391", None),
     ("convert 72 f to c", "22.22", None),
     ("sha256 of hello", "2cf24dba5fb0a30e", None),
     ("is 91 prime", "7 x 13", None),
     ("how much disk space do i have", "stand-in Mac", None),
-    ("paint the mona lisa as a mosaic", "mosaic", lambda p: p.wait_for_function("document.getElementById('paint-title').textContent === 'Mona Lisa'", timeout=8000) is not None),
-    ("paint the eniac", "ENIAC", lambda p: p.wait_for_function("document.getElementById('paint-title').textContent === 'The ENIAC'", timeout=8000) is not None),
+    ("paint the mona lisa as a mosaic", "mosaic", lambda p: p.wait_for_function("() => document.getElementById('paint-title').textContent === 'Mona Lisa'", timeout=8000) is not None),
+    ("paint the eniac", "ENIAC", lambda p: p.wait_for_function("() => document.getElementById('paint-title').textContent === 'The ENIAC'", timeout=8000) is not None),
     ("dark mode", "Lights off.", lambda p: p.evaluate("document.documentElement.dataset.theme") == "dark"),
     ("scroll to the questions", "Scrolled to Questions.", lambda p: p.evaluate("window.scrollY") > 200),
     ("go to github", "Opened https://github.com", None),
@@ -68,6 +68,7 @@ STEPS = [
     ("open itunes", "Opened Music", None),
     ("pon el volumen al 40", "40", lambda p: p.inner_text("#desk-vol") == "Vol 40"),
     ("wie viel ist 12 mal 12", "144", None),
+    ("open wikipedia, search for alan turing and tell me when he was born", "23 June 1912", lambda p: "BornAlan" not in p.inner_text("#chat-transcript")),
     # nobody gets to inject markup through her, by rule or by model
     ("change the title to <img src=x onerror=alert(1)><script>alert(2)</script>", "", lambda p: p.locator("h1 img, h1 script").count() == 0 and "<img" in p.inner_text("h1")),
     ("take a note <svg onload=alert(3)>", "Noted", lambda p: p.locator("#desk-space svg[onload]").count() == 0),
@@ -130,7 +131,7 @@ def api_checks():
 
 
 def ask(page, text):
-    """Type a command into the demo's input and wait for her reply to land."""
+    """Type a command into the demo's input and wait for her reply to land. A walk through a website shows each step first."""
     page.fill("#chat-input", text)
     page.press("#chat-input", "Enter")
     page.wait_for_function("() => { const m = document.querySelectorAll('.chat-message'); const last = m[m.length - 1]; return last && !last.classList.contains('chat-user') && last.innerText.trim().length > 0; }", timeout=30000)

@@ -104,6 +104,9 @@ class Says(unittest.TestCase):
         self.assertTrue(nav.passage("when he was born", page).startswith("Born\tAlan Mathison Turing\n23 June 1912"))
         self.assertEqual(nav.passage("when he was married", page), "")
         self.assertEqual(nav.passage("when was he glad", "He was glad.\nSo they say."), "")
+        peak = "Country high point\nThe highest mountain, high above the rest.\nElevation\t8,848.86 m\nProminence\t8,848.86 m"
+        self.assertTrue(nav.passage("how high it is", peak).startswith("Elevation\t8,848.86 m"))
+        self.assertTrue(nav.passage("the population", "A population of birds lives here, they say, and more of them come.\nNobody counts.\nNobody minds.\nPopulation (2021)\nCity 662,248").startswith("Population (2021)\nCity 662,248"))
 
     def test_too_long(self):
         """More than ten steps is refused before anything opens."""

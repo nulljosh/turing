@@ -58,6 +58,9 @@ _STOP = {"the", "a", "an", "of", "for", "to", "in", "on", "and", "is", "are", "w
 # words a question is built from, not what it is about: "when he was born" is about "born"
 _ASK = {"when", "where", "who", "whom", "whose", "why", "which", "he", "she", "they", "his", "her", "him", "them", "was", "were", "be", "been", "did", "has", "have",
         "had", "this", "that", "there", "you", "your", "i", "we", "at", "by", "with", "from", "page", "say", "says"}
+# how people ask for a number, and the word a page prints beside it
+_SAME = {"high": "elevation height", "tall": "height elevation", "big": "area size", "large": "area size", "long": "length", "far": "distance", "deep": "depth", "heavy": "weight mass", "fast": "speed",
+         "old": "age born founded", "people": "population", "cost": "price", "much": "price"}
 _live = {"kind": None, "hands": None}
 
 
@@ -197,13 +200,16 @@ def field(name, items):
 def passage(question, text, size=420):
     """The part of a page that answers best: the lines sharing the most words with the question, with the line after a
     heading. A "when" needs a number near it. "" when nothing on the page is about it."""
-    want, when = _stems(question) - _ASK, re.match(r"\s*(?:when|what (?:year|date|day|time))\b", question, _I)
+    want = _stems(question) - _ASK - {"how", "many"}
+    when = re.match(r"\s*(?:when|how (?:%s|many)|what (?:year|date|day|time)|(?:the )?(?:population|height|elevation|area|length|price|cost|age))\b" % "|".join(_SAME), question, _I)
+    same = {w: {w} | _stems(_SAME.get(w, "")) for w in want}
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     if not want or not lines:
         return ""
-    score = [len(want & _stems(l)) / len(want) - len(l) / 4000 - (1 if when and not re.search(r"\d", " ".join(lines[i:i + 3])) else 0) for i, l in enumerate(lines)]
+    has = [sum(bool(same[w] & words) for w in want) / len(want) for words in map(_stems, lines)]
+    score = [has[i] - len(l) / 4000 + (.1 if when and "how" in when[0].lower() and re.search(r"\d", l) else 0) - (1 if when and not re.search(r"\d", " ".join(lines[i:i + 3])) else 0) for i, l in enumerate(lines)]
     best = max(range(len(lines)), key=lambda i: score[i])
-    if score[best] < 0 or len(want & _stems(lines[best])) / len(want) < 0.6:
+    if score[best] < 0 or has[best] < 0.6:
         return ""
     out = lines[best]
     for l in lines[best + 1:best + 4]:

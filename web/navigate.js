@@ -39,13 +39,18 @@
   var STOP = /^(?:the|a|an|of|to|in|on|at|is|was|were|are|did|do|does|he|she|it|they|his|her|its|their|when|where|who|what|which|how|and|for|by|me|page|about|that|this)$/;
   function keys(s) { return (s.toLowerCase().match(/[\p{L}\d]+/gu) || []).filter(function (w) { return !STOP.test(w); }).map(function (w) { return w.length > 4 ? w.replace(/(?:ings?|ed|es|s|e|ion|or)$/, '') : w; }); }
 
+  // how people ask for a number, and the word a page prints beside it: _SAME in app/tools_navigate.py
+  var SAME = {"high": "elevation height", "tall": "height elevation", "big": "area size", "large": "area size", "long": "length", "far": "distance", "deep": "depth", "heavy": "weight mass", "fast": "speed", "old": "age born founded", "people": "population", "cost": "price", "much": "price"};
+  SAME.peopl = SAME.people;  // keys() trims it
+  var COUNTS = /^(?:how (?:high|tall|big|large|long|far|deep|heavy|fast|old|people|cost|much|many)|(?:the )?(?:population|height|elevation|area|length|price|cost|age))\b/i;
+
   // the sentence on the page that answers, or ''. A "when" needs a year or a date in it; nothing is made up
   function passage(paras, ask) {
-    var want = keys(ask), best = '', top = 0, when = /^when\b|\byear\b|\bdate\b/i.test(ask);
+    var want = keys(ask).filter(function (w) { return w !== 'many'; }), best = '', top = 0, when = /^when\b|\byear\b|\bdate\b/i.test(ask), count = COUNTS.test(ask);
     paras.forEach(function (p, at) {
       p.split(/(?<=[.!?])\s+(?=[\p{Lu}"])/u).forEach(function (s) {
-        if (s.length < 20 || when && !/\d{3,4}/.test(s)) return;
-        var have = keys(s), hit = want.filter(function (w) { return have.some(function (h) { return h === w || w.length > 3 && h.indexOf(w) === 0; }); }).length;
+        if (s.length < 12 || when && !/\d{3,4}/.test(s) || count && !/\d/.test(s)) return;
+        var have = keys(s), hit = want.filter(function (w) { return [w].concat(SAME[w] ? keys(SAME[w]) : []).some(function (k) { return have.some(function (h) { return h === k || k.length > 3 && h.indexOf(k) === 0; }); }); }).length;
         var score = hit / (want.length || 1) - at * .002 - s.length * .0002;
         if (hit && score > top) { top = score; best = s; }
       });
@@ -61,11 +66,18 @@
       return get('action=parse&redirects=1&prop=text&page=' + encodeURIComponent(title)).then(function (d) {
         if (!d.parse) return null;
         var doc = new DOMParser().parseFromString(d.parse.text, 'text/html');
-        doc.querySelectorAll('style, script, sup, .mw-editsection, .navbox, .hatnote, .metadata').forEach(function (n) { n.remove(); });
-        var paras = [], links = [];
+        doc.querySelectorAll('style, script, sup, .mw-editsection, .navbox, .hatnote, .metadata, [style*="display:none"], [style*="display: none"]').forEach(function (n) { n.remove(); });
+        // a page's own breaks are spaces here: a heading cell, a new line, a list inside a cell
+        doc.querySelectorAll('.infobox th').forEach(function (n) { n.append(': '); });
+        doc.querySelectorAll('br, .infobox td div, .infobox td li').forEach(function (n) { n.before(n.closest('.infobox td') ? ', ' : ' '); });
+        var paras = [], links = [], over = '';
         doc.querySelectorAll('p, li, .infobox tr').forEach(function (n) {
-          var t = n.textContent.replace(/\s+/g, ' ').trim();
-          if (t.length < 25) return;
+          var row = n.matches('.infobox tr');
+          var t = n.textContent.replace(/\s+/g, ' ').replace(/ ?([,:])(?: ?[,:])+/g, '$1').replace(/ ([,:])/g, '$1').replace(/[,:] ?$/, '').trim();
+          // "Population (2021)" sits on a row over "City: 662,248": read them as one
+          if (row && !n.querySelector('td')) { over = t.replace(/[:, ]+$/, ''); return; }
+          if (row && /^[•–]/.test(t) && over) t = over + ', ' + t.replace(/^[•– ]+/, '');
+          if (t.length < (row ? 8 : 25)) return;
           paras.push(t);
           n.querySelectorAll('a[href^="/wiki/"]').forEach(function (a) {
             var to = decodeURIComponent(a.getAttribute('href').slice(6)).replace(/_/g, ' ');
