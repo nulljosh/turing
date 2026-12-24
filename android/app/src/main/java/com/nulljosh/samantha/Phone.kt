@@ -19,8 +19,8 @@ class Phone(private val app: Context, private val her: Her) {
 
     /** Does it, and says what happened. */
     suspend fun run(tool: String, arg: String): String = when (tool) {
-        "open_app" -> openApp(arg) ?: "There is no app called \"$arg\" on this phone."
-        "open_url" -> her.address(arg)?.let { openSite(it) } ?: openApp(arg) ?: search(arg)
+        "open_app" -> openApp(arg) ?: missing(arg)
+        "open_url" -> her.address(arg)?.let { openSite(it) } ?: openApp(arg) ?: if (arg.trim().endsWith(" app", true)) missing(arg) else search(arg)
         "web_search" -> search(arg)
         "timer" -> timer(arg)
         "set_volume" -> volume(arg)
@@ -50,6 +50,8 @@ class Phone(private val app: Context, private val her: Her) {
         val intent = pm.getLaunchIntentForPackage(hit.second) ?: return null
         return if (start(intent)) "Opened ${hit.first}." else null
     }
+
+    private fun missing(name: String) = "There is no app called \"${name.trim().removeSuffix(" app")}\" on this phone."
 
     private fun openSite(url: String): String? {
         val uri = Uri.parse(url)

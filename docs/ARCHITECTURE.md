@@ -113,6 +113,18 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `ios/App/Models.swift` | Chats, messages and pairing, saved as JSON in the app's Documents folder. |
 | `ios/App/Theme.swift` | The palette and type, and her mark drawn natively. |
 | `ios/App/Info.plist` | The iPhone app's bundle settings: local network, microphone and speech permissions, the samantha:// URL scheme. |
+| `android/app/src/main/java/com/nulljosh/samantha/MainActivity.kt` | The Android app's entry: opens the screen and takes a pairing link. |
+| `android/app/src/main/java/com/nulljosh/samantha/Store.kt` | One turn at a time: her exact router first, then the phone's own actions, then your Mac when it is paired. |
+| `android/app/src/main/java/com/nulljosh/samantha/Her.kt` | Runs `web/samantha.js`, the same file the page uses, in a hidden web view with the network off. |
+| `android/app/src/main/java/com/nulljosh/samantha/Phone.kt` | What she does with an Android phone: open an app or a site, search, a timer, the volume, the battery, the clipboard. |
+| `android/app/src/main/java/com/nulljosh/samantha/Mac.kt` | The wire to app/phone_bridge.py: signed requests and the event stream, to a computer on the home network only. |
+| `android/app/src/main/java/com/nulljosh/samantha/Chats.kt` | Chats and messages, saved on the phone. |
+| `android/app/src/main/java/com/nulljosh/samantha/Screens.kt` | The one screen: top bar, greeting, the box you type in, and the questions she asks first. |
+| `android/app/src/main/java/com/nulljosh/samantha/Conversation.kt` | The conversation, built from the bottom up so the newest line stays in view. |
+| `android/app/src/main/java/com/nulljosh/samantha/Panels.kt` | Past chats and settings. |
+| `android/app/src/main/java/com/nulljosh/samantha/Look.kt` | The palette and type, the same as the iPhone app's Theme.swift. |
+| `android/qa/` | drive.py uses the app on an emulator the way a person would, with mac.py as a pretend Mac on the real bridge. run.sh runs both, then opens the release build. |
+| `.github/workflows/android.yml` | Builds the Android app, uses it on an emulator, keeps the pictures, and makes a build that passes on main the download. |
 | `ios/UITests/Shots.swift` | Walks every screen with the mock Samantha and saves a screenshot of each, for grading. |
 | `app/phone_bridge.py` | The phone's door: chat_pipe's protocol over HTTP for the iPhone app. The Mac app opens it from File > Pair iPhone (`Door`: on, off, or a new secret), inside its own process so one loaded model serves both; `--lan` starts it by hand. `POST /v1/ask` streams `{working}`, `{confirm}` and `{answer}` as Server-Sent Events, `POST /v1/confirm` carries the phone's yes or no, `GET /v1/ping` tests pairing. Every request is HMAC-signed with a secret in `~/.samantha/phone-token` (mode 600), fresh within 60 seconds and never replayed; listens on 127.0.0.1 unless `--lan`. |
 | `app/chat_pipe.py` | A line-delimited JSON front door for a native GUI: `{"ask": ...}` in, `{"working": ...}` per tool call, `{"confirm": ...}`/`{"yes": ...}` before a write, exactly one `{"answer": ...}` per turn. `{"pair": "on"|"off"|"new"}` opens, closes or re-keys the iPhone's door, from the Mac's window only. `OneAtATime` keeps the window and the iPhone to one turn at a time on one thread. Same harness.Session and chat.safe_turn as the terminal, a different door, same as app/serve.py and app/mcp_server.py. `--check` proves the protocol with no model A `/voice` or `/face` ask (any chat.toggle() word) never reaches the harness: it flips spoken replies or the face window and answers with a `{"mode": ...}` line first. A confirm for a paid render carries a `note` naming the price. |

@@ -126,7 +126,7 @@ private fun Ask(title: String, text: String, yes: String, no: String, answer: (B
         text = { Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) { Text(text, color = l.ink) } },
         confirmButton = { TextButton({ answer(true) }) { Text(yes, color = l.link) } },
         dismissButton = { TextButton({ answer(false) }) { Text(no, color = l.ink) } },
-        containerColor = l.paper,
+        containerColor = l.card,
     )
 }
 

@@ -1,12 +1,10 @@
 # The Android app in android/: built, used by a script on a real Android system, then kept as a download.
-# A release tag also gets the finished Samantha.apk.
+# A build that passes on main becomes the download at releases/download/android-app/Samantha.apk.
 name: android
 on:
   push:
     branches: [main, android]
     paths: ['android/**', 'web/samantha.js', 'app/phone_bridge.py', '.github/workflows/android.yml']
-  release:
-    types: [published]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -59,9 +57,12 @@ jobs:
         with: { name: android-pictures, path: android/shots }
       - uses: actions/upload-artifact@v4
         with: { name: Samantha-android, path: android/out/Samantha.apk, if-no-files-found: warn }
-      - name: Put it on the release
-        if: github.event_name == 'release'
-        run: gh release upload "$TAG" out/Samantha.apk --clobber -R "$GITHUB_REPOSITORY"
+      - name: Make it the download
+        if: github.ref == 'refs/heads/main'
+        run: |
+          test -f out/Samantha.apk
+          gh release view android-app -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-app -R "$GITHUB_REPOSITORY" --latest=false \
+            --title "Samantha for Android (latest app)" --notes "The newest Android app from main. Open Samantha.apk on your phone and allow the install."
+          gh release upload android-app out/Samantha.apk --clobber -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}

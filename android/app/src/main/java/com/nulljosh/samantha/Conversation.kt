@@ -41,10 +41,11 @@ fun Conversation(store: Store) {
     val l = look()
     val list = rememberLazyListState()
     val lines = store.chat.messages
-    LaunchedEffect(store.chat.id, lines.size, store.working) { list.animateScrollToItem(maxOf(0, lines.size - (if (store.working == null) 1 else 0))) }
-    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        items(lines, key = { it.id }) { if (it.mine) Yours(it) else Hers(it) }
+    // built from the bottom up, so the newest line stays in view when the keyboard opens and takes half the screen
+    LaunchedEffect(store.chat.id, lines.size, store.working) { list.requestScrollToItem(0) }
+    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 20.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.Top)) {
         store.working?.let { item("working") { Text(it, fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = l.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+        items(lines.asReversed(), key = { it.id }) { if (it.mine) Yours(it) else Hers(it) }
     }
 }
 
