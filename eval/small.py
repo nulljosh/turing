@@ -4,8 +4,8 @@ Runs one GGUF the way app/tools_agent.py does on Windows and Linux (llama.cpp, n
 held-out phrasings with eval/hands.py's own rules, and prints the most memory it ever held. .github/workflows/small.yml
 runs it again inside a hard 500 MB limit, with no swap: there the system kills it if it does not fit.
 
-Run: python3 eval/small.py MODEL.gguf [--cases 300] [--batch 64] [--min PERCENT]
-     python3 eval/small.py --shrink BIG.gguf SMALL.gguf q4_0|q5_0|q4_k_m|q3_k_m [EMBED]   writes a smaller file, then stops
+Run: python3 eval/small.py MODEL.gguf [--cases 300] [--min PERCENT]
+     python3 eval/small.py --shrink BIG.gguf SMALL.gguf q4_0|q5_0|q3_k_m|q4_k_m|q5_k_m [WORDS]   writes a smaller file, then stops
 """
 import json
 import os
@@ -20,7 +20,7 @@ os.environ["SAMANTHA_HEADLESS"] = "1"
 import ram_guard  # noqa: E402  (law 14: asked before the model loads)
 
 SETS = ("heldout2.jsonl", "heldout4.jsonl", "heldout15.jsonl")  # open sets; eval/sealed is never read here
-FILE_TYPES = {"q4_0": 2, "q5_0": 8, "q3_k_m": 12, "q4_k_m": 15}  # llama.h's llama_ftype
+FILE_TYPES = {"q4_0": 2, "q5_0": 8, "q3_k_m": 12, "q4_k_m": 15, "q5_k_m": 17}  # llama.h's llama_ftype
 TENSOR_TYPES = {"q4_0": 2, "q5_0": 6, "q8_0": 8}  # ggml.h's ggml_type, for the word table
 
 
@@ -72,9 +72,8 @@ def main():
     if not ok and not os.environ.get("GITHUB_ACTIONS"):  # on GitHub's own machines the point is to see what really happens
         sys.exit(1)
     import tools_agent
-    from llama_cpp import Llama
     start = time.time()
-    model = Llama(model_path=path, n_ctx=512, n_batch=_flag("--batch", 64), n_gpu_layers=0, verbose=False)
+    model = tools_agent.small_llama(path)
     print(f"loaded in {time.time() - start:.1f}s", held(), flush=True)
     picks, start = [], time.time()
     for group, text, tool, arg, exact in cases(_flag("--cases", 300)):

@@ -101,12 +101,18 @@ def _load_hands():
     except Exception:
         pass
     try:
-        from llama_cpp import Llama
         if os.path.isfile(HANDS_GGUF):
-            return "llama_cpp", Llama(model_path=HANDS_GGUF, n_ctx=512, n_gpu_layers=0, verbose=False), None
+            return "llama_cpp", small_llama(HANDS_GGUF), None
     except Exception:
         pass
     return None
+
+
+def small_llama(path):
+    """Her GGUF picker opened with the least memory: a command is short, so 64 words at a time is enough, and the whole app
+    fits a 500 MB computer (eval/small.py). ram_guard is asked before this is called."""
+    from llama_cpp import Llama
+    return Llama(model_path=path, n_ctx=512, n_batch=64, n_gpu_layers=0, verbose=False)
 
 
 def _tool_confidence(pieces):
