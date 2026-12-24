@@ -15,7 +15,7 @@ The bars are written out under Majors below. This table only reads them.
 | 11.0 (3) loss on our held-out files | 1.83 or less a token, 0.514 or less a byte | 1.46 and 0.419, round 6 | met by round 6; the round that ships has to meet it too |
 | 12.0 (1) when to call a tool | 75%, and 10 points over the base | 72.2% in round 4, 66.8% in round 5, from 38.2% | close |
 | 12.0 (2) calling the right function (BFCL) | 65%, and 5 points over the base | 88.3% in round 5; the untrained base scores 89.7% | the 65% is met, the 5 points are not |
-| 12.0 (3) the sealed 30 terminal jobs | 18 of 30 | the 30 are not written; 2 of 10 on the dev set | the next practice round has terminal jobs |
+| 12.0 (3) the sealed 30 terminal jobs | 18 of 30 | the scorer is ready, the 30 are not; 2 of 10 on the dev set | the next practice round has terminal jobs |
 
 Three steps get her there, in this order:
 
