@@ -54,6 +54,7 @@ jobs:
       - run: python3 tests/test_terminal_tasks.py  # the terminal tier: our own commands pass, hurried ones fail
       - run: python3 tests/test_coder40.py  # the sealed set's scorer, on a made-up set
       - run: python3 eval/js_bench.py --check  # her JavaScript bench, on made-up problems
+      - run: python3 eval/lang_bench.py --check && python3 eval/plank_tasks.py --check && python3 app/plank_card.py  # every other language
       - run: python3 eval/program_bench.py --check  # whole programs and classes, on made-up problems
       # edge cases: empty, huge, unicode, negative, half-finished and offline input, never a crash
       - run: python3 tests/test_edges.py

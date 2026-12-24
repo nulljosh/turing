@@ -1,0 +1,136 @@
+name: langs
+
+# How she does in every programming language: eval/lang_bench.py, HumanEval in 24 languages and in Plank, a runner each.
+# A push to the bench only proves the compilers: one right and one wrong answer a language, no model. The bench itself is
+# run by hand:   gh workflow run langs.yml [-f langs='["rs","plank"]'] [-f adapter=kaggle -f version=9]
+# The score is a reading, never red. Model-written code runs on these throwaway runners only, in a container with no network.
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: "Which languages, as JSON"
+        required: false
+        default: '["adb","clj","cpp","cs","d","dart","elixir","go","hs","java","jl","js","lua","ml","php","pl","r","rb","rkt","rs","scala","sh","swift","ts","plank"]'
+      gguf:
+        description: "GGUF URL of the base model"
+        required: false
+        default: https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+      lora_run:
+        description: "Her own coder: the code.yml run whose lora-gguf artifact goes over the base (empty: the base alone)"
+        required: false
+        default: ""
+      no_card:
+        description: "Plank from memory, without the card"
+        type: boolean
+        default: false
+  push:
+    paths: ["eval/lang_bench.py", "eval/plank_tasks.py", ".github/workflows/langs.yml"]
+
+concurrency:
+  group: langs-${{ github.ref }}-${{ github.event_name }}-${{ inputs.lora_run }}-${{ inputs.gguf }}-${{ inputs.no_card }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  LLAMA_TAG: b13107
+  BOX: ghcr.io/nuprl/multipl-e-evaluation:latest
+  PLANK: 70.0.0
+
+jobs:
+  smoke:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Plank's own compiler
+        run: |
+          curl -fsSL "https://github.com/nulljosh/plank/releases/download/v$PLANK/plank-$PLANK.tar.gz" | tar -xz -C ~
+          cd ~/plank-"$PLANK" && make && sudo make install && plank --version
+      - run: python3 eval/lang_bench.py --smoke out
+      - name: Run the answers, with no network
+        run: |
+          docker run --rm --network none --memory 6g --pids-limit 4000 -v "$PWD/out:/work" "$BOX" --dir /work --output-dir /work --recursive || echo "the container stopped with $?"
+          sudo chown -R "$USER" out
+          python3 eval/lang_bench.py --plank out
+      - run: python3 eval/lang_bench.py --smoke-read out
+
+  ask:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: ${{ fromJSON(inputs.langs || '["plank"]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/models
+          key: gguf-langs-${{ inputs.gguf }}
+      - name: Her own coder, when asked for
+        if: inputs.lora_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.lora_run }}
+        run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n lora-gguf -D her-lora && ls -la her-lora/lora.gguf
+      - name: Serve the model
+        env:
+          URL: ${{ inputs.gguf }}
+        run: |
+          mkdir -p ~/models ~/llama
+          [ -s ~/models/base.gguf ] || curl -fsSL -o ~/models/base.gguf "$URL"
+          curl -fsSL "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" | tar -xz -C ~/llama
+          srv=$(find ~/llama -name llama-server -type f | head -1)
+          export LD_LIBRARY_PATH="$(dirname "$srv"):$LD_LIBRARY_PATH"
+          lora=""; [ -f her-lora/lora.gguf ] && lora="--lora her-lora/lora.gguf"
+          nohup "$srv" -m ~/models/base.gguf $lora --host 127.0.0.1 --port 8000 -c 8192 -np 1 -t 4 --reasoning-budget 0 --alias coder > ~/server.log 2>&1 &
+          for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && exit 0; sleep 2; done
+          tail -40 ~/server.log; exit 1
+      - name: Ask
+        env:
+          LANG_CODE: ${{ matrix.lang }}
+          NO_CARD: ${{ inputs.no_card && '--no-card' || '' }}
+        run: python3 eval/lang_bench.py --ask "$LANG_CODE" --url http://127.0.0.1:8000/v1/chat/completions --model coder --out out $NO_CARD
+      - name: Plank's own compiler
+        if: matrix.lang == 'plank'
+        run: |
+          curl -fsSL "https://github.com/nulljosh/plank/releases/download/v$PLANK/plank-$PLANK.tar.gz" | tar -xz -C ~
+          cd ~/plank-"$PLANK" && make && sudo make install && plank --version
+      - name: Run the answers, with no network
+        run: |
+          docker run --rm --network none --memory 6g --pids-limit 4000 -v "$PWD/out:/work" "$BOX" --dir /work --output-dir /work --recursive || echo "the container stopped with $?"
+          sudo chown -R "$USER" out
+          python3 eval/lang_bench.py --plank out
+      - run: python3 eval/lang_bench.py --score out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lang-${{ matrix.lang }}
+          path: out/
+
+  score:
+    needs: ask
+    if: always() && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lang-*
+          path: out
+          merge-multiple: true
+      - run: |
+          python3 eval/lang_bench.py --score out --model coder | tee bench.txt
+          { echo '```'; grep -v '^    ' bench.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
