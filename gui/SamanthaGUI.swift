@@ -342,7 +342,7 @@ private struct MessageRow: View {
                 Text(words).font(Typeface.sized(14)).lineSpacing(2).textSelection(.enabled).padding(.horizontal, 14).padding(.vertical, 9)
                     .foregroundStyle(Look.onAccent).background(Look.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
-            .padding(.top, 10)
+            .padding(.top, 14)
         } else {
             // Her replies: prose with headings and lists, every fenced block as real code with its own Copy button,
             // and "(Answered by X on this Mac.)" as a small line under the reply instead of a sentence inside it.
@@ -351,18 +351,24 @@ private struct MessageRow: View {
                 ForEach(Array(replySegments(text).enumerated()), id: \.offset) { _, seg in
                     if let lang = seg.lang { CodeBlock(code: seg.text, lang: lang) } else { Prose(text: seg.text, size: 14, line: 4) }
                 }
-                HStack(spacing: 2) {
-                    tool(copied ? "checkmark" : "doc.on.doc", "Copy") {
-                        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string); copied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-                    }
-                    if isLast { tool("arrow.clockwise", "Ask again", again) }
-                    if let model { Text("Answered by \(model) on this Mac").font(Typeface.sized(12)).foregroundStyle(Look.muted).padding(.leading, 6) }
-                }
-                .padding(.leading, -7).opacity(hover || isLast || model != nil ? 1 : 0)
+                if isLast || model != nil { tools(text, model) }
             }
+            // an older reply keeps its buttons in the gap below it, so nothing holds an empty row open
+            .overlay(alignment: .bottomLeading) { if !isLast && model == nil { tools(text, nil).opacity(hover ? 1 : 0).offset(y: 24) } }
             .contentShape(Rectangle()).onHover { hover = $0 }
         }
+    }
+
+    private func tools(_ text: String, _ model: String?) -> some View {
+        HStack(spacing: 2) {
+            tool(copied ? "checkmark" : "doc.on.doc", "Copy") {
+                NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string); copied = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+            }
+            if isLast { tool("arrow.clockwise", "Ask again", again) }
+            if let model { Text("Answered by \(model) on this Mac").font(Typeface.sized(12)).foregroundStyle(Look.muted).padding(.leading, 6) }
+        }
+        .padding(.leading, -7)
     }
 
     private func tool(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -567,7 +573,8 @@ struct ChatView: View {
                     .help("New chat").disabled(inputDisabled || samantha.transcript.isEmpty)
             }
         }
-        .background(Look.paper.opacity(0.86).ignoresSafeArea()).background(Vibrancy().ignoresSafeArea())  // navy or white, with a little of the desktop coming through
+        .toolbarBackground(Look.paper, for: .windowToolbar).toolbarBackground(.visible, for: .windowToolbar)  // one sheet from the title down, no gray strip
+        .background(Look.paper.ignoresSafeArea())
     }
 
     /// A fresh chat: her icon, a greeting for the time of day, and four things to start with.
@@ -612,9 +619,10 @@ struct ChatView: View {
                         MessageRow(line: line, isLast: i == samantha.transcript.count - 1 && !samantha.busy, again: samantha.again).id(i)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
-                    if samantha.busy && samantha.pending == nil { TypingIndicator().id("typing") }
+                    if samantha.busy && samantha.pending == nil { TypingIndicator().transition(.opacity) }
+                    Color.clear.frame(height: 8).id("end")  // what a scroll aims for, so the last line never sits under the input
                 }
-                .padding(.horizontal, 20).padding(.vertical, 16)
+                .padding(.horizontal, 20).padding(.top, 16)
                 .frame(maxWidth: Look.column + 40).frame(maxWidth: .infinity)
                 .animation(calm(.easeOut(duration: 0.2)), value: samantha.transcript.count)
             }
@@ -626,8 +634,7 @@ struct ChatView: View {
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
         withAnimation(calm(.easeOut(duration: 0.25))) {
-            if samantha.busy { proxy.scrollTo("typing", anchor: .bottom) }
-            else if let last = samantha.transcript.indices.last { proxy.scrollTo(last, anchor: .bottom) }
+            proxy.scrollTo("end", anchor: .bottom)
         }
     }
 
@@ -654,8 +661,8 @@ struct ChatView: View {
             .buttonStyle(Press()).disabled(empty || inputDisabled).help("Send").accessibilityLabel("Send")
         }
         .padding(.leading, 18).padding(.trailing, 7).frame(height: 44)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.primary.opacity(fieldFocused ? 0.3 : 0.12)))
+        .background(Look.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(fieldFocused ? 0.35 : 0.14)))
         .frame(maxWidth: Look.column).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
     }
 }
