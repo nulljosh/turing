@@ -2,12 +2,12 @@
 
 eval/js_bench.py reads JavaScript only, so nobody knew how she does in the rest. Each language is up to 161 of the same
 small problems; PER of them, spread over the set and the same every time, go to the model alone at temperature 0. Her
-whole answer is joined to the problem's own tests and run: Plank by its own compiler, the others in MultiPL-E's
-container, which holds every other compiler, with no network. Never trained on, like the other dev sets.
+whole answer is joined to the problem's own tests and run: most in MultiPL-E's container, with no
+network, and the five it lacks (Plank, Ada, Clojure, Dart, Elixir) with training/lang_rows.py's compilers. Never trained on, like the other dev sets.
 
     python3 eval/lang_bench.py --ask rs --url URL --out DIR   # CI only: her answers, DIR/rs/*.json, as the container reads them
-    docker run --rm --network none -v DIR:/work ghcr.io/nuprl/multipl-e-evaluation --dir /work --output-dir /work --recursive
-    python3 eval/lang_bench.py --plank DIR                    # CI only: what the container does, for Plank
+    docker run --rm --network none -v DIR/rs:/work ghcr.io/nuprl/multipl-e-evaluation --dir /work --output-dir /work --recursive
+    python3 eval/lang_bench.py --here DIR                     # CI only: the same for the five it has no compiler for
     python3 eval/lang_bench.py --score DIR [--model NAME]     # the LANGBENCH line, a line per language, what went wrong
     python3 eval/lang_bench.py --smoke DIR                    # one right answer a language: is each compiler really there?
     python3 eval/lang_bench.py --check                        # no network, no model
@@ -22,9 +22,10 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "app")]
+sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "app"), os.path.join(os.path.dirname(HERE), "training")]
 import coder40  # noqa: E402
 import js_bench  # noqa: E402
+import lang_rows  # noqa: E402
 import plank_card  # noqa: E402
 import plank_tasks  # noqa: E402
 
@@ -117,21 +118,28 @@ def ask(lang, out, card=True, post=None):
         print(task["id"], len(reply), flush=True)
 
 
-def run_plank(folder):
-    """Compile and run each Plank answer, and write the results file the container would."""
-    for path in sorted(glob.glob(os.path.join(folder, "**", "plank", "*.json"), recursive=True)):
-        if path.endswith(".results.json"):
-            continue
+HERE_RUN = {  # what MultiPL-E's published container lacks: (file name, command, what a pass prints)
+    "plank": ("answer.pk", "plank run answer.pk", "ok"), "elixir": ("answer.exs", "elixir answer.exs", ""),
+    "clj": ("answer.clj", "clojure answer.clj", "0 failures, 0 errors."), "dart": ("answer.dart", "dart answer.dart", ""),
+    "adb": ("answer.ada", "gnatchop -w answer.ada && gnatmake -q -gnatW8 -gnata -gnat2022 main.adb -o prog && ./prog", "")}
+
+
+def run_here(folder):
+    """Compile and run the answers the container cannot, with training/lang_rows.py's compilers, and write the results
+    file it would."""
+    paths = [p for p in sorted(glob.glob(os.path.join(folder, "**", "*.json"), recursive=True))
+             if os.path.basename(os.path.dirname(p)) in HERE_RUN and not p.endswith(".results.json")]
+    for path in paths:
+        name, command, wanted = HERE_RUN[os.path.basename(os.path.dirname(path))]
         with open(path) as f:
             program = json.load(f)["completions"][0]
         with tempfile.TemporaryDirectory() as d:
-            name = os.path.join(d, "answer.pk")
-            with open(name, "w") as f:
+            with open(os.path.join(d, name), "w") as f:
                 f.write(program)
             try:
-                p = subprocess.run(["plank", "run", name], cwd=d, capture_output=True, text=True, errors="replace",
-                                   stdin=subprocess.DEVNULL, timeout=30, env={"PATH": os.environ["PATH"], "HOME": d})
-                status = "OK" if p.returncode == 0 and p.stdout.rstrip().endswith("ok") else "Exception"
+                p = subprocess.run(["bash", "-c", command], cwd=d, capture_output=True, text=True, errors="replace",
+                                   stdin=subprocess.DEVNULL, timeout=60, env=dict(lang_rows.lang_env(), HOME=d))
+                status = "OK" if p.returncode == 0 and wanted in p.stdout else "Exception"
                 said = {"status": status, "exit_code": p.returncode, "stdout": p.stdout[-2000:], "stderr": p.stderr[-2000:]}
             except subprocess.TimeoutExpired:
                 said = {"status": "Timeout", "exit_code": -1, "stdout": "", "stderr": ""}
@@ -238,7 +246,7 @@ def check():
 def main():
     """Ask, run Plank, score, smoke or check."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for flag in ("--ask", "--plank", "--score", "--smoke", "--smoke-read"):
+    for flag in ("--ask", "--here", "--score", "--smoke", "--smoke-read"):
         ap.add_argument(flag, default="")
     ap.add_argument("--url", default=coder40.code_cli.LLM_URL)
     ap.add_argument("--model", default=coder40.code_cli.MODEL)
@@ -256,8 +264,8 @@ def main():
         sys.exit("lang_bench runs model-written code: only in CI (CI set). Not here.")
     if a.smoke:
         return smoke(a.smoke)
-    if a.plank:
-        return run_plank(a.plank)
+    if a.here:
+        return run_here(a.here)
     coder40.code_cli.LLM_URL, coder40.code_cli.MODEL = a.url, a.model
     ask(a.ask, a.out, card=not a.no_card)
 

@@ -24,7 +24,7 @@ on:
         type: boolean
         default: false
   push:
-    paths: ["eval/lang_bench.py", "eval/plank_tasks.py", ".github/workflows/langs.yml"]
+    paths: ["eval/lang_bench.py", "eval/plank_tasks.py", "training/lang_rows.py", ".github/workflows/langs.yml"]
 
 concurrency:
   group: langs-${{ github.ref }}-${{ github.event_name }}-${{ inputs.lora_run }}-${{ inputs.gguf }}-${{ inputs.no_card }}
@@ -37,7 +37,6 @@ permissions:
 env:
   LLAMA_TAG: b13107
   BOX: ghcr.io/nuprl/multipl-e-evaluation:latest
-  PLANK: 70.0.0
 
 jobs:
   smoke:
@@ -49,16 +48,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Plank's own compiler
-        run: |
-          curl -fsSL "https://github.com/nulljosh/plank/releases/download/v$PLANK/plank-$PLANK.tar.gz" | tar -xz -C ~
-          cd ~/plank-"$PLANK" && make && sudo make install && plank --version
+      - name: The compilers the container lacks
+        run: sudo -E python3 -u training/lang_rows.py --live plank adb clj dart elixir
       - run: python3 eval/lang_bench.py --smoke out
       - name: Run the answers, with no network
         run: |
-          docker run --rm --network none --memory 6g --pids-limit 4000 -v "$PWD/out:/work" "$BOX" --dir /work --output-dir /work --recursive || echo "the container stopped with $?"
-          sudo chown -R "$USER" out
-          python3 eval/lang_bench.py --plank out
+          mkdir -p boxed
+          cp -R out/. boxed/ && rm -rf boxed/plank boxed/adb boxed/clj boxed/dart boxed/elixir
+          docker run --rm --network none --memory 6g --pids-limit 4000 -v "$PWD/boxed:/work" "$BOX" --dir /work --output-dir /work --recursive || echo "the container stopped with $?"
+          sudo chown -R "$USER" boxed out && cp -R boxed/. out/
+          python3 eval/lang_bench.py --here out
       - run: python3 eval/lang_bench.py --smoke-read out
 
   ask:
@@ -102,16 +101,16 @@ jobs:
           LANG_CODE: ${{ matrix.lang }}
           NO_CARD: ${{ inputs.no_card && '--no-card' || '' }}
         run: python3 eval/lang_bench.py --ask "$LANG_CODE" --url http://127.0.0.1:8000/v1/chat/completions --model coder --out out $NO_CARD
-      - name: Plank's own compiler
-        if: matrix.lang == 'plank'
-        run: |
-          curl -fsSL "https://github.com/nulljosh/plank/releases/download/v$PLANK/plank-$PLANK.tar.gz" | tar -xz -C ~
-          cd ~/plank-"$PLANK" && make && sudo make install && plank --version
+      - name: The compilers the container lacks
+        if: contains('plank adb clj dart elixir', matrix.lang)
+        run: sudo -E python3 -u training/lang_rows.py --live ${{ matrix.lang }}
       - name: Run the answers, with no network
         run: |
-          docker run --rm --network none --memory 6g --pids-limit 4000 -v "$PWD/out:/work" "$BOX" --dir /work --output-dir /work --recursive || echo "the container stopped with $?"
-          sudo chown -R "$USER" out
-          python3 eval/lang_bench.py --plank out
+          mkdir -p boxed
+          cp -R out/. boxed/ && rm -rf boxed/plank boxed/adb boxed/clj boxed/dart boxed/elixir
+          docker run --rm --network none --memory 6g --pids-limit 4000 -v "$PWD/boxed:/work" "$BOX" --dir /work --output-dir /work --recursive || echo "the container stopped with $?"
+          sudo chown -R "$USER" boxed out && cp -R boxed/. out/
+          python3 eval/lang_bench.py --here out
       - run: python3 eval/lang_bench.py --score out
       - uses: actions/upload-artifact@v4
         if: always()
