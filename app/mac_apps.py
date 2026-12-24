@@ -199,10 +199,29 @@ see mac model serial specs parts|System Information|Hold Option and choose Syste
 see logs errors crash|Console|Pick your Mac on the left and click Start.
 burn cd dvd disc|Finder|Put in a blank disc, drag the files on, and click Burn. It needs a disc drive."""
 
+# what people call a page of System Settings, comma separated | its title | its address (macOS 13 and later)
+_PAGES = """wifi,wi-fi|Wi-Fi|com.apple.wifi-settings-extension
+bluetooth|Bluetooth|com.apple.BluetoothSettings
+network|Network|com.apple.Network-Settings.extension
+notification,notifications|Notifications|com.apple.Notifications-Settings.extension
+sound,audio|Sound|com.apple.Sound-Settings.extension
+focus|Focus|com.apple.Focus-Settings.extension
+display,displays|Displays|com.apple.Displays-Settings.extension
+wallpaper|Wallpaper|com.apple.Wallpaper-Settings.extension
+appearance|Appearance|com.apple.Appearance-Settings.extension
+accessibility|Accessibility|com.apple.Accessibility-Settings.extension
+battery|Battery|com.apple.Battery-Settings.extension
+privacy,security|Privacy & Security|com.apple.settings.PrivacySecurity.extension
+keyboard|Keyboard|com.apple.Keyboard-Settings.extension
+mouse|Mouse|com.apple.Mouse-Settings.extension
+trackpad|Trackpad|com.apple.Trackpad-Settings.extension
+printer,printers|Printers & Scanners|com.apple.Print-Scan-Settings.extension"""
+
 FIELDS = ("name", "years", "old", "does", "now")
 APPS = {r[0].lower(): dict(zip(FIELDS, r)) for r in (row.split("|") for row in _APPS.splitlines())}
 OLD = {old.strip(): key for key, a in APPS.items() for old in a["old"].split(",") if old.strip()}
 JOBS = [(frozenset(w.split()), app, how) for w, app, how in (row.split("|") for row in _JOBS.splitlines())]
+PAGES = {said: (title, "x-apple.systempreferences:" + at) for names, title, at in (row.split("|") for row in _PAGES.splitlines()) for said in names.split(",")}
 # the words that say what is being done; a job is only a match when one of its own is in the question
 DOING = frozenset("combine join merge sign fill shrink reduce convert resize rotate crop annotate record trim cut shorten edit scan import copy erase format wipe repair check fix partition divide "
                   "split slow force frozen stuck draining back backup restore recover move transfer password graph plot colour color font zip compress unzip extract rename hidden airdrop uninstall remove "
@@ -222,6 +241,12 @@ def find(name):
     """The app a name means, today's or an old one's, or None."""
     k = _key(name)
     return APPS.get(k) or APPS.get(OLD.get(k, ""))
+
+
+def page(name):
+    """(title, address) of the System Settings page a name means, such as "wifi settings", or None."""
+    m = re.fullmatch(r"(.+) (?:settings|preferences)", _key(name))
+    return PAGES.get(m[1]) if m else None
 
 
 def today(name):
