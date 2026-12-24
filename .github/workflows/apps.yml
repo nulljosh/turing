@@ -73,7 +73,7 @@ jobs:
             ios/shots
             ios/*.log
   mac:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # no Apple silicon Mac came free in 45 minutes on 2026-12-24; these start at once, and the app is built for both
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
