@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-24: v10.28.0 The Mac app writes code with the cloud model when this Mac can't run hers and that is set up, takes /compact and /clear, shows one clean sheet from the title down, and the public download sets itself up on Intel Macs too.
 - 2026-12-24: v10.27.2 Black and white: the site and the iPhone, Mac and Android apps drop the coloured buttons and bands, and the only colour left is her tape and icon. While she thinks, the Mac app shows her tape stepping through its cells. On a Mac that can't run her coder, the app writes code with the same cloud model as samantha code, when that is set up, and says so.
 - 2026-12-24: v10.27.1 The iPhone app as Apple wants it: no product names in what Siri reads out, and Apple's own Swift library beside ours in the upload.
 - 2026-12-24: v10.27.0 Windows, Linux and Intel Macs with 4 GB of memory get the same 1.5B tool picker as the Mac: 792 of 900 unseen phrasings right, where the one before got 591. The installers choose one of three sizes by the computer's memory and swap it when run again. The gate takes 13 seconds instead of 32.

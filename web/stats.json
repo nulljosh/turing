@@ -1,5 +1,5 @@
 {
-  "version": "10.27.2",
+  "version": "10.28.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -32,8 +32,8 @@
         "documented": 19
       },
       "app/chat_pipe.py": {
-        "total": 17,
-        "documented": 17
+        "total": 18,
+        "documented": 18
       },
       "app/code_agent.py": {
         "total": 24,
