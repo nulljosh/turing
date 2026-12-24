@@ -5,7 +5,8 @@ held-out phrasings with eval/hands.py's own rules, and prints the most memory it
 runs it again inside a hard 500 MB limit, with no swap: there the system kills it if it does not fit.
 
 Run: python3 eval/small.py MODEL.gguf [--cases 300] [--min PERCENT]
-     python3 eval/small.py --shrink BIG.gguf SMALL.gguf q4_0|q5_0|q3_k_m|q4_k_m|q5_k_m [WORDS]   writes a smaller file, then stops
+     python3 eval/small.py --shrink BIG.gguf SMALL.gguf q4_0|q5_0|q3_k_m|q4_k_m|q5_k_m [WORDS]   fewer bits per number
+     python3 eval/small.py --trim BIG.gguf SMALL.gguf 64000   only the commonest word pieces
 """
 import json
 import os
@@ -42,6 +43,45 @@ def shrink(big, small, kind, words=""):
     print(f"{small}: {os.path.getsize(small) / 1e6:.0f} MB")
 
 
+def trim(big, small, keep):
+    """Rewrites a GGUF with only the `keep` commonest word pieces and the special ones. A third of a model this small is its
+    word table. Qwen numbers its pieces in the order they were learned, so the commonest come first, and a rarer word is
+    still spelled out of shorter pieces: nothing becomes unsayable. Needs `pip install gguf`."""
+    import gguf
+    keep = int(keep)
+    r = gguf.GGUFReader(big)
+    field = {k: f.contents() for k, f in r.fields.items() if not k.startswith("GGUF.")}
+    words, kinds, merges = (field["tokenizer.ggml." + k] for k in ("tokens", "token_type", "merges"))
+    for i in (0, 1000, keep - 257):  # piece 256 + n is what merge n makes; if that ever changes, stop
+        assert words[256 + i] == merges[i].replace(" ", ""), (i, words[256 + i], merges[i])
+    special = [i for i, w in enumerate(words) if w in ("<|endoftext|>", "<|im_start|>", "<|im_end|>")]
+    assert len(special) == 3 and min(special) >= keep, special
+    ids = list(range(keep)) + special
+    new = {"tokenizer.ggml.tokens": [words[i] for i in ids], "tokenizer.ggml.token_type": [kinds[i] for i in ids], "tokenizer.ggml.merges": merges[:keep - 256]}
+    w = gguf.GGUFWriter(small, field["general.architecture"])
+    for k, f in r.fields.items():
+        if k.startswith("GGUF.") or k == "general.architecture":
+            continue
+        v = new.get(k, field[k])
+        if k.endswith("_token_id"):
+            if v not in ids:
+                continue
+            v = ids.index(v)
+        elif k.endswith(".vocab_size"):
+            v = len(ids)
+        w.add_key_value(k, v, f.types[0], sub_type=f.types[-1] if f.types[0] == gguf.GGUFValueType.ARRAY else None)
+    parts = [(t, t.data[ids] if t.name in ("token_embd.weight", "output.weight") else t.data) for t in r.tensors]
+    for t, data in parts:
+        w.add_tensor_info(t.name, data.shape, data.dtype, data.nbytes, t.tensor_type)
+    w.write_header_to_file()
+    w.write_kv_data_to_file()
+    w.write_ti_data_to_file()
+    for _, data in parts:
+        w.write_tensor_data(data)
+    w.close()
+    print(f"{small}: {len(ids)} word pieces, {os.path.getsize(small) / 1e6:.0f} MB")
+
+
 def held():
     """Memory this process has held at most, in MB: everything, and the part that can't be read back from the disk."""
     out = {}
@@ -64,6 +104,8 @@ def cases(n):
 
 def main():
     """Shrinks a file, or scores one and says what it cost."""
+    if sys.argv[1] == "--trim":
+        return trim(*sys.argv[2:5])
     if sys.argv[1] == "--shrink":
         return shrink(*sys.argv[2:6])
     path = sys.argv[1]

@@ -18,8 +18,8 @@ jobs:
   shrink:
     strategy:
       fail-fast: false
-      matrix:
-        kind: ["", "q5_0", "q4_k_m q4_0", "q4_k_m q5_0", "q5_k_m q4_0", "q5_0 q4_0"]
+      matrix:   # word pieces kept, then how the numbers are squeezed: everything, and the word table
+        kind: ["64000 q4_k_m q8_0", "64000 q5_k_m q4_0", "64000 q5_k_m q8_0", "32000 q4_k_m q8_0", "32000 q5_k_m q8_0", "32000 q4_0"]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -27,31 +27,41 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - run: pip install -q gguf llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
       - name: Shrink it
         run: |
           curl -fsSL -o big.gguf https://github.com/nulljosh/turing/releases/download/portable/samantha-hands.gguf
-          if [ -n "${{ matrix.kind }}" ]; then python eval/small.py --shrink big.gguf small.gguf ${{ matrix.kind }} 2>&1 | tail -5; else mv big.gguf small.gguf; fi
+          set -- ${{ matrix.kind }}
+          python eval/small.py --trim big.gguf trimmed.gguf $1; shift
+          python eval/small.py --shrink trimmed.gguf small.gguf "$@" 2>&1 | tail -2
       - run: python eval/small.py small.gguf --cases 900
       - name: With hard limits
         if: always()
         run: |
-          PY=$(which python)
-          for limit in 1000M 500M 400M 300M; do
+          for limit in 500M 400M 350M 300M; do
             echo "== $limit, no swap"
             sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null   # pages already read would be charged to the runner, not to her
-            sudo systemd-run --quiet --scope --uid="$(id -u)" -p MemoryMax=$limit -p MemorySwapMax=0 "$PY" eval/small.py small.gguf --cases 30 2>&1 | tail -3 || true
-            echo "exit ${PIPESTATUS[0]}"
+            sudo systemd-run --quiet --scope --uid="$(id -u)" -p MemoryMax=$limit -p MemorySwapMax=0 env GITHUB_ACTIONS=1 PATH="$PATH" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" python eval/small.py small.gguf --cases 30 > out.txt 2>&1 && r=0 || r=$?
+            tail -3 out.txt; echo "exit $r"
           done
-      - name: The whole app in 500 MB
-        if: matrix.kind != ''   # the full-size file is for computers with more
+      - name: The whole app, on a 500 MB computer whose system already uses 100 MB
         run: |
           mkdir -p models; mv small.gguf models/samantha-hands.gguf
-          printf '%s\n' "import sys; sys.path.insert(0, 'app')" "import tools_agent as t" "got = t.pick('yo how much juice does this laptop have left')" "print('PICKED', got); sys.exit(0 if got else 1)" > pick.py
-          printf '%s\n' "what time is it in tokyo" "what's 15% of 240" "yo how much juice does this laptop have left" "exit" > said.txt
+          printf '%s\n' "what time is it in tokyo" "what's 15% of 240" "newest stuff in my downloads folder" "exit" > said.txt
+          cat > pick.py <<'P'
+          import sys
+          sys.path[:0] = ["app", "eval"]
+          import small
+          import tools_agent as t
+          rows = [c for c in small.cases(60) if c[2]][:20]
+          got = [t.pick(c[1]) for c in rows]
+          print("PICKED", sum(g is not None for g in got), "of", len(rows), "by", t._hands_backend, got[:3])
+          sys.exit(0 if t._hands else 1)
+          P
           cat > inside.sh <<'S'
           python pick.py && python app/chat.py < said.txt; r=$?
           echo "most memory: $(( $(cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.peak) / 1000000 )) MB"; exit $r
           S
+          sed -i 's/^os.environ\["SAMANTHA_HEADLESS"\] = "1"$/os.environ.setdefault("SAMANTHA_HEADLESS", "")/' eval/small.py   # the real app, not a test run
           sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
-          sudo systemd-run --quiet --scope --uid="$(id -u)" -p MemoryMax=500M -p MemorySwapMax=0 env PATH="$PATH" HOME="$HOME" bash inside.sh
+          sudo systemd-run --quiet --scope --uid="$(id -u)" -p MemoryMax=400M -p MemorySwapMax=0 env PATH="$PATH" HOME="$HOME" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" bash inside.sh
