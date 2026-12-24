@@ -16,7 +16,7 @@ p{margin:0 0 12px}.sub{color:var(--muted);font-size:14px}
 </style></head><body><main>
 <p><a href="/">Back to Turing</a></p>
 <h1>Privacy</h1>
-<p>Short version: no accounts, no ads, no cookies, nothing sold. Samantha herself runs on one Mac and never leaves it.</p>
+<p>Short version: no accounts, no ads, no cookies, nothing sold. Samantha runs on your own devices, and what you tell her there stays there.</p>
 <h2>The demo on this site</h2>
 <p>Most commands run in your browser and go nowhere. When you ask a question the rules cannot answer, the text you typed, with the last few messages of that chat, is sent to a small Cloudflare Worker, which passes it to a Cloudflare Workers AI model to reply, pick a tool, read a Wikipedia article or make a picture. The Worker does not store what you type, and the chat is gone when you close the page. Answers to factual questions and finished pictures may be cached at Cloudflare's edge for up to a day so the next person gets them faster.</p>
 <h2>What stays in your browser</h2>
@@ -28,6 +28,8 @@ p{margin:0 0 12px}.sub{color:var(--muted);font-size:14px}
 <p>"Your own image" in the painter is read inside your browser and drawn on the page. It is never uploaded.</p>
 <h2>Analytics</h2>
 <p>The site uses Cloudflare Web Analytics, which counts page views without cookies and without following you around.</p>
+<h2>The iPhone and Android apps</h2>
+<p>What you type or say is answered on the phone and stays in the app on that phone. There is no account and nothing is collected. Speech is turned into words on the iPhone wherever it can do that itself, and by Apple where it can not. If you ask the iPhone for her models, they come from Hugging Face once, and your questions never go there. If you pair the phone with your Mac, questions meant for the Mac go straight to it over your own network, signed, and to nobody else. Delete the app and everything in it is gone.</p>
 <h2>The real Samantha</h2>
 <p>On the Mac she runs on, her models, her tools and everything you ask her stay on that machine. The code is open, so you can check: <a href="https://github.com/nulljosh/turing">github.com/nulljosh/turing</a>.</p>
 <p class="sub">Questions: open an issue on GitHub. Last updated December 24, 2026.</p>

@@ -39,7 +39,7 @@ jobs:
         run: |
           D=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
-          ds=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS-26' in k for d in v if d['name'].startswith('iPhone') and d['name'].endswith('Pro')]
+          ds=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS-26' in k for d in v if d['name'].startswith('iPhone') and d['name'].endswith('Pro Max')]   # the size the App Store asks for
           print(sorted(ds,key=lambda x:([int(n) for n in x[0].split('iOS-')[1].split('-')],x[1]['name']))[-1][1]['udid'])")
           echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1
           xcrun simctl status_bar "$D" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
