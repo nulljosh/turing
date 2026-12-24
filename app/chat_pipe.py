@@ -203,6 +203,32 @@ def _stdio():
     return read_line, write
 
 
+CODING = re.compile(r"\b(?:write|make|build|create|code|give me|show me|fix|debug|finish)\b.*\b(?:program|function|script|code|class|method|algorithm|regex|snippet)s?\b", re.I | re.S)
+
+
+def _hosted_code(question, log, where=None, chat=None):
+    """Code from the hosted model `samantha code` uses, for a Mac that can't run her own coder. None when this is not a coding
+    request or this Mac can run hers. Only the question is sent, only when ~/.samantha/cloud.json is there, and the reply names the model."""
+    if not CODING.search(question):
+        return None
+    import code_cloud
+    import ram_guard
+    if chat is None and ram_guard.room_for(ram_guard.EST_3B, "her coder")[0]:
+        return None
+    where = where or code_cloud.settings()
+    if not where:
+        return "This Mac can't run my coding model, and the cloud one is not set up here."
+    name = code_cloud.NAMES["quick"]
+    log(f"  [{name} on Cloudflare]")
+    ask = [{"role": "system", "content": "You write code inside a chat window. Give one short sentence, then the code in one fenced block with its language named. No preamble, no emojis."},
+           {"role": "user", "content": question}]
+    try:
+        got = (chat or code_cloud.chat)(where, "quick", ask, effort="low")
+    except code_cloud.CloudError as e:
+        return str(e)
+    return (got["content"].strip() or "The model sent nothing back. Ask again.") + f"\n\nWritten by {name} on Cloudflare, not on this Mac."
+
+
 def _real_ask(question, log, confirm):
     """The real answer chain: commands through the harness, questions through chat.safe_turn."""
     import chat
@@ -210,6 +236,8 @@ def _real_ask(question, log, confirm):
     import tools_schedule
     session = harness.Session(confirm=confirm, log=log)
     answer = session.ask(question, or_none=True)
+    if answer is None:
+        answer = _hosted_code(question, log)
     if answer is None:
         answer, _, _ = chat.safe_turn(question, [], False, None)
     late = tools_schedule.late(log)  # what came due while she was closed, after the answer you asked for
@@ -238,6 +266,10 @@ def _check():
     run(read_line, write, fake_ask)
     assert got == [{"answer": "hi yourself"}, {"working": "delete_everything()"},
                    {"confirm": {"name": "delete_everything", "args": []}}, {"answer": "Okay, I will not."}], got
+    said = []
+    got = _hosted_code("write a program in rust that adds", said.append, {"url": "x", "key": "k"}, lambda *a, **k: {"content": "Here.\n```rust\n```"})
+    assert got.startswith("Here.") and "not on this Mac" in got and said, got
+    assert _hosted_code("what is five plus five", said.append) is None
     print("chat_pipe ok")
 
 
