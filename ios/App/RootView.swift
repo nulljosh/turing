@@ -97,10 +97,10 @@ struct HomeView: View {
                     Spacer(minLength: 24)
                     if !store.model.isReady { ModelCard().padding(.bottom, 12) }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                        ForEach(starters) { s in
+                        ForEach(Array(starters.enumerated()), id: \.element.id) { n, s in
                             Button { store.send(s.ask) } label: {
                                 VStack(alignment: .leading, spacing: 14) {
-                                    Image(systemName: s.symbol).font(.system(.body, weight: .medium)).foregroundStyle(Theme.muted)
+                                    Image(systemName: s.symbol).font(.system(.body, weight: .medium)).foregroundStyle(Theme.cells[n % Theme.cells.count])
                                     Text(s.title).font(Typeface.sized(15, weight: .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(14)

@@ -298,10 +298,13 @@ final class Samantha: ObservableObject {
 
 /// The window's colors, the same tokens as the top of web/landing.css.
 private enum Look {
-    static let muted = Color(light: 0x5F6368, dark: 0x9A9A9A)
-    static let accent = Color(light: 0x3352FF, dark: 0x4560FF)
+    static let muted = Color(light: 0x525A80, dark: 0xA9B1D6)
+    static let paper = Color(light: 0xFFFFFF, dark: 0x070A1C)
+    static let accent = Color(light: 0x3352FF, dark: 0x3352FF)
+    /// The cells of the tape in her icon: cobalt, violet, pink, teal.
+    static let cells = [Color(light: 0x3352FF, dark: 0x8FA4FF), Color(light: 0x7A3FF2, dark: 0xB99BFF), Color(light: 0xCF1F68, dark: 0xFF7FB2), Color(light: 0x087A6D, dark: 0x3FDCC6)]
     static let onAccent = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
-    static let card = Color.primary.opacity(0.06)
+    static let card = Color(light: 0xF1F4FF, dark: 0x141A3A)
     static let column: CGFloat = 720   // her text never runs wider than you can read
 }
 
@@ -336,7 +339,7 @@ private struct MessageRow: View {
             HStack {
                 Spacer(minLength: 80)
                 Text(words).font(Typeface.sized(14)).lineSpacing(2).textSelection(.enabled).padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(Color.primary.opacity(0.09), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .foregroundStyle(Look.onAccent).background(Look.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .padding(.top, 10)
         } else {
@@ -551,7 +554,7 @@ struct ChatView: View {
                     .help("New chat").disabled(inputDisabled || samantha.transcript.isEmpty)
             }
         }
-        .background(Vibrancy().ignoresSafeArea())  // the frosted, see-through window Ventura's own apps use
+        .background(Look.paper.opacity(0.86).ignoresSafeArea()).background(Vibrancy().ignoresSafeArea())  // navy or white, with a little of the desktop coming through
     }
 
     /// A fresh chat: her icon, a greeting for the time of day, and four things to start with.
@@ -567,11 +570,11 @@ struct ChatView: View {
             } else {
                 Text("Ask me anything, or tell me to do something on this Mac. From any app, press \u{2303}\u{2325}Space.").font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 6)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                    ForEach(starters) { s in
+                    ForEach(Array(starters.enumerated()), id: \.element.id) { n, s in
                         // a line that ends in a space is yours to finish; a whole one is sent
                         Button { if s.ask.hasSuffix(" ") { text = s.ask; fieldFocused = true } else { samantha.send(s.ask) } } label: {
                             HStack(spacing: 10) {
-                                Image(systemName: s.symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(Look.muted).frame(width: 22)
+                                Image(systemName: s.symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(Look.cells[n % Look.cells.count]).frame(width: 22)
                                 Text(s.title).font(Typeface.sized(13, weight: .medium))
                                 Spacer(minLength: 0)
                             }

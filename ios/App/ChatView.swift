@@ -52,9 +52,9 @@ struct MessageRow: View {
             HStack {
                 Spacer(minLength: 56)
                 Text(message.text)
-                    .font(Theme.body).lineSpacing(3).foregroundStyle(Theme.ink)
+                    .font(Theme.body).lineSpacing(3).foregroundStyle(Theme.onAccent)
                     .padding(.horizontal, 16).padding(.vertical, 11)
-                    .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .contextMenu { Button("Copy", systemImage: "doc.on.doc") { copyToClipboard(message.text) } }
             }
         } else {

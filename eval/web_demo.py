@@ -3,7 +3,7 @@
 # dependencies = ["playwright"]
 # ///
 """Does the landing page demo actually work? Headless Chromium types real
-commands into the page and checks what she says and what the stand-in Mac
+commands into the page and checks what she says and what her desktop
 shows. Fails on any console error. Never opens a visible browser.
 
 Run: eval/web_demo.py [url=http://localhost:8799] [--shots DIR]      (PW_CHANNEL=chrome uses the Chrome already here)
@@ -55,7 +55,7 @@ STEPS = [
     ("convert 72 f to c", "22.22", None),
     ("sha256 of hello", "2cf24dba5fb0a30e", None),
     ("is 91 prime", "7 x 13", None),
-    ("how much disk space do i have", "stand-in Mac", None),
+    ("how much disk space do i have", "made up for this page", None),
     ("paint the mona lisa as a mosaic", "mosaic", lambda p: p.wait_for_function("() => document.getElementById('paint-title').textContent === 'Mona Lisa'", timeout=8000) is not None),
     ("paint the eniac", "ENIAC", lambda p: p.wait_for_function("() => document.getElementById('paint-title').textContent === 'The ENIAC'", timeout=8000) is not None),
     ("dark mode", "Lights off.", lambda p: p.evaluate("document.documentElement.dataset.theme") == "dark"),
@@ -130,9 +130,49 @@ def api_checks():
     return bad
 
 
-# each system's own apps, and what she says when a system can't do it yet
-SYSTEM_STEPS = [("windows", "in notepad, type hello", 'Typed "hello" into Notepad'), ("windows", "open paint", "Opened Paint"), ("linux", "in notes, type hello", "I can't use other apps"),
-                ("jt", "open notes", "Notes"), ("mac", "open notepad", "No app called")]
+# the desktop belongs to no system, so every system's own names for an app open the same window
+DESKTOP_STEPS = [("in notepad, type hello", 'Typed "hello" into Notepad'), ("open paint", "Opened Paint"), ("open file explorer", "Opened File Explorer"), ("open safari", "Opened Safari"),
+                 ("show me windows", "Mac, Windows, Linux and Joshua Tree")]
+
+
+def use_desktop(page):
+    """The visitor's own hands on the desktop: (what was tried, did it work)."""
+    space = page.locator("#desk-space")
+    page.evaluate("document.querySelectorAll('#desk-space .win-x').forEach(b => b.click())")
+    page.click('.app[data-app="Calculator"]')
+    page.locator("#win-Calculator .win-body").focus()
+    page.keyboard.type("12*12=")
+    yield "calculator, typed", page.inner_text("#win-Calculator .win-sum") == "144"
+    page.keyboard.type("+=")
+    yield "calculator, half a sum stays put", page.inner_text("#win-Calculator .win-sum") == "144+"
+    page.click("#win-Calculator .win-x")
+    yield "a window closes", page.locator("#win-Calculator").count() == 0
+    page.click('.app[data-app="Notes"]')
+    page.click("#win-Notes .win-paper")
+    page.keyboard.type("<b>bold</b> <img src=x onerror=alert(5)>")
+    yield "notes keep markup as text", "<img src=x" in page.inner_text("#win-Notes .win-paper") and page.locator("#win-Notes img, #win-Notes b").count() == 0
+    page.click("#win-Notes .win-x")
+    page.click('.app[data-app="Notes"]')
+    yield "a note is still there after closing", "<b>bold</b>" in page.inner_text("#win-Notes .win-paper")
+    page.click("#win-Notes .win-x")
+    page.click('.app[data-app="Terminal"]')
+    for line, want in (("cd Documents", "~/Documents $"), ("cat todo.md", "knowledge to 60"), ("cd ../../..", "No folder called"), ("cat ../../etc/passwd", "No file called"), ("constructor", ""), ("what is 17*23", "391")):
+        page.fill("#win-Terminal .win-field", line)
+        page.press("#win-Terminal .win-field", "Enter")
+        page.wait_for_timeout(700 if want else 4000)
+        yield f"terminal: {line}", want in page.inner_text("#win-Terminal")
+    page.click("#win-Terminal .win-x")
+    page.click('.app[data-app="Files"]')
+    page.click("#win-Files >> text=Documents")
+    page.click("#win-Files >> text=ideas.txt")
+    yield "a file opens from its folder", "three-value weights" in page.inner_text("#win-Text")
+    box = page.locator("#win-Text .win-title").bounding_box()
+    page.mouse.move(box["x"] + 5, box["y"] + 5)
+    page.mouse.down()
+    page.mouse.move(box["x"] + 3000, box["y"] + 3000, steps=4)
+    page.mouse.up()
+    a, b = page.locator("#win-Text").bounding_box(), space.bounding_box()
+    yield "a window can't be dragged off the desktop", a["x"] + a["width"] <= b["x"] + b["width"] + 1 and a["y"] < b["y"] + b["height"]
 
 
 def ask(page, text):
@@ -169,13 +209,14 @@ def main():
                     ok = sane(said) and not any(d in said.lower() for d in DUD)
                     failed += not ok
                     print(f"[{'PASS' if ok else 'FAIL'}] offered: {text!r} -> {said[:90]!r}")
-                for system, text, want in SYSTEM_STEPS:
-                    page.click(f'[data-system="{system}"]')
-                    page.wait_for_timeout(400)
+                for text, want in DESKTOP_STEPS:
                     said = ask(page, text)
                     ok = want.lower() in said.lower() and sane(said)
                     failed += not ok
-                    print(f"[{'PASS' if ok else 'FAIL'}] {system}: {text!r} -> {said[:90]!r}")
+                    print(f"[{'PASS' if ok else 'FAIL'}] desktop: {text!r} -> {said[:90]!r}")
+                for tried, ok in use_desktop(page):
+                    failed += not ok
+                    print(f"[{'PASS' if ok else 'FAIL'}] by hand: {tried}")
             wide = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
             print(f"[{'FAIL' if wide else 'PASS'}] {name}: no sideways scroll")
             failed += wide

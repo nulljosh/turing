@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="Free and private. Watch her use websites and apps, keep your notes, find your files and paint.">
     <meta name="twitter:image" content="https://turing.jaybulb.com/samantha-logo.png?v=2">
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="landing.css?v=7">
+    <link rel="stylesheet" href="landing.css?v=8">
   </head>
   <body id="top">
     <a class="skip" href="#content">Skip to content</a>
@@ -105,39 +105,41 @@
         <div class="stage">
           <div class="stage-art" aria-hidden="true"></div>
           <div class="try-media" id="demo">
-            <div class="card">
-              <div class="systems" role="group" aria-label="Which computer she is on">
-                <button type="button" data-system="mac" aria-pressed="true">Mac</button>
-                <button type="button" data-system="windows" aria-pressed="false">Windows</button>
-                <button type="button" data-system="linux" aria-pressed="false">Linux</button>
-                <button type="button" data-system="jt" aria-pressed="false">Joshua Tree</button>
-              </div>
-              <div id="desk" class="desk" aria-label="A stand-in computer that Samantha controls">
+            <div class="card computer">
+              <div id="desk" class="desk" role="group" aria-label="A small desktop that you and Samantha can both use">
                 <div class="desk-bar">
-                  <b id="desk-name">Samantha's Mac</b>
+                  <b id="desk-name">Turing</b>
                   <span id="desk-music"></span>
                   <span id="desk-timer"></span>
                   <span class="desk-right"><span id="desk-vol">Vol 50</span><span class="desk-vol-track"><span id="desk-vol-fill"></span></span><span id="desk-clock"></span></span>
                 </div>
-                <div id="desk-space" class="desk-space">
-                  <div class="desk-paint-info"><b id="paint-n">0</b> squares, <span id="paint-title" style="display:none"></span></div>
-                  <canvas id="paint-c" aria-label="A painting rebuilt from squares"></canvas>
-                  <span id="desk-file" class="desk-file"></span>
+                <div class="desk-main">
+                  <div id="desk-space" class="desk-space">
+                    <div id="desk-icons" class="desk-icons"></div>
+                    <div id="win-Paint" class="win win-paint" role="group" aria-label="Paint">
+                      <div class="win-bar"><span class="win-title">Paint: <span id="paint-title"></span></span></div>
+                      <canvas id="paint-c" aria-label="A picture she paints from squares, and you can draw on"></canvas>
+                      <div class="inks"><span class="desk-paint-info"><b id="paint-n">0</b> squares</span></div>
+                    </div>
+                    <span id="desk-file" class="desk-file"></span>
+                  </div>
+                  <section class="sam" aria-label="Samantha">
+                    <div class="sam-bar"><img src="logo.svg?v=2" alt="" width="22" height="22"><b>Samantha</b></div>
+                    <div id="chat-transcript" aria-live="polite" aria-label="Conversation with Samantha" tabindex="0"></div>
+                    <div class="composer">
+                      <label for="chat-input" class="sr">Ask Samantha</label>
+                      <input type="text" id="chat-input" list="chat-suggest" maxlength="200" autocomplete="off" placeholder="Ask her anything">
+                      <button id="chat-send" type="button">Send</button>
+                    </div>
+                    <datalist id="chat-suggest"></datalist>
+                  </section>
                 </div>
+                <div id="dock" class="dock" role="group" aria-label="Apps"></div>
               </div>
-              <button type="button" id="demo-full" aria-pressed="false">Full screen</button>
-              <div id="chat-status"></div>
-              <div id="chat-transcript" aria-live="polite" aria-label="Conversation with Samantha"></div>
-              <div class="composer">
-                <label for="chat-input" class="sr">Ask Samantha</label>
-                <input type="text" id="chat-input" list="chat-suggest" maxlength="200" autocomplete="off" placeholder="Ask her anything">
-                <button id="chat-send" type="button">Send</button>
-              </div>
-              <datalist id="chat-suggest"></datalist>
+              <div class="desk-foot"><div id="chat-status"></div><button type="button" id="demo-full" aria-pressed="false">Full screen</button></div>
             </div>
           </div>
         </div>
-        <p class="demo-hint">A stand-in computer. When she uses Wikipedia here, that is the live site.</p>
       </section>
 
       <section id="can" class="sec" aria-labelledby="can-h">
@@ -216,7 +218,7 @@
           <p class="body">On a Mac, her bigger brain is about 850 MB and downloads once, in the background.</p>
           <div class="plats">
             <div class="plat c1"><img src="shots/on-mac.webp?v=2" alt="The Mac app: she writes a Python function and says how to try it" width="1000" height="680" loading="lazy"><b>Mac</b><p>All of her: chat, voice, code, your apps and the web. macOS 13 or later. Her models need Apple silicon and 16 GB.</p><a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a></div>
-            <div class="plat c4"><img src="shots/on-iphone.webp?v=2" alt="The iPhone app, asking before it moves a file on your Mac" width="1000" height="680" loading="lazy"><b>iPhone</b><p>Talk to your Mac from anywhere in the house, or chat with no network. Built from the source for now, not on the App Store yet.</p><a class="btn btn-ghost" href="https://github.com/nulljosh/turing/tree/main/ios">See the iPhone app</a></div>
+            <div class="plat c4"><img src="shots/on-iphone.webp?v=3" alt="The iPhone app, asking before it moves a file on your Mac" width="1000" height="680" loading="lazy"><b>iPhone</b><p>Talk to your Mac from anywhere in the house, or chat with no network. Built from the source for now, not on the App Store yet.</p><a class="btn btn-ghost" href="https://github.com/nulljosh/turing/tree/main/ios">See the iPhone app</a></div>
             <div class="plat c5"><img src="shots/on-windows.webp" alt="Windows, with words she typed into Notepad herself" width="1000" height="680" loading="lazy"><b>Windows</b><p>In PowerShell. Opens and uses your apps and websites, keeps notes and reminders.</p><pre>irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex</pre></div>
             <div class="plat c3"><img src="shots/on-linux.webp" alt="Linux, with a website she opened and used herself" width="1000" height="680" loading="lazy"><b>Linux</b><p>In any shell. Uses websites, runs your music, notes and reminders. Not other apps yet.</p><pre>curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh</pre></div>
             <div class="plat c2 wide"><img src="shots/on-joshuatree.webp" alt="The Joshua Tree desktop with its apps open" width="1200" height="675" loading="lazy"><div><b>Joshua Tree</b><p>An OS written from scratch, with her built in. She opens its apps, takes notes and answers, and a small copy of her runs inside the kernel with the network off.</p><a class="btn btn-ghost" href="https://joshuatree.jaybulb.com">Try Joshua Tree</a></div></div>
@@ -241,20 +243,18 @@
       </section>
     </main>
 
-    <div class="tape" aria-hidden="true"><i></i></div>
     <footer>
-      <div class="inner">
-        <div class="foot-top">
-          <div class="foot-brand"><img src="logo.svg?v=2" alt="" width="44" height="44"><b>Turing</b><p>Samantha, a small AI on your computer. <span id="footver"></span></p></div>
-          <nav class="foot-cols" aria-label="Footer">
-            <div><p class="label">Samantha</p><a href="#try">Try her</a><a href="reel/trailer.mp4" data-trailer>Trailer</a><a href="#run">Download</a><a href="book/">The Turing Book</a><a href="https://github.com/nulljosh/turing/blob/main/docs/FAQ.md">Everything she can do</a></div>
-            <div><p class="label">Source</p><a href="https://github.com/nulljosh/turing">GitHub</a><a href="https://huggingface.co/trommatic/samantha-hands-1.5b-mlx">Weights</a><a href="https://github.com/nulljosh/turing/releases">Releases</a></div>
-            <div><p class="label">More</p><a href="https://joshuatree.jaybulb.com">Joshua Tree</a><a href="brand.html">Brand</a><a href="privacy.html">Privacy</a><a href="#top">Back to top</a></div>
-          </nav>
-        </div>
-      </div>
-      <canvas class="foot-scene" aria-hidden="true"></canvas>
-      <p class="legal">&copy; 2026 Joshua Trommel &middot; Apache License 2.0 &middot; Made in Vancouver, BC</p>
+      <section class="foot-lead inner" aria-label="About Turing">
+        <img src="logo.svg?v=2" alt="The Turing icon: a tape of coloured cells and the head that reads it" width="72" height="72" loading="lazy">
+        <div><h2>One cell at a time.</h2><p>Turing's machine read a tape, one square at a time. So does Samantha: your words in, one careful step out. Free, open source, and yours.</p></div>
+      </section>
+      <nav class="foot-dir inner" aria-label="Footer">
+        <div><h3>Use it</h3><a href="#try">Try her live</a><a href="reel/trailer.mp4" data-trailer>Watch the trailer</a><a href="#run">Download</a><a href="https://github.com/nulljosh/turing/blob/main/docs/FAQ.md">Everything she can do</a></div>
+        <div><h3>Developers</h3><a href="https://github.com/nulljosh/turing">Source</a><a href="https://huggingface.co/trommatic/samantha-hands-1.5b-mlx">Models</a><a href="https://github.com/nulljosh/turing/blob/main/docs/BENCHMARKS.md">Benchmarks</a><a href="book/">Read the book</a></div>
+        <div><h3>Project</h3><a href="https://github.com/nulljosh/turing/releases">What's new</a><a href="https://github.com/nulljosh/turing/blob/main/docs/roadmap.md">Roadmap</a><a href="brand.html">Brand</a><a href="privacy.html">Privacy</a></div>
+      </nav>
+      <div class="inner"><p class="foot-meta"><span>Turing <span id="footver"></span> &middot; Apache License 2.0</span> <span>&copy; 2026 Joshua Trommel</span> <span>Made in Vancouver, BC</span></p></div>
+      <div class="foot-scene" aria-hidden="true"><canvas></canvas></div>
     </footer>
     </div>
 
@@ -265,9 +265,10 @@
     <script src="glyphs.js"></script>
     <script src="langs.js"></script>
     <script src="navigate.js?v=2"></script>
-    <script src="demo.js?v=10"></script>
+    <script src="desktop.js?v=1"></script>
+    <script src="demo.js?v=11"></script>
     <script src="hero.js?v=8"></script>
     <script src="paint.js" defer></script>
-    <script src="footer.js?v=2"></script>
+    <script src="footer.js?v=3"></script>
   </body>
 </html>

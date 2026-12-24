@@ -1,126 +1,110 @@
-/* The footer plate: an engraving of a language model writing (tokens, causal attention arcs, a field of weights),
-   every tone a hatch of ink lines. Only animates while on screen; a still frame with reduced motion; hidden without WebGL. */
-      (function () {
-        var canvas = document.querySelector('.foot-scene');
-        var gl = canvas && canvas.getContext('webgl', { antialias: false, alpha: false });
-        if (!gl) { if (canvas) canvas.style.display = 'none'; return; }
-        var FRAG = `
+/* The footer's Turing machine, the T of her icon in one ink: every square is wholly ink or wholly paper. The tape steps through
+   the head, one or two forward and now and then one back; each cell it leaves is written, a solid one or an empty nought,
+   and thin arcs reach back to the cells it is paying attention to. Dots lean away from the pointer. 30 pictures a second,
+   only while on screen; one still picture with reduced motion; hidden without WebGL. */
+(function () {
+  var box = document.querySelector('.foot-scene'), canvas = box && box.querySelector('canvas');
+  var gl = canvas && canvas.getContext('webgl', { antialias: false, alpha: false });
+  if (!gl) { if (box) box.style.display = 'none'; return; }
+  var SIDE = 3;   // css pixels to a square
+  var FRAG = `
 precision highp float;
-uniform vec2 res;
-uniform float time;
-uniform vec3 paper;
-uniform vec3 ink;
-uniform float dpr;
-
-float hash(float n) { return fract(sin(n) * 43758.5453); }
-float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise2(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash2(i), hash2(i + vec2(1, 0)), u.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), u.x), u.y);
-}
-
-// Ink lines at angle a, spacing s pixels. Returns 1 where ink falls for tone t.
-float hatch(vec2 px, float a, float s, float t) {
-  float d = abs(fract(dot(px, vec2(cos(a), sin(a))) / s) - 0.5) * 2.0;
-  return 1.0 - smoothstep(t - 0.12, t + 0.12, d);
-}
-
-// The plate is a language model writing: a row of tokens fills in left to right, each new token throws attention
-// arcs back to a few earlier ones (causal, never forward), and a faint matrix of weights breathes above.
-// Tone 0 = paper, 1 = solid ink; kind picks the hatch angle.
-const float N = 28.0;
-float tokX(float i) { return (i + 0.5) / N; }
-float scene(vec2 uv, out float kind) {
-  float asp = res.x / res.y;
-  float cur = mod(floor(time * 0.9), N + 6.0);  // the token being written; a short pause on the full line, then a new one
-  kind = 0.0;
-  float i = floor(uv.x * N), fx = fract(uv.x * N);
-  if (uv.y > 0.10 && uv.y < 0.19 && fx > 0.14 && fx < 0.86) {
-    kind = 2.0;
-    if (i > cur) return 0.10;
-    return i == cur ? 0.96 : 0.6;
-  }
-  if (uv.y > 0.19) {
-    float best = 0.0;
-    for (int k = 1; k < 28; k++) {
-      float t = float(k);
-      if (t > cur) break;
-      for (int h = 0; h < 2; h++) {
-        float back = 1.0 + floor(hash(t * 7.0 + float(h) * 13.0) * min(t, 8.0));
-        float b = t - back;
-        vec2 c = vec2((tokX(t) + tokX(b)) * 0.5 * asp, 0.19);
-        float r = (tokX(t) - tokX(b)) * 0.5 * asp;
-        float d = abs(length(vec2(uv.x * asp, uv.y) - c) - r);
-        float w = 0.003 + 0.005 * hash(t + float(h) * 3.1);
-        float on = 1.0 - smoothstep(w, w + 0.003, d);
-        best = max(best, on * (t == cur ? 0.95 : 0.4 + 0.3 * hash(t * 3.0 + float(h))));
-      }
-    }
-    if (best > 0.0) { kind = 1.0; return best; }
-  }
-  vec2 g = vec2(uv.x * asp, uv.y) * 18.0;
-  float wv = noise2(floor(g) * 0.35 + vec2(time * 0.05, 0.0));
-  kind = 3.0;
-  return (1.0 - smoothstep(0.16, 0.22, length(fract(g) - 0.5))) * wv * 0.26 * smoothstep(0.25, 0.85, uv.y);
-}
-
+uniform vec2 res; uniform float time; uniform vec3 paper; uniform vec3 ink; uniform vec3 lit; uniform vec3 mouse;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float b2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float b8(vec2 a) { return b2(0.25 * a) * 0.0625 + b2(0.5 * a) * 0.25 + b2(a); }   // Bayer's 8 by 8, without a table
+float rbox(vec2 p, vec2 half_, float r) { vec2 q = abs(p) - half_ + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+// where the head stands after k steps: forward, forward, back, forward, then on. far is the furthest it has been
+float pos(float k) { float m = mod(k, 5.0); return 3.0 * floor(k / 5.0) + (m < 0.5 ? 0.0 : m < 1.5 ? 1.0 : m < 2.5 ? 2.0 : m < 3.5 ? 1.0 : 2.0); }
+float far(float k) { float m = mod(k, 5.0); return 3.0 * floor(k / 5.0) + min(m, 2.0); }
 void main() {
-  vec2 px = gl_FragCoord.xy;
-  vec2 uv = px / res;
-  float kind;
-  float tone = scene(uv, kind);
-  float s = 4.0 * dpr;
-  float a = kind == 2.0 ? 0.0 : kind == 1.0 ? 0.785 : kind == 3.0 ? -0.6 : 0.35;
-  float lines = hatch(px, a, s, tone);
-  // A cross hatch in the darkest places, like a real engraving.
-  lines = max(lines, hatch(px, a + 1.5708, s, tone - 0.55));
-  // Fade the whole plate in from the top so it sits under the footer text.
-  float fade = smoothstep(1.0, 0.72, uv.y);
-  float grain = (hash2(px) - 0.5) * 0.06;
-  float amt = clamp(lines * fade + grain * fade, 0.0, 1.0);
-  gl_FragColor = vec4(mix(paper, ink, amt), 1.0);
+  vec2 id = floor(gl_FragCoord.xy), n = res;
+  float th = b8(id) + 0.008;
+  vec2 m = (id + 0.5) - mouse.xy; float md = length(m), push = mouse.z * exp(-md * md / 220.0);
+  vec2 p = (id + 0.5 - vec2(n.x * 0.5, n.y * 0.56)) / n.y - push * normalize(m + 0.001) * 0.03;   // the head is the middle, the page is 1 tall
+  float beat = time / 1.5, k = floor(beat), f = fract(beat), go = smoothstep(0.0, 0.42, f);
+  float at = mix(pos(k), pos(k + 1.0), go), near = f > 0.42 ? pos(k + 1.0) : pos(k), done = f > 0.42 ? far(k + 1.0) : far(k);
+  float C = 0.225, S = 0.285;                       // a cell, and the step from one to the next
+  float x = p.x / S + at, i = floor(x + 0.5);       // which cell this square is over
+  vec2 q = vec2((x - i) * S, p.y);
+  float d = rbox(q, vec2(C * 0.5), 0.055), on = 0.0, hot = 0.0;
+  float edge = 1.0 - smoothstep(0.0, 0.004, abs(d + 0.008) - 0.008);
+  float one = step(0.5, hash(vec2(i, 7.0)));
+  bool here = abs(i - near) < 0.5;
+  float written = step(i, done) * (here ? step(0.42, f) : 1.0);
+  if (d < 0.0) {
+    float wait = step(th, 0.20 + 0.08 * sin(time * 0.8 + i));                                    // not read yet: a light tint
+    float one_ = 1.0, nought = step(-0.028, d);
+    on = max(edge, written > 0.5 ? mix(nought, one_, one) : wait);
+    if (here) { hot = 1.0; on = max(edge, step(th, 0.62 + 0.38 * smoothstep(0.42, 0.7, f) - 0.2 * sin(time * 2.0 + p.y * 14.0))); }
+  }
+  // the page darkens toward both ends of the tape, so it runs off and does not stop
+  float ends = smoothstep(0.0, 0.10, id.x / n.x) * smoothstep(1.0, 0.90, id.x / n.x);
+  on *= step(th, ends * 1.1);
+  // the head: a thick ring and the stem under it, which is the T
+  float ring = max(rbox(p, vec2(0.188), 0.085), -rbox(p, vec2(0.140), 0.060));
+  float stem = rbox(p - vec2(0.0, -0.335), vec2(0.072, 0.165), 0.036);
+  float head = min(ring, stem);
+  float halo = min(rbox(p, vec2(0.206), 0.10), rbox(p - vec2(0.0, -0.335), vec2(0.090, 0.183), 0.05));
+  if (halo < 0.0 && rbox(p, vec2(0.140), 0.060) > 0.0) { on = 0.0; hot = 0.0; }
+  if (head < 0.0) {
+    float light = sin(p.x * 9.0 + p.y * 7.0 - time * 1.1);
+    on = max(step(-0.010, head), step(th, 0.93 - 0.24 * light + push * 0.4)); hot = 0.0;
+  }
+  // attention: arcs from the head back to three earlier cells, drawn once it has landed
+  if (p.y > 0.215 && halo > 0.0 || p.y > 0.215) {
+    for (int a = 0; a < 3; a++) {
+      float back = 1.0 + float(a) + floor(hash(vec2(near, float(a))) * 2.0), w = back * S * 0.5;
+      vec2 e = (p - vec2(-w - (at - near) * S, 0.215)) / vec2(w, 0.055 + 0.043 * back);
+      float r = abs(length(e) - 1.0) * min(w, 0.055 + 0.043 * back), along = (atan(e.y, -e.x)) / 3.1416;   // 0 at the far cell, 1 at the head
+      float drawn = step(1.0 - smoothstep(0.42, 0.85, f), along);
+      on = max(on, step(r, 0.0052) * drawn * step(th, 0.95 - 0.2 * float(a)));
+    }
+  }
+  // waves in the shape of the head, gone before the edge, and a ring under the pointer
+  float o = rbox(p, vec2(0.188), 0.085);
+  if (on < 0.5 && halo > 0.0 && d > 0.012) {
+    vec2 uv = id / n; float rim = smoothstep(0.0, 0.2, uv.x) * smoothstep(1.0, 0.8, uv.x) * smoothstep(0.0, 0.14, uv.y) * smoothstep(1.0, 0.86, uv.y);
+    float wave = pow(0.5 + 0.5 * cos((o * 5.2 - time * 0.42) * 6.2832), 5.0) * exp(-o * 2.1) * 0.34;
+    float ripple = mouse.z * exp(-md * 0.09) * pow(0.5 + 0.5 * cos(md * 0.45 - time * 7.0), 3.0) * 0.5;
+    on = step(th, (wave + ripple) * rim);
+  }
+  gl_FragColor = vec4(mix(paper, hot > 0.5 ? lit : ink, on), 1.0);
 }`;
-        var VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
-        var prog = gl.createProgram();
-        [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(function (s) {
-          var sh = gl.createShader(s[0]); gl.shaderSource(sh, s[1]); gl.compileShader(sh); gl.attachShader(prog, sh);
-        });
-        gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.style.display = 'none'; return; }
-        gl.useProgram(prog);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-        var loc = gl.getAttribLocation(prog, 'p');
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        function u(name) { return gl.getUniformLocation(prog, name); }
-        function rgb(css) {
-          var c = document.createElement('canvas').getContext('2d');
-          c.fillStyle = css;
-          var h = c.fillStyle;
-          if (h.charAt(0) === '#') return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; });
-          return (h.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(function (n) { return +n / 255; });
-        }
-        var still = matchMedia('(prefers-reduced-motion: reduce)').matches, raf = 0, visible = false, start = performance.now();
-        function draw() {
-          var dpr = Math.min(window.devicePixelRatio || 1, 2); /* ponytail: capped at 2, a 3x phone canvas costs memory for no visible gain */
-          var w = canvas.clientWidth * dpr, h = canvas.clientHeight * dpr;
-          if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-          gl.viewport(0, 0, w, h);
-          var cs = getComputedStyle(canvas);
-          gl.uniform2f(u('res'), w, h);
-          gl.uniform1f(u('time'), (performance.now() - start) / 1000);
-          gl.uniform1f(u('dpr'), dpr);
-          gl.uniform3fv(u('paper'), rgb(cs.getPropertyValue('--scene-paper').trim() || '#ffffff'));
-          gl.uniform3fv(u('ink'), rgb(cs.getPropertyValue('--scene-ink').trim() || '#8e949d'));
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
-        }
-        function loop() { draw(); if (visible && !still) raf = requestAnimationFrame(loop); }
-        new IntersectionObserver(function (e) { visible = e[0].isIntersecting; cancelAnimationFrame(raf); if (visible) loop(); }).observe(canvas);
-        /* a theme switch or a resize repaints the still frame too */
-        new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-        matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(draw, 0); });
-        addEventListener('resize', draw);
-        draw();
-      })();
+  var prog = gl.createProgram();
+  [[gl.VERTEX_SHADER, 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, FRAG]].forEach(function (t) {
+    var sh = gl.createShader(t[0]); gl.shaderSource(sh, t[1]); gl.compileShader(sh); gl.attachShader(prog, sh);
+  });
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { box.style.display = 'none'; return; }
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  var loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  var U = {}; ['res', 'time', 'paper', 'ink', 'lit', 'mouse'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+
+  var swatch = document.createElement('canvas').getContext('2d');
+  function rgb(css) { swatch.fillStyle = '#000'; swatch.fillStyle = css; return [1, 3, 5].map(function (i) { return parseInt(swatch.fillStyle.slice(i, i + 2), 16) / 255; }); }
+  var tint = {};
+  function colours() { var cs = getComputedStyle(box); ['paper', 'ink', 'lit'].forEach(function (n) { tint[n] = rgb(cs.getPropertyValue('--scene-' + n).trim() || '#888888'); }); }
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, raf = 0, seen = false, last = 0, start = performance.now(), mouse = [0, 0, 0], want = 0;
+  function draw(now) {
+    var w = Math.max(1, Math.ceil(box.clientWidth / SIDE)), h = Math.max(1, Math.ceil(box.clientHeight / SIDE));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; canvas.style.width = w * SIDE + 'px'; canvas.style.height = h * SIDE + 'px'; }
+    gl.viewport(0, 0, w, h);
+    mouse[2] += (want - mouse[2]) * 0.12;
+    gl.uniform2f(U.res, w, h); gl.uniform1f(U.time, still ? 13.2 : (now - start) / 1000 % 7500);
+    gl.uniform3fv(U.mouse, mouse); ['paper', 'ink', 'lit'].forEach(function (n) { gl.uniform3fv(U[n], tint[n]); });
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function loop(now) { if (now - last > 30) { last = now; draw(now); } if (seen && !still) raf = requestAnimationFrame(loop); }
+  function repaint() { colours(); draw(performance.now()); }
+  new IntersectionObserver(function (e) { seen = e[0].isIntersecting; cancelAnimationFrame(raf); if (seen) { colours(); raf = requestAnimationFrame(loop); } }).observe(box);
+  box.addEventListener('pointermove', function (e) { var r = box.getBoundingClientRect(); mouse[0] = (e.clientX - r.left) / SIDE; mouse[1] = canvas.height - (e.clientY - r.top) / SIDE; want = 1; });
+  box.addEventListener('pointerleave', function () { want = 0; });
+  // a theme switch or a resize repaints the still picture too
+  new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  addEventListener('resize', repaint);
+  repaint();
+})();
