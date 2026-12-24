@@ -498,7 +498,7 @@ def main():
         pick = json.loads(call)
         if text.lower().rstrip(".?!") in taken or (pick["tool"] and not tools._sound(pick["tool"], pick["arg"], text)):
             continue  # an eval's or the test set's sentence, or a pick the guard would refuse: never taught
-        train.setdefault(text, call)
+        train[text] = call  # her rating wins over a template row that gives the same sentence another answer
     items = list(train.items())
     random.Random(3).shuffle(items)
     valid, items = items[:80], items[80:]
