@@ -56,7 +56,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -149,18 +151,20 @@ private fun Home(store: Store) {
     val l = look()
     val hello = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; else -> "Good evening" }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Image(painterResource(R.drawable.mark), null, Modifier.size(76.dp))
-        Text(hello, Modifier.padding(top = 18.dp), fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, letterSpacing = (-0.5).sp, color = l.ink)
+        Box(Modifier.fillMaxWidth().widthIn(max = 560.dp).height(168.dp).clip(RoundedCornerShape(24.dp)).oldScreen(), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.mark), null, Modifier.size(88.dp))
+        }
+        Text(hello, Modifier.padding(top = 24.dp).semantics { heading() }, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, letterSpacing = (-0.5).sp, color = l.ink)
         Text(
             if (store.pairing != null) "Ask me anything. It stays between this phone and your Mac." else "Ask me anything. It stays on this phone.",
-            Modifier.padding(top = 6.dp, bottom = 28.dp), fontFamily = Sans, fontSize = 16.sp, lineHeight = 23.sp, color = l.muted, textAlign = TextAlign.Center,
+            Modifier.padding(top = 8.dp, bottom = 24.dp), fontFamily = Sans, fontSize = 16.sp, lineHeight = 23.sp, color = l.muted, textAlign = TextAlign.Center,
         )
         starters.chunked(2).forEachIndexed { r, row ->
-            Row(Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { c, s ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(l.card).clickable { store.send(s.ask) }.padding(14.dp)) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(l.card).clickable(role = Role.Button) { store.send(s.ask) }.padding(16.dp)) {
                         Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(l.cells[r * 2 + c]))
-                        Text(s.title, Modifier.padding(top = 14.dp), fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = l.ink)
+                        Text(s.title, Modifier.padding(top = 16.dp), fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = l.ink)
                     }
                 }
             }
@@ -180,7 +184,7 @@ private fun Composer(store: Store) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 10.dp)) {
         store.trouble?.let { Text(it, Modifier.padding(horizontal = 10.dp, vertical = 8.dp), fontFamily = Sans, fontSize = 14.sp, lineHeight = 20.sp, color = l.ink) }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(l.card).padding(start = 18.dp, end = 5.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.weight(1f).heightIn(min = 46.dp).padding(vertical = 11.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.weight(1f).heightIn(min = 48.dp).padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                 if (text.isEmpty()) Text("Ask Samantha", fontFamily = Sans, fontSize = 17.sp, color = l.muted)
                 BasicTextField(
                     text, { text = it }, Modifier.fillMaxWidth().semantics { contentDescription = "Ask Samantha" },
@@ -190,7 +194,7 @@ private fun Composer(store: Store) {
             }
             val on = store.busy || text.isNotBlank()
             Box(
-                Modifier.size(46.dp).clip(CircleShape).background(if (on) Cobalt else l.line).clickable(enabled = on) { if (store.busy) store.stop() else send() },
+                Modifier.size(48.dp).clip(CircleShape).background(if (on) Cobalt else l.line).clickable(enabled = on, role = Role.Button) { if (store.busy) store.stop() else send() },
                 contentAlignment = Alignment.Center,
             ) { Icon(if (store.busy) Icons.Default.Close else Icons.AutoMirrored.Filled.Send, if (store.busy) "Stop" else "Send", Modifier.size(20.dp), tint = if (on) Color.White else l.muted) }
         }

@@ -6,10 +6,15 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** White or navy, soft cards, cobalt for what you press and what you said: the same look as the site and the other apps. */
@@ -53,4 +58,26 @@ fun SamanthaTheme(content: @Composable () -> Unit) {
         ),
         content = content,
     )
+}
+
+/** The old screen look from the landing page, the twin of gui/OldScreen.swift: flat violet, dots that swell toward the bottom, and scanlines. Only ever behind her icon, never behind words. */
+fun Modifier.oldScreen() = drawBehind {
+    val ink = Color(0xFF070A1C)
+    drawRect(Color(0xFF7A3FF2))
+    val step = 6.dp.toPx()
+    var y = step / 2
+    while (y < size.height + step) {
+        val r = (0.6f + 1.8f * minOf(1f, y / size.height)).dp.toPx()
+        var x = step / 2
+        while (x < size.width + step) {
+            drawCircle(ink.copy(alpha = 0.22f), r, Offset(x, y))
+            x += step
+        }
+        y += step
+    }
+    var line = 0f
+    while (line < size.height) {
+        drawRect(ink.copy(alpha = 0.16f), Offset(0f, line), Size(size.width, 1.dp.toPx()))
+        line += 4.dp.toPx()
+    }
 }

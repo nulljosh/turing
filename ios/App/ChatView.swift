@@ -20,17 +20,17 @@ struct ChatView: View {
             .scrollDismissesKeyboard(.interactively)
             .overlay(alignment: .bottom) {
                 if !atEnd {
-                    Button { withAnimation { toEnd(proxy) } } label: {
-                        Image(systemName: "arrow.down").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 40, height: 40).glass(Circle())
+                    Button { withAnimation(calm(.default)) { toEnd(proxy) } } label: {
+                        Image(systemName: "arrow.down").font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glass(Circle())
                     }
                     .buttonStyle(Press()).accessibilityLabel("Scroll to the newest message").padding(.bottom, 10).transition(.scale.combined(with: .opacity))
                 }
             }
-            .animation(.snappy(duration: 0.2), value: atEnd)
+            .animation(calm(.snappy(duration: 0.2)), value: atEnd)
             .onAppear { toEnd(proxy) }
             .onChange(of: store.current.id) { _, _ in toEnd(proxy) }
-            .onChange(of: store.current.messages.count) { _, _ in withAnimation { toEnd(proxy) } }
-            .onChange(of: store.working) { _, _ in withAnimation { toEnd(proxy) } }
+            .onChange(of: store.current.messages.count) { _, _ in withAnimation(calm(.default)) { toEnd(proxy) } }
+            .onChange(of: store.working) { _, _ in withAnimation(calm(.default)) { toEnd(proxy) } }
             // while she streams, keep up only if you have not scrolled away to read
             .onChange(of: store.current.messages.last?.text) { _, _ in if atEnd { toEnd(proxy) } }
             .sensoryFeedback(.impact(weight: .light), trigger: store.busy) { was, now in was && !now }
@@ -106,8 +106,8 @@ struct ReplyActions: View {
     }
 
     private func face(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.muted)
-            .contentTransition(.symbolEffect(.replace)).frame(width: 42, height: 40).contentShape(Rectangle())
+        Image(systemName: symbol).font(.system(.subheadline, weight: .medium)).foregroundStyle(Theme.muted)
+            .contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 44).contentShape(Rectangle())
     }
 }
 

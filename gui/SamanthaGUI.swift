@@ -515,7 +515,7 @@ struct ChatView: View {
         .tint(Look.accent)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .sheet(isPresented: $samantha.pairing) { PairSheet(samantha: samantha) }
-        .animation(.spring(duration: 0.35), value: samantha.pending == nil)
+        .animation(calm(.spring(duration: 0.35)), value: samantha.pending == nil)
         .onAppear {
             samantha.start(); samantha.morningBrief(); Hotkey.register()
             if CommandLine.arguments.contains("--pair") { samantha.pairing = true }  // for screenshots
@@ -562,8 +562,9 @@ struct ChatView: View {
         let hour = Calendar.current.component(.hour, from: Date())
         return VStack(spacing: 0) {
             Spacer()
-            Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 96, height: 96)
-            Text(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening").font(Typeface.sized(28, weight: .semibold, relativeTo: .largeTitle)).padding(.top, 10)
+            Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 96, height: 96).accessibilityHidden(true)
+                .frame(maxWidth: 440, minHeight: 160).background(OldScreen()).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            Text(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening").font(Typeface.sized(28, weight: .semibold, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader).padding(.top, 20)
             if samantha.status.hasPrefix("Setting up") {
                 ProgressView().controlSize(.small).padding(.top, 14)
                 Text(samantha.status).font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 8)
@@ -602,7 +603,7 @@ struct ChatView: View {
                 }
                 .padding(.horizontal, 20).padding(.vertical, 16)
                 .frame(maxWidth: Look.column + 40).frame(maxWidth: .infinity)
-                .animation(.easeOut(duration: 0.2), value: samantha.transcript.count)
+                .animation(calm(.easeOut(duration: 0.2)), value: samantha.transcript.count)
             }
             .onAppear { scrollToEnd(proxy) }
             .onChange(of: samantha.transcript.count) { _ in scrollToEnd(proxy) }  // one-argument form: runs on macOS 13
@@ -611,7 +612,7 @@ struct ChatView: View {
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
-        withAnimation(.easeOut(duration: 0.25)) {
+        withAnimation(calm(.easeOut(duration: 0.25))) {
             if samantha.busy { proxy.scrollTo("typing", anchor: .bottom) }
             else if let last = samantha.transcript.indices.last { proxy.scrollTo(last, anchor: .bottom) }
         }

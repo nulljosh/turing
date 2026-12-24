@@ -75,5 +75,5 @@ struct VoiceView: View {
 
     private func finish() { store.send(voice.stop(), byVoice: true) }
 
-    private func close() { voice.stop(); voice.hush(); withAnimation(.snappy(duration: 0.25)) { store.voiceOpen = false } }
+    private func close() { voice.stop(); voice.hush(); withAnimation(calm(.snappy(duration: 0.25))) { store.voiceOpen = false } }
 }
