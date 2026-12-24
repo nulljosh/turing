@@ -42,12 +42,12 @@ Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-tal
 Black and white since v10.27.2, colour only in her tape and icon: tokens in `web/landing.css` and `brand/tokens.css`, same values in the iPhone, Mac and Android code.
 The trailer, its gif and the demo are black and white since 2026-12-24. Still in the old colours: the icon and the book.
 
-## Pick up here (2026-12-24, 13:35)
+## Pick up here (2026-12-24, 14:05)
 
 The loop was stopped by a /save. In this order:
 
-1. **10.29.0.** Its tests passed and the release was queued. When the tag exists, run `./scripts/hf_publish.sh`, then `./scripts/brew_publish.sh`.
-2. **PR 253** (`click-by-sight`, worktree `~/Documents/turing-reel-wt`): she clicks what she sees on a real Mac. Read the Mac job's log and pictures, since a missing permission prints SKIP and still passes. Then merge. Issue 114 is then down to voice with a microphone. The six painting styles (`painting.yml`) and TextEdit on a Mac passed and were looked at on 2026-12-24.
+1. **10.29.0 is out** and on Hugging Face. Homebrew was still testing it at this save: check with `gh run list -R nulljosh/homebrew-tap`. Three fixes merged since (#255, #256, #257) are not in a release yet.
+2. **PR 253** (`click-by-sight`): she clicks what she sees on a real Mac, then uses a real browser there (it takes in #254). Read the Mac job's log and pictures, since a missing permission prints SKIP and still passes. Then merge. Issue 114 is then down to voice with a microphone. The six painting styles (`painting.yml`) and TextEdit on a Mac passed and were looked at on 2026-12-24.
 3. **Branch `apps-mac-intel`** (worktree `~/Documents/turing-apps-wt`, `apps.yml` run 51654464019, queued for hours): the Mac app builds on an Intel Mac, plus a first-run welcome (`gui/Welcome.swift`) that type-checks but has not run. Look at the welcome and the film, make `web/reel/on-mac.gif` in grey, swap the Mac still on the page, merge. That closes issue 249 and half of 245. Cloud accounts are not built: who pays is Joshua's call.
 4. **The iPhone picture on the page** is the old recording turned grey. Film it again when an Apple silicon Mac is free.
 5. **The sealed 30 terminal jobs** are in `eval/sealed/terminal30`, written blind and never opened. Their checks were proved on a Mac with Python 3.12, not yet on Ubuntu.
