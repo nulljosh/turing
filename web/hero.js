@@ -13,13 +13,19 @@
 
   // what happens in the loop, by second (LOOP in trailer/film/render.py, from the shots in film.js)
   var CUES = [
-    [0, 'open wikipedia and search for Alan Turing', 'I show the steps first. One yes, and I go.'],
-    [7, 'tell me when he was born', '23 June 1912, in Maida Vale, London.'],
-    [11, 'open python.org, click Downloads and tell me the latest version', 'Python 3.15.3, out 8 December 2026.'],
-    [17, 'in notepad, type "Hello from Samantha"', 'Typed it on Windows, and read it back.'],
-    [20, 'draw a fox in the snow', 'Here it is.'],
-    [21, 'a coral reef full of bright fish', 'And this one.'],
-    [22.5, 'a lighthouse at dusk', 'Last one, at dusk.']
+    // the first 35 seconds are web/reel/code, recordings of programs built in samantha code (docs/BUILT.md)
+    [0, 'fireworks over a city, in Go', 'Built in samantha code, with a big hosted model. Two requests.'],
+    [6.2, 'fly over mountains at sunrise, in C', 'One file of C. It draws this in the terminal.'],
+    [12.4, 'a dungeon to walk through, in awk', 'awk is made for text files. It runs anyway.'],
+    [18.6, 'invent a language, then ray trace in it', 'I named it Glim. This picture is a Glim program.'],
+    [26.8, 'build a computer out of NAND gates', '2,734 gates. Its own program paints the left side.'],
+    [35, 'open wikipedia and search for Alan Turing', 'I show the steps first. One yes, and I go.'],
+    [42, 'tell me when he was born', '23 June 1912, in Maida Vale, London.'],
+    [46, 'open python.org, click Downloads and tell me the latest version', 'Python 3.15.3, out 8 December 2026.'],
+    [52, 'in notepad, type "Hello from Samantha"', 'Typed it on Windows, and read it back.'],
+    [55, 'draw a fox in the snow', 'Here it is.'],
+    [56, 'a coral reef full of bright fish', 'And this one.'],
+    [57.5, 'a lighthouse at dusk', 'Last one, at dusk.']
   ];
   var shown = -1, typing = 0, loop = v.getAttribute('src'), last = Date.now(), busy = false, live = false, seen = true;
   function has(c) { return hero.classList.contains(c); }
