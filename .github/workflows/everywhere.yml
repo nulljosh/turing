@@ -45,7 +45,10 @@ jobs:
         with:
           python-version: "3.12"
       - if: runner.os == 'Linux'
-        run: sudo apt-get install -y -q xvfb xclip scrot >/dev/null
+        run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q xvfb xclip scrot ffmpeg >/dev/null
+      - if: runner.os == 'Windows'   # for the recording only
+        continue-on-error: true
+        run: choco install ffmpeg -y --no-progress | Select-Object -Last 2
       - run: python tests/test_desktop.py
       - name: A real app or window (Linux)
         if: runner.os == 'Linux'

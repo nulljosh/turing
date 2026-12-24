@@ -219,6 +219,43 @@ shows("settings name the Mac", "Paired with 10.0.2.2")
 picture("8-settings-light")
 tap("Forget this Mac")
 shows("and forget it", "Address")
+
+
+def film(theme):
+    """The recording on the landing page: a fresh app, used at a person's pace. Android records its own screen."""
+    sh("pm", "clear", ID)
+    sh("cmd", "uimode", "night", theme)
+    start()
+    starter, field = find("Time in Tokyo", 60), find("Ask Samantha")
+    sh("input", "tap", str(field[1]), str(field[2]))
+    time.sleep(2)
+    sh("input", "text", "a")
+    typing, send = find("Ask Samantha"), find("Send")  # where they sit with the keyboard up; looking takes too long while it records
+    sh("input", "keyevent", "67")
+    sh("input", "keyevent", "111")
+    time.sleep(1)
+    if not all((starter, field, typing, send)):
+        return print("no film: something was not on screen", flush=True)
+    camera = subprocess.Popen(("adb", "shell", "screenrecord", "--time-limit", "60", "--bit-rate", "8000000", "/sdcard/film.mp4"))
+    time.sleep(2.5)
+    sh("input", "tap", str(starter[1]), str(starter[2]))
+    time.sleep(3)
+    sh("input", "tap", str(field[1]), str(field[2]))
+    time.sleep(1)
+    for text in ("what's 15% of 240", "convert 5 miles to km", "flip 3 coins"):
+        for word in re.findall(r"\S+ ?", text):
+            sh("input", "text", "'" + word.replace(" ", "%s").replace("'", "'\\''") + "'")
+        time.sleep(0.4)
+        sh("input", "tap", str(send[1]), str(send[2]))
+        time.sleep(2.5)
+    sh("pkill", "-INT", "screenrecord")
+    camera.wait(timeout=30)
+    time.sleep(1)
+    adb("pull", "/sdcard/film.mp4", f"{OUT}/film-{'dark' if theme == 'yes' else 'light'}.mp4")
+
+
+for theme in ("no", "yes"):
+    film(theme)
 crashes = [line for line in adb("logcat", "-d", "-b", "crash").decode(errors="replace").splitlines() if ID in line]
 check("nothing crashed", not crashes)
 froze = [line for line in adb("logcat", "-d", "-b", "events").decode(errors="replace").splitlines() if "am_anr" in line and ID in line]

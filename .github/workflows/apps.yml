@@ -54,6 +54,17 @@ jobs:
             grep -hE "Test Case.*(passed|failed)|error:" "test-$T.log" | sort -u | head -20 || true
           done
           ls shots | wc -l; exit $F
+      - name: Film it
+        continue-on-error: true   # for the landing page; the walk above is the test
+        run: |
+          for T in light dark; do
+            xcrun simctl ui "$D" appearance $T
+            xcrun simctl io "$D" recordVideo --codec h264 --force "shots/film-$T.mp4" 2> "film-$T.log" & R=$!
+            for _ in $(seq 40); do grep -q "Recording started" "film-$T.log" && break; sleep 0.5; done; date +%s > "shots/film-$T.start"
+            TEST_RUNNER_FILM_MARKS="$PWD/shots/film-$T.up" xcodebuild test-without-building -scheme Samantha -destination "platform=iOS Simulator,id=$D" -derivedDataPath build -only-testing:SamanthaUITests/Film > "test-film-$T.log" 2>&1 && F=0 || F=1
+            kill -INT $R; wait $R || true
+            grep -hE "Test Case.*(passed|failed)|error:" "test-film-$T.log" | sort -u | head; ls -l "shots/film-$T.mp4"; [ $F = 0 ]
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

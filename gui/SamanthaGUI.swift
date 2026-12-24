@@ -522,7 +522,7 @@ struct ChatView: View {
             // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing
             if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
                 let queue = DemoQueue(CommandLine.arguments[i + 1].split(separator: "|").map(String.init))
-                Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { t in
+                Timer.scheduledTimer(withTimeInterval: CommandLine.arguments.contains("--film") ? 3.2 : 1.5, repeats: true) { t in
                     Task { @MainActor in
                         guard !samantha.busy, samantha.pending == nil else { return }
                         if queue.items.isEmpty { t.invalidate(); return }

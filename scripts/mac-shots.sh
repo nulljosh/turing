@@ -10,8 +10,12 @@ plutil -replace ChatPipePath -string "$PWD/tests/mock_pipe.py" "$PLIST"
 codesign --force --sign - "$APP" 2>/dev/null
 cat > "$RUNNER_TEMP/win.swift" <<'S'
 import CoreGraphics
+let box = CommandLine.arguments.contains("--box")  // x,y,w,h of the window, for a recording
 let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-for w in all where w["kCGWindowOwnerName"] as? String == "Samantha" && w["kCGWindowLayer"] as? Int == 0 { print(w["kCGWindowNumber"] as? Int ?? 0) }
+for w in all where w["kCGWindowOwnerName"] as? String == "Samantha" && w["kCGWindowLayer"] as? Int == 0 {
+  let b = w["kCGWindowBounds"] as? [String: Double] ?? [:]
+  print(box ? ["X", "Y", "Width", "Height"].map { String(Int(b[$0] ?? 0)) }.joined(separator: ",") : String(w["kCGWindowNumber"] as? Int ?? 0))
+}
 S
 swiftc -O "$RUNNER_TEMP/win.swift" -o "$RUNNER_TEMP/win" || exit 1
 # past chats for the sidebar, dated by their file names
@@ -26,6 +30,16 @@ shot() {
   if [ -n "$id" ] && screencapture -x -o -l"$id" "$OUT/mac-$name-$T.png"; then echo "QA PASS $name $T"; else echo "QA FAIL $name $T: no window"; FAIL=1; fi
   kill $pid 2>/dev/null; wait $pid 2>/dev/null
 }
+# the recording on the landing page: the same window, answering at a pace a person can follow
+film() {
+  rm -rf ~/.samantha/chat.json
+  "$APP/Contents/MacOS/SamanthaGUI" $([ $T = dark ] && echo "-AppleInterfaceStyle Dark") --film --demo "what time is it in tokyo|plan a weekend in tofino|write a python function that checks for a palindrome|remind me to call dad at 5pm" > "$OUT/film-$T.log" 2>&1 & local pid=$!
+  for _ in $(seq 20); do [ -n "$("$RUNNER_TEMP/win")" ] && break; sleep 0.25; done
+  osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' 2>/dev/null
+  screencapture -v -V 20 -x -R"$("$RUNNER_TEMP/win" --box | head -1)" "$OUT/film-$T.mov"
+  if [ -s "$OUT/film-$T.mov" ]; then echo "FILM $T $(stat -f %z "$OUT/film-$T.mov") bytes"; else echo "FILM $T: nothing recorded"; fi
+  kill $pid 2>/dev/null; wait $pid 2>/dev/null
+}
 for T in light dark; do
   osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $T = dark ] && echo true || echo false)"
   DAY="$(date +%Y)-$(date +%-m)-$(date +%-d)"; defaults write com.heyitsmejosh.samantha.gui briefDay "$DAY"
@@ -36,6 +50,7 @@ for T in light dark; do
   shot confirm 5 --demo "remind me to call dad at 5pm"
   shot working 4 --demo "take it slow"
   shot pair 3 --pair
+  film
 done
 # Control-Option-Space from another app brings her to the front, and again puts her away
 front() { osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true'; }

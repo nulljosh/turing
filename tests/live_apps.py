@@ -27,6 +27,25 @@ def shot(name):
         shutil.move(path, os.path.join("shots", name + ".png"))
 
 
+def film(name):
+    """Starts recording the screen to shots/<name>.mp4 when ffmpeg is here, and returns what stops it. A missing recorder is never a failure."""
+    if not shutil.which("ffmpeg"):
+        return lambda: print("no ffmpeg, no film")
+    source = ["-f", "gdigrab", "-framerate", "15", "-i", "desktop"] if sys.platform == "win32" else ["-f", "x11grab", "-framerate", "15", "-i", os.environ.get("DISPLAY", ":0")]
+    camera = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", *source, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                               "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2", os.path.join("shots", name + ".mp4")], stdin=subprocess.PIPE)
+
+    def stop():
+        """Lets the last frame sit, then ends the film cleanly."""
+        time.sleep(1.5)
+        try:
+            camera.communicate(b"q", timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            camera.kill()
+    time.sleep(1)
+    return stop
+
+
 def say(text):
     """One instruction, yes to everything, timed."""
     t = time.time()
@@ -41,11 +60,15 @@ if sys.platform == "linux":
     got = say("open example.com, click Learn more and look around")
     shot("linux-browser")
     assert "I can open or press" in got, got
+    cut = film("film-linux")
+    say("open wikipedia, search for Alan Turing and tell me when he was born")
+    cut()
     nav._live["hands"].b.quit()
 else:
     if sys.platform == "win32":  # an empty desktop at a normal size, for the picture
         subprocess.run(["powershell", "-NoProfile", "-Command", "try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch {}; (New-Object -ComObject Shell.Application).MinimizeAll()"])
     app = "notepad" if sys.platform == "win32" else "textedit"
+    cut = film("film-" + app) if sys.platform == "win32" else (lambda: None)
     got = say(f"open {app} and look around")
     if "Accessibility" in got:
         print("SKIP: this Mac runner does not allow Accessibility")
@@ -53,6 +76,7 @@ else:
     if sys.platform == "darwin":
         say("in textedit, click New Document")
     got = say(f'in {app}, type "{words}" and read it')
+    cut()
     shot(app)
     if words not in got and sys.platform == "win32":  # say what Windows does show, or this is a guess
         import app_hands
