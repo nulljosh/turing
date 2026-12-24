@@ -8,6 +8,12 @@ import AppKit
 
 let boxes = CommandLine.arguments.contains("--boxes")
 let paths = CommandLine.arguments.dropFirst().filter { $0 != "--boxes" }
+// Without Screen Recording a screenshot still works, but shows only the wallpaper and menu bar. No SCREEN line means
+// tools_gui says what to allow, instead of "I do not see that on the screen".
+if boxes && !CGPreflightScreenCaptureAccess() {
+    FileHandle.standardError.write("no access\n".data(using: .utf8)!)
+    exit(1)
+}
 guard let path = paths.first,
       let image = NSImage(contentsOfFile: path),
       let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {

@@ -24,6 +24,7 @@ class Boxes(unittest.TestCase):
         """Fractions of the screen become the center of each line in points; junk lines are skipped."""
         self.assertEqual(tools_gui.parse_boxes(OCR), [("Sign in", 288, 227), ("Sign in with Apple", 960, 562)])
         self.assertEqual(tools_gui.parse_boxes(""), [])
+        self.assertEqual(tools_gui.parse_boxes("no access\n"), [])  # ocr.swift without Screen Recording
         self.assertEqual(tools_gui.parse_boxes("no header\n0.1\t0.1\t0.1\t0.1\tx"), [])
 
     def test_exact_before_contains(self):
