@@ -72,6 +72,19 @@ def _retarget(correction):
     return tool, (args[0] if args else "")
 
 
+def _picked(entry):
+    """The (tool, arg) she ran on a rated turn, tool None for a plain answer. The log splits an argument at its commas
+    ("buy milk, eggs"), so it is put back together when the user's own sentence holds it whole."""
+    tool, args = entry.get("tool") or None, entry.get("args") or []
+    query = (entry.get("query") or "").lower()
+    for arg in (", ".join(args), ",".join(args)):
+        if all(part in query for part in arg.lower().split("\t")):  # a tab joins the two halves of a two-part argument
+            break
+    else:
+        arg = args[0]
+    return (None if tool == "answer" else tool), arg
+
+
 def read_feedback(path):
     """Every line of feedback.jsonl that actually parses."""
     if not os.path.exists(path):
@@ -111,10 +124,7 @@ def build(entries):
                 continue  # the correction itself does not name a real command: no honest label to give it
             tool, arg = got
         else:
-            tool = e.get("tool") or None
-            tool = None if tool == "answer" else tool
-            args = e.get("args") or []
-            arg = args[0] if args else ""
+            tool, arg = _picked(e)
         rows.append(_row(SYSTEM, query, _call(tool, arg)))
         seen.add(key)
     return rows
@@ -138,10 +148,7 @@ def build_pairs(entries):
         if not got:
             continue
         tool, arg = got
-        bad = e.get("tool") or None
-        bad = None if bad == "answer" else bad
-        bad_args = e.get("args") or []
-        bad_arg = bad_args[0] if bad_args else ""
+        bad, bad_arg = _picked(e)
         if (tool, arg) == (bad, bad_arg):
             continue  # she picked the very call the correction asks for: there is no preference to learn
         pairs.append({"messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": query}],

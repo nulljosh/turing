@@ -192,6 +192,17 @@ class FeedbackToDataTests(unittest.TestCase):
         self.assertIn("open_app", rows[0])
         self.assertIn("chrome", rows[0])
 
+    def test_an_argument_with_a_comma_is_taught_whole(self):
+        """The log splits an argument at its commas; the row carries it as the user said it, never cut short."""
+        import json
+        for query, call, want in (("jot down buy milk, eggs and bread", "[new_note(buy milk, eggs and bread)]", "buy milk, eggs and bread"),
+                                  ("turn 1,000 lbs into kg", "[convert_units(1,000 lbs into kg)]", "1,000 lbs into kg"),
+                                  ("stick milk, eggs on the errands note", "[append_note(milk, eggs\terrands)]", "milk, eggs\terrands"),
+                                  ("bring up github using chrome", "[open_url(github, Google Chrome)]", "github")):
+            tool, args = feedback.parse_calls([call])
+            rows = self.build([{"query": query, "tool": tool, "args": list(args), "rating": 1}])
+            self.assertEqual(json.loads(json.loads(rows[0])["messages"][2]["content"]), {"tool": tool, "arg": want})
+
     def test_dedupes_by_query(self):
         """The same query twice becomes one row."""
         entries = [{"query": "fire up google chrome for me", "tool": "open_app", "args": ["chrome"], "rating": 1}] * 3
