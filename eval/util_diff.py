@@ -106,6 +106,8 @@ def main():
     # only the route is checked here. "run the tests" really ran the whole suite again, one file at a time, on any Mac
     # whose projects folder holds this repo; test.yml and gate.sh already run every one of those files themselves
     tools.run_tests = lambda *a: "routed"
+    # "how big is ~/Documents" counted every file of the real folder: 210,000 of them, most of the gate's time
+    tools.folder_size = lambda *a: "routed"
     for q in MAC_ONLY:
         if not theirs[q]["tool"] or "real Mac" not in (theirs[q]["text"] or ""):
             fails += 1
