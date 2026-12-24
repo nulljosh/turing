@@ -30,7 +30,7 @@ class MacApps(unittest.TestCase):
         """Questions about an app go to about_app, jobs to app_to_use, and everything else is left alone."""
         for q, want in (("what is itunes", ("about_app", ("itunes",))), ("what happened to iPhoto?", ("about_app", ("iPhoto",))), ("what does the console app do", ("about_app", ("console",))),
                         ("what is grapher", ("about_app", ("grapher",))), ("what is motion on a mac", ("about_app", ("motion",))), ("what is the rectangle app", ("about_app", ("rectangle",))),
-                        ("which app do i use to combine pdfs", ("app_to_use", ("combine pdfs",))), ("how do i record my screen on my mac", ("app_to_use", ("record my screen",))),
+                        ("which app do i use to combine pdfs", ("app_to_use", ("combine pdfs",))), ("which app combines pdfs", ("app_to_use", ("combines pdfs",))), ("how do i record my screen on my mac", ("app_to_use", ("record my screen",))),
                         ("how do I sign a pdf in Preview", ("app_to_use", ("sign a pdf",))), ("which app is best for making slides", ("app_to_use", ("making slides",)))):
             self.assertEqual(tools.plan(q), [want], q)
         for q in ("what is music", "what is home", "what is motion", "how do i cook rice", "how do i fix my bike", "how do i move house", "which app should i build next", "what is a preview",

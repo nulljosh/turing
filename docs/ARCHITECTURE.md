@@ -244,8 +244,8 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `web/landing.css` | Every style on the landing: the tokens (dark and light), the house layout, the demo's stand-in Mac and chat, and the page effects' overlays (scanlines, grain, dots, vignette, the Bayer dither layer). No gradients. |
 | `web/hero.js` | The hero: keycaps of her commands at three depths, her screen tilted on the desk that flattens as you scroll, and the readout under the buttons that follows the video (the command, then what she said). Reduced motion gets a still scene. |
 | `web/footer.js` | The engraved footer plate, one WebGL fragment shader: a language model writing, every tone a hatch of ink lines. Animates only on screen. |
-| `web/art/` | Dither and halftone masks (eniac.png, screen.png), the second dithered from a real screenshot of her Mac, tinted by CSS. |
-| `web/reel/` | hero-loop.mp4 and its poster: the trailer with the title cards and captions cut and only her screen kept, so no video text sits under the headline. |
+| `web/art/` | The halftone mask behind the live demo (eniac.png), tinted by CSS. |
+| `web/reel/` | hero-loop.mp4 and its poster: the trailer with the title cards and captions cut and only her screen kept, so no video text sits under the headline, which lies over it. trailer.mp4 is the whole film, played in the same place. |
 | `trailer/film/` | The trailer as code: `film.js` draws every frame, `record.py` films her using real websites, `score.py` makes the music and lays in her voice, `render.py` renders it. `shots/` are real captures; `art/` is CC0 museum art and pictures she drew. |
 | `web/shots/` | Real screenshots of her on a Mac (Chess, TextEdit, Calculator). The landing shows the video instead of a list of what she can do. |
 | `web/brand.html` | The brand kit as a page: logo, app icon, colors, Samantha Sans specimen, shapes, voice. Same tokens as the landing, no script. |

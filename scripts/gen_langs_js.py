@@ -80,7 +80,7 @@ APPS_CODE = """
   }
   function job(q) {
     var words = (q.toLowerCase().match(/[a-z'-]+/g) || []).filter(function (w, i, all) { return D.little.indexOf(w) < 0 && all.indexOf(w) === i; }), forms = {}, best = [0, 0, null];
-    words.forEach(function (w) { [w, w.replace(/(?:ing|ed|es|s)$/, ''), w.replace(/ing$/, 'e'), w.replace(/(.)\\1ing$/, '$1')].forEach(function (f) { forms[f] = 1; }); });
+    words.forEach(function (w) { [w, w.replace(/(?:ing|ed|es|s)$/, ''), w.replace(/s$/, ''), w.replace(/ing$/, 'e'), w.replace(/(.)\\1ing$/, '$1')].forEach(function (f) { forms[f] = 1; }); });
     if (!words.length) return null;
     D.jobs.forEach(function (j) {
       var keys = j[0].split(' '), hit = keys.filter(function (k) { return forms[k]; });

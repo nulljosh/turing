@@ -22,7 +22,7 @@ import tools
 
 FIXED = [
     "what is itunes", "what happened to iPhoto?", "what does the console app do", "what is system preferences", "what is grapher", "what replaced aperture", "what happened to idvd", "tell me about audio midi setup",
-    "which app do i use to combine pdfs", "how do i record my screen on my mac", "how do i sign a pdf in preview", "which app is best for making slides", "what do i use on a mac to scan a document",
+    "which app do i use to combine pdfs", "which app combines pdfs", "how do i record my screen on my mac", "how do i sign a pdf in preview", "which app is best for making slides", "what do i use on a mac to scan a document",
     "calculate 17*23", "calc 2^10", "compute 15% of 80", "math sqrt(144) + 1", "calculate 1/0", "calculate 10 // 3", "calculate -7 % 3",
     "calculate 2 ** -1", "calculate -2**2", "calculate (1+2)*(3+4)", "calculate 0.1 + 0.2", "calculate pi", "calculate 9**9999", "calculate hello",
     "calculate __import__('os')", "calculate 1,000 * 3", "calculate 3 x 4", "calculate 7 / 2", "calculate 2 +", "calculate ((2)", "calculate abs(-5)",
