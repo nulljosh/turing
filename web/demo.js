@@ -399,6 +399,7 @@
     make_wordmark: function (desc) { return show(drawWordmark(desc)); },
     make_avatar: function (desc) { return show(drawAvatar(desc)); },
     music: function (c) {
+      if (/^(?:shuffle$|song\t|playlist\t)/.test(c)) return 'On your Mac I play that from your Music library. This page only has a few songs of its own: try "play some music".';
       if (c === 'playing') return desk.playing ? TRACKS[desk.track][0] + ' by Samantha' : 'Nothing is playing.';
       if (c === 'play') desk.playing = true;
       if (c === 'pause') desk.playing = false;

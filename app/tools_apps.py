@@ -28,16 +28,70 @@ if player state is playing then return (name of current track) & " by " & (artis
 end tell
 end if
 return ""'''
+# each answers "Playing ..." once it has started, or nothing when the library has no match
+_PLAY_SONG = '''on run argv
+set q to item 1 of argv
+set who to item 2 of argv
+tell application "Music"
+if who is "" then
+set found to (every track of library playlist 1 whose name is q)
+if found is {} then set found to (every track of library playlist 1 whose name contains q)
+else
+set found to (every track of library playlist 1 whose name contains q and artist contains who)
+end if
+if found is {} then return ""
+set hit to item 1 of found
+play hit
+return "Playing " & (name of hit) & " by " & (artist of hit) & "."
+end tell
+end run'''
+_PLAY_PLAYLIST = '''on run argv
+set q to item 1 of argv
+tell application "Music"
+set found to (every playlist whose name is q)
+if found is {} then set found to (every playlist whose name contains q)
+if found is {} then return ""
+set hit to item 1 of found
+play hit
+return "Playing the playlist " & (name of hit) & "."
+end tell
+end run'''
+_SHUFFLE = '''tell application "Music"
+set shuffle enabled to true
+play library playlist 1
+end tell
+return "Playing your music on shuffle."'''
+
+
+def _play_named(kind, name):
+    """Play one song or playlist from the Music library by name. "hello by adele" is tried as a whole title first, so
+    "stand by me" stays one song."""
+    if kind == "playlist":
+        out = _app(_PLAY_PLAYLIST, name)
+    else:
+        out = _app(_PLAY_SONG, name, "")
+        title, by, who = name.lower().rpartition(" by ")
+        if not out and by:
+            out = _app(_PLAY_SONG, title, who)
+    if out and not out.startswith("Playing "):
+        return f"Music could not play that: {out}"
+    return out or f"I couldn't find a {kind} called {name!r} in your Music library."
 
 
 def music(command):
     """Control the Music app. command is one of: play, pause, next, previous, playing."""
+    # "shuffle", "song<TAB>name" and "playlist<TAB>name" come from the phrase routes only: her picker never learned them
+    kind, _, name = command.strip().partition("\t")
+    if kind in ("song", "playlist") and name.strip():
+        return _play_named(kind, name.strip())
     c = command.strip().lower()
     if c == "playing":
         return _app(_NOW_PLAYING) or "Nothing is playing."
+    if c == "shuffle":
+        out = _app(_SHUFFLE) or "Playing your music on shuffle."
+        return out if out.startswith("Playing ") else f"Music could not play that: {out}"
     if c not in _MUSIC:
         return f"I can play, pause, skip, go back, or tell you what's playing. Not {command!r}."
-    # ponytail: Music.app only, no "play <song>". Add a library search when she gets asked for one.
     _app(f'tell application "Music" to {_MUSIC[c][0]}')
     return _MUSIC[c][1]
 

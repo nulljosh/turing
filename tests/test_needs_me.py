@@ -131,5 +131,44 @@ class FreeWhen(unittest.TestCase):
         self.assertNotIn("free_when", tools.NOT_FOR_MODELS)
 
 
+class MusicByName(unittest.TestCase):
+    """music plays a named song or playlist from the library, and says so plainly when it cannot."""
+
+    def test_a_whole_title_wins_over_by(self):
+        """"Stand by me" is looked up as one title, and the name rides in argv."""
+        with mock.patch.object(tools_apps, "_app", return_value="Playing Stand by Me by Ben E. King.") as app:
+            self.assertEqual(tools_apps.music("song\tstand by me"), "Playing Stand by Me by Ben E. King.")
+        app.assert_called_once_with(tools_apps._PLAY_SONG, "stand by me", "")
+
+    def test_song_and_artist(self):
+        """"Hello by Adele" is no whole title, so it is looked up again as a title and an artist."""
+        with mock.patch.object(tools_apps, "_app", side_effect=["", "Playing Hello by Adele."]) as app:
+            self.assertEqual(tools_apps.music("song\tHello by Adele"), "Playing Hello by Adele.")
+        self.assertEqual(app.call_args[0][1:], ("hello", "adele"))
+
+    def test_playlist_and_shuffle(self):
+        """A playlist goes by its name, and shuffle needs none."""
+        with mock.patch.object(tools_apps, "_app", return_value="Playing the playlist Workout.") as app:
+            self.assertEqual(tools_apps.music("playlist\tworkout"), "Playing the playlist Workout.")
+        app.assert_called_once_with(tools_apps._PLAY_PLAYLIST, "workout")
+        with mock.patch.object(tools_apps, "_app", return_value="Playing your music on shuffle."):
+            self.assertEqual(tools_apps.music("shuffle"), "Playing your music on shuffle.")
+
+    def test_no_match_and_an_error_are_said(self):
+        """She never says it is playing when nothing matched or Music refused."""
+        with mock.patch.object(tools_apps, "_app", return_value=""):
+            self.assertEqual(tools_apps.music("playlist\tnope"), "I couldn't find a playlist called 'nope' in your Music library.")
+        with mock.patch.object(tools_apps, "_app", return_value="execution error: Not authorized"):
+            for command in ("song\thello", "shuffle"):
+                self.assertTrue(tools_apps.music(command).startswith("Music could not play that:"))
+
+    def test_routes(self):
+        """The spoken phrasings reach music, and the old ones still do what they did."""
+        self.assertEqual(tools.plan("play the song hello by adele"), [("music", ("song\thello by adele",))])
+        self.assertEqual(tools.plan("can you play my workout playlist"), [("music", ("playlist\tworkout",))])
+        self.assertEqual(tools.plan("shuffle my music"), [("music", ("shuffle",))])
+        self.assertEqual(tools.plan("play the song"), [("music", ("play",))])
+
+
 if __name__ == "__main__":
     unittest.main()
