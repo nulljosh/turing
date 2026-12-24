@@ -1,5 +1,5 @@
 /* Her display: the one window under the headline. It runs the film of her until she does something for you, then it shows
-   that: a live page, a picture, a logo, a list, an answer. Nothing on it opens, drags or closes; you ask in the chat.
+   that: a live page, a picture, a logo, a list, an answer, a recording of a program she built. Nothing on it opens, drags or closes; you ask in the chat.
    Everything here stays on the page. All text goes in as text nodes, never as HTML. */
 (function () {
   // what each system calls the few things she can show here
@@ -27,6 +27,15 @@
       show('card' + (text.length > 160 ? ' long' : ''), heading, function (b) { b.appendChild(el('p', '', text)); if (small) b.appendChild(el('small', '', small)); });
     }
     function code(src, lang) { show('code', lang || 'Code', function (b) { var pre = el('pre'); Highlight.paint(pre, src, lang || ''); b.appendChild(pre); }); }
+    // something she built in her coding terminal: the recording plays here, with a line under it saying what it is
+    function film(src, heading, note) {
+      show('film', heading, function (b) {
+        var v = document.createElement('video'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        v.src = src; v.muted = true; v.loop = true; v.playsInline = true; v.controls = still; v.setAttribute('playsinline', ''); v.setAttribute('aria-label', note);
+        b.appendChild(v); b.appendChild(el('small', '', note));
+        if (!still) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      });
+    }
     function painting() { space.classList.add('painting'); up(); }   // paint.js draws it and names it
 
     APPS.Notes = function () { list('Notes', desk.notes.filter(function (t) { return t.trim(); }), 'No notes yet.'); };
@@ -42,7 +51,7 @@
       });
     };
 
-    return { show: show, card: card, code: code, painting: painting, views: function () { return views; },
+    return { show: show, card: card, code: code, film: film, painting: painting, views: function () { return views; },
              has: function (n) { return !!APPS[SAME[n] || n]; }, open: function (n, at) { APPS[SAME[n] || n](at); } };
   };
 })();

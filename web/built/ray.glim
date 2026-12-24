@@ -1,0 +1,141 @@
+// ray.glim -- three mirrored spheres bouncing on a checkered floor
+// under a sunset sky, with shadows, the camera circling.
+// Written entirely in Glim; the host gives only sqrt, sin, cos, putpx, show.
+
+var dur = 12;                 // seconds to run (set by the host)
+
+var t = 0;                    // clock
+var s1y = 1; var s2y = 1; var s3y = 1;   // bouncing sphere heights
+var fx = 0; var fy = 0; var fz = -1;     // camera basis: forward
+var rx = 1; var ry = 0; var rz = 0;       // right
+var ux = 0; var uy = 1; var uz = 0;       // up
+var SX = 0; var SY = 0; var SZ = 0;       // direction to the sun
+var NX = 0; var NY = 0; var NZ = 0;       // out parameter of norm
+var CR = 0; var CG = 0; var CB = 0;       // colour out parameter
+
+fn ab(v) {
+  if (v < 0) { return -v; }
+  return v;
+}
+
+// normalise a direction, result in NX, NY, NZ
+fn norm(ax, ay, az) {
+  var l = sqrt(ax*ax + ay*ay + az*az);
+  NX = ax / l; NY = ay / l; NZ = az / l;
+  return 0;
+}
+
+// ray/sphere intersection, returns t or -1
+fn hitS(ox, oy, oz, dx, dy, dz, cx, cy, cz, r) {
+  var ex = ox - cx; var ey = oy - cy; var ez = oz - cz;
+  var b = ex*dx + ey*dy + ez*dz;
+  var c = ex*ex + ey*ey + ez*ez - r*r;
+  var h = b*b - c;
+  if (h < 0) { return -1; }
+  var t0 = -b - sqrt(h);
+  if (t0 > 0.001) { return t0; }
+  t0 = -b + sqrt(h);
+  if (t0 > 0.001) { return t0; }
+  return -1;
+}
+
+// sunset sky in direction d, colour into CR, CG, CB
+fn skyCol(dx, dy, dz) {
+  var h = dy;
+  if (h < 0) { h = 0; }
+  var e = 1 - h; var e2 = e*e; var e3 = e2*e;
+  var r = 0.10 + 0.95*e3;
+  var g = 0.16 + 0.62*e3;
+  var b = 0.32 + 0.33*e3;
+  var d = dx*SX + dy*SY + dz*SZ;
+  if (d > 0) { var s = d*d*d; r = r + s*1.1; g = g + s*0.55; b = b + s*0.2; }
+  CR = r; CG = g; CB = b;
+  return 0;
+}
+
+// trace one ray, colour into CR, CG, CB
+fn shade(ox, oy, oz, dx, dy, dz, depth) {
+  var bt = 1000000000; var bh = 0;   // nearest hit: 0 none, 1 floor, 2..4 spheres
+  var t = hitS(ox, oy, oz, dx, dy, dz, -2.2, s1y, 0, 1);
+  if (t > 0) { bt = t; bh = 2; }
+  t = hitS(ox, oy, oz, dx, dy, dz, 0, s2y, 0, 1);
+  if (t > 0 && t < bt) { bt = t; bh = 3; }
+  t = hitS(ox, oy, oz, dx, dy, dz, 2.2, s3y, 0, 1);
+  if (t > 0 && t < bt) { bt = t; bh = 4; }
+  if (dy < 0) {
+    t = -oy / dy;                   // floor is the plane y = 0
+    if (t > 0.001 && t < bt) { bt = t; bh = 1; }
+  }
+  if (bh == 0) { skyCol(dx, dy, dz); return 0; }
+  var hx = ox + dx*bt; var hy = oy + dy*bt; var hz = oz + dz*bt;
+  if (bh == 1) {
+    // checkered floor, lit by the sun, shadowed by the spheres
+    var c = sin(hx*1.5708) * sin(hz*1.5708);
+    var r; var g; var b;
+    if (c > 0) { r = 0.92; g = 0.87; b = 0.80; } else { r = 0.14; g = 0.11; b = 0.13; }
+    var sh = 1;
+    var st = hitS(hx, hy + 0.01, hz, SX, SY, SZ, -2.2, s1y, 0, 1);
+    if (st > 0) { sh = 0; }
+    if (sh > 0) {
+      st = hitS(hx, hy + 0.01, hz, SX, SY, SZ, 0, s2y, 0, 1);
+      if (st > 0) { sh = 0; }
+    }
+    if (sh > 0) {
+      st = hitS(hx, hy + 0.01, hz, SX, SY, SZ, 2.2, s3y, 0, 1);
+      if (st > 0) { sh = 0; }
+    }
+    var li = 0.30 + 0.80*SY*sh;     // ambient skylight + sun
+    CR = r*li; CG = g*li; CB = b*li;
+    return 0;
+  }
+  if (depth < 1) { skyCol(dx, dy, dz); return 0; }
+  // mirrored sphere: reflect and trace again
+  var nx; var ny; var nz;
+  if (bh == 2) { nx = hx + 2.2; ny = hy - s1y; nz = hz; }
+  if (bh == 3) { nx = hx; ny = hy - s2y; nz = hz; }
+  if (bh == 4) { nx = hx - 2.2; ny = hy - s3y; nz = hz; }
+  norm(nx, ny, nz); nx = NX; ny = NY; nz = NZ;
+  var dn = dx*nx + dy*ny + dz*nz;
+  var rdx = dx - 2*dn*nx; var rdy = dy - 2*dn*ny; var rdz = dz - 2*dn*nz;
+  shade(hx + nx*0.01, hy + ny*0.01, hz + nz*0.01, rdx, rdy, rdz, depth - 1);
+  CR = CR*0.88 + 0.02; CG = CG*0.90 + 0.01; CB = CB*0.92;
+  return 0;
+}
+
+fn render() {
+  t = clock();
+  var ang = t*0.4;                       // the camera circles the scene
+  var cx = sin(ang)*7; var cy = 3.0; var cz = cos(ang)*7;
+  norm(0 - cx, 1.2 - cy, 0 - cz); fx = NX; fy = NY; fz = NZ;
+  norm(-fz, 0, fx); rx = NX; ry = NY; rz = NZ;
+  norm(ry*fz - rz*fy, rz*fx - rx*fz, rx*fy - ry*fx); ux = NX; uy = NY; uz = NZ;
+  norm(-0.45, 0.22, -0.87); SX = NX; SY = NY; SZ = NZ;   // low sun
+  s1y = 1 + ab(sin(t*2.1))*1.8;          // the spheres bounce
+  s2y = 1 + ab(sin(t*1.7 + 2.0))*1.8;
+  s3y = 1 + ab(sin(t*2.6 + 4.0))*1.8;
+  var py = 0;
+  while (py < 90) {
+    var px = 0;
+    while (px < 160) {
+      var u = (px + 0.5)/160*2 - 1;
+      var v = 1 - (py + 0.5)/90*2;
+      var dx = fx + rx*u*0.9 + ux*v*0.506;
+      var dy = fy + ry*u*0.9 + uy*v*0.506;
+      var dz = fz + rz*u*0.9 + uz*v*0.506;
+      norm(dx, dy, dz);
+      shade(cx, cy, cz, NX, NY, NZ, 1);
+      putpx(px, py, CR, CG, CB);
+      px = px + 1;
+    }
+    py = py + 1;
+  }
+  show();
+  return 0;
+}
+
+fn main() {
+  while (clock() < dur) {
+    render();
+  }
+  return 0;
+}
