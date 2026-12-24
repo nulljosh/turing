@@ -155,9 +155,9 @@ def start_local(wait=90):
     return False
 
 
-def fallback(question):
+def fallback(question, system=SYSTEM):
     """(answer, model) from the biggest model on this Mac when her own chain has nothing: code questions, explanations,
-    anything a page does not cover. None when no local server is up (one quick probe, no waiting on a dead port),
+    anything a page does not cover. A question about her own projects brings its notes and her own rules as `system`. None when no local server is up (one quick probe, no waiting on a dead port),
     when the model fails, or when SAMANTHA_NO_LLM is set (tests and evals, so a decline stays a decline). A model
     that is up but out of memory says so, because "I could not find anything" would be the wrong reason."""
     if os.environ.get("SAMANTHA_NO_LLM"):
@@ -167,7 +167,7 @@ def fallback(question):
     if _get(OLLAMA + "/api/tags") is None:
         start_local()  # an Intel Mac: her own llama.cpp server, started on first need
     import tools_about
-    system = SYSTEM + tools_about.for_prompt()  # "from now on, answer in one sentence": here and not in ask_llm, whose jobs need an exact format
+    system += tools_about.for_prompt()  # "from now on, answer in one sentence": here and not in ask_llm, whose jobs need an exact format
     own = [(_ask_own, OWN, None)] if _own_ready() else []  # hers first; the local servers only when she has no coder
     for ask, model, probe in own + [(_ask_omlx, MODEL, OMLX + "/v1/models"), (_ask_ollama, OLLAMA_MODEL, OLLAMA + "/api/tags")]:
         if probe and _get(probe) is None:

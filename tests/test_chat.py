@@ -190,13 +190,18 @@ def test_small_talk_answers_without_a_model_and_leaves_commands_alone():
 
 def test_a_missing_model_is_a_reply_not_a_crash():
     """Verify a project question the model must write is answered honestly when the model is not installed."""
-    import chat
+    import chat, tools_llm
     mock = __import__("unittest.mock").mock
     with mock.patch.object(chat, "search", return_value=[{"text": "ctx"}]), mock.patch.object(chat, "try_extract", return_value=None), \
-         mock.patch.object(chat, "faq_match", return_value=None), \
+         mock.patch.object(chat, "faq_match", return_value=None), mock.patch.object(tools_llm, "fallback", return_value=None) as big, \
          mock.patch.object(chat, "_model", side_effect=OSError("answer model unavailable: no weights")):
         answer, _, _ = chat.answer_turn("write a commit message for the turing picker", [], True)
+        # a bigger model on this Mac writes it from the same notes, and is named
+        big.return_value = ("picker: read loose dates", "qwen")
+        written, _, _ = chat.answer_turn("write a commit message for the turing picker", [], True)
     assert answer == chat.MODEL_DOWN
+    assert written == "picker: read loose dates\n(Answered by qwen on this Mac.)", written
+    assert "ctx" in big.call_args[0][0] and big.call_args[0][1] == chat.SYSTEM
 
 
 def test_replies_stream_and_stop_at_echoed_scaffold():
