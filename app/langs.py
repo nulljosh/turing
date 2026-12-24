@@ -31,7 +31,7 @@ SAYS = {
         (r"recuérdame (?:que |de )?(.+)", "remind me to $1"), (r"(?:apunta|anota|toma nota de)(?: que)? (.+)", "take a note $1"),
         (r"(?:pon|crea) un temporizador (?:de|para) (\d+) minutos?", "set a timer for $1 minutes"), (r"(?:pon|reproduce|toca) (?:la )?música", "play some music"),
         (r"(?:pausa|para)(?: la música)?", "pause"), (r"siguiente canción", "skip this song"), (r"(?:haz|toma) una captura(?: de pantalla)?", "take a screenshot"),
-        (r"(?:cuánta|cuanta) batería (?:queda|tengo)", "battery"), (r"(?:calcula|cuánto es) (.+)", "calculate $1"), (r"(?:léelo|léemelo|lee la página)", "read it"),
+        (r"(?:cuánta|cuanta) batería (?:queda|tengo)", "battery"), (r"(?:cuántos|cuantos) días (?:faltan|quedan) para (.+)", "days until $1"), (r"(?:calcula|cuánto es|cuánto son) (.+)", "calculate $1"), (r"(?:léelo|léemelo|lee la página)", "read it"),
         (r"(?:encuentra|dime|muéstrame) (.+)", "find $1")),
     "fr": (
         (r"(?:ouvre|ouvrir|ouvrez)(?: (?:la page|le site|l'application|l'appli))? (.+)", "open $1"), (r"(?:va|vas|aller|allez) (?:à|au|sur) (.+)", "go to $1"),
@@ -45,7 +45,7 @@ SAYS = {
         (r"rappelle-moi (?:de |d'|que )?(.+)", "remind me to $1"), (r"(?:note que|prends note(?: que| de)?) (.+)", "take a note $1"),
         (r"(?:mets|lance) un minuteur de (\d+) minutes?", "set a timer for $1 minutes"), (r"(?:mets|joue|lance) de la musique", "play some music"),
         (r"(?:mets en pause|pause)", "pause"), (r"(?:chanson|morceau) suivante?", "skip this song"), (r"(?:fais|prends) une capture(?: d'écran)?", "take a screenshot"),
-        (r"(?:il reste combien de batterie|combien de batterie)", "battery"), (r"(?:calcule|combien font) (.+)", "calculate $1"), (r"(?:lis-le|lis la page)", "read it"),
+        (r"(?:il reste combien de batterie|combien de batterie)", "battery"), (r"combien de jours (?:avant|jusqu'à) (.+)", "days until $1"), (r"(?:calcule|combien font) (.+)", "calculate $1"), (r"(?:lis-le|lis la page)", "read it"),
         (r"(?:trouve|dis-moi|montre-moi) (.+)", "find $1")),
     "de": (
         (r"(?:öffne|starte)(?: die (?:seite|app))? (.+)", "open $1"), (r"(?:geh|gehe) (?:zu|zur|zum|auf) (.+)", "go to $1"),
@@ -59,7 +59,7 @@ SAYS = {
         (r"erinner(?:e)? mich (?:daran,? |an )?(.+)", "remind me to $1"), (r"(?:notier|notiere|schreib auf)(?: dass)? (.+)", "take a note $1"),
         (r"(?:stell|stelle) einen timer (?:auf|für) (\d+) minuten?", "set a timer for $1 minutes"), (r"spiel(?:e)? musik", "play some music"), (r"(?:pausiere|pause)", "pause"),
         (r"nächstes lied", "skip this song"), (r"mach(?:e)? (?:einen screenshot|ein bildschirmfoto)", "take a screenshot"), (r"wie voll ist (?:der akku|die batterie)", "battery"),
-        (r"(?:berechne|rechne|was ist) (\d.*)", "calculate $1"), (r"lies (?:es|die seite)(?: vor)?", "read it"), (r"(?:finde|zeig mir|sag mir) (.+)", "find $1")),
+        (r"wie viele tage (?:sind es )?(?:noch )?bis (.+)", "days until $1"), (r"(?:berechne|rechne|was ist) (\d.*)", "calculate $1"), (r"lies (?:es|die seite)(?: vor)?", "read it"), (r"(?:finde|zeig mir|sag mir) (.+)", "find $1")),
     "pt": (
         (r"(?:abra|abre|abrir)(?: (?:a página|o site|o aplicativo|o app))? (.+)", "open $1"), (r"(?:vá|vai|ir) (?:para|a|ao) (.+)", "go to $1"),
         (r"(?:pesquise|pesquisa|procure|procura|busque) (?:na internet|na web|no google) (?:por )?(.+)", "search for $1"), (r"(?:pesquise|pesquisa|procure|procura|busque)(?: por)? (.+)", "search for $1"),
@@ -71,7 +71,7 @@ SAYS = {
         (r"como está o tempo em (.+)", "weather in $1"), (r"como está o tempo", "weather"), (r"(?:me lembre|lembre-me|lembra-me|me lembra) (?:de |que )?(.+)", "remind me to $1"),
         (r"(?:anote|anota|tome nota)(?: que| de)? (.+)", "take a note $1"), (r"(?:coloque|coloca|crie|põe) um temporizador de (\d+) minutos?", "set a timer for $1 minutes"),
         (r"(?:toque|toca) (?:uma )?música", "play some music"), (r"(?:pause|pausa)(?: a música)?", "pause"), (r"próxima música", "skip this song"),
-        (r"(?:tire|tira|faça) uma captura(?: de tela| de ecrã)?", "take a screenshot"), (r"quanta bateria (?:resta|tenho)", "battery"), (r"(?:calcule|calcula|quanto é) (.+)", "calculate $1"),
+        (r"(?:tire|tira|faça) uma captura(?: de tela| de ecrã)?", "take a screenshot"), (r"quanta bateria (?:resta|tenho)", "battery"), (r"quantos dias faltam para (.+)", "days until $1"), (r"(?:calcule|calcula|quanto é) (.+)", "calculate $1"),
         (r"(?:leia|lê) (?:isso|a página)|leia", "read it"), (r"(?:encontre|encontra|me diga|diga-me|mostre) (.+)", "find $1")),
     "it": (
         (r"(?:apri|aprire)(?: (?:la pagina|il sito|l'app))? (.+)", "open $1"), (r"(?:vai|andare) (?:a|al|su) (.+)", "go to $1"),
@@ -84,7 +84,7 @@ SAYS = {
         (r"che tempo fa (?:a|in) (.+)", "weather in $1"), (r"che tempo fa", "weather"), (r"ricordami (?:di |che )?(.+)", "remind me to $1"), (r"(?:annota|prendi nota)(?: che| di)? (.+)", "take a note $1"),
         (r"(?:metti|imposta) un timer di (\d+) minut[io]", "set a timer for $1 minutes"), (r"(?:metti|suona) (?:la |della )?musica", "play some music"), (r"(?:metti in )?pausa", "pause"),
         (r"(?:prossima canzone|canzone successiva)", "skip this song"), (r"(?:fai|cattura) (?:uno screenshot|una schermata)", "take a screenshot"), (r"quanta batteria (?:resta|ho)", "battery"),
-        (r"(?:calcola|quanto fa) (.+)", "calculate $1"), (r"(?:leggilo|leggi la pagina)", "read it"), (r"(?:trova|dimmi|mostrami) (.+)", "find $1")),
+        (r"quanti giorni mancano a (.+)", "days until $1"), (r"(?:calcola|quanto fa) (.+)", "calculate $1"), (r"(?:leggilo|leggi la pagina)", "read it"), (r"(?:trova|dimmi|mostrami) (.+)", "find $1")),
 }
 # names that change between languages, only where a place or an app is expected
 WORDS = {"tokio": "tokyo", "tóquio": "tokyo", "londres": "london", "londra": "london", "nueva york": "new york", "nova york": "new york", "nova iorque": "new york", "parís": "paris", "parigi": "paris",
@@ -92,7 +92,51 @@ WORDS = {"tokio": "tokyo", "tóquio": "tokyo", "londres": "london", "londra": "l
          "moscú": "moscow", "moscou": "moscow", "moskau": "moscow", "mosca": "moscow", "madri": "madrid", "lisboa": "lisbon", "lisbonne": "lisbon", "lissabon": "lisbon", "lisbona": "lisbon",
          "calculadora": "calculator", "calculatrice": "calculator", "taschenrechner": "calculator", "calcolatrice": "calculator", "notas": "notes", "notizen": "notes", "note": "notes",
          "calendario": "calendar", "calendário": "calendar", "calendrier": "calendar", "kalender": "calendar", "correo": "mail", "ajustes": "system settings", "réglages": "system settings",
-         "einstellungen": "system settings", "impostazioni": "system settings", "ajustes do sistema": "system settings"}
+         "einstellungen": "system settings", "impostazioni": "system settings", "ajustes do sistema": "system settings",
+         "navidad": "christmas", "noël": "christmas", "weihnachten": "christmas", "natal": "christmas", "natale": "christmas"}
+# sums: the words between the numbers
+SUMS = {"es": ((r"(?:%|por ciento) del? ", "% of "), (" por ", " times "), (" (?:entre|dividido por) ", " divided by "), (" más ", " plus "), (" menos ", " minus ")),
+        "fr": ((r"(?:%|pour cent) de ", "% of "), (" fois ", " times "), (" divisé par ", " divided by "), (" plus ", " plus "), (" moins ", " minus ")),
+        "de": ((r"(?:%|prozent) von ", "% of "), (" mal ", " times "), (" (?:geteilt )?durch ", " divided by "), (" plus ", " plus "), (" minus ", " minus ")),
+        "pt": ((r"(?:%|por cento) de ", "% of "), (" (?:vezes|por) ", " times "), (" dividido por ", " divided by "), (" mais ", " plus "), (" menos ", " minus ")),
+        "it": ((r"(?:%|per cento) di ", "% of "), (" per ", " times "), (" diviso ", " divided by "), (" più ", " plus "), (" meno ", " minus "))}
+# the same names on the way back, and the sky: English, then es fr de pt it
+_BACK = """tokyo|Tokio|Tokyo|Tokio|Tóquio|Tokyo
+london|Londres|Londres|London|Londres|Londra
+new york|Nueva York|New York|New York|Nova York|New York
+paris|París|Paris|Paris|Paris|Parigi
+rome|Roma|Rome|Rom|Roma|Roma
+berlin|Berlín|Berlin|Berlin|Berlim|Berlino
+beijing|Pekín|Pékin|Peking|Pequim|Pechino
+moscow|Moscú|Moscou|Moskau|Moscou|Mosca
+madrid|Madrid|Madrid|Madrid|Madri|Madrid
+lisbon|Lisboa|Lisbonne|Lissabon|Lisboa|Lisbona
+calculator|Calculadora|Calculatrice|Rechner|Calculadora|Calcolatrice
+notes|Notas|Notes|Notizen|Notas|Note
+calendar|Calendario|Calendrier|Kalender|Calendário|Calendario
+christmas|Navidad|Noël|Weihnachten|Natal|Natale
+sunny|soleado|ensoleillé|sonnig|ensolarado|soleggiato
+clear|despejado|dégagé|klar|céu limpo|sereno
+partly cloudy|parcialmente nublado|partiellement nuageux|teilweise bewölkt|parcialmente nublado|parzialmente nuvoloso
+cloudy|nublado|nuageux|bewölkt|nublado|nuvoloso
+overcast|cubierto|couvert|bedeckt|encoberto|coperto
+mist|neblina|brume|Dunst|neblina|foschia
+fog|niebla|brouillard|Nebel|nevoeiro|nebbia
+light drizzle|llovizna|bruine légère|leichter Nieselregen|garoa fraca|pioggerella
+patchy rain nearby|lluvia dispersa|pluie éparse|stellenweise Regen|chuva dispersa|pioggia sparsa
+light rain|lluvia ligera|pluie légère|leichter Regen|chuva fraca|pioggia leggera
+light rain shower|chubasco ligero|averse légère|leichter Regenschauer|pancada fraca de chuva|rovescio leggero
+moderate rain|lluvia moderada|pluie modérée|mäßiger Regen|chuva moderada|pioggia moderata
+heavy rain|lluvia intensa|forte pluie|starker Regen|chuva forte|pioggia forte
+light snow|nieve ligera|neige légère|leichter Schneefall|neve fraca|neve leggera
+moderate snow|nieve moderada|neige modérée|mäßiger Schneefall|neve moderada|neve moderata
+heavy snow|nieve intensa|forte neige|starker Schneefall|neve forte|neve forte"""
+BACK = {lang: {row.split("|")[0]: row.split("|")[n] for row in _BACK.split("\n")} for n, lang in enumerate(("es", "fr", "de", "pt", "it"), 1)}
+_EN_MONTHS = "January February March April May June July August September October November December"
+MONTHS = {"es": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre", "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+          "de": "Januar Februar März April Mai Juni Juli August September Oktober November Dezember", "pt": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro",
+          "it": "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre"}
+DAY = {"es": "{0} de {1}", "fr": "{0} {1}", "de": "{0}. {1}", "pt": "{0} de {1}", "it": "{0} {1}"}
 ARTICLE = "(?:la|el|los|las|le|les|l'|die|der|das|den|o|a|os|as|il|lo|gli|i) ?"
 # a button that commits to something, in the languages above; tools_navigate asks about these the way it does in English
 ACTS = {
@@ -118,6 +162,8 @@ REPLIES = (
     (r"Okay, I will not\.", {"es": "Vale, no lo hago.", "fr": "D'accord, je ne le fais pas.", "de": "Okay, ich lasse es.", "pt": "Certo, não vou fazer.", "it": "Va bene, non lo faccio."}),
     (r"Done\. I'm on (.+?), (https?://\S+)\.", {"es": "Listo. Estoy en {0}, {1}.", "fr": "Voilà. Je suis sur {0}, {1}.", "de": "Fertig. Ich bin auf {0}, {1}.", "pt": "Pronto. Estou em {0}, {1}.", "it": "Fatto. Sono su {0}, {1}."}),
     (r"Done, in (.+)\.", {"es": "Listo, en {0}.", "fr": "Voilà, dans {0}.", "de": "Fertig, in {0}.", "pt": "Pronto, em {0}.", "it": "Fatto, in {0}."}),
+    (r"(.+): (.+), \+?(-?\d+)°C, feels \+?(-?\d+)°C", {"es": "{0}: {1}, {2} °C, sensación de {3} °C", "fr": "{0} : {1}, {2} °C, ressenti {3} °C", "de": "{0}: {1}, {2} °C, gefühlt {3} °C", "pt": "{0}: {1}, {2} °C, sensação de {3} °C", "it": "{0}: {1}, {2} °C, percepiti {3} °C"}),
+    (r"(\d+) days until (.+)\.", {"es": "Faltan {0} días para el {1}.", "fr": "Encore {0} jours avant le {1}.", "de": "Noch {0} Tage bis zum {1}.", "pt": "Faltam {0} dias para {1}.", "it": "Mancano {0} giorni al {1}."}),
     (r"It is (\d+:\d\d [AP]M) on \w+ in (.+)\.", {"es": "Son las {0} en {1}.", "fr": "Il est {0} à {1}.", "de": "Es ist {0} in {1}.", "pt": "São {0} em {1}.", "it": "Sono le {0} a {1}."}),
 )
 _I = re.I
@@ -145,6 +191,8 @@ def _one(text, lang):
         m = pattern.match(t)
         if m:
             got = [_word(g) for g in m.groups()]
+            for words, sign in SUMS[lang] if to.startswith("calculate") else ():
+                got[0] = re.sub(words, sign, got[0], flags=_I)
             return re.sub(r"\$(\d)", lambda d: got[int(d[1]) - 1], to)
     return None
 
@@ -177,6 +225,18 @@ def english(query):
     return best[1:] if best else None
 
 
+def _own(caught, lang):
+    """A place, an app, the sky, a date or a clock time the way your language writes it; anything else as it is."""
+    clock = re.match(r"^(\d+):(\d\d) ([AP])M$", caught)
+    if clock:
+        return f"{int(clock[1]) % 12 + (12 if clock[3] == 'P' else 0):02d}:{clock[2]}"
+    day = re.match("^(" + _EN_MONTHS.replace(" ", "|") + r") (\d+)(?:, (\d{4}))?$", caught)
+    if day:
+        year = (" de " if lang in ("es", "pt") else " ") + day[3] if day[3] else ""
+        return DAY[lang].format(day[2], MONTHS[lang].split()[_EN_MONTHS.split().index(day[1])]) + year
+    return BACK[lang].get(caught.lower(), caught)
+
+
 def reply(text, lang):
     """One of her short replies in your language; anything else, word for word."""
     lines = []
@@ -184,7 +244,7 @@ def reply(text, lang):
         for pattern, said in REPLIES:
             m = re.match("^(?:" + pattern + ")$", line)
             if m:
-                line = said[lang].format(*m.groups())
+                line = said[lang].format(*(_own(g, lang) for g in m.groups()))
                 break
         lines.append(line)
     return "\n".join(lines)

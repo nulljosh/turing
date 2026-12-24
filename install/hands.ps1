@@ -4,6 +4,9 @@ param([string]$App, [string]$Do, [string]$A = "", [string]$B = "")
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+# classic apps only say what their controls are through this library, and Windows does not always load it by itself
+try { [Windows.Automation.ClientSettings]::RegisterClientSideProviderAssembly([Reflection.AssemblyName]'UIAutomationClientsideProviders, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35') } catch {}
+$raw = @{ Edit = "Edit"; RichEdit = "Edit"; RichEdit20W = "Edit"; RICHEDIT50W = "Edit"; RichEditD2DPT = "Edit"; Button = "Button"; ComboBox = "ComboBox" }
 Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
 function No($why) { "NO $why"; exit 0 }
 function Flat($s) { $t = ("$s" -replace '\s+', ' ').Trim(); if ($t.Length -gt 160) { $t.Substring(0, 160) } else { $t } }
@@ -21,6 +24,7 @@ $items = @()
 if ($Do -in "list", "press", "focus") {
   foreach ($e in $win.FindAll($all::Descendants, $any)) {
     $c = $e.Current; $t = $c.ControlType.ProgrammaticName -replace '^ControlType\.', ''
+    if (-not $kinds.ContainsKey($t) -and $raw.ContainsKey("$($c.ClassName)")) { $t = $raw["$($c.ClassName)"] }
     if ($kinds.ContainsKey($t) -and $c.IsEnabled) {
       $hint = if ($c.IsPassword) { "password" } elseif ("$($c.Name) $($c.AutomationId)" -match 'search') { "search" } else { $t.ToLower() }
       $items += [pscustomobject]@{ E = $e; Kind = $kinds[$t]; Hint = $hint; Label = (Flat $c.Name) }

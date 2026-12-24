@@ -31,7 +31,22 @@ CASES = [
     ("que horas são em Londres", "time in london", "pt"),
     ("apri la calcolatrice", "open calculator", "it"),
     ("che tempo fa a Roma", "weather in rome", "it"),
+    ("quanto fa 17 per 23", "calculate 17 times 23", "it"),
+    ("was ist 15% von 240", "calculate 15% of 240", "de"),
+    ("cuántos días faltan para Navidad", "days until christmas", "es"),
     ("apri example.com e poi torna indietro", "open example.com, then go back", "it"),
+]
+
+REPLIES = [
+    ("Volume at 30.", "de", "Lautstärke auf 30."),
+    ("It is 3:13 AM on Thursday in London.", "fr", "Il est 03:13 à Londres."),
+    ("It is 12:05 AM on Thursday in Tokyo.", "es", "Son las 00:05 en Tokio."),
+    ("It is 12:13 PM on Thursday in Tokyo.", "pt", "São 12:13 em Tóquio."),
+    ("Berlin: Light rain, +5°C, feels -2°C", "de", "Berlin: leichter Regen, 5 °C, gefühlt -2 °C"),
+    ("2 days until December 25.", "it", "Mancano 2 giorni al 25 dicembre."),
+    ("2 days until December 25, 2026.", "es", "Faltan 2 días para el 25 de diciembre de 2026."),
+    ("Opened Calculator.", "es", "Abrí Calculadora."),
+    ("Something else.", "es", "Something else."),
 ]
 
 
@@ -60,6 +75,11 @@ class Langs(unittest.TestCase):
         no = harness.Session(confirm=lambda n, a: False, log=lambda l: None)
         self.assertEqual(no.ask("recuérdame llamar a mamá"), "Vale, no lo hago.")
 
+    def test_replies(self):
+        """Her replies are written the way that language writes them: its clock, its names, its dates."""
+        for said, lang, want in REPLIES:
+            self.assertEqual(langs.reply(said, lang), want)
+
     def test_acts(self):
         """A button that buys or deletes is seen for what it is in every language."""
         for label, kind in (("Comprar ahora", "pay"), ("Supprimer le compte", "destroy"), ("Kostenpflichtig bestellen", "pay"), ("Enviar", "send"), ("Consenti", "grant")):
@@ -69,11 +89,11 @@ class Langs(unittest.TestCase):
     def test_the_page_agrees(self):
         """web/langs.js is fresh, and says the same."""
         self.assertEqual(subprocess.run([sys.executable, "scripts/gen_langs_js.py", "--check"], cwd=REPO).returncode, 0)
-        js = "require(process.argv[1]);const L=globalThis.SamanthaLangs;console.log(JSON.stringify([JSON.parse(process.argv[2]).map(L.english),L.reply('Volume at 30.','de')]))"
-        out = subprocess.run(["node", "-e", js, os.path.join(REPO, "web", "langs.js"), json.dumps([c[0] for c in CASES] + ["open notes"])], capture_output=True, text=True, timeout=30)
-        said, reply = json.loads(out.stdout or "null") or self.fail(out.stderr)
+        js = "require(process.argv[1]);const L=globalThis.SamanthaLangs;console.log(JSON.stringify([JSON.parse(process.argv[2]).map(L.english),JSON.parse(process.argv[3]).map(r=>L.reply(r[0],r[1]))]))"
+        out = subprocess.run(["node", "-e", js, os.path.join(REPO, "web", "langs.js"), json.dumps([c[0] for c in CASES] + ["open notes"]), json.dumps([r[:2] for r in REPLIES])], capture_output=True, text=True, timeout=30)
+        said, replies = json.loads(out.stdout or "null") or self.fail(out.stderr)
         self.assertEqual(said, [[c[1], c[2]] for c in CASES] + [None])
-        self.assertEqual(reply, "Lautstärke auf 30.")
+        self.assertEqual(replies, [r[2] for r in REPLIES])
 
 
 if __name__ == "__main__":
