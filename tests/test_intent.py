@@ -254,6 +254,16 @@ class FamilyFirst(unittest.TestCase):
         self.assertIn("disk_space", sent[-1]["content"])
 
 
+class PickInvented(unittest.TestCase):
+    """tools_agent.pick(): a tool name that is not offered never reaches TOOLS, it goes to the multi-step loop."""
+
+    def test_an_invented_name_goes_to_the_loop(self):
+        """free_space is not a tool: pick hands the sentence to agent() instead of running or crashing."""
+        with mock.patch.object(tools_agent, "_hands", ("mlx", None, None)), \
+                mock.patch.object(tools_agent, "_generate_hands", return_value=('{"tool": "free_space", "arg": ""}', 1.0)):
+            self.assertEqual(tools_agent.pick("how much room is left on this mac"), ("agent", ""))
+
+
 class WiredIntoScreenAgent(unittest.TestCase):
     """tools_screen_agent.screen_task(): a click/type proposal that carries attacker content is stopped
     before confirm, even though ordinary click targets are never blocked."""
