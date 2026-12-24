@@ -6,7 +6,7 @@ runs it again inside a hard 500 MB limit, with no swap: there the system kills i
 
 Run: python3 eval/small.py MODEL.gguf [--cases 300] [--min PERCENT]
      python3 eval/small.py --shrink BIG.gguf SMALL.gguf q4_0|q5_0|q3_k_m|q4_k_m|q5_k_m [WORDS]   fewer bits per number
-     python3 eval/small.py --trim BIG.gguf SMALL.gguf 64000   only the commonest word pieces
+     python3 eval/small.py --trim BIG.gguf SMALL.gguf 32000 [FILE...]   only the commonest word pieces, and those the files use
 """
 import json
 import os
@@ -43,21 +43,42 @@ def shrink(big, small, kind, words=""):
     print(f"{small}: {os.path.getsize(small) / 1e6:.0f} MB")
 
 
-def trim(big, small, keep):
-    """Rewrites a GGUF with only the `keep` commonest word pieces and the special ones. A third of a model this small is its
-    word table. Qwen numbers its pieces in the order they were learned, so the commonest come first, and a rarer word is
-    still spelled out of shorter pieces: nothing becomes unsayable. Needs `pip install gguf`."""
+def her_words(big, files):
+    """Every word piece the texts in `files` use: her tools' names, her code, her docs and the phrasings she was trained on."""
+    import llama_cpp
+    vocab = llama_cpp.Llama(model_path=big, vocab_only=True, verbose=False)
+    used = set()
+    for path in files:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                used.update(vocab.tokenize(line.encode(), add_bos=False))
+                used.update(p for w in re.findall(r"[A-Za-z']+", line) for v in {w, w.lower(), w.capitalize()} for p in vocab.tokenize((" " + v).encode(), add_bos=False))
+    return used
+
+
+def trim(big, small, keep, *files):
+    """Rewrites a GGUF with only the `keep` commonest word pieces, the ones `files` use and the special ones. A third of a
+    model this small is its word table. Qwen numbers its pieces in the order they were learned, so the commonest come first,
+    and a rarer word is still spelled out of shorter pieces: nothing becomes unsayable. Needs `pip install gguf`."""
     import gguf
     keep = int(keep)
+    assert not [f for f in files if "heldout" in f or f.startswith("eval")], "the test phrasings may not choose her words"
     r = gguf.GGUFReader(big)
     field = {k: f.contents() for k, f in r.fields.items() if not k.startswith("GGUF.")}
     words, kinds, merges = (field["tokenizer.ggml." + k] for k in ("tokens", "token_type", "merges"))
-    for i in (0, 1000, keep - 257):  # piece 256 + n is what merge n makes; if that ever changes, stop
+    for i in (0, 1000, keep - 257, len(merges) - 1):  # piece 256 + n is what merge n makes; if that ever changes, stop
         assert words[256 + i] == merges[i].replace(" ", ""), (i, words[256 + i], merges[i])
     special = [i for i, w in enumerate(words) if w in ("<|endoftext|>", "<|im_start|>", "<|im_end|>")]
     assert len(special) == 3 and min(special) >= keep, special
-    ids = list(range(keep)) + special
-    new = {"tokenizer.ggml.tokens": [words[i] for i in ids], "tokenizer.ggml.token_type": [kinds[i] for i in ids], "tokenizer.ggml.merges": merges[:keep - 256]}
+    piece = {w: i for i, w in enumerate(words)}
+    kept, todo = set(range(keep)), [i for i in her_words(big, files) if i < 256 + len(merges)] if files else []
+    while todo:  # a piece is made by joining two shorter ones, so those stay too
+        i = todo.pop()
+        if i not in kept:
+            kept.add(i)
+            todo += [piece[half] for half in merges[i - 256].split(" ")]
+    ids = sorted(kept) + special
+    new = {"tokenizer.ggml.tokens": [words[i] for i in ids], "tokenizer.ggml.token_type": [kinds[i] for i in ids], "tokenizer.ggml.merges": [merges[i - 256] for i in sorted(kept) if i >= 256]}
     w = gguf.GGUFWriter(small, field["general.architecture"])
     for k, f in r.fields.items():
         if k.startswith("GGUF.") or k == "general.architecture":
@@ -105,7 +126,7 @@ def cases(n):
 def main():
     """Shrinks a file, or scores one and says what it cost."""
     if sys.argv[1] == "--trim":
-        return trim(*sys.argv[2:5])
+        return trim(*sys.argv[2:])
     if sys.argv[1] == "--shrink":
         return shrink(*sys.argv[2:6])
     path = sys.argv[1]
