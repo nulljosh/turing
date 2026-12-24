@@ -37,7 +37,7 @@ jobs:
       # the Worker's own routes: the Pi's actions, small talk, speech and /api/stt (10.4.0)
       - run: for t in tests/*.mjs; do node "$t" || exit 1; done
       # the live eval's questions and grader, with no network (the real run is samantha-live.yml)
-      - run: python3 eval/samantha_live.py --check
+      - run: python3 eval/talk_live.py --check && python3 eval/samantha_live.py --check
       # her utility tools: the Python side, and the JavaScript twin on the landing page, must say the same words
       - run: python3 app/tools_util.py
       # the router and every tool's self-check, all subprocesses and /Applications mocked

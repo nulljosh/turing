@@ -8,9 +8,10 @@ let S, w, h, run = 0, style = 'squares';
 // Same six styles as scripts/pixelmator/styles.py, each at the cell count it reads best at on this smaller canvas.
 const STYLE_CELLS = {mosaic: 1200, dots: 3500, poster: 12000, sketch: 9000, glass: 700};
 const pics = [['mona.jpg', 'Mona Lisa'], ['shots/shot1.jpg', 'Chess on her Mac'], ['eniac.jpg', 'The ENIAC']];
-let pic = 0;
+let pic = 0, whole = null;  // whole: the picture itself, shown over the squares once they are all down
 
-function load(src, name) {
+function load(src, name, finish) {
+  whole = null;
   const img = new Image();
   img.onload = () => {
     const k = SIDE / Math.max(img.width, img.height);
@@ -24,6 +25,7 @@ function load(src, name) {
       a[0] += r; a[1] += g; a[2] += b; a[3] += r * r + g * g + b * b;
       for (let j = 0; j < 4; j++) S[((y + 1) * (w + 1) + x + 1) * 4 + j] = a[j] + S[(y * (w + 1) + x + 1) * 4 + j];
     }
+    if (finish) whole = img;
     c.width = w; c.height = h;
     c.style.aspectRatio = w + ' / ' + h;
     const titleEl = document.getElementById('paint-title');
@@ -197,7 +199,20 @@ function paint() {
     }
     document.getElementById('paint-n').textContent = count;
     if (heap.length && count + 4 <= BUDGET) requestAnimationFrame(step);
+    else if (whole) develop(me, whole, still);
   })();
+}
+
+// The squares give way to the picture they were built from.
+function develop(me, img, still) {
+  let began = 0;
+  requestAnimationFrame(function fade(now) {
+    if (me !== run || c.dataset.used) return;   // another picture, or someone is already drawing on this one
+    began = began || now;
+    const t = still ? 1 : Math.min(1, (now - began) / 900);
+    ctx.globalAlpha = t < 1 ? t * 0.25 : 1; ctx.drawImage(img, 0, 0, w, h); ctx.globalAlpha = 1;
+    if (t < 1) requestAnimationFrame(fade);
+  });
 }
 
 const picks = document.getElementById('paint-picks');
@@ -231,4 +246,4 @@ window.samanthaPaint = function(index, how) {
 };
 
 // A picture from anywhere (the image model's drawing arrives as a data URL): rebuild it from squares.
-window.samanthaPaintSrc = (src, name) => { style = 'squares'; load(src, name); };
+window.samanthaPaintSrc = (src, name) => { style = 'squares'; delete c.dataset.used; load(src, name, true); };

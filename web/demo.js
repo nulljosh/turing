@@ -476,7 +476,7 @@
       if (/mona|lisa/.test(text)) index = 0;
       else if (/chess|screenshot/.test(text)) index = 1;
       else if (/eniac/.test(text)) index = 2;
-      if (index < 0 && subject.length > 1 && !/^(?:it|that|this|again|another|something|anything)$/.test(subject)) return PAGE.draw(subject);
+      if (index < 0 && subject.length > 1 && !/^(?:it|that|this|again|another|something|anything)$/.test(subject)) return PAGE.draw(String(cmd).trim());
       if (index < 0) index = (lastPaintIndex + 1) % paintNames.length;
       lastPaintIndex = index;
       if (typeof window.samanthaPaint === 'function') window.samanthaPaint(index, how);
@@ -486,7 +486,7 @@
     },
     // Anything at all. An image model on Cloudflare imagines it, then she rebuilds the picture from 30,000 squares in front of you.
     draw: function (what) {
-      var subject = String(what).trim().slice(0, 120);
+      var subject = String(what).trim().replace(/^(?:an? |the |some )?(?:picture|image|pic) of /i, '').replace(/[.!?]+$/, '').slice(0, 200);
       if (!subject) return 'Draw what? Try "draw a lighthouse at dusk".';
       narrate('draw', subject);
       var was = statusEl.textContent;
@@ -795,7 +795,7 @@
       return S.route(p.replace(/^(?:tell me|show me|give me|read me)\s+(?:my |the )?/i, ''));
     });
     if (parts.length < 2 || !parts.every(function (r) { return r && r.tool; }))
-      return Promise.resolve({ calls: [], text: 'That one takes my multi-step head, a 1.7B model that only runs on the Mac. One step at a time works here.' });
+      return lookup(q);   // not steps after all ("play it cool", "make the dog bigger"): she answers it like anything else
     var calls = [], last = '';
     return parts.reduce(function (chain, r) {
       return chain.then(function () { return runTool(r.tool, r.arg); }).then(function (o) { calls.push(o.call); last = o.text; });
@@ -812,6 +812,12 @@
   // history to rebuild "again for X" from, so it only repeats the last real demo command outright.
   var AGAIN = /^(?:again|do (?:that|it) again|one more time|repeat that|same again|once more)$/i;
 
+  // said to her, not to the desktop: "start over" opens no app and "say something nice" is not read out word for word
+  var HERS = /^(?:say something(?: \w+)?|make me (?:laugh|smile)|cheer me up|open up(?: to me)?|start over)$/i;
+  // "take a photo of a fox", "make me a wide picture of the sea", "draw a fox as a sketch": what to picture, in the person's own words, or ''
+  var PICTURE = /^(?:(?:paint|repaint|draw|imagine|sketch|illustrate)(?: me| us)? |(?:generate|make|create|take|show|give|get|do)(?: me| us)? (?=(?:an? |the |some |another )?(?:[\w-]+ ){0,3}(?:image|picture|painting|drawing|photo|photograph|pic|portrait|illustration)s? of ))(.+)$/i;
+  function picture(plain) { var m = PICTURE.exec(plain); return m ? m[1].trim() : ''; }
+
   function answer(q) {
     var bareQ = S.bare(q);
     if (AGAIN.test(bareQ))
@@ -819,6 +825,7 @@
     if (FEEDBACK_UP.test(bareQ) || FEEDBACK_DOWN.test(bareQ) || FEEDBACK_CORRECTION.test(bareQ) || FEEDBACK_SUMMARY.test(bareQ))
       return Promise.resolve({ text: "On her real Mac that rating is saved locally so she learns from it." });
     lastCommand = q;
+    if (HERS.test(bareQ)) return lookup(q);
     if (/^(?:show me|switch to|try|be on)(?: you on| yourself on| the)? (?:mac|windows|linux|joshua tree)$/i.test(bareQ))
       return Promise.resolve({ calls: [], text: 'This desktop is no system in particular. On your own computer I run on Mac, Windows, Linux and Joshua Tree.' });
     // Spanish, French, German, Portuguese, Italian: the English command it means, then the same road, and a reply in that language
@@ -835,13 +842,14 @@
     var exact = S.exact(q);
     if (exact) return Promise.resolve({ text: exact });
     // bare() strips "can you", "please" and the rest, the same as every other command
-    var plain = S.bare(q), paintMatch = /^(?:paint|repaint|draw|imagine|sketch|illustrate|(?:generate|make|create)(?: me)?(?: an?)?(?: image| picture| painting| drawing| photo) of)\b/i.exec(plain);
-    if (paintMatch) return runTool('paint', plain.slice(paintMatch[0].length)).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
+    var pic = picture(S.bare(q));
+    if (pic) return runTool('paint', pic).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
     var steps = S.chain(q);
     if (steps) return steps.reduce(function (chain, r) {
       return chain.then(function (acc) { return runTool(r.tool, r.arg).then(function (o) { acc.calls.push(o.call); acc.text.push(o.text); return acc; }); });
     }, Promise.resolve({ calls: [], text: [] })).then(function (a) { return { calls: a.calls, text: a.text.join('\n') }; });
     var r = S.pageRoute(q, names()) || S.route(q);
+    if (r && r.tool === 'edit_last_draft') return lookup(q);   // "make it night time", "make it shorter": she knows what it is, from the turns before
     if (r && r.tool === 'open_url' && also(r.arg)) r = { tool: 'open_app', arg: r.arg };   // "open file explorer" is an app, not a site
     if (r && r.tool) return runTool(r.tool, r.arg).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
     if (r && r.agent) return agent(q);
@@ -850,25 +858,37 @@
       var known = fromFaq(q);
       if (known) return Promise.resolve({ text: known, source: 'From the project FAQ' });
     }
-    // No rule matched. If it does not read like a question, a model gets to pick a tool, and the pick has to pass the guard.
-    var plain = S.bare(q);
-    var asking = /\?$/.test(q.trim()) || /^(?:who|what|why|when|where|which|how|is|are|was|were|does|do|did|tell me about|explain|describe|define)\b/i.test(plain);
-    if (!asking) {
-      return fetch('/api/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, sections: names() }) })
-        .then(function (res) { return res.json(); })
-        .then(function (p) {
-          if (p && p.tool && TOOLS[p.tool] && S.sound(p.tool, p.arg, q, names()))
-            return runTool(p.tool, String(p.arg || '')).then(function (o) { return { calls: ['no rule for that, so a model picked:', o.call], text: o.text, node: o.node }; });
-          return lookup(q);
-        }).catch(function () { return lookup(q); });
-    }
+    // No rule matched: talk. She answers, looks it up, or names something to do, and only then does a model pick a tool.
     return lookup(q);
   }
 
-  function lookup(q) {
-    return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q }) })
+  // "make it night time" comes back as "draw a red fox in the snow at night": the rules get it first, then the picker, whose pick has to pass the guard.
+  function act(cmd, q) {
+    var r = S.pageRoute(cmd, names()) || S.route(cmd), pic = picture(S.bare(cmd));
+    if (pic) return runTool('paint', pic).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
+    if (r && r.tool) return runTool(r.tool, r.arg).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
+    return fetch('/api/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: cmd, sections: names() }) })
       .then(function (res) { return res.json(); })
-      .then(function (d) { return { text: d.answer, source: d.source ? d.source + (d.read ? ', read by the 70B stand-in' : '') : '' }; })
+      .then(function (p) {
+        if (p && p.tool && TOOLS[p.tool] && S.sound(p.tool, p.arg, cmd, names()))
+          return runTool(p.tool, String(p.arg || '')).then(function (o) { return { calls: ['no rule for that, so a model picked:', o.call], text: o.text, node: o.node }; });
+        return { text: "I can't do that one on this page. On your own computer I might." };
+      }).catch(function () { return { text: "I couldn't reach my tools just now." }; });
+  }
+
+  // What was said on this page, so "how old is he" has a he. It lives here, goes with the next message, and is gone when the page closes.
+  var turns = [];
+  function said(q, text) {
+    turns.push({ role: 'user', content: q }, { role: 'assistant', content: String(text || '').slice(0, 600) });
+    turns = turns.slice(-12);
+  }
+  function lookup(q, handsUsed) {
+    return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, turns: turns, hands: !handsUsed }) })
+      .then(function (res) { return res.json(); })
+      .then(function (d) {
+        if (d.do && !handsUsed) return act(d.do, q);
+        return { text: d.answer, source: d.source ? d.source + (d.read ? ', read by the 70B stand-in' : '') : '' };
+      })
       .catch(function () { return { text: "I couldn't reach my lookup just now." }; });
   }
 
@@ -907,7 +927,7 @@
         .catch(function (e) { say(null, [], 'Error: ' + e, null, finish); });
       return;
     }
-    answer(q).then(function (a) { say(null, a.calls, a.text || '', { node: a.node, source: a.source }, finish); });
+    answer(q).then(function (a) { said(q, a.text); say(null, a.calls, a.text || '', { node: a.node, source: a.source }, finish); });
   }
 
   // what the box offers as you type, the things that show most first. Nothing here moves the visitor's page

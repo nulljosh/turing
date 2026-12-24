@@ -1,5 +1,5 @@
 {
-  "version": "10.24.3",
+  "version": "10.25.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -75,6 +75,10 @@
         "total": 8,
         "documented": 8
       },
+      "app/keep.py": {
+        "total": 3,
+        "documented": 3
+      },
       "app/langs.py": {
         "total": 6,
         "documented": 6
@@ -94,6 +98,18 @@
       "app/mcp_server.py": {
         "total": 4,
         "documented": 4
+      },
+      "app/office.py": {
+        "total": 24,
+        "documented": 24
+      },
+      "app/office_pages.py": {
+        "total": 14,
+        "documented": 14
+      },
+      "app/pdfkit.py": {
+        "total": 5,
+        "documented": 5
       },
       "app/phone_bridge.py": {
         "total": 29,
@@ -119,6 +135,10 @@
         "total": 33,
         "documented": 33
       },
+      "app/tools_about.py": {
+        "total": 11,
+        "documented": 11
+      },
       "app/tools_agent.py": {
         "total": 13,
         "documented": 13
@@ -139,6 +159,14 @@
         "total": 14,
         "documented": 14
       },
+      "app/tools_chart.py": {
+        "total": 9,
+        "documented": 9
+      },
+      "app/tools_chats.py": {
+        "total": 11,
+        "documented": 11
+      },
       "app/tools_code.py": {
         "total": 7,
         "documented": 7
@@ -156,8 +184,8 @@
         "documented": 11
       },
       "app/tools_files.py": {
-        "total": 21,
-        "documented": 21
+        "total": 22,
+        "documented": 22
       },
       "app/tools_glyphs.py": {
         "total": 7,
@@ -187,9 +215,17 @@
         "total": 2,
         "documented": 2
       },
+      "app/tools_make.py": {
+        "total": 7,
+        "documented": 7
+      },
       "app/tools_mark.py": {
         "total": 6,
         "documented": 6
+      },
+      "app/tools_more.py": {
+        "total": 2,
+        "documented": 2
       },
       "app/tools_navigate.py": {
         "total": 39,
@@ -200,6 +236,10 @@
         "documented": 7
       },
       "app/tools_page.py": {
+        "total": 6,
+        "documented": 6
+      },
+      "app/tools_pdf.py": {
         "total": 6,
         "documented": 6
       },
@@ -219,6 +259,14 @@
         "total": 6,
         "documented": 6
       },
+      "app/tools_routines.py": {
+        "total": 9,
+        "documented": 9
+      },
+      "app/tools_schedule.py": {
+        "total": 10,
+        "documented": 10
+      },
       "app/tools_screen_agent.py": {
         "total": 9,
         "documented": 9
@@ -231,9 +279,21 @@
         "total": 4,
         "documented": 4
       },
+      "app/tools_study.py": {
+        "total": 10,
+        "documented": 10
+      },
       "app/tools_system.py": {
         "total": 9,
         "documented": 9
+      },
+      "app/tools_table.py": {
+        "total": 16,
+        "documented": 16
+      },
+      "app/tools_undo.py": {
+        "total": 10,
+        "documented": 10
       },
       "app/tools_util.py": {
         "total": 27,
@@ -242,6 +302,10 @@
       "app/tools_video.py": {
         "total": 25,
         "documented": 25
+      },
+      "app/tools_watch.py": {
+        "total": 9,
+        "documented": 9
       },
       "app/tools_write.py": {
         "total": 8,
@@ -431,6 +495,10 @@
         "total": 5,
         "documented": 5
       },
+      "eval/talk_live.py": {
+        "total": 6,
+        "documented": 6
+      },
       "eval/terminal_tasks.py": {
         "total": 1,
         "documented": 1
@@ -440,8 +508,8 @@
         "documented": 2
       },
       "eval/web_demo.py": {
-        "total": 5,
-        "documented": 5
+        "total": 6,
+        "documented": 6
       },
       "eval/web_parity.py": {
         "total": 1,
@@ -627,6 +695,10 @@
         "total": 26,
         "documented": 26
       },
+      "tests/test_make.py": {
+        "total": 26,
+        "documented": 26
+      },
       "tests/test_mark.py": {
         "total": 11,
         "documented": 11
@@ -715,9 +787,17 @@
         "total": 51,
         "documented": 51
       },
+      "tests/test_table.py": {
+        "total": 21,
+        "documented": 21
+      },
       "tests/test_tabs.py": {
         "total": 10,
         "documented": 10
+      },
+      "tests/test_teach.py": {
+        "total": 39,
+        "documented": 39
       },
       "tests/test_terminal_tasks.py": {
         "total": 1,
@@ -858,7 +938,7 @@
   "measured": {
     "tools": {
       "before": 0,
-      "after": 173
+      "after": 208
     },
     "actions_eval": "307/307",
     "knowledge_sweep": {
