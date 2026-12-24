@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-24: v10.27.2 New colours everywhere: marine blue and sun yellow on the site and in the iPhone, Mac and Android code, with every word on the page checked for contrast in light and dark. The picture book is in the menu.
 - 2026-12-24: v10.27.1 The iPhone app as Apple wants it: no product names in what Siri reads out, and Apple's own Swift library beside ours in the upload.
 - 2026-12-24: v10.27.0 Windows, Linux and Intel Macs with 4 GB of memory get the same 1.5B tool picker as the Mac: 792 of 900 unseen phrasings right, where the one before got 591. The installers choose one of three sizes by the computer's memory and swap it when run again. The gate takes 13 seconds instead of 32.
 - 2026-12-24: v10.26.3 Her icon is navy with an orange square under the head, on the iPhone, the Mac, Android and the site. This is the build that goes to the App Store.

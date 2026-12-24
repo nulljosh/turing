@@ -548,17 +548,17 @@ Every app icon goes through the icon composer skill. Never put text in an icon.
 ### Color
 | Token | Dark | Light |
 |-------|------|-------|
-| `--bg` | #001a35 | #f7fafe |
-| `--card-bg` | #06264a | #ffffff |
-| `--field` (hero, bands) | #0f3f73 | #b5d7f6 |
-| `--fg` | #f0f6fc | #00254a |
-| `--muted` | #a9c1da | #46617c |
-| `--line` | #1d4570 | #cfe1f0 |
-| `--btn` (press, what you said) | #ff9a3d | #ff9a3d |
-| `--on-accent` (text on it) | #00203f | #00203f |
-| `--accent` (links, focus) | #ffb878 | #1d5fa8 |
+| `--bg` | #031a3a | #ffffff |
+| `--card-bg` | #072349 | #ffffff |
+| `--field` (hero, bands) | #0d4287 | #0d4287 |
+| `--fg` | #f0f6fc | #03224c |
+| `--muted` | #a9c1da | #47607f |
+| `--line` | #17407a | #d3e0f0 |
+| `--btn` (press, what you said) | #ffd23f | #ffd23f |
+| `--on-accent` (text on it) | #03224c | #03224c |
+| `--accent` (links, focus) | #ffdc66 | #0d4287 |
 
-Navy does the big areas and one orange does the pressing, always with navy text on it, the same in dark and light. The tape's other colours, blue #56a3e8, teal #35bfb8, yellow #f8d03c and coral #f47a6a, stay as small as the cells in the icon and carry navy, never white. The icon's ground is #14508f. Built from clrs.cc and toned down. Banned: purple, teal over a big area, beige, brown, gradients in the interface. Joshua turned down violet and then teal, and approved navy and orange, on 2026-12-24.
+Navy does the big areas and one yellow does the pressing, always with navy text on it, the same in dark and light. The tape's other colours, blue #56a3e8, teal #35bfb8, orange #ff9a3d and coral #f47a6a, stay as small as the cells in the icon and carry navy, never white. The icon's ground is #14508f. Built from clrs.cc and toned down. Banned: purple, teal over a big area, beige, brown, gradients in the interface. Joshua turned down violet and then teal, then navy and orange; marine and yellow since 2026-12-24.
 
 ### Type
 Samantha Sans, three weights (Regular 400, Medium 500, Semibold 600), built by `scripts/gen_font.py` into `web/fonts`. Since 2026-10-18 it is Inter, the open face drawn in the spirit of SF and Helvetica, renamed for her under its SIL Open Font License; the hand-drawn monoline cut before it read too technical. A fourth file, `SamanthaSans-Display`, is Inter's own cut for big type (optical size 32): the site uses it for every heading from about 24 px up, tightened 1 percent at most, because the text cut squeezed 4.5 percent looked uneven (2026-12-24). Letters and figures are proportional. Sans-serif only in the UI, no monospace UI; code blocks stay monospace. The apps register it through `gui/Typeface.swift` and fall back to the system font. Samantha Sans is the one custom typeface in the house: Joshua rejected Talli Sans and wants system type elsewhere, but chose to keep hers (2026-10-17). It is hers alone; no other app copies it.

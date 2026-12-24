@@ -14,10 +14,10 @@
 @font-face{font-family:"Samantha Sans";font-weight:600;font-display:swap;src:url(fonts/SamanthaSans-Semibold.woff2) format("woff2")}
 @font-face{font-family:"Samantha Display";font-weight:600;font-display:swap;src:url(fonts/SamanthaSans-Display.woff2) format("woff2")}
 /* one column, navy or white, the landing page's own tokens */
-:root{--bg:#f7fafe;--fg:#00254a;--muted:#46617c;--line:#cfe1f0;--card:#fff;--field:#b5d7f6;--on-field:#00254a;--accent:#ff9a3d;--on-accent:#00203f;--r-sm:6px;--r-md:16px;--r-pill:999px;--s-1:8px;--s-2:16px;--s-3:24px;--s-4:40px;--s-5:64px;
+:root{--bg:#ffffff;--fg:#03224c;--muted:#47607f;--line:#d3e0f0;--card:#fff;--field:#0d4287;--on-field:#fff;--accent:#ffd23f;--on-accent:#03224c;--r-sm:6px;--r-md:16px;--r-pill:999px;--s-1:8px;--s-2:16px;--s-3:24px;--s-4:40px;--s-5:64px;
 --sans:"Samantha Sans",-apple-system,"Helvetica Neue",Helvetica,Lato,Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#001a35;--fg:#f0f6fc;--muted:#a9c1da;--line:#1d4570;--card:#06264a;--field:#0f3f73;--on-field:#fff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#001a35;--fg:#f0f6fc;--muted:#a9c1da;--line:#1d4570;--card:#06264a;--field:#0f3f73;--on-field:#fff;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#031a3a;--fg:#f0f6fc;--muted:#a9c1da;--line:#17407a;--card:#072349;--field:#0d4287;--on-field:#fff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#031a3a;--fg:#f0f6fc;--muted:#a9c1da;--line:#17407a;--card:#072349;--field:#0d4287;--on-field:#fff;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.5;padding-inline:var(--s-2);padding-block:var(--s-5)}
 main{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:var(--s-5)}
 h1{font-size:clamp(40px,9vw,72px);font-weight:600;line-height:1.02;margin:0;text-wrap:balance;font-family:"Samantha Display",var(--sans);letter-spacing:-.014em;word-spacing:.03em}
@@ -46,14 +46,14 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px} .no li
 </head>
 <body>
 <main id="main">
-<div class="head"><img alt="The Turing icon" src="samantha-logo.png?v=3"><div><h1>Turing</h1><p class="muted">Brand kit. Navy, one orange, a tape of small colours, one typeface.</p></div></div>
+<div class="head"><img alt="The Turing icon" src="samantha-logo.png?v=3"><div><h1>Turing</h1><p class="muted">Brand kit. Marine blue, one yellow, a tape of small colours, one typeface.</p></div></div>
 
 <section><h2>Logos</h2><div class="logos">
 <div class="tile"><img alt="App icon" src="samantha-logo.png?v=3"><b>App icon</b><span>A Turing machine: a tape of cells with no end, and a head holding the one it reads. Together they are a T. Mac, iPhone and home screen.</span></div>
 <div class="tile"><img alt="Logo" src="logo.svg?v=3"><b>Logo</b><span>The same machine drawn flat, for small sizes: browser tab, nav, footer, README.</span></div>
 </div><p class="muted" style="margin-top:var(--s-2)">It is also how she writes: a language model reads along a row of tokens and adds one at a time. The orange cell is the one being read, and it is always in the middle. No words inside the icon.</p></section>
 
-<section><h2>Color</h2><div class="sw"><div><i style="background:#0f3f73"></i><p><b>Navy field</b><br><code>#0f3f73</code> hero and bands, dark</p></div><div><i style="background:#b5d7f6"></i><p><b>Sky field</b><br><code>#b5d7f6</code> hero and bands, light</p></div><div><i style="background:#ff9a3d"></i><p><b>Orange</b><br><code>#ff9a3d</code> what you press or said</p></div><div><i style="background:#001a35"></i><p><b>Deep navy</b><br><code>#001a35</code> page, dark</p></div><div><i style="background:#f7fafe"></i><p><b>White</b><br><code>#f7fafe</code> page, light</p></div><div><i style="background:#00203f"></i><p><b>Ink</b><br><code>#00203f</code> text on orange</p></div><div><i style="background:#14508f"></i><p><b>Icon blue</b><br><code>#14508f</code> the icon's ground</p></div></div><p class="muted" style="margin-top:var(--s-2)">Two blues do the big areas and one orange does the pressing, always with navy text on it. It is the same orange in dark and light.</p><div class="sw" style="margin-top:var(--s-3)"><div><i style="background:#56a3e8"></i><p><b>Blue</b><br><code>#56a3e8</code> small cell</p></div><div><i style="background:#35bfb8"></i><p><b>Teal</b><br><code>#35bfb8</code> small cell</p></div><div><i style="background:#f8d03c"></i><p><b>Yellow</b><br><code>#f8d03c</code> small cell</p></div><div><i style="background:#f47a6a"></i><p><b>Coral</b><br><code>#f47a6a</code> small cell</p></div></div><p class="muted" style="margin-top:var(--s-2)">The tape's other colours stay as small as the cells in the icon, with navy on top of them. Started from clrs.cc and toned down. No purple, no beige, and no gradients in the interface.</p></section>
+<section><h2>Color</h2><div class="sw"><div><i style="background:#0d4287"></i><p><b>Marine field</b><br><code>#0d4287</code> hero and bands, dark</p></div><div><i style="background:#0d4287"></i><p><b>Marine field</b><br><code>#0d4287</code> hero and bands, light</p></div><div><i style="background:#ffd23f"></i><p><b>Yellow</b><br><code>#ffd23f</code> what you press or said</p></div><div><i style="background:#031a3a"></i><p><b>Deep navy</b><br><code>#031a3a</code> page, dark</p></div><div><i style="background:#ffffff"></i><p><b>White</b><br><code>#ffffff</code> page, light</p></div><div><i style="background:#03224c"></i><p><b>Ink</b><br><code>#03224c</code> text on yellow</p></div><div><i style="background:#14508f"></i><p><b>Icon blue</b><br><code>#14508f</code> the icon's ground</p></div></div><p class="muted" style="margin-top:var(--s-2)">Two blues do the big areas and one yellow does the pressing, always with navy text on it. It is the same yellow in dark and light.</p><div class="sw" style="margin-top:var(--s-3)"><div><i style="background:#56a3e8"></i><p><b>Blue</b><br><code>#56a3e8</code> small cell</p></div><div><i style="background:#35bfb8"></i><p><b>Teal</b><br><code>#35bfb8</code> small cell</p></div><div><i style="background:#ff9a3d"></i><p><b>Yellow</b><br><code>#ff9a3d</code> small cell</p></div><div><i style="background:#f47a6a"></i><p><b>Coral</b><br><code>#f47a6a</code> small cell</p></div></div><p class="muted" style="margin-top:var(--s-2)">The tape's other colours stay as small as the cells in the icon, with navy on top of them. Started from clrs.cc and toned down. No purple, no beige, and no gradients in the interface.</p></section>
 
 <section><h2>Typeface</h2><p class="a">Samantha Sans</p>
 <div class="w" style="margin-top:var(--s-2)"><span>Regular 400, quiet and clear</span><span>Medium 500, a little firmer</span><span>Semibold 600, for buttons and labels</span></div>
@@ -70,11 +70,11 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px} .no li
 </div><p class="muted" style="margin-top:var(--s-2)">Five sizes, three weights. Headlines use the Display cut, which is already spaced for big sizes, so it is only tightened about 1 percent. Small capital labels are set a little looser. Line height 1.6 for reading, 1.15 for headlines.</p></section>
 
 <section><h2>Shape and space</h2><div class="shape"><span class="send">Send</span><span class="pill">Pill 999</span><span class="box">Card 16</span><span class="sm">Small 6</span></div>
-<p class="muted" style="margin-top:var(--s-2)">Spacing is an 8 point grid: 8, 16, 24, 40, 64. Buttons and inputs are pills. Send is solid orange with navy text. Cards are soft: a thin line, a 16 point corner, no hard shadow.</p></section>
+<p class="muted" style="margin-top:var(--s-2)">Spacing is an 8 point grid: 8, 16, 24, 40, 64. Buttons and inputs are pills. Send is solid yellow with navy text. Cards are soft: a thin line, a 16 point corner, no hard shadow.</p></section>
 
 <section><h2>Voice</h2><ul><li>Short, plain, direct.</li><li>Say what she did, not how she is built.</li><li>Lead with on-device and tools.</li><li>No em dashes, no emojis.</li></ul></section>
 
-<section><h2>Never</h2><ul class="no"><li>Beige, brown or gray for its own sake</li><li>Gradients or glows in the interface</li><li>Purple, or teal over a big area</li><li>White text on orange</li><li>The tape without a cell in the head</li><li>Monospace in the interface</li><li>Text inside an icon</li></ul></section>
+<section><h2>Never</h2><ul class="no"><li>Beige, brown or gray for its own sake</li><li>Gradients or glows in the interface</li><li>Purple, or teal over a big area</li><li>White text on yellow</li><li>The tape without a cell in the head</li><li>Monospace in the interface</li><li>Text inside an icon</li></ul></section>
 </main>
 </body>
 </html>

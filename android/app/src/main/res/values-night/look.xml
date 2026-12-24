@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#001A35</color>
+    <color name="paper">#031A3A</color>
     <style name="Samantha" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>
     </style>

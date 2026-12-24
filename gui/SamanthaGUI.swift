@@ -298,14 +298,14 @@ final class Samantha: ObservableObject {
 
 /// The window's colors, the same tokens as the top of web/landing.css.
 private enum Look {
-    static let muted = Color(light: 0x46617C, dark: 0xA9C1DA)
-    static let paper = Color(light: 0xF7FAFE, dark: 0x001A35)
-    static let accent = Color(light: 0xFF9A3D, dark: 0xFF9A3D)
-    static let link = Color(light: 0x1D5FA8, dark: 0xFFB878)   // thin things, where orange is too pale on white
-    /// Small marks only: blue, teal, yellow, coral.
-    static let cells = [Color(light: 0x1D5FA8, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x7D5800, dark: 0xF8D03C), Color(light: 0xB23A2A, dark: 0xF47A6A)]
-    static let onAccent = Color(light: 0x00203F, dark: 0x00203F)
-    static let card = Color(light: 0xFFFFFF, dark: 0x06264A)
+    static let muted = Color(light: 0x47607F, dark: 0xA9C1DA)
+    static let paper = Color(light: 0xFFFFFF, dark: 0x031A3A)
+    static let accent = Color(light: 0xFFD23F, dark: 0xFFD23F)
+    static let link = Color(light: 0x0D4287, dark: 0xFFDC66)   // thin things, where yellow is too pale on white
+    /// Small marks only: blue, teal, orange, coral.
+    static let cells = [Color(light: 0x0D4287, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x9A4A00, dark: 0xFF9A3D), Color(light: 0xB23A2A, dark: 0xF47A6A)]
+    static let onAccent = Color(light: 0x03224C, dark: 0x03224C)
+    static let card = Color(light: 0xFFFFFF, dark: 0x072349)
     static let column: CGFloat = 720   // her text never runs wider than you can read
 }
 

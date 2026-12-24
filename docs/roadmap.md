@@ -21,7 +21,7 @@ Three steps get her there, in this order:
 
 1. **A round that ships.** Round 7 finished its practice and is training. It has to win in Python and lose nothing in JavaScript, the app bench or whole programs.
 2. **Whole programs and terminal jobs.** 46 of 149 programs and 2 of 10 terminal jobs untrained. Round 8 adds about 800 terminal jobs to the practice.
-3. **The sealed 40.** Read once for each coder good enough to ship, never to choose a recipe. If good rounds stall under 28, the next lever is a better open base that fits the same Mac (rule 4 in [ROAD-TO-1000.md](ROAD-TO-1000.md)), not a softer bar.
+3. **The sealed 40.** Read once for each coder good enough to ship, never to choose a recipe. If good rounds stall under 28, the next lever is a better open base that fits the same Mac (rule 4 in [the road to 100](#the-road-to-100-and-to-1000)), not a softer bar.
 
 ### Open ideas for minors
 

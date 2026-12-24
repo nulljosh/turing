@@ -1,17 +1,17 @@
-/* Turing landing. Navy, one orange for anything you press or said, and blue, teal, yellow and coral as small as the cells
-   of the tape. The same orange in dark and light, always with navy text on it. No purple, no teal fields. */
+/* Turing landing. Navy, one yellow for anything you press or said, and blue, teal, orange and coral as small as the cells
+   of the tape. The same yellow in dark and light, always with navy text on it. No purple, no teal fields. */
 :root {
   color-scheme: dark;
-  /* the tape's cells, navy ink on every one: c1 orange, c2 blue, c3 teal, c4 yellow, c5 coral */
-  --c1: #ff9a3d; --c2: #56a3e8; --c3: #35bfb8; --c4: #f8d03c; --c5: #f47a6a;
-  --c1-lit: #ffb878; --c2-lit: #91c3f7; --c3-lit: #68dcd2; --c4-lit: #f9d85e; --c5-lit: #ffab9f;
-  --bg: #001a35; --bg2: #0b3158; --card-bg: #06264a; --fg: #f0f6fc; --muted: #a9c1da; --line: #1d4570;
-  --accent: #ffb878; --on-accent: #00203f; --btn: var(--c1); --btn-hover: #ffb267; --ember: #ffb878; --ember-ink: #ffb878;
-  --tk-k: #ffb878; --tk-s: #68dcd2; --tk-n: #91c3f7; --tk-c: #a9c1da;
-  --ink: #00203f; --field: #0f3f73; --on-field: #fff; --field-soft: #0b2f58; --field-line: #25527f;
+  /* the tape's cells, navy ink on every one: c1 yellow, c2 blue, c3 teal, c4 orange, c5 coral */
+  --c1: #ffd23f; --c2: #56a3e8; --c3: #35bfb8; --c4: #ff9a3d; --c5: #f47a6a;
+  --c1-lit: #ffdc66; --c2-lit: #91c3f7; --c3-lit: #68dcd2; --c4-lit: #ffb878; --c5-lit: #ffab9f;
+  --bg: #031a3a; --bg2: #08284f; --card-bg: #072349; --fg: #f0f6fc; --muted: #a9c1da; --line: #17407a;
+  --accent: #ffdc66; --on-accent: #03224c; --btn: var(--c1); --btn-hover: #ffdc66; --ember: #ffdc66; --ember-ink: #ffdc66;
+  --tk-k: #ffdc66; --tk-s: #68dcd2; --tk-n: #91c3f7; --tk-c: #a9c1da;
+  --ink: #03224c; --field: #0d4287; --on-field: #fff; --field-soft: #083674; --field-line: #2a5fae;
   --band-art: #91c3f7;
-  --hero-btn: var(--c1); --on-hero-btn: var(--ink); --hero-btn2: #001a35; --on-hero-btn2: #fff;
-  --dots: .12; --scan: rgba(0, 20, 45, .12); --shade: rgba(0, 12, 28, .38); --scene: #7fb2e6; --scene-hot: #ff9a3d;
+  --hero-btn: var(--c1); --on-hero-btn: var(--ink); --hero-btn2: #031a3a; --on-hero-btn2: #fff;
+  --dots: .12; --scan: rgba(0, 20, 45, .12); --shade: rgba(0, 12, 28, .38); --scene: #7fb2e6; --scene-hot: #ffd23f;
 
   --ring: color-mix(in srgb, var(--accent) 60%, transparent);
   --r-sm: 6px; --r-md: 10px; --r-pill: 999px; --r-sq: 12px;
@@ -23,13 +23,13 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --c1-lit: #1d5fa8; --c2-lit: #1d5fa8; --c3-lit: #016e6b; --c4-lit: #7d5800; --c5-lit: #b23a2a;
-  --bg: #f7fafe; --bg2: #e3eff9; --card-bg: #fff; --fg: #00254a; --muted: #46617c; --line: #cfe1f0;
-  --accent: #1d5fa8; --ember: #1d5fa8; --ember-ink: #1d5fa8;
-  --tk-k: #1d5fa8; --tk-s: #016e6b; --tk-n: #b23a2a; --tk-c: #46617c;
-  --field: #b5d7f6; --on-field: #00254a; --field-soft: #dcedfb; --field-line: #b4d2ec;
-  --hero-btn2: #fff; --on-hero-btn2: #00254a;
-  --dots: .06; --scan: rgba(20, 70, 120, .07); --shade: rgba(10, 50, 95, .2); --scene: #2b6cb0; --scene-hot: #f0801a;
+  --c1-lit: #0d4287; --c2-lit: #0d4287; --c3-lit: #016e6b; --c4-lit: #9a4a00; --c5-lit: #b23a2a;
+  --bg: #ffffff; --bg2: #eef4fc; --card-bg: #fff; --fg: #03224c; --muted: #47607f; --line: #d3e0f0;
+  --accent: #0d4287; --ember: #0d4287; --ember-ink: #0d4287;
+  --tk-k: #0d4287; --tk-s: #016e6b; --tk-n: #b23a2a; --tk-c: #47607f;
+  --field: #0d4287; --on-field: #fff; --field-soft: #e4eefb; --field-line: #2a5fae;
+  --hero-btn2: #fff; --on-hero-btn2: #03224c;
+  --dots: .12; --scan: rgba(0, 20, 45, .12); --shade: rgba(10, 50, 95, .2); --scene: #7fb2e6; --scene-hot: #ffd23f;
 }
 @font-face { font-family: "Samantha Sans"; src: url(fonts/SamanthaSans-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Samantha Sans"; src: url(fonts/SamanthaSans-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
@@ -114,9 +114,9 @@ section.lit { animation: lit 1.6s ease-out; }
 .hero .btn-solid, .hero .btn-solid:hover { background: var(--hero-btn); color: var(--on-hero-btn); }
 .hero-stop { position: absolute; z-index: 3; right: 18px; top: 18px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--ink); color: #fff; font: 600 14px/1 var(--font); cursor: pointer; }
 .hero-stop[hidden] { display: none; }
-.hero-stop:hover { background: #001a35; }
+.hero-stop:hover { background: #031a3a; }
 .hero.playing .desk, .hero.playing .desk-space, .hero.playing .hero-copy { position: static; }
-.hero.playing .hero-film { position: absolute; inset: 0; z-index: 2; aspect-ratio: auto; max-width: none; margin: 0; border: 0; border-radius: 0; background: #001a35; visibility: visible; }
+.hero.playing .hero-film { position: absolute; inset: 0; z-index: 2; aspect-ratio: auto; max-width: none; margin: 0; border: 0; border-radius: 0; background: #031a3a; visibility: visible; }
 .hero.playing .hero-film .win-bar { display: none; }
 .hero.playing .hero-video { object-fit: contain; }
 .hero.playing .desk { visibility: hidden; }
@@ -310,7 +310,7 @@ canvas { display: block; }
 .v-month i { color: var(--muted); font-style: normal; }
 .v-month span { justify-self: center; min-width: 36px; padding: 4px 0; border-radius: 9px; }
 .v-month .on { background: var(--c1); color: var(--ink); font-weight: 600; }
-.v-film { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #001a35; }
+.v-film { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #031a3a; }
 .v-film video { width: 100%; height: 100%; object-fit: contain; }
 .v-film small { padding: 6px 12px; font-size: 12px; color: #a9c1da; text-align: center; }
 .v-code { padding: 18px 24px; }

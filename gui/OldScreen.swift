@@ -4,7 +4,7 @@
 import SwiftUI
 
 struct OldScreen: View {
-    static let field = Color(light: 0xB5D7F6, dark: 0x0F3F73)
+    static let field = Color(light: 0x0D4287, dark: 0x0D4287)
     static let ink = Color(light: 0x001226, dark: 0x001226)
 
     var body: some View {

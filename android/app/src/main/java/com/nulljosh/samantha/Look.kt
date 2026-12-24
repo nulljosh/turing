@@ -17,20 +17,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** White or navy, soft cards, orange with navy on it for what you press and what you said: the same look as the site and the other apps. */
+/** White or navy, soft cards, yellow with navy on it for what you press and what you said: the same look as the site and the other apps. */
 class Look(val paper: Color, val ink: Color, val muted: Color, val line: Color, val card: Color, val link: Color, val field: Color, val cells: List<Color>)
 
 private val light = Look(
-    Color(0xFFF7FAFE), Color(0xFF00254A), Color(0xFF46617C), Color(0xFFCFE1F0), Color.White, Color(0xFF1D5FA8), Color(0xFFB5D7F6),
-    listOf(Color(0xFF1D5FA8), Color(0xFF016E6B), Color(0xFF7D5800), Color(0xFFB23A2A)),
+    Color(0xFFFFFFFF), Color(0xFF03224C), Color(0xFF47607F), Color(0xFFD3E0F0), Color.White, Color(0xFF0D4287), Color(0xFF0D4287),
+    listOf(Color(0xFF0D4287), Color(0xFF016E6B), Color(0xFF9A4A00), Color(0xFFB23A2A)),
 )
 private val dark = Look(
-    Color(0xFF001A35), Color(0xFFF0F6FC), Color(0xFFA9C1DA), Color(0xFF1D4570), Color(0xFF06264A), Color(0xFFFFB878), Color(0xFF0F3F73),
-    listOf(Color(0xFF56A3E8), Color(0xFF35BFB8), Color(0xFFF8D03C), Color(0xFFF47A6A)),
+    Color(0xFF031A3A), Color(0xFFF0F6FC), Color(0xFFA9C1DA), Color(0xFF17407A), Color(0xFF072349), Color(0xFFFFDC66), Color(0xFF0D4287),
+    listOf(Color(0xFF56A3E8), Color(0xFF35BFB8), Color(0xFFFF9A3D), Color(0xFFF47A6A)),
 )
 
-val Orange = Color(0xFFFF9A3D)
-val OnOrange = Color(0xFF00203F)
+val Yellow = Color(0xFFFFD23F)
+val OnYellow = Color(0xFF03224C)
 
 /** Samantha Sans, the face of the icon's wordmark and every other place she lives. */
 val Sans = FontFamily(Font(R.font.samantha_regular), Font(R.font.samantha_medium, FontWeight.Medium), Font(R.font.samantha_semibold, FontWeight.SemiBold))
@@ -44,7 +44,7 @@ fun look() = if (isSystemInDarkTheme()) dark else light
 fun SamanthaTheme(content: @Composable () -> Unit) {
     val l = look()
     val scheme = (if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()).copy(
-        primary = Orange, onPrimary = OnOrange, background = l.paper, onBackground = l.ink, surface = l.paper, onSurface = l.ink,
+        primary = Yellow, onPrimary = OnYellow, background = l.paper, onBackground = l.ink, surface = l.paper, onSurface = l.ink,
         onSurfaceVariant = l.muted, outline = l.line, outlineVariant = l.line, surfaceContainerHigh = l.paper, surfaceContainerLow = l.paper,
         surfaceContainer = l.paper, surfaceTint = Color.Transparent,
     )

@@ -37,6 +37,11 @@ Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-tal
 
 **Known traps.** DeepSeek's `-1214` build refuses half the calls and mixes in Chinese; keep `-1017`. The account gets about 300 model calls a minute, the live site included. Wikipedia answers 429 when tests hammer it from this Mac.
 
+## Colours (2026-12-24)
+
+Marine blue and sun yellow since v10.27.2: tokens in `web/landing.css` and `brand/tokens.css`, same values in the iPhone, Mac and Android code.
+Still in the old colours: the trailer, `docs/trailer.gif`, the icon and the book. Render the trailer again in the new ones, then cut the gif from it.
+
 ## Running now (2026-12-24)
 
 - **App Store.** The iPhone app is built by `store.yml` on a `store-*` branch, signed and sent by `scripts/appstore-ios.sh`. Apple turned the first upload away for two reasons, both fixed in 10.27.1: its own Swift library has to travel in the upload, and Siri's description may not name an Apple product.
