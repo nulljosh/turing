@@ -240,6 +240,16 @@ def _hosted_code(question, log, where=None, chat=None, here=_local_coder_here):
     return (got["content"].strip() or "The model sent nothing back. Ask again.") + f"\n\nWritten by {name} on Cloudflare, not on this Mac."
 
 
+def _or_cloud(question, answer, log, where=None, chat=None):
+    """The answer, unless it is the "couldn't find anything" decline on a coding question: then the hosted model answers,
+    as on a Mac with no coder. A Mac can count its coder as here and still never get an answer from it (no model could load)."""
+    from ask_web import OUT_OF_SCOPE
+    if answer != OUT_OF_SCOPE:
+        return answer
+    hosted = _hosted_code(question, log, where, chat, here=lambda: False)
+    return answer if hosted is None else hosted
+
+
 def _real_ask(question, log, confirm):
     """The real answer chain: commands through the harness, questions through chat.safe_turn."""
     import chat
@@ -251,6 +261,7 @@ def _real_ask(question, log, confirm):
         answer = _hosted_code(question, log)
     if answer is None:
         answer, _, _ = chat.safe_turn(question, [], False, None)
+        answer = _or_cloud(question, answer, log)
     late = tools_schedule.late(log)  # what came due while she was closed, after the answer you asked for
     return f"{answer}\n\n{late}" if late else answer
 
@@ -289,6 +300,16 @@ def _check():
         code_cloud.settings = keep
     assert "can't run my coding model" in got and "in the cloud" in got, got
     assert _hosted_code("what is five plus five", said.append) is None
+    from ask_web import OUT_OF_SCOPE
+
+    def hosted(*args, **kwargs):
+        """A hosted model that answers with a fenced block."""
+        return {"content": "Here.\n```rust\n```"}
+    where = {"url": "x", "key": "k"}
+    got = _or_cloud("write a program in rust", OUT_OF_SCOPE, said.append, where, hosted)
+    assert got.startswith("Here.") and "not on this Mac" in got, got
+    assert _or_cloud("write a program in rust", "Hello.", said.append, where, hosted) == "Hello."
+    assert _or_cloud("what is five plus five", OUT_OF_SCOPE, said.append, where, hosted) == OUT_OF_SCOPE
     print("chat_pipe ok")
 
 
