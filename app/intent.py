@@ -170,7 +170,9 @@ def _model_opinion(request, tool, args):
 # family's own check; its key name is not attacker content.)
 _NO_ARG_EVIDENCE = {"jt_boot": r"joshua ?tree|\bjt\b", "jt_stop": r"joshua ?tree|\bjt\b", "jt_look": r"joshua ?tree|\bjt\b",
                     "run_tests": r"\btests?\b|\bsuite\b|\bpass(?:es|ing)\b", "sleep_display": r"sleep|screen|display|monitor|dark|\boff\b",
-                    "keep_look": r"\bkeep\b|\bsave\b|\blook\b|\bthat\b"}
+                    "delete_chats": r"\bchats?\b|\bconversations?\b", "save_chat": r"\bchat\b|\bconversation\b",
+                    "forget_everything": r"\bforget\b|\bmemor", "export_memories": r"\bmemor",
+                    "undo_last": r"\bundo\b|\bput\b.*\bback\b", "keep_look": r"\bkeep\b|\bsave\b|\blook\b|\bthat\b"}
 
 
 def check(user_request, tool, args):

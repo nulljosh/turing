@@ -25,6 +25,7 @@ import sys
 
 import feedback
 import followup
+import tools_chats
 
 HISTORY_TURNS = 10  # how many past turns a follow-up ("again", "again for X", "open it") can see
 SWITCHES = {"/voice": "voice", "voice": "voice", "voice on": "voice", "voice off": "voice", "voice mode": "voice", "talk": "voice",
@@ -182,6 +183,7 @@ def run(read_line, write, ask_fn, phone=None):
         last.update(q=question, tool=tool, args=args, reply=answer or "")
         history.append({"q": question, "calls": list(calls), "result": answer or ""})
         del history[:-HISTORY_TURNS]
+        tools_chats.add(question, answer or "")
         write({"answer": answer if answer is not None else "That is not a command I know."})
         if modes["voice"] and answer:
             _say_aloud(answer)
@@ -205,12 +207,13 @@ def _real_ask(question, log, confirm):
     """The real answer chain: commands through the harness, questions through chat.safe_turn."""
     import chat
     import harness
+    import tools_schedule
     session = harness.Session(confirm=confirm, log=log)
-    did = session.ask(question, or_none=True)
-    if did is not None:
-        return did
-    answer, _, _ = chat.safe_turn(question, [], False, None)
-    return answer
+    answer = session.ask(question, or_none=True)
+    if answer is None:
+        answer, _, _ = chat.safe_turn(question, [], False, None)
+    late = tools_schedule.late(log)  # what came due while she was closed, after the answer you asked for
+    return f"{answer}\n\n{late}" if late else answer
 
 
 def _check():

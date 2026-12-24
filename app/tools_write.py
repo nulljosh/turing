@@ -16,6 +16,7 @@ import difflib
 import os
 import re
 
+import tools_undo
 from tools_research import _slug, _write_target  # her own safe-write helpers, shared so there is one home-folder rule
 
 PROMPT = ("Write plain content for this request: {request}\n\nA few short paragraphs, plain words, no headers, "
@@ -48,8 +49,11 @@ def write_document(request):
     if not full:
         return "I can only save inside your home folder."
     os.makedirs(os.path.dirname(full), exist_ok=True)
+    fresh = not os.path.exists(full)
     with open(full, "w") as f:
         f.write(draft + "\n")
+    if fresh:
+        tools_undo.note("made", full)
     _last_draft["path"] = full
     return f"Wrote {full}."
 
@@ -65,9 +69,11 @@ def _land(path, new_text, name, log=None, confirm=None):
         log(diff)
     if confirm and not confirm(name, (diff,)):
         return "Okay, I will not."
+    fresh = not os.path.exists(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         f.write(new_text)
+    tools_undo.note("made" if fresh else "edited", path, old)
     return f"{'Rewrote' if old else 'Wrote'} {path}."
 
 

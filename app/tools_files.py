@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import time
 
+import tools_undo
+
 HOME = os.path.realpath(os.path.expanduser("~"))
 
 
@@ -156,6 +158,7 @@ def move_file(request):
     if not HEADLESS:
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.move(src, dst)
+        tools_undo.note("moved", dst, src)
     return f"Moved {_short(src)} to {_short(dst)}."
 
 
@@ -172,6 +175,7 @@ def copy_file(request):
     if not HEADLESS:
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
+        tools_undo.note("made", dst)
     return f"Copied {_short(src)} to {_short(dst)}."
 
 
@@ -189,6 +193,7 @@ def rename_file(request):
         return f"There is already a {name} there."
     if not HEADLESS:
         os.rename(old, new)
+        tools_undo.note("moved", new, old)
     return f"Renamed {_short(old)} to {name}."
 
 
@@ -207,6 +212,7 @@ def zip_file(path):
             import zipfile
             with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
                 z.write(full, os.path.basename(full))
+        tools_undo.note("made", out)
     return f"Zipped to {_short(out)}."
 
 
@@ -225,6 +231,7 @@ def unzip_file(path):
         # a zip that wraps one folder of the same name (zip_file's own shape, Finder's too) unpacks beside itself, so
         # box.zip comes back as box/, not box/box/; anything else lands inside a folder of the zip's name
         shutil.unpack_archive(full, os.path.dirname(full) if tops == {os.path.basename(out)} else out, "zip")
+        tools_undo.note("made", out)
     return f"Unzipped to {_short(out)}."
 
 
@@ -238,6 +245,7 @@ def trash_file(path):
     if not HEADLESS:
         script = 'on run argv\ntell application "Finder" to delete (POSIX file (item 1 of argv) as alias)\nend run'
         subprocess.run(["osascript", "-e", script, full], capture_output=True, text=True, timeout=30)
+        tools_undo.note("trashed", full)
     return f"Moved {_short(full)} to the Trash."
 
 _MAX_DOWNLOAD = 200 * 1024 * 1024

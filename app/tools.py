@@ -193,7 +193,7 @@ def summarize(target=""):
     answer a lookup gives. Takes a document path in your home folder, a page (a URL, a site name, or nothing for the
     current Chrome tab), or "my unread mail" for the inbox."""
     target = target.strip()
-    doc_exts = (".pdf", ".doc", ".docx", ".rtf", ".rtfd", ".html", ".htm", ".odt", ".webarchive", ".txt", ".md", ".csv", ".json", ".log")
+    doc_exts = (".pdf", ".doc", ".docx", ".pptx", ".xlsx", ".rtf", ".rtfd", ".html", ".htm", ".odt", ".webarchive", ".txt", ".md", ".csv", ".json", ".log")
     looks_like_path = target.startswith(("~", "/")) or target.lower().endswith(doc_exts)
     if re.fullmatch(r"(?:my |the )?(?:unread )?(?:mail|email|inbox)", target, re.I):
         text = unread_mail("")
@@ -358,6 +358,7 @@ for f in tools_mail_send.TOOLS:
     globals()[f.__name__] = f
 
 import tools_navigate  # noqa: E402  (computer use from plain instructions: a site or an app, one shown plan, one yes)
+import tools_more  # noqa: E402  (the newer families: one line each there)
 import tools_routes  # noqa: E402  (the regex router: phrase table + text normalization, split for size)
 tools_routes.install(sys.modules[__name__])  # builds _ROUTES etc against this module, never `import tools` inside
 _ROUTES = tools_routes._ROUTES
@@ -377,7 +378,7 @@ def act(query):
     """Do a recognisable single command, exactly. Returns the result or None."""
     if untrusted.is_untrusted(query): return untrusted.REFUSAL
     q = _bare(query)
-    if _MULTISTEP.search(q) and not _EYES.search(q):
+    if _MULTISTEP.search(q) and not _EYES.search(q) and not tools_more.WHOLE.match(q):
         return None
     for pattern, fn in _ROUTES:
         m = pattern.match(q)
@@ -476,22 +477,23 @@ def do(query, log=None, confirm=None):
     if untrusted.is_untrusted(query): return untrusted.REFUSAL
     if not query.strip():
         return None
-    ask_back = missing(query)
+    whole = tools_more.WHOLE.match(_bare(query))  # "every day at 8, ...": one command, whatever words are inside it
+    ask_back = not whole and missing(query)
     if ask_back:
         return ask_back
-    navigated = tools_navigate.route(_bare(query), log=log, confirm=confirm)  # "open python.org, click Downloads and read it"
+    navigated = not whole and tools_navigate.route(_bare(query), log=log, confirm=confirm)  # "open python.org, click Downloads and read it"
     if navigated:
         return navigated
     # "open app and handle task": open the app, then drive it with the screen agent
     open_and_goal = tools_routes._OPEN_APP_AND_GOAL.match(tools_routes._bare(query))
-    if open_and_goal and confirm is not None:  # never without confirmation available
+    if open_and_goal and not whole and confirm is not None:  # never without confirmation available
         app_name, task = open_and_goal.group(1), open_and_goal.group(2)
         # only if the app actually exists
         if _app_match(app_name):
             from tools_screen_agent import open_app_and_task
             return open_app_and_task(app_name, task, log=log, confirm=confirm)
     # before the single routes, whose free-text arguments ("open (.+)") would swallow "and set the volume to 20"
-    steps = chain(query, log=log, confirm=confirm)
+    steps = not whole and chain(query, log=log, confirm=confirm)
     if steps:
         return steps
     if confirm or log:

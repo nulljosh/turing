@@ -10,13 +10,14 @@ import re
 import mac_apps
 import tools_character
 import tools_dev
+import tools_more
 import tools_organizer
 import tools_profile
 import tools_shortcut
 import tools_system
 from tools_apps import _MUSIC, duration
 
-FAMILIES = (tools_organizer, tools_system, tools_dev, tools_character, tools_shortcut, tools_profile, mac_apps)
+FAMILIES = (tools_organizer, tools_system, tools_dev, tools_character, tools_shortcut, tools_profile, mac_apps, *tools_more.FAMILIES)
 
 
 def register_families(tools_dict, tools_globals):
@@ -30,14 +31,14 @@ def register_families(tools_dict, tools_globals):
 # message, a clipboard write loses what was there, the screen goes dark). Only a command that
 # names them runs them, never a model's own choice. The real fix is the harness asking first.
 NOT_FOR_MODELS = {"ask_llm", "see_screen", "see_image", "see_camera", "jt_look", "click_text", "type_text", "press_key", "run_shortcut", "make_shortcut", "keep_memory", "copy_to_clipboard", "sleep_display", "call_mcp_tool", "close_tab", "remember", "recall", "forget", "read_screen", "ask_screen",
-                   "edit_last_draft", "edit_file", "write_code", "code", "restyle", "keep_look", "send_email"}  # her memory is private: only her own commands and the harness touch it. edit_last_draft needs the in-process path it just wrote, and confirms itself with the diff, so it is phrase-routed only, never a model's own pick or MCP. send_email sends mail: phrase-routed only. code is phrase-routed: "code X in Y".
+                   "edit_last_draft", "edit_file", "write_code", "code", "restyle", "keep_look", "send_email"} | tools_more.HIDDEN  # her memory is private: only her own commands and the harness touch it. edit_last_draft needs the in-process path it just wrote, and confirms itself with the diff, so it is phrase-routed only, never a model's own pick or MCP. send_email sends mail: phrase-routed only. code is phrase-routed: "code X in Y".
 
 # Tools that leave something behind or send something out: a note, a reminder, a file on the
 # Desktop, a Shortcut, the clipboard, a dark screen. The harness asks before any of these run.
 WRITES = {"ask_llm", "see_screen", "see_image", "see_camera", "click_text", "type_text", "press_key", "ask_screen", "read_screen", "remember", "forget", "close_tab", "call_mcp_tool", "new_note", "new_reminder", "make_logo", "paint_image", "run_shortcut", "make_shortcut", "keep_memory", "copy_to_clipboard", "sleep_display", "save_research", "write_document", "run_code", "code",
           "remove_background", "upscale_image", "enhance_image", "grayscale_image", "rotate_image", "flip_image",
           "resize_image", "crop_square", "convert_image", "download_file", "render_blend", "convert_3d", "make_3d", "text_3d", "make_symbol", "make_wordmark", "make_avatar", "trim_video", "vertical_video", "trim_audio", "extract_audio", "mute_video", "make_gif", "speed_video", "cut_out_video", "join_videos", "caption_video", "compress_video", "still_frame", "add_music", "move_file", "copy_file", "rename_file", "zip_file", "unzip_file", "trash_file",
-          "complete_reminder", "add_event", "append_note", "quit_app", "do_not_disturb", "set_brightness", "set_bluetooth", "run_tests", "set_voice", "restyle", "keep_look", "send_email", "jt_boot", "jt_stop", "jt_type", "jt_look"}
+          "complete_reminder", "add_event", "append_note", "quit_app", "do_not_disturb", "set_brightness", "set_bluetooth", "run_tests", "set_voice", "restyle", "keep_look", "send_email", "jt_boot", "jt_stop", "jt_type", "jt_look"} | tools_more.WRITES
 
 
 # A pick with no argument to check (disk_space, uptime...) or a loose one needs evidence in the sentence: some word that
