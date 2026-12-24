@@ -1,0 +1,1226 @@
+{"text": "bring find my iphone up", "tool": "open_app", "arg": "find my iphone"}
+{"text": "start isync up", "tool": "open_app", "arg": "isync"}
+{"text": "hey open mobileme", "tool": "open_app", "arg": "mobileme"}
+{"text": "what app can burn a cd", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "i really like remote desktop", "tool": null, "arg": ""}
+{"text": "can i delete the my photo stream app or is it for something", "tool": "about_app", "arg": "my photo stream"}
+{"text": "open app store", "tool": "open_app", "arg": "app store"}
+{"text": "what happened to the swift playground app", "tool": "about_app", "arg": "swift playground"}
+{"text": "can i delete the logic app or is it for something", "tool": "about_app", "arg": "logic"}
+{"text": "go ahead and launch remote desktop", "tool": "open_app", "arg": "remote desktop"}
+{"text": "is the mission control app any use", "tool": "about_app", "arg": "mission control"}
+{"text": "whats the swift playgrounds app for", "tool": "about_app", "arg": "swift playgrounds"}
+{"text": "is there an app to sign a pdf on here", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "is the find my mac app any use", "tool": "about_app", "arg": "find my mac"}
+{"text": "open idvd", "tool": "open_app", "arg": "idvd"}
+{"text": "tell me about the boot camp app", "tool": "about_app", "arg": "boot camp"}
+{"text": "how do i make a slide show on a mac", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "whats the best built in app to find a saved password", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "start interface builder up", "tool": "open_app", "arg": "interface builder"}
+{"text": "was siri written in objective c", "tool": null, "arg": ""}
+{"text": "bring appleworks up", "tool": "open_app", "arg": "appleworks"}
+{"text": "i need apple tv open", "tool": "open_app", "arg": "apple tv"}
+{"text": "launch preferences please", "tool": "open_app", "arg": "preferences"}
+{"text": "my dad uses spotlight every day", "tool": null, "arg": ""}
+{"text": "whats the final cut pro app for", "tool": "about_app", "arg": "final cut pro"}
+{"text": "disk copy came with my first mac", "tool": null, "arg": ""}
+{"text": "explain the disk copy app to me", "tool": "about_app", "arg": "disk copy"}
+{"text": "which app do i use to combine two pdfs", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "what does the siri app do on a mac", "tool": "about_app", "arg": "siri"}
+{"text": "how do i scan a document on a mac", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "is there an app to read an ebook on here", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "my dad uses system prefs every day", "tool": null, "arg": ""}
+{"text": "i learned dvd studio pro at school", "tool": null, "arg": ""}
+{"text": "get logic running", "tool": "open_app", "arg": "logic"}
+{"text": "what is this motion app on my mac", "tool": "about_app", "arg": "motion"}
+{"text": "get internet explorer running", "tool": "open_app", "arg": "internet explorer"}
+{"text": "what is this ical app on my mac", "tool": "about_app", "arg": "ical"}
+{"text": "is the bluetooth file exchange app any use", "tool": "about_app", "arg": "bluetooth file exchange"}
+{"text": "what does the find my friends app do on a mac", "tool": "about_app", "arg": "find my friends"}
+{"text": "i really like find my mac", "tool": null, "arg": ""}
+{"text": "what replaced the aperture app", "tool": "about_app", "arg": "aperture"}
+{"text": "lets have keychain open", "tool": "open_app", "arg": "keychain"}
+{"text": "go ahead and launch contacts", "tool": "open_app", "arg": "contacts"}
+{"text": "can you open colorsync utility for me", "tool": "open_app", "arg": "colorsync utility"}
+{"text": "what is the x11 app", "tool": "about_app", "arg": "x11"}
+{"text": "what replaced the idvd app", "tool": "about_app", "arg": "idvd"}
+{"text": "what replaced the screen sharing app", "tool": "about_app", "arg": "screen sharing"}
+{"text": "do i still need the airport setup assistant app", "tool": "about_app", "arg": "airport setup assistant"}
+{"text": "get wireless diagnostics running", "tool": "open_app", "arg": "wireless diagnostics"}
+{"text": "news open please", "tool": "open_app", "arg": "news"}
+{"text": "whats the best built in app to erase a usb drive", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "i learned colorsync utility at school", "tool": null, "arg": ""}
+{"text": "how can i record my screen with what came on this mac", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "whats the control panel app for", "tool": "about_app", "arg": "control panel"}
+{"text": "is the iphoto app any use", "tool": "about_app", "arg": "iphoto"}
+{"text": "colorsync utility was my favourite app", "tool": null, "arg": ""}
+{"text": "can you open text edit for me", "tool": "open_app", "arg": "text edit"}
+{"text": "i need motion open", "tool": "open_app", "arg": "motion"}
+{"text": "tell me about the system preferences app", "tool": "about_app", "arg": "system preferences"}
+{"text": "someone at work told me image playground is great", "tool": null, "arg": ""}
+{"text": "get keynote running", "tool": "open_app", "arg": "keynote"}
+{"text": "can you open pages for me", "tool": "open_app", "arg": "pages"}
+{"text": "bring garageband up", "tool": "open_app", "arg": "garageband"}
+{"text": "tell me about the quicktime app", "tool": "about_app", "arg": "quicktime"}
+{"text": "i need siri open", "tool": "open_app", "arg": "siri"}
+{"text": "what replaced the print center app", "tool": "about_app", "arg": "print center"}
+{"text": "we talked about migration assistant at lunch", "tool": null, "arg": ""}
+{"text": "what happened to the quicktime player app", "tool": "about_app", "arg": "quicktime player"}
+{"text": "can i delete the bomarchivehelper app or is it for something", "tool": "about_app", "arg": "bomarchivehelper"}
+{"text": "open quicktime player", "tool": "open_app", "arg": "quicktime player"}
+{"text": "is the task manager app any use", "tool": "about_app", "arg": "task manager"}
+{"text": "fire up process viewer", "tool": "open_app", "arg": "process viewer"}
+{"text": "start disk copy up", "tool": "open_app", "arg": "disk copy"}
+{"text": "what does the airport utility app do on a mac", "tool": "about_app", "arg": "airport utility"}
+{"text": "we talked about final cut at lunch", "tool": null, "arg": ""}
+{"text": "the isync icon is nice", "tool": null, "arg": ""}
+{"text": "i need stuffit expander open", "tool": "open_app", "arg": "stuffit expander"}
+{"text": "someone at work told me shortcuts is great", "tool": null, "arg": ""}
+{"text": "can you open internet connect for me", "tool": "open_app", "arg": "internet connect"}
+{"text": "i want to trim a clip, what app is that", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "do i still need the internet explorer app", "tool": "about_app", "arg": "internet explorer"}
+{"text": "do i already have an app to record a song", "tool": "app_to_use", "arg": "record a song"}
+{"text": "lets have font book open", "tool": "open_app", "arg": "font book"}
+{"text": "what does the internet connect app do on a mac", "tool": "about_app", "arg": "internet connect"}
+{"text": "i learned stuffit expander at school", "tool": null, "arg": ""}
+{"text": "start imovie up", "tool": "open_app", "arg": "imovie"}
+{"text": "what happened to the phone app", "tool": "about_app", "arg": "phone"}
+{"text": "what does the preferences app do on a mac", "tool": "about_app", "arg": "preferences"}
+{"text": "what mac app lets me convert a heic to jpg", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "what does the logic app do on a mac", "tool": "about_app", "arg": "logic"}
+{"text": "i really like keynote", "tool": null, "arg": ""}
+{"text": "what do i use to read an ebook on this mac", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "do i already have an app to scan a document", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "who designed app store", "tool": null, "arg": ""}
+{"text": "explain the dvd player app to me", "tool": "about_app", "arg": "dvd player"}
+{"text": "logic pro came with my first mac", "tool": null, "arg": ""}
+{"text": "is the colorsync utility app any use", "tool": "about_app", "arg": "colorsync utility"}
+{"text": "explain the airport admin utility app to me", "tool": "about_app", "arg": "airport admin utility"}
+{"text": "is the dashcode app any use", "tool": "about_app", "arg": "dashcode"}
+{"text": "whats numbers on a mac", "tool": "about_app", "arg": "numbers"}
+{"text": "can i delete the system preferences app or is it for something", "tool": "about_app", "arg": "system preferences"}
+{"text": "start ibooks up", "tool": "open_app", "arg": "ibooks"}
+{"text": "is there an app to make a budget on here", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "motion open please", "tool": "open_app", "arg": "motion"}
+{"text": "whats the journal app for", "tool": "about_app", "arg": "journal"}
+{"text": "start apple configurator up", "tool": "open_app", "arg": "apple configurator"}
+{"text": "launch archive utility please", "tool": "open_app", "arg": "archive utility"}
+{"text": "hey open pixelmator pro", "tool": "open_app", "arg": "pixelmator pro"}
+{"text": "start airport setup assistant up", "tool": "open_app", "arg": "airport setup assistant"}
+{"text": "what happened to the project builder app", "tool": "about_app", "arg": "project builder"}
+{"text": "launch console please", "tool": "open_app", "arg": "console"}
+{"text": "my dad uses pages every day", "tool": null, "arg": ""}
+{"text": "who designed iphoto", "tool": null, "arg": ""}
+{"text": "get apple system profiler running", "tool": "open_app", "arg": "apple system profiler"}
+{"text": "sherlock looks different in the new version", "tool": null, "arg": ""}
+{"text": "lets have airport setup assistant open", "tool": "open_app", "arg": "airport setup assistant"}
+{"text": "what do i use to find a saved password on this mac", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "my dad uses mobileme every day", "tool": null, "arg": ""}
+{"text": "can i delete the voicememos app or is it for something", "tool": "about_app", "arg": "voicememos"}
+{"text": "do i already have an app to trim a clip", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "get find my running", "tool": "open_app", "arg": "find my"}
+{"text": "what is the boot camp app", "tool": "about_app", "arg": "boot camp"}
+{"text": "how do i resize a photo on a mac", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "i really like preferences", "tool": null, "arg": ""}
+{"text": "do i still need the transporter app", "tool": "about_app", "arg": "transporter"}
+{"text": "is the printer setup utility app any use", "tool": "about_app", "arg": "printer setup utility"}
+{"text": "get chess running", "tool": "open_app", "arg": "chess"}
+{"text": "can you open transporter for me", "tool": "open_app", "arg": "transporter"}
+{"text": "what mac app lets me find a saved password", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "someone at work told me motion is great", "tool": null, "arg": ""}
+{"text": "what happened to the time machine app", "tool": "about_app", "arg": "time machine"}
+{"text": "what mac app lets me edit a video", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "i want to read an ebook, what app is that", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "i want to record a song, what app is that", "tool": "app_to_use", "arg": "record a song"}
+{"text": "which app do i use to trim a clip", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "fire up time machine", "tool": "open_app", "arg": "time machine"}
+{"text": "what is this control panel app on my mac", "tool": "about_app", "arg": "control panel"}
+{"text": "what happened to the boot camp app", "tool": "about_app", "arg": "boot camp"}
+{"text": "hey open apple configurator", "tool": "open_app", "arg": "apple configurator"}
+{"text": "can i delete the mobileme app or is it for something", "tool": "about_app", "arg": "mobileme"}
+{"text": "do i still need the directory access app", "tool": "about_app", "arg": "directory access"}
+{"text": "what does the appleworks app do on a mac", "tool": "about_app", "arg": "appleworks"}
+{"text": "was control panel written in objective c", "tool": null, "arg": ""}
+{"text": "which app do i use to resize a photo", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "launch voice memos please", "tool": "open_app", "arg": "voice memos"}
+{"text": "i need applescript editor open", "tool": "open_app", "arg": "applescript editor"}
+{"text": "open system preferences", "tool": "open_app", "arg": "system preferences"}
+{"text": "go ahead and launch screen sharing", "tool": "open_app", "arg": "screen sharing"}
+{"text": "what app can scan a document", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "whats tv on a mac", "tool": "about_app", "arg": "tv"}
+{"text": "is there an app to graph an equation on here", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "what does the games app do on a mac", "tool": "about_app", "arg": "games"}
+{"text": "i want to scan a document, what app is that", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "what do i use to back up my files on this mac", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "which app do i use to burn a cd", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "bring pixelmator pro up", "tool": "open_app", "arg": "pixelmator pro"}
+{"text": "how can i graph an equation with what came on this mac", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "launch soundtrack pro please", "tool": "open_app", "arg": "soundtrack pro"}
+{"text": "whats the best built in app to resize a photo", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "can you open printer setup utility for me", "tool": "open_app", "arg": "printer setup utility"}
+{"text": "what mac app lets me combine two pdfs", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "do i still need the spotlight app", "tool": "about_app", "arg": "spotlight"}
+{"text": "what is the system profiler app", "tool": "about_app", "arg": "system profiler"}
+{"text": "do i already have an app to write a letter", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "lets have airport utility open", "tool": "open_app", "arg": "airport utility"}
+{"text": "whats find my iphone on a mac", "tool": "about_app", "arg": "find my iphone"}
+{"text": "someone at work told me idvd is great", "tool": null, "arg": ""}
+{"text": "what does the compressor app do on a mac", "tool": "about_app", "arg": "compressor"}
+{"text": "what is this apple system profiler app on my mac", "tool": "about_app", "arg": "apple system profiler"}
+{"text": "which app do i use to back up my files", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "go ahead and launch boot camp assistant", "tool": "open_app", "arg": "boot camp assistant"}
+{"text": "what do i use to record a song on this mac", "tool": "app_to_use", "arg": "record a song"}
+{"text": "what is this news app on my mac", "tool": "about_app", "arg": "news"}
+{"text": "explain the printer setup utility app to me", "tool": "about_app", "arg": "printer setup utility"}
+{"text": "hey open sherlock", "tool": "open_app", "arg": "sherlock"}
+{"text": "what happened to the isync app", "tool": "about_app", "arg": "isync"}
+{"text": "find my iphone looks different in the new version", "tool": null, "arg": ""}
+{"text": "can you open quicktime for me", "tool": "open_app", "arg": "quicktime"}
+{"text": "i learned game center at school", "tool": null, "arg": ""}
+{"text": "whats the best built in app to make a budget", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "i had testflight open all morning", "tool": null, "arg": ""}
+{"text": "what happened to the text edit app", "tool": "about_app", "arg": "text edit"}
+{"text": "whats the bluetooth file exchange app for", "tool": "about_app", "arg": "bluetooth file exchange"}
+{"text": "what replaced the remote install mac os x app", "tool": "about_app", "arg": "remote install mac os x"}
+{"text": "lets have stuffit expander open", "tool": "open_app", "arg": "stuffit expander"}
+{"text": "my dad uses find my every day", "tool": null, "arg": ""}
+{"text": "bring digital color meter up", "tool": "open_app", "arg": "digital color meter"}
+{"text": "whats the find my friends app for", "tool": "about_app", "arg": "find my friends"}
+{"text": "what happened to the ical app", "tool": "about_app", "arg": "ical"}
+{"text": "font book looks different in the new version", "tool": null, "arg": ""}
+{"text": "console came with my first mac", "tool": null, "arg": ""}
+{"text": "start contacts up", "tool": "open_app", "arg": "contacts"}
+{"text": "hey open system prefs", "tool": "open_app", "arg": "system prefs"}
+{"text": "fire up find my", "tool": "open_app", "arg": "find my"}
+{"text": "is there an app to zip a folder on here", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "is there an app to trim a clip on here", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "swift playgrounds was my favourite app", "tool": null, "arg": ""}
+{"text": "can i delete the final cut pro app or is it for something", "tool": "about_app", "arg": "final cut pro"}
+{"text": "can i delete the games app or is it for something", "tool": "about_app", "arg": "games"}
+{"text": "the aperture icon is nice", "tool": null, "arg": ""}
+{"text": "testflight came with my first mac", "tool": null, "arg": ""}
+{"text": "do i already have an app to edit a video", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "we talked about journal at lunch", "tool": null, "arg": ""}
+{"text": "do i already have an app to erase a usb drive", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "what happened to the game center app", "tool": "about_app", "arg": "game center"}
+{"text": "can i delete the text edit app or is it for something", "tool": "about_app", "arg": "text edit"}
+{"text": "bring idisk up", "tool": "open_app", "arg": "idisk"}
+{"text": "passwords looks different in the new version", "tool": null, "arg": ""}
+{"text": "open dashcode", "tool": "open_app", "arg": "dashcode"}
+{"text": "what replaced the sherlock app", "tool": "about_app", "arg": "sherlock"}
+{"text": "explain the expose app to me", "tool": "about_app", "arg": "expose"}
+{"text": "i had bomarchivehelper open all morning", "tool": null, "arg": ""}
+{"text": "what does the shortcuts app do on a mac", "tool": "about_app", "arg": "shortcuts"}
+{"text": "what is the colorsync utility app", "tool": "about_app", "arg": "colorsync utility"}
+{"text": "start image playground up", "tool": "open_app", "arg": "image playground"}
+{"text": "who designed stickies", "tool": null, "arg": ""}
+{"text": "what is this contacts app on my mac", "tool": "about_app", "arg": "contacts"}
+{"text": "whats the best built in app to zip a folder", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "we talked about pixelmator pro at lunch", "tool": null, "arg": ""}
+{"text": "hey open swift playgrounds", "tool": "open_app", "arg": "swift playgrounds"}
+{"text": "the mac app store icon is nice", "tool": null, "arg": ""}
+{"text": "tell me about the app store app", "tool": "about_app", "arg": "app store"}
+{"text": "whats the best built in app to sign a pdf", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "what happened to the stuffit app", "tool": "about_app", "arg": "stuffit"}
+{"text": "go ahead and launch grab", "tool": "open_app", "arg": "grab"}
+{"text": "do i still need the keynote app", "tool": "about_app", "arg": "keynote"}
+{"text": "i really like airport admin utility", "tool": null, "arg": ""}
+{"text": "hey open numbers", "tool": "open_app", "arg": "numbers"}
+{"text": "go ahead and launch print center", "tool": "open_app", "arg": "print center"}
+{"text": "whats the font book app for", "tool": "about_app", "arg": "font book"}
+{"text": "testflight open please", "tool": "open_app", "arg": "testflight"}
+{"text": "whats stuffit expander on a mac", "tool": "about_app", "arg": "stuffit expander"}
+{"text": "is the system prefs app any use", "tool": "about_app", "arg": "system prefs"}
+{"text": "start text edit up", "tool": "open_app", "arg": "text edit"}
+{"text": "bring stuffit expander up", "tool": "open_app", "arg": "stuffit expander"}
+{"text": "i need mac app store open", "tool": "open_app", "arg": "mac app store"}
+{"text": "can you open magnifier for me", "tool": "open_app", "arg": "magnifier"}
+{"text": "start digital color meter up", "tool": "open_app", "arg": "digital color meter"}
+{"text": "hey open ibooks author", "tool": "open_app", "arg": "ibooks author"}
+{"text": "do i still need the find my app", "tool": "about_app", "arg": "find my"}
+{"text": "do i still need the ichat app", "tool": "about_app", "arg": "ichat"}
+{"text": "i really like font book", "tool": null, "arg": ""}
+{"text": "i want to see what is slowing it down, what app is that", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "applescript editor open please", "tool": "open_app", "arg": "applescript editor"}
+{"text": "hey open find my mac", "tool": "open_app", "arg": "find my mac"}
+{"text": "what is the magnifier app", "tool": "about_app", "arg": "magnifier"}
+{"text": "what app can combine two pdfs", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "what app can see what is slowing it down", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "which app do i use to see what is slowing it down", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "my dad uses appleworks every day", "tool": null, "arg": ""}
+{"text": "how do i erase a usb drive on a mac", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "i want to move everything to a new computer, what app is that", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "what does the itunes app do on a mac", "tool": "about_app", "arg": "itunes"}
+{"text": "is there an app to see what is slowing it down on here", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "whats the best built in app to check a disk for errors", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "is there an app to scan a document on here", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "the disk copy icon is nice", "tool": null, "arg": ""}
+{"text": "i need itunes open", "tool": "open_app", "arg": "itunes"}
+{"text": "whats the quicktime player app for", "tool": "about_app", "arg": "quicktime player"}
+{"text": "i want to back up my files, what app is that", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "i learned internet explorer at school", "tool": null, "arg": ""}
+{"text": "what mac app lets me pick a colour off the screen", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "what app can back up my files", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "what is this quicktime app on my mac", "tool": "about_app", "arg": "quicktime"}
+{"text": "apple configurator looks different in the new version", "tool": null, "arg": ""}
+{"text": "my dad uses chess every day", "tool": null, "arg": ""}
+{"text": "system profiler open please", "tool": "open_app", "arg": "system profiler"}
+{"text": "what replaced the launchpad app", "tool": "about_app", "arg": "launchpad"}
+{"text": "bring final cut pro up", "tool": "open_app", "arg": "final cut pro"}
+{"text": "what do i use to sign a pdf on this mac", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "we talked about itunes at lunch", "tool": null, "arg": ""}
+{"text": "who designed quicktime", "tool": null, "arg": ""}
+{"text": "what replaced the simulator app", "tool": "about_app", "arg": "simulator"}
+{"text": "i want to burn a cd, what app is that", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "do i still need the game center app", "tool": "about_app", "arg": "game center"}
+{"text": "who designed tv", "tool": null, "arg": ""}
+{"text": "start launchpad up", "tool": "open_app", "arg": "launchpad"}
+{"text": "do i already have an app to zip a folder", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "is the ibooks app any use", "tool": "about_app", "arg": "ibooks"}
+{"text": "we talked about games at lunch", "tool": null, "arg": ""}
+{"text": "whats the directory utility app for", "tool": "about_app", "arg": "directory utility"}
+{"text": "whats the final cut app for", "tool": "about_app", "arg": "final cut"}
+{"text": "what app can make a budget", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "go ahead and launch iphoto", "tool": "open_app", "arg": "iphoto"}
+{"text": "lets have testflight open", "tool": "open_app", "arg": "testflight"}
+{"text": "what app can check a disk for errors", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "go ahead and launch transporter", "tool": "open_app", "arg": "transporter"}
+{"text": "open shortcuts", "tool": "open_app", "arg": "shortcuts"}
+{"text": "do i still need the voicememos app", "tool": "about_app", "arg": "voicememos"}
+{"text": "someone at work told me audio midi setup is great", "tool": null, "arg": ""}
+{"text": "whats remote desktop on a mac", "tool": "about_app", "arg": "remote desktop"}
+{"text": "fire up remote desktop", "tool": "open_app", "arg": "remote desktop"}
+{"text": "open stuffit", "tool": "open_app", "arg": "stuffit"}
+{"text": "explain the migration assistant app to me", "tool": "about_app", "arg": "migration assistant"}
+{"text": "is there an app to combine two pdfs on here", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "is there an app to write a letter on here", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "get bomarchivehelper running", "tool": "open_app", "arg": "bomarchivehelper"}
+{"text": "fire up ical", "tool": "open_app", "arg": "ical"}
+{"text": "grab open please", "tool": "open_app", "arg": "grab"}
+{"text": "hey open magnifier", "tool": "open_app", "arg": "magnifier"}
+{"text": "i had ichat open all morning", "tool": null, "arg": ""}
+{"text": "which app do i use to edit a video", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "do i still need the disk copy app", "tool": "about_app", "arg": "disk copy"}
+{"text": "what is this appleworks app on my mac", "tool": "about_app", "arg": "appleworks"}
+{"text": "go ahead and launch compressor", "tool": "open_app", "arg": "compressor"}
+{"text": "start cpu monitor up", "tool": "open_app", "arg": "cpu monitor"}
+{"text": "get imovie running", "tool": "open_app", "arg": "imovie"}
+{"text": "can i delete the interface builder app or is it for something", "tool": "about_app", "arg": "interface builder"}
+{"text": "i learned journal at school", "tool": null, "arg": ""}
+{"text": "get control panel running", "tool": "open_app", "arg": "control panel"}
+{"text": "itunes was my favourite app", "tool": null, "arg": ""}
+{"text": "what is the process viewer app", "tool": "about_app", "arg": "process viewer"}
+{"text": "what mac app lets me record a song", "tool": "app_to_use", "arg": "record a song"}
+{"text": "disk copy open please", "tool": "open_app", "arg": "disk copy"}
+{"text": "remote install mac os x looks different in the new version", "tool": null, "arg": ""}
+{"text": "tell me about the instruments app", "tool": "about_app", "arg": "instruments"}
+{"text": "what mac app lets me record a voice memo", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "tell me about the find my iphone app", "tool": "about_app", "arg": "find my iphone"}
+{"text": "someone at work told me system profiler is great", "tool": null, "arg": ""}
+{"text": "how can i write a letter with what came on this mac", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "open ichat", "tool": "open_app", "arg": "ichat"}
+{"text": "the dashcode icon is nice", "tool": null, "arg": ""}
+{"text": "which app do i use to scan a document", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "get netinfo manager running", "tool": "open_app", "arg": "netinfo manager"}
+{"text": "logic came with my first mac", "tool": null, "arg": ""}
+{"text": "i really like internet connect", "tool": null, "arg": ""}
+{"text": "start migration assistant up", "tool": "open_app", "arg": "migration assistant"}
+{"text": "do i still need the process viewer app", "tool": "about_app", "arg": "process viewer"}
+{"text": "lets have game center open", "tool": "open_app", "arg": "game center"}
+{"text": "hey open time machine", "tool": "open_app", "arg": "time machine"}
+{"text": "iweb open please", "tool": "open_app", "arg": "iweb"}
+{"text": "how can i pick a colour off the screen with what came on this mac", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "how can i back up my files with what came on this mac", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "start audio midi setup up", "tool": "open_app", "arg": "audio midi setup"}
+{"text": "find my friends looks different in the new version", "tool": null, "arg": ""}
+{"text": "my dad uses internet connect every day", "tool": null, "arg": ""}
+{"text": "lets have text edit open", "tool": "open_app", "arg": "text edit"}
+{"text": "who designed transporter", "tool": null, "arg": ""}
+{"text": "what replaced the ibooks app", "tool": "about_app", "arg": "ibooks"}
+{"text": "how do i find a saved password on a mac", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "start my photo stream up", "tool": "open_app", "arg": "my photo stream"}
+{"text": "start garageband up", "tool": "open_app", "arg": "garageband"}
+{"text": "do i still need the swift playgrounds app", "tool": "about_app", "arg": "swift playgrounds"}
+{"text": "what app can make a slide show", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "start internet connect up", "tool": "open_app", "arg": "internet connect"}
+{"text": "what is the remote desktop app", "tool": "about_app", "arg": "remote desktop"}
+{"text": "what is the airport admin utility app", "tool": "about_app", "arg": "airport admin utility"}
+{"text": "get testflight running", "tool": "open_app", "arg": "testflight"}
+{"text": "i need tv open", "tool": "open_app", "arg": "tv"}
+{"text": "lets have find my friends open", "tool": "open_app", "arg": "find my friends"}
+{"text": "i had system preferences open all morning", "tool": null, "arg": ""}
+{"text": "what happened to the swift playgrounds app", "tool": "about_app", "arg": "swift playgrounds"}
+{"text": "start system prefs up", "tool": "open_app", "arg": "system prefs"}
+{"text": "what replaced the mission control app", "tool": "about_app", "arg": "mission control"}
+{"text": "pages came with my first mac", "tool": null, "arg": ""}
+{"text": "fire up photo booth", "tool": "open_app", "arg": "photo booth"}
+{"text": "how do i pick a colour off the screen on a mac", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "i want to erase a usb drive, what app is that", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "i really like applescript editor", "tool": null, "arg": ""}
+{"text": "printer setup utility was my favourite app", "tool": null, "arg": ""}
+{"text": "hey open photo booth", "tool": "open_app", "arg": "photo booth"}
+{"text": "whats the best built in app to record my screen", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "what do i use to trim a clip on this mac", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "what do i use to burn a cd on this mac", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "can i delete the ical app or is it for something", "tool": "about_app", "arg": "ical"}
+{"text": "can i delete the netinfo manager app or is it for something", "tool": "about_app", "arg": "netinfo manager"}
+{"text": "i had boot camp assistant open all morning", "tool": null, "arg": ""}
+{"text": "open numbers", "tool": "open_app", "arg": "numbers"}
+{"text": "i want to record a voice memo, what app is that", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "what do i use to resize a photo on this mac", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "whats the best built in app to see what is slowing it down", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "whats the ichat app for", "tool": "about_app", "arg": "ichat"}
+{"text": "do i still need the phone app", "tool": "about_app", "arg": "phone"}
+{"text": "explain the remote install mac os x app to me", "tool": "about_app", "arg": "remote install mac os x"}
+{"text": "do i still need the stickies app", "tool": "about_app", "arg": "stickies"}
+{"text": "launch logic pro please", "tool": "open_app", "arg": "logic pro"}
+{"text": "what does the keynote app do on a mac", "tool": "about_app", "arg": "keynote"}
+{"text": "i had system prefs open all morning", "tool": null, "arg": ""}
+{"text": "start voiceover utility up", "tool": "open_app", "arg": "voiceover utility"}
+{"text": "the airport utility icon is nice", "tool": null, "arg": ""}
+{"text": "which app do i use to zip a folder", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "open sherlock", "tool": "open_app", "arg": "sherlock"}
+{"text": "i want to pick a colour off the screen, what app is that", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "what is this final cut app on my mac", "tool": "about_app", "arg": "final cut"}
+{"text": "how can i see what is slowing it down with what came on this mac", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "how can i read an ebook with what came on this mac", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "what replaced the idisk app", "tool": "about_app", "arg": "idisk"}
+{"text": "do i still need the system profiler app", "tool": "about_app", "arg": "system profiler"}
+{"text": "can i delete the final cut app or is it for something", "tool": "about_app", "arg": "final cut"}
+{"text": "what mac app lets me check a disk for errors", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "i learned final cut pro at school", "tool": null, "arg": ""}
+{"text": "i want to record my screen, what app is that", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "what does the audio midi setup app do on a mac", "tool": "about_app", "arg": "audio midi setup"}
+{"text": "tell me about the keychain app", "tool": "about_app", "arg": "keychain"}
+{"text": "we talked about clarisworks at lunch", "tool": null, "arg": ""}
+{"text": "hey open netinfo manager", "tool": "open_app", "arg": "netinfo manager"}
+{"text": "launch ichat please", "tool": "open_app", "arg": "ichat"}
+{"text": "go ahead and launch instruments", "tool": "open_app", "arg": "instruments"}
+{"text": "is the stuffit app any use", "tool": "about_app", "arg": "stuffit"}
+{"text": "i need directory access open", "tool": "open_app", "arg": "directory access"}
+{"text": "start front row up", "tool": "open_app", "arg": "front row"}
+{"text": "what happened to the apple tv app", "tool": "about_app", "arg": "apple tv"}
+{"text": "what is this phone app on my mac", "tool": "about_app", "arg": "phone"}
+{"text": "i want to find a saved password, what app is that", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "lets have directory access open", "tool": "open_app", "arg": "directory access"}
+{"text": "tell me about the cpu monitor app", "tool": "about_app", "arg": "cpu monitor"}
+{"text": "someone at work told me iweb is great", "tool": null, "arg": ""}
+{"text": "fire up sherlock", "tool": "open_app", "arg": "sherlock"}
+{"text": "what app can record a voice memo", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "what is this mac app store app on my mac", "tool": "about_app", "arg": "mac app store"}
+{"text": "i need bomarchivehelper open", "tool": "open_app", "arg": "bomarchivehelper"}
+{"text": "fire up keynote", "tool": "open_app", "arg": "keynote"}
+{"text": "whats the system profiler app for", "tool": "about_app", "arg": "system profiler"}
+{"text": "we talked about keynote at lunch", "tool": null, "arg": ""}
+{"text": "hey open archive utility", "tool": "open_app", "arg": "archive utility"}
+{"text": "which app do i use to install a font", "tool": "app_to_use", "arg": "install a font"}
+{"text": "what mac app lets me make a budget", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "keychain open please", "tool": "open_app", "arg": "keychain"}
+{"text": "whats the best built in app to make a slide show", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "which app do i use to record my screen", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "the time machine icon is nice", "tool": null, "arg": ""}
+{"text": "someone at work told me settings is great", "tool": null, "arg": ""}
+{"text": "which app do i use to read an ebook", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "what is the quicktime app", "tool": "about_app", "arg": "quicktime"}
+{"text": "i need interface builder open", "tool": "open_app", "arg": "interface builder"}
+{"text": "expose open please", "tool": "open_app", "arg": "expose"}
+{"text": "how do i install a font on a mac", "tool": "app_to_use", "arg": "install a font"}
+{"text": "what app can read an ebook", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "do i still need the expos\u00e9 app", "tool": "about_app", "arg": "expos\u00e9"}
+{"text": "start wireless diagnostics up", "tool": "open_app", "arg": "wireless diagnostics"}
+{"text": "was keychain written in objective c", "tool": null, "arg": ""}
+{"text": "i really like bluetooth file exchange", "tool": null, "arg": ""}
+{"text": "what replaced the motion app", "tool": "about_app", "arg": "motion"}
+{"text": "tell me about the logic app", "tool": "about_app", "arg": "logic"}
+{"text": "whats the launchpad app for", "tool": "about_app", "arg": "launchpad"}
+{"text": "launch x11 please", "tool": "open_app", "arg": "x11"}
+{"text": "can i delete the swift playground app or is it for something", "tool": "about_app", "arg": "swift playground"}
+{"text": "can i delete the app store app or is it for something", "tool": "about_app", "arg": "app store"}
+{"text": "can you open final cut for me", "tool": "open_app", "arg": "final cut"}
+{"text": "how can i find a saved password with what came on this mac", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "i had preferences open all morning", "tool": null, "arg": ""}
+{"text": "how do i edit a video on a mac", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "directory access open please", "tool": "open_app", "arg": "directory access"}
+{"text": "remote install mac os x open please", "tool": "open_app", "arg": "remote install mac os x"}
+{"text": "front row was my favourite app", "tool": null, "arg": ""}
+{"text": "i really like apple system profiler", "tool": null, "arg": ""}
+{"text": "get spotlight running", "tool": "open_app", "arg": "spotlight"}
+{"text": "can you open siri for me", "tool": "open_app", "arg": "siri"}
+{"text": "what do i use to erase a usb drive on this mac", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "digital color meter looks different in the new version", "tool": null, "arg": ""}
+{"text": "i need quicktime open", "tool": "open_app", "arg": "quicktime"}
+{"text": "passwords open please", "tool": "open_app", "arg": "passwords"}
+{"text": "what is the final cut pro app", "tool": "about_app", "arg": "final cut pro"}
+{"text": "someone at work told me project builder is great", "tool": null, "arg": ""}
+{"text": "someone at work told me screen sharing is great", "tool": null, "arg": ""}
+{"text": "someone at work told me grab is great", "tool": null, "arg": ""}
+{"text": "who designed dvd player", "tool": null, "arg": ""}
+{"text": "bring dashcode up", "tool": "open_app", "arg": "dashcode"}
+{"text": "was find my written in objective c", "tool": null, "arg": ""}
+{"text": "explain the contacts app to me", "tool": "about_app", "arg": "contacts"}
+{"text": "my dad uses find my friends every day", "tool": null, "arg": ""}
+{"text": "bring font book up", "tool": "open_app", "arg": "font book"}
+{"text": "i need boot camp assistant open", "tool": "open_app", "arg": "boot camp assistant"}
+{"text": "whats ibooks author on a mac", "tool": "about_app", "arg": "ibooks author"}
+{"text": "someone at work told me apple configurator is great", "tool": null, "arg": ""}
+{"text": "open directory utility", "tool": "open_app", "arg": "directory utility"}
+{"text": "whats the grapher app for", "tool": "about_app", "arg": "grapher"}
+{"text": "what is the soundtrack pro app", "tool": "about_app", "arg": "soundtrack pro"}
+{"text": "which app do i use to pick a colour off the screen", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "start print center up", "tool": "open_app", "arg": "print center"}
+{"text": "which app do i use to make a slide show", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "do i already have an app to graph an equation", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "lets have swift playground open", "tool": "open_app", "arg": "swift playground"}
+{"text": "get my photo stream running", "tool": "open_app", "arg": "my photo stream"}
+{"text": "someone at work told me archive utility is great", "tool": null, "arg": ""}
+{"text": "what replaced the colorsync utility app", "tool": "about_app", "arg": "colorsync utility"}
+{"text": "launch settings please", "tool": "open_app", "arg": "settings"}
+{"text": "what do i use to check a disk for errors on this mac", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "launch dvd player please", "tool": "open_app", "arg": "dvd player"}
+{"text": "what do i use to write a letter on this mac", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "what is this interface builder app on my mac", "tool": "about_app", "arg": "interface builder"}
+{"text": "do i still need the task manager app", "tool": "about_app", "arg": "task manager"}
+{"text": "explain the directory access app to me", "tool": "about_app", "arg": "directory access"}
+{"text": "what is the garageband app", "tool": "about_app", "arg": "garageband"}
+{"text": "what do i use to graph an equation on this mac", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "the screenshot icon is nice", "tool": null, "arg": ""}
+{"text": "what does the voicememos app do on a mac", "tool": "about_app", "arg": "voicememos"}
+{"text": "ibooks author open please", "tool": "open_app", "arg": "ibooks author"}
+{"text": "how do i write a letter on a mac", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "fire up pages", "tool": "open_app", "arg": "pages"}
+{"text": "go ahead and launch mission control", "tool": "open_app", "arg": "mission control"}
+{"text": "get ical running", "tool": "open_app", "arg": "ical"}
+{"text": "what is the logic pro app", "tool": "about_app", "arg": "logic pro"}
+{"text": "launch launchpad please", "tool": "open_app", "arg": "launchpad"}
+{"text": "get swift playgrounds running", "tool": "open_app", "arg": "swift playgrounds"}
+{"text": "what is this boot camp assistant app on my mac", "tool": "about_app", "arg": "boot camp assistant"}
+{"text": "hey open quicktime player", "tool": "open_app", "arg": "quicktime player"}
+{"text": "image playground was my favourite app", "tool": null, "arg": ""}
+{"text": "fire up voiceover utility", "tool": "open_app", "arg": "voiceover utility"}
+{"text": "i had find my mac open all morning", "tool": null, "arg": ""}
+{"text": "open photo booth", "tool": "open_app", "arg": "photo booth"}
+{"text": "ichat was my favourite app", "tool": null, "arg": ""}
+{"text": "do i already have an app to find a saved password", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "we talked about directory utility at lunch", "tool": null, "arg": ""}
+{"text": "how can i trim a clip with what came on this mac", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "who designed idisk", "tool": null, "arg": ""}
+{"text": "what replaced the x11 app", "tool": "about_app", "arg": "x11"}
+{"text": "what does the voice memos app do on a mac", "tool": "about_app", "arg": "voice memos"}
+{"text": "do i already have an app to back up my files", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "what is the settings app", "tool": "about_app", "arg": "settings"}
+{"text": "open voiceover utility", "tool": "open_app", "arg": "voiceover utility"}
+{"text": "bring logic up", "tool": "open_app", "arg": "logic"}
+{"text": "start instruments up", "tool": "open_app", "arg": "instruments"}
+{"text": "what is this screenshot app on my mac", "tool": "about_app", "arg": "screenshot"}
+{"text": "system profiler was my favourite app", "tool": null, "arg": ""}
+{"text": "directory utility open please", "tool": "open_app", "arg": "directory utility"}
+{"text": "someone at work told me chess is great", "tool": null, "arg": ""}
+{"text": "can i delete the sherlock app or is it for something", "tool": "about_app", "arg": "sherlock"}
+{"text": "get ichat running", "tool": "open_app", "arg": "ichat"}
+{"text": "open spotlight", "tool": "open_app", "arg": "spotlight"}
+{"text": "get system prefs running", "tool": "open_app", "arg": "system prefs"}
+{"text": "was applescript editor written in objective c", "tool": null, "arg": ""}
+{"text": "the logic pro icon is nice", "tool": null, "arg": ""}
+{"text": "what do i use to record a voice memo on this mac", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "can you open grapher for me", "tool": "open_app", "arg": "grapher"}
+{"text": "get clarisworks running", "tool": "open_app", "arg": "clarisworks"}
+{"text": "whats the best built in app to record a voice memo", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "who designed ibooks author", "tool": null, "arg": ""}
+{"text": "what is the keynote app", "tool": "about_app", "arg": "keynote"}
+{"text": "go ahead and launch bomarchivehelper", "tool": "open_app", "arg": "bomarchivehelper"}
+{"text": "what do i use to make a slide show on this mac", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "someone at work told me x11 is great", "tool": null, "arg": ""}
+{"text": "start games up", "tool": "open_app", "arg": "games"}
+{"text": "whats the wireless diagnostics app for", "tool": "about_app", "arg": "wireless diagnostics"}
+{"text": "i need shortcuts open", "tool": "open_app", "arg": "shortcuts"}
+{"text": "whats the best built in app to trim a clip", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "i want to sign a pdf, what app is that", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "explain the transporter app to me", "tool": "about_app", "arg": "transporter"}
+{"text": "tell me about the ibooks author app", "tool": "about_app", "arg": "ibooks author"}
+{"text": "was audio midi setup written in objective c", "tool": null, "arg": ""}
+{"text": "what replaced the feedback assistant app", "tool": "about_app", "arg": "feedback assistant"}
+{"text": "i learned soundtrack pro at school", "tool": null, "arg": ""}
+{"text": "how can i make a slide show with what came on this mac", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "what happened to the applescript editor app", "tool": "about_app", "arg": "applescript editor"}
+{"text": "lets have iphoto open", "tool": "open_app", "arg": "iphoto"}
+{"text": "what mac app lets me sign a pdf", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "front row open please", "tool": "open_app", "arg": "front row"}
+{"text": "explain the image playground app to me", "tool": "about_app", "arg": "image playground"}
+{"text": "which app do i use to graph an equation", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "whats the stuffit expander app for", "tool": "about_app", "arg": "stuffit expander"}
+{"text": "what app can trim a clip", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "what replaced the siri app", "tool": "about_app", "arg": "siri"}
+{"text": "what is the find my mac app", "tool": "about_app", "arg": "find my mac"}
+{"text": "start dvd player up", "tool": "open_app", "arg": "dvd player"}
+{"text": "someone at work told me games is great", "tool": null, "arg": ""}
+{"text": "who designed wireless diagnostics", "tool": null, "arg": ""}
+{"text": "someone at work told me quicktime player is great", "tool": null, "arg": ""}
+{"text": "archive utility was my favourite app", "tool": null, "arg": ""}
+{"text": "how do i trim a clip on a mac", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "get image playground running", "tool": "open_app", "arg": "image playground"}
+{"text": "do i still need the iphoto app", "tool": "about_app", "arg": "iphoto"}
+{"text": "what app can write a letter", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "whats the disk copy app for", "tool": "about_app", "arg": "disk copy"}
+{"text": "was compressor written in objective c", "tool": null, "arg": ""}
+{"text": "can you open tv for me", "tool": "open_app", "arg": "tv"}
+{"text": "can you open pixelmator pro for me", "tool": "open_app", "arg": "pixelmator pro"}
+{"text": "what app can graph an equation", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "is the mac app store app any use", "tool": "about_app", "arg": "mac app store"}
+{"text": "whats instruments on a mac", "tool": "about_app", "arg": "instruments"}
+{"text": "hey open news", "tool": "open_app", "arg": "news"}
+{"text": "was final cut written in objective c", "tool": null, "arg": ""}
+{"text": "get soundtrack pro running", "tool": "open_app", "arg": "soundtrack pro"}
+{"text": "launch find my please", "tool": "open_app", "arg": "find my"}
+{"text": "appleworks open please", "tool": "open_app", "arg": "appleworks"}
+{"text": "is there an app to convert a heic to jpg on here", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "apple tv came with my first mac", "tool": null, "arg": ""}
+{"text": "explain the dictionary app to me", "tool": "about_app", "arg": "dictionary"}
+{"text": "task manager was my favourite app", "tool": null, "arg": ""}
+{"text": "what does the tv app do on a mac", "tool": "about_app", "arg": "tv"}
+{"text": "go ahead and launch interface builder", "tool": "open_app", "arg": "interface builder"}
+{"text": "what does the ibooks app do on a mac", "tool": "about_app", "arg": "ibooks"}
+{"text": "can you open quicktime player for me", "tool": "open_app", "arg": "quicktime player"}
+{"text": "who designed swift playground", "tool": null, "arg": ""}
+{"text": "my photo stream looks different in the new version", "tool": null, "arg": ""}
+{"text": "fire up logic", "tool": "open_app", "arg": "logic"}
+{"text": "i need swift playground open", "tool": "open_app", "arg": "swift playground"}
+{"text": "fire up audio midi setup", "tool": "open_app", "arg": "audio midi setup"}
+{"text": "what do i use to convert a heic to jpg on this mac", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "can you open games for me", "tool": "open_app", "arg": "games"}
+{"text": "what is the transporter app", "tool": "about_app", "arg": "transporter"}
+{"text": "bring dictionary up", "tool": "open_app", "arg": "dictionary"}
+{"text": "what replaced the expos\u00e9 app", "tool": "about_app", "arg": "expos\u00e9"}
+{"text": "what is the spotlight app", "tool": "about_app", "arg": "spotlight"}
+{"text": "front row looks different in the new version", "tool": null, "arg": ""}
+{"text": "my dad uses instruments every day", "tool": null, "arg": ""}
+{"text": "what app can install a font", "tool": "app_to_use", "arg": "install a font"}
+{"text": "swift playground came with my first mac", "tool": null, "arg": ""}
+{"text": "lets have voice memos open", "tool": "open_app", "arg": "voice memos"}
+{"text": "what mac app lets me graph an equation", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "hey open mac app store", "tool": "open_app", "arg": "mac app store"}
+{"text": "what mac app lets me see what is slowing it down", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "start preferences up", "tool": "open_app", "arg": "preferences"}
+{"text": "someone at work told me voiceover utility is great", "tool": null, "arg": ""}
+{"text": "fire up itunes", "tool": "open_app", "arg": "itunes"}
+{"text": "can i delete the dictionary app or is it for something", "tool": "about_app", "arg": "dictionary"}
+{"text": "hey open journal", "tool": "open_app", "arg": "journal"}
+{"text": "i need stuffit open", "tool": "open_app", "arg": "stuffit"}
+{"text": "i had quicktime player open all morning", "tool": null, "arg": ""}
+{"text": "i need passwords open", "tool": "open_app", "arg": "passwords"}
+{"text": "do i already have an app to read an ebook", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "whats mac app store on a mac", "tool": "about_app", "arg": "mac app store"}
+{"text": "what is this dvd studio pro app on my mac", "tool": "about_app", "arg": "dvd studio pro"}
+{"text": "do i already have an app to convert a heic to jpg", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "fire up boot camp assistant", "tool": "open_app", "arg": "boot camp assistant"}
+{"text": "someone at work told me pixelmator pro is great", "tool": null, "arg": ""}
+{"text": "someone at work told me find my iphone is great", "tool": null, "arg": ""}
+{"text": "start ibooks author up", "tool": "open_app", "arg": "ibooks author"}
+{"text": "which app do i use to move everything to a new computer", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "x11 open please", "tool": "open_app", "arg": "x11"}
+{"text": "my dad uses console every day", "tool": null, "arg": ""}
+{"text": "tell me about the iphoto app", "tool": "about_app", "arg": "iphoto"}
+{"text": "what is the siri app", "tool": "about_app", "arg": "siri"}
+{"text": "can you open grab for me", "tool": "open_app", "arg": "grab"}
+{"text": "whats the internet explorer app for", "tool": "about_app", "arg": "internet explorer"}
+{"text": "how do i check a disk for errors on a mac", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "explain the sherlock app to me", "tool": "about_app", "arg": "sherlock"}
+{"text": "can i delete the clarisworks app or is it for something", "tool": "about_app", "arg": "clarisworks"}
+{"text": "how do i back up my files on a mac", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "can you open clarisworks for me", "tool": "open_app", "arg": "clarisworks"}
+{"text": "what app can erase a usb drive", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "is there an app to edit a video on here", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "what is this my photo stream app on my mac", "tool": "about_app", "arg": "my photo stream"}
+{"text": "someone at work told me phone is great", "tool": null, "arg": ""}
+{"text": "do i already have an app to combine two pdfs", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "do i still need the iweb app", "tool": "about_app", "arg": "iweb"}
+{"text": "i really like stuffit expander", "tool": null, "arg": ""}
+{"text": "what happened to the font book app", "tool": "about_app", "arg": "font book"}
+{"text": "open settings", "tool": "open_app", "arg": "settings"}
+{"text": "can you open digital color meter for me", "tool": "open_app", "arg": "digital color meter"}
+{"text": "can you open apple configurator for me", "tool": "open_app", "arg": "apple configurator"}
+{"text": "lets have spotlight open", "tool": "open_app", "arg": "spotlight"}
+{"text": "launch find my friends please", "tool": "open_app", "arg": "find my friends"}
+{"text": "start iweb up", "tool": "open_app", "arg": "iweb"}
+{"text": "start grapher up", "tool": "open_app", "arg": "grapher"}
+{"text": "bring cpu monitor up", "tool": "open_app", "arg": "cpu monitor"}
+{"text": "do i already have an app to record my screen", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "i had stickies open all morning", "tool": null, "arg": ""}
+{"text": "what happened to the system prefs app", "tool": "about_app", "arg": "system prefs"}
+{"text": "is there an app to resize a photo on here", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "journal open please", "tool": "open_app", "arg": "journal"}
+{"text": "go ahead and launch logic pro", "tool": "open_app", "arg": "logic pro"}
+{"text": "someone at work told me idisk is great", "tool": null, "arg": ""}
+{"text": "can i delete the logic pro app or is it for something", "tool": "about_app", "arg": "logic pro"}
+{"text": "interface builder came with my first mac", "tool": null, "arg": ""}
+{"text": "get dvd studio pro running", "tool": "open_app", "arg": "dvd studio pro"}
+{"text": "was internet explorer written in objective c", "tool": null, "arg": ""}
+{"text": "is the apple configurator app any use", "tool": "about_app", "arg": "apple configurator"}
+{"text": "fire up apple tv", "tool": "open_app", "arg": "apple tv"}
+{"text": "what is this garageband app on my mac", "tool": "about_app", "arg": "garageband"}
+{"text": "i had cpu monitor open all morning", "tool": null, "arg": ""}
+{"text": "explain the news app to me", "tool": "about_app", "arg": "news"}
+{"text": "the process viewer icon is nice", "tool": null, "arg": ""}
+{"text": "tell me about the clarisworks app", "tool": "about_app", "arg": "clarisworks"}
+{"text": "get find my friends running", "tool": "open_app", "arg": "find my friends"}
+{"text": "whats the bomarchivehelper app for", "tool": "about_app", "arg": "bomarchivehelper"}
+{"text": "my dad uses process viewer every day", "tool": null, "arg": ""}
+{"text": "bring instruments up", "tool": "open_app", "arg": "instruments"}
+{"text": "what mac app lets me resize a photo", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "i learned expos\u00e9 at school", "tool": null, "arg": ""}
+{"text": "what app can record a song", "tool": "app_to_use", "arg": "record a song"}
+{"text": "whats text edit on a mac", "tool": "about_app", "arg": "text edit"}
+{"text": "whats screen sharing on a mac", "tool": "about_app", "arg": "screen sharing"}
+{"text": "launch airport utility please", "tool": "open_app", "arg": "airport utility"}
+{"text": "explain the swift playground app to me", "tool": "about_app", "arg": "swift playground"}
+{"text": "open voicememos", "tool": "open_app", "arg": "voicememos"}
+{"text": "is the iweb app any use", "tool": "about_app", "arg": "iweb"}
+{"text": "my dad uses motion every day", "tool": null, "arg": ""}
+{"text": "was apple system profiler written in objective c", "tool": null, "arg": ""}
+{"text": "tell me about the feedback assistant app", "tool": "about_app", "arg": "feedback assistant"}
+{"text": "migration assistant was my favourite app", "tool": null, "arg": ""}
+{"text": "which app do i use to sign a pdf", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "what is the airport setup assistant app", "tool": "about_app", "arg": "airport setup assistant"}
+{"text": "is the process viewer app any use", "tool": "about_app", "arg": "process viewer"}
+{"text": "start chess up", "tool": "open_app", "arg": "chess"}
+{"text": "i really like screenshot", "tool": null, "arg": ""}
+{"text": "open time machine", "tool": "open_app", "arg": "time machine"}
+{"text": "bomarchivehelper was my favourite app", "tool": null, "arg": ""}
+{"text": "what app can record my screen", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "what is this numbers app on my mac", "tool": "about_app", "arg": "numbers"}
+{"text": "phone looks different in the new version", "tool": null, "arg": ""}
+{"text": "apple system profiler open please", "tool": "open_app", "arg": "apple system profiler"}
+{"text": "whats idvd on a mac", "tool": "about_app", "arg": "idvd"}
+{"text": "go ahead and launch screenshot", "tool": "open_app", "arg": "screenshot"}
+{"text": "start find my iphone up", "tool": "open_app", "arg": "find my iphone"}
+{"text": "how can i scan a document with what came on this mac", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "how can i resize a photo with what came on this mac", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "what is this app store app on my mac", "tool": "about_app", "arg": "app store"}
+{"text": "do i already have an app to pick a colour off the screen", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "hey open boot camp", "tool": "open_app", "arg": "boot camp"}
+{"text": "do i already have an app to resize a photo", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "is there an app to move everything to a new computer on here", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "tell me about the boot camp assistant app", "tool": "about_app", "arg": "boot camp assistant"}
+{"text": "tell me about the pixelmator pro app", "tool": "about_app", "arg": "pixelmator pro"}
+{"text": "i learned directory utility at school", "tool": null, "arg": ""}
+{"text": "how can i convert a heic to jpg with what came on this mac", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "whats voiceover utility on a mac", "tool": "about_app", "arg": "voiceover utility"}
+{"text": "do i already have an app to install a font", "tool": "app_to_use", "arg": "install a font"}
+{"text": "can i delete the cpu monitor app or is it for something", "tool": "about_app", "arg": "cpu monitor"}
+{"text": "is there an app to install a font on here", "tool": "app_to_use", "arg": "install a font"}
+{"text": "can i delete the iweb app or is it for something", "tool": "about_app", "arg": "iweb"}
+{"text": "dvd player was my favourite app", "tool": null, "arg": ""}
+{"text": "is there an app to find a saved password on here", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "i want to resize a photo, what app is that", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "hey open game center", "tool": "open_app", "arg": "game center"}
+{"text": "do i already have an app to make a slide show", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "tell me about the logic pro app", "tool": "about_app", "arg": "logic pro"}
+{"text": "how can i move everything to a new computer with what came on this mac", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "whats the best built in app to install a font", "tool": "app_to_use", "arg": "install a font"}
+{"text": "what mac app lets me trim a clip", "tool": "app_to_use", "arg": "trim a clip"}
+{"text": "what replaced the news app", "tool": "about_app", "arg": "news"}
+{"text": "launch screen sharing please", "tool": "open_app", "arg": "screen sharing"}
+{"text": "what does the pixelmator pro app do on a mac", "tool": "about_app", "arg": "pixelmator pro"}
+{"text": "the logic icon is nice", "tool": null, "arg": ""}
+{"text": "is there an app to pick a colour off the screen on here", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "what replaced the apple configurator app", "tool": "about_app", "arg": "apple configurator"}
+{"text": "launch control panel please", "tool": "open_app", "arg": "control panel"}
+{"text": "do i already have an app to make a budget", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "go ahead and launch dvd studio pro", "tool": "open_app", "arg": "dvd studio pro"}
+{"text": "is the grab app any use", "tool": "about_app", "arg": "grab"}
+{"text": "how do i graph an equation on a mac", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "tell me about the front row app", "tool": "about_app", "arg": "front row"}
+{"text": "what does the screen sharing app do on a mac", "tool": "about_app", "arg": "screen sharing"}
+{"text": "i need compressor open", "tool": "open_app", "arg": "compressor"}
+{"text": "whats project builder on a mac", "tool": "about_app", "arg": "project builder"}
+{"text": "what happened to the apple system profiler app", "tool": "about_app", "arg": "apple system profiler"}
+{"text": "get find my mac running", "tool": "open_app", "arg": "find my mac"}
+{"text": "can i delete the itunes app or is it for something", "tool": "about_app", "arg": "itunes"}
+{"text": "tell me about the stickies app", "tool": "about_app", "arg": "stickies"}
+{"text": "i want to combine two pdfs, what app is that", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "the directory access icon is nice", "tool": null, "arg": ""}
+{"text": "go ahead and launch process viewer", "tool": "open_app", "arg": "process viewer"}
+{"text": "go ahead and launch mobileme", "tool": "open_app", "arg": "mobileme"}
+{"text": "who designed interface builder", "tool": null, "arg": ""}
+{"text": "which app do i use to find a saved password", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "tell me about the bluetooth file exchange app", "tool": "about_app", "arg": "bluetooth file exchange"}
+{"text": "how can i edit a video with what came on this mac", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "who designed dvd studio pro", "tool": null, "arg": ""}
+{"text": "open mission control", "tool": "open_app", "arg": "mission control"}
+{"text": "how do i make a budget on a mac", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "i had photo booth open all morning", "tool": null, "arg": ""}
+{"text": "go ahead and launch garageband", "tool": "open_app", "arg": "garageband"}
+{"text": "explain the shortcuts app to me", "tool": "about_app", "arg": "shortcuts"}
+{"text": "go ahead and launch airport setup assistant", "tool": "open_app", "arg": "airport setup assistant"}
+{"text": "i need internet explorer open", "tool": "open_app", "arg": "internet explorer"}
+{"text": "i learned directory access at school", "tool": null, "arg": ""}
+{"text": "what is the digital color meter app", "tool": "about_app", "arg": "digital color meter"}
+{"text": "how do i see what is slowing it down on a mac", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "whats the dvd player app for", "tool": "about_app", "arg": "dvd player"}
+{"text": "is the dvd studio pro app any use", "tool": "about_app", "arg": "dvd studio pro"}
+{"text": "what does the directory access app do on a mac", "tool": "about_app", "arg": "directory access"}
+{"text": "launch feedback assistant please", "tool": "open_app", "arg": "feedback assistant"}
+{"text": "how do i sign a pdf on a mac", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "whats voice memos on a mac", "tool": "about_app", "arg": "voice memos"}
+{"text": "how do i record my screen on a mac", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "get ibooks running", "tool": "open_app", "arg": "ibooks"}
+{"text": "whats testflight on a mac", "tool": "about_app", "arg": "testflight"}
+{"text": "what do i use to scan a document on this mac", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "launch idisk please", "tool": "open_app", "arg": "idisk"}
+{"text": "open wireless diagnostics", "tool": "open_app", "arg": "wireless diagnostics"}
+{"text": "simulator open please", "tool": "open_app", "arg": "simulator"}
+{"text": "the netinfo manager icon is nice", "tool": null, "arg": ""}
+{"text": "i need expos\u00e9 open", "tool": "open_app", "arg": "expos\u00e9"}
+{"text": "lets have tv open", "tool": "open_app", "arg": "tv"}
+{"text": "the soundtrack pro icon is nice", "tool": null, "arg": ""}
+{"text": "what replaced the digital color meter app", "tool": "about_app", "arg": "digital color meter"}
+{"text": "tell me about the simulator app", "tool": "about_app", "arg": "simulator"}
+{"text": "what replaced the pixelmator pro app", "tool": "about_app", "arg": "pixelmator pro"}
+{"text": "whats apple tv on a mac", "tool": "about_app", "arg": "apple tv"}
+{"text": "is the motion app any use", "tool": "about_app", "arg": "motion"}
+{"text": "the airport setup assistant icon is nice", "tool": null, "arg": ""}
+{"text": "how can i erase a usb drive with what came on this mac", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "magnifier looks different in the new version", "tool": null, "arg": ""}
+{"text": "what is this pages app on my mac", "tool": "about_app", "arg": "pages"}
+{"text": "someone at work told me print center is great", "tool": null, "arg": ""}
+{"text": "is the testflight app any use", "tool": "about_app", "arg": "testflight"}
+{"text": "simulator came with my first mac", "tool": null, "arg": ""}
+{"text": "whats the stuffit app for", "tool": "about_app", "arg": "stuffit"}
+{"text": "what replaced the task manager app", "tool": "about_app", "arg": "task manager"}
+{"text": "my dad uses contacts every day", "tool": null, "arg": ""}
+{"text": "what app can resize a photo", "tool": "app_to_use", "arg": "resize a photo"}
+{"text": "what happened to the airport utility app", "tool": "about_app", "arg": "airport utility"}
+{"text": "go ahead and launch shortcuts", "tool": "open_app", "arg": "shortcuts"}
+{"text": "tell me about the archive utility app", "tool": "about_app", "arg": "archive utility"}
+{"text": "whats the best built in app to edit a video", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "whats pages on a mac", "tool": "about_app", "arg": "pages"}
+{"text": "we talked about mission control at lunch", "tool": null, "arg": ""}
+{"text": "which app do i use to write a letter", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "i had mobileme open all morning", "tool": null, "arg": ""}
+{"text": "i learned garageband at school", "tool": null, "arg": ""}
+{"text": "my dad uses transporter every day", "tool": null, "arg": ""}
+{"text": "tell me about the preferences app", "tool": "about_app", "arg": "preferences"}
+{"text": "what does the idisk app do on a mac", "tool": "about_app", "arg": "idisk"}
+{"text": "i had expos\u00e9 open all morning", "tool": null, "arg": ""}
+{"text": "hey open image playground", "tool": "open_app", "arg": "image playground"}
+{"text": "whats the photo booth app for", "tool": "about_app", "arg": "photo booth"}
+{"text": "who designed boot camp assistant", "tool": null, "arg": ""}
+{"text": "whats the itunes app for", "tool": "about_app", "arg": "itunes"}
+{"text": "what do i use to zip a folder on this mac", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "i need directory utility open", "tool": "open_app", "arg": "directory utility"}
+{"text": "what is this compressor app on my mac", "tool": "about_app", "arg": "compressor"}
+{"text": "x11 came with my first mac", "tool": null, "arg": ""}
+{"text": "fire up airport utility", "tool": "open_app", "arg": "airport utility"}
+{"text": "i had control panel open all morning", "tool": null, "arg": ""}
+{"text": "fire up swift playground", "tool": "open_app", "arg": "swift playground"}
+{"text": "airport admin utility came with my first mac", "tool": null, "arg": ""}
+{"text": "what is the screenshot app", "tool": "about_app", "arg": "screenshot"}
+{"text": "lets have itunes open", "tool": "open_app", "arg": "itunes"}
+{"text": "i need airport admin utility open", "tool": "open_app", "arg": "airport admin utility"}
+{"text": "my dad uses grapher every day", "tool": null, "arg": ""}
+{"text": "whats the chess app for", "tool": "about_app", "arg": "chess"}
+{"text": "explain the internet connect app to me", "tool": "about_app", "arg": "internet connect"}
+{"text": "go ahead and launch system preferences", "tool": "open_app", "arg": "system preferences"}
+{"text": "open apple tv", "tool": "open_app", "arg": "apple tv"}
+{"text": "what replaced the compressor app", "tool": "about_app", "arg": "compressor"}
+{"text": "what app can convert a heic to jpg", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "bring settings up", "tool": "open_app", "arg": "settings"}
+{"text": "whats the instruments app for", "tool": "about_app", "arg": "instruments"}
+{"text": "what does the find my mac app do on a mac", "tool": "about_app", "arg": "find my mac"}
+{"text": "is the soundtrack pro app any use", "tool": "about_app", "arg": "soundtrack pro"}
+{"text": "do i still need the feedback assistant app", "tool": "about_app", "arg": "feedback assistant"}
+{"text": "what app can find a saved password", "tool": "app_to_use", "arg": "find a saved password"}
+{"text": "i want to write a letter, what app is that", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "whats the x11 app for", "tool": "about_app", "arg": "x11"}
+{"text": "someone at work told me keychain is great", "tool": null, "arg": ""}
+{"text": "what happened to the archive utility app", "tool": "about_app", "arg": "archive utility"}
+{"text": "explain the photo booth app to me", "tool": "about_app", "arg": "photo booth"}
+{"text": "was expose written in objective c", "tool": null, "arg": ""}
+{"text": "do i still need the grab app", "tool": "about_app", "arg": "grab"}
+{"text": "is the dictionary app any use", "tool": "about_app", "arg": "dictionary"}
+{"text": "bring aperture up", "tool": "open_app", "arg": "aperture"}
+{"text": "i had appleworks open all morning", "tool": null, "arg": ""}
+{"text": "get console running", "tool": "open_app", "arg": "console"}
+{"text": "how do i move everything to a new computer on a mac", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "get archive utility running", "tool": "open_app", "arg": "archive utility"}
+{"text": "i learned voice memos at school", "tool": null, "arg": ""}
+{"text": "mission control came with my first mac", "tool": null, "arg": ""}
+{"text": "what is this stuffit expander app on my mac", "tool": "about_app", "arg": "stuffit expander"}
+{"text": "tell me about the grab app", "tool": "about_app", "arg": "grab"}
+{"text": "is the grapher app any use", "tool": "about_app", "arg": "grapher"}
+{"text": "open magnifier", "tool": "open_app", "arg": "magnifier"}
+{"text": "what happened to the system preferences app", "tool": "about_app", "arg": "system preferences"}
+{"text": "i had project builder open all morning", "tool": null, "arg": ""}
+{"text": "bring app store up", "tool": "open_app", "arg": "app store"}
+{"text": "what mac app lets me back up my files", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "i had feedback assistant open all morning", "tool": null, "arg": ""}
+{"text": "explain the voiceover utility app to me", "tool": "about_app", "arg": "voiceover utility"}
+{"text": "i want to graph an equation, what app is that", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "what is this system prefs app on my mac", "tool": "about_app", "arg": "system prefs"}
+{"text": "which app do i use to make a budget", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "is the console app any use", "tool": "about_app", "arg": "console"}
+{"text": "how can i zip a folder with what came on this mac", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "go ahead and launch project builder", "tool": "open_app", "arg": "project builder"}
+{"text": "how do i record a song on a mac", "tool": "app_to_use", "arg": "record a song"}
+{"text": "what mac app lets me zip a folder", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "go ahead and launch disk copy", "tool": "open_app", "arg": "disk copy"}
+{"text": "open final cut pro", "tool": "open_app", "arg": "final cut pro"}
+{"text": "open airport admin utility", "tool": "open_app", "arg": "airport admin utility"}
+{"text": "wireless diagnostics was my favourite app", "tool": null, "arg": ""}
+{"text": "lets have grapher open", "tool": "open_app", "arg": "grapher"}
+{"text": "bring games up", "tool": "open_app", "arg": "games"}
+{"text": "whats the voiceover utility app for", "tool": "about_app", "arg": "voiceover utility"}
+{"text": "someone at work told me isync is great", "tool": null, "arg": ""}
+{"text": "bring remote desktop up", "tool": "open_app", "arg": "remote desktop"}
+{"text": "what do i use to combine two pdfs on this mac", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "what happened to the mission control app", "tool": "about_app", "arg": "mission control"}
+{"text": "my dad uses ibooks author every day", "tool": null, "arg": ""}
+{"text": "do i already have an app to see what is slowing it down", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "tell me about the quicktime player app", "tool": "about_app", "arg": "quicktime player"}
+{"text": "settings came with my first mac", "tool": null, "arg": ""}
+{"text": "what do i use to edit a video on this mac", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "is there an app to make a slide show on here", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "my dad uses task manager every day", "tool": null, "arg": ""}
+{"text": "what mac app lets me move everything to a new computer", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "what replaced the front row app", "tool": "about_app", "arg": "front row"}
+{"text": "we talked about voice memos at lunch", "tool": null, "arg": ""}
+{"text": "get process viewer running", "tool": "open_app", "arg": "process viewer"}
+{"text": "what does the apple configurator app do on a mac", "tool": "about_app", "arg": "apple configurator"}
+{"text": "i need aperture open", "tool": "open_app", "arg": "aperture"}
+{"text": "is there an app to record my screen on here", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "what do i use to install a font on this mac", "tool": "app_to_use", "arg": "install a font"}
+{"text": "lets have expos\u00e9 open", "tool": "open_app", "arg": "expos\u00e9"}
+{"text": "how can i sign a pdf with what came on this mac", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "what is the imovie app", "tool": "about_app", "arg": "imovie"}
+{"text": "how do i record a voice memo on a mac", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "how can i record a song with what came on this mac", "tool": "app_to_use", "arg": "record a song"}
+{"text": "go ahead and launch imovie", "tool": "open_app", "arg": "imovie"}
+{"text": "what does the remote desktop app do on a mac", "tool": "about_app", "arg": "remote desktop"}
+{"text": "ical was my favourite app", "tool": null, "arg": ""}
+{"text": "go ahead and launch airport admin utility", "tool": "open_app", "arg": "airport admin utility"}
+{"text": "what replaced the console app", "tool": "about_app", "arg": "console"}
+{"text": "what is the console app", "tool": "about_app", "arg": "console"}
+{"text": "can you open chess for me", "tool": "open_app", "arg": "chess"}
+{"text": "do i still need the cpu monitor app", "tool": "about_app", "arg": "cpu monitor"}
+{"text": "iweb came with my first mac", "tool": null, "arg": ""}
+{"text": "what mac app lets me write a letter", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "my dad uses text edit every day", "tool": null, "arg": ""}
+{"text": "hey open printer setup utility", "tool": "open_app", "arg": "printer setup utility"}
+{"text": "go ahead and launch bluetooth file exchange", "tool": "open_app", "arg": "bluetooth file exchange"}
+{"text": "i need dictionary open", "tool": "open_app", "arg": "dictionary"}
+{"text": "i want to check a disk for errors, what app is that", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "hey open clarisworks", "tool": "open_app", "arg": "clarisworks"}
+{"text": "lets have screenshot open", "tool": "open_app", "arg": "screenshot"}
+{"text": "whats apple system profiler on a mac", "tool": "about_app", "arg": "apple system profiler"}
+{"text": "how do i zip a folder on a mac", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "what happened to the soundtrack pro app", "tool": "about_app", "arg": "soundtrack pro"}
+{"text": "tell me about the project builder app", "tool": "about_app", "arg": "project builder"}
+{"text": "what replaced the control panel app", "tool": "about_app", "arg": "control panel"}
+{"text": "someone at work told me cpu monitor is great", "tool": null, "arg": ""}
+{"text": "how do i combine two pdfs on a mac", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "go ahead and launch voicememos", "tool": "open_app", "arg": "voicememos"}
+{"text": "stuffit was my favourite app", "tool": null, "arg": ""}
+{"text": "i really like news", "tool": null, "arg": ""}
+{"text": "start mac app store up", "tool": "open_app", "arg": "mac app store"}
+{"text": "shortcuts came with my first mac", "tool": null, "arg": ""}
+{"text": "we talked about launchpad at lunch", "tool": null, "arg": ""}
+{"text": "hey open preferences", "tool": "open_app", "arg": "preferences"}
+{"text": "lets have project builder open", "tool": "open_app", "arg": "project builder"}
+{"text": "fire up remote install mac os x", "tool": "open_app", "arg": "remote install mac os x"}
+{"text": "explain the boot camp assistant app to me", "tool": "about_app", "arg": "boot camp assistant"}
+{"text": "my dad uses tv every day", "tool": null, "arg": ""}
+{"text": "fire up font book", "tool": "open_app", "arg": "font book"}
+{"text": "open compressor", "tool": "open_app", "arg": "compressor"}
+{"text": "open screen sharing", "tool": "open_app", "arg": "screen sharing"}
+{"text": "i want to install a font, what app is that", "tool": "app_to_use", "arg": "install a font"}
+{"text": "explain the directory utility app to me", "tool": "about_app", "arg": "directory utility"}
+{"text": "bring dvd player up", "tool": "open_app", "arg": "dvd player"}
+{"text": "system preferences open please", "tool": "open_app", "arg": "system preferences"}
+{"text": "get front row running", "tool": "open_app", "arg": "front row"}
+{"text": "what mac app lets me scan a document", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "get phone running", "tool": "open_app", "arg": "phone"}
+{"text": "open journal", "tool": "open_app", "arg": "journal"}
+{"text": "lets have bluetooth file exchange open", "tool": "open_app", "arg": "bluetooth file exchange"}
+{"text": "whats the best built in app to scan a document", "tool": "app_to_use", "arg": "scan a document"}
+{"text": "someone at work told me system preferences is great", "tool": null, "arg": ""}
+{"text": "how can i make a budget with what came on this mac", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "open mobileme", "tool": "open_app", "arg": "mobileme"}
+{"text": "i learned magnifier at school", "tool": null, "arg": ""}
+{"text": "we talked about ical at lunch", "tool": null, "arg": ""}
+{"text": "go ahead and launch motion", "tool": "open_app", "arg": "motion"}
+{"text": "we talked about simulator at lunch", "tool": null, "arg": ""}
+{"text": "lets have mission control open", "tool": "open_app", "arg": "mission control"}
+{"text": "netinfo manager was my favourite app", "tool": null, "arg": ""}
+{"text": "can i delete the migration assistant app or is it for something", "tool": "about_app", "arg": "migration assistant"}
+{"text": "do i already have an app to burn a cd", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "is there an app to erase a usb drive on here", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "i want to make a slide show, what app is that", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "what does the internet explorer app do on a mac", "tool": "about_app", "arg": "internet explorer"}
+{"text": "i really like time machine", "tool": null, "arg": ""}
+{"text": "what replaced the my photo stream app", "tool": "about_app", "arg": "my photo stream"}
+{"text": "fire up ibooks", "tool": "open_app", "arg": "ibooks"}
+{"text": "whats the best built in app to graph an equation", "tool": "app_to_use", "arg": "graph an equation"}
+{"text": "what replaced the time machine app", "tool": "about_app", "arg": "time machine"}
+{"text": "can i delete the internet connect app or is it for something", "tool": "about_app", "arg": "internet connect"}
+{"text": "what happened to the wireless diagnostics app", "tool": "about_app", "arg": "wireless diagnostics"}
+{"text": "fire up internet explorer", "tool": "open_app", "arg": "internet explorer"}
+{"text": "what do i use to make a budget on this mac", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "what is the image playground app", "tool": "about_app", "arg": "image playground"}
+{"text": "whats the best built in app to combine two pdfs", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "i need task manager open", "tool": "open_app", "arg": "task manager"}
+{"text": "which app do i use to record a song", "tool": "app_to_use", "arg": "record a song"}
+{"text": "what is the mobileme app", "tool": "about_app", "arg": "mobileme"}
+{"text": "my dad uses compressor every day", "tool": null, "arg": ""}
+{"text": "i really like boot camp", "tool": null, "arg": ""}
+{"text": "instruments looks different in the new version", "tool": null, "arg": ""}
+{"text": "is there an app to back up my files on here", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "whats the simulator app for", "tool": "about_app", "arg": "simulator"}
+{"text": "who designed boot camp", "tool": null, "arg": ""}
+{"text": "someone at work told me bluetooth file exchange is great", "tool": null, "arg": ""}
+{"text": "can i delete the aperture app or is it for something", "tool": "about_app", "arg": "aperture"}
+{"text": "whats the keychain app for", "tool": "about_app", "arg": "keychain"}
+{"text": "launch printer setup utility please", "tool": "open_app", "arg": "printer setup utility"}
+{"text": "launch pages please", "tool": "open_app", "arg": "pages"}
+{"text": "can i delete the journal app or is it for something", "tool": "about_app", "arg": "journal"}
+{"text": "can i delete the grapher app or is it for something", "tool": "about_app", "arg": "grapher"}
+{"text": "what happened to the contacts app", "tool": "about_app", "arg": "contacts"}
+{"text": "sherlock came with my first mac", "tool": null, "arg": ""}
+{"text": "fire up voicememos", "tool": "open_app", "arg": "voicememos"}
+{"text": "start passwords up", "tool": "open_app", "arg": "passwords"}
+{"text": "whats garageband on a mac", "tool": "about_app", "arg": "garageband"}
+{"text": "i had voicememos open all morning", "tool": null, "arg": ""}
+{"text": "which app do i use to record a voice memo", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "go ahead and launch simulator", "tool": "open_app", "arg": "simulator"}
+{"text": "i need dashcode open", "tool": "open_app", "arg": "dashcode"}
+{"text": "can you open keychain for me", "tool": "open_app", "arg": "keychain"}
+{"text": "what replaced the magnifier app", "tool": "about_app", "arg": "magnifier"}
+{"text": "do i already have an app to record a voice memo", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "whats the audio midi setup app for", "tool": "about_app", "arg": "audio midi setup"}
+{"text": "is the preferences app any use", "tool": "about_app", "arg": "preferences"}
+{"text": "i learned expose at school", "tool": null, "arg": ""}
+{"text": "what app can pick a colour off the screen", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "open feedback assistant", "tool": "open_app", "arg": "feedback assistant"}
+{"text": "go ahead and launch applescript editor", "tool": "open_app", "arg": "applescript editor"}
+{"text": "is the isync app any use", "tool": "about_app", "arg": "isync"}
+{"text": "what mac app lets me burn a cd", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "what replaced the clarisworks app", "tool": "about_app", "arg": "clarisworks"}
+{"text": "launch news please", "tool": "open_app", "arg": "news"}
+{"text": "whats the best built in app to convert a heic to jpg", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "which app do i use to erase a usb drive", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "my dad uses photo booth every day", "tool": null, "arg": ""}
+{"text": "which app do i use to check a disk for errors", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "whats the applescript editor app for", "tool": "about_app", "arg": "applescript editor"}
+{"text": "is there an app to check a disk for errors on here", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "whats the best built in app to record a song", "tool": "app_to_use", "arg": "record a song"}
+{"text": "airport setup assistant looks different in the new version", "tool": null, "arg": ""}
+{"text": "bring apple system profiler up", "tool": "open_app", "arg": "apple system profiler"}
+{"text": "fire up idvd", "tool": "open_app", "arg": "idvd"}
+{"text": "do i already have an app to check a disk for errors", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "i really like dashcode", "tool": null, "arg": ""}
+{"text": "phone open please", "tool": "open_app", "arg": "phone"}
+{"text": "what replaced the settings app", "tool": "about_app", "arg": "settings"}
+{"text": "get appleworks running", "tool": "open_app", "arg": "appleworks"}
+{"text": "launch siri please", "tool": "open_app", "arg": "siri"}
+{"text": "news looks different in the new version", "tool": null, "arg": ""}
+{"text": "can you open iweb for me", "tool": "open_app", "arg": "iweb"}
+{"text": "open netinfo manager", "tool": "open_app", "arg": "netinfo manager"}
+{"text": "what app can sign a pdf", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "whats the best built in app to read an ebook", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "whats passwords on a mac", "tool": "about_app", "arg": "passwords"}
+{"text": "bring swift playgrounds up", "tool": "open_app", "arg": "swift playgrounds"}
+{"text": "my dad uses voicememos every day", "tool": null, "arg": ""}
+{"text": "what is the dvd studio pro app", "tool": "about_app", "arg": "dvd studio pro"}
+{"text": "voiceover utility was my favourite app", "tool": null, "arg": ""}
+{"text": "idvd open please", "tool": "open_app", "arg": "idvd"}
+{"text": "whats chess on a mac", "tool": "about_app", "arg": "chess"}
+{"text": "what does the settings app do on a mac", "tool": "about_app", "arg": "settings"}
+{"text": "which app do i use to convert a heic to jpg", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "who designed screen sharing", "tool": null, "arg": ""}
+{"text": "explain the ibooks author app to me", "tool": "about_app", "arg": "ibooks author"}
+{"text": "i had grapher open all morning", "tool": null, "arg": ""}
+{"text": "the clarisworks icon is nice", "tool": null, "arg": ""}
+{"text": "lets have isync open", "tool": "open_app", "arg": "isync"}
+{"text": "fire up expose", "tool": "open_app", "arg": "expose"}
+{"text": "i really like launchpad", "tool": null, "arg": ""}
+{"text": "what happened to the appleworks app", "tool": "about_app", "arg": "appleworks"}
+{"text": "was print center written in objective c", "tool": null, "arg": ""}
+{"text": "i learned remote install mac os x at school", "tool": null, "arg": ""}
+{"text": "bring logic pro up", "tool": "open_app", "arg": "logic pro"}
+{"text": "start screenshot up", "tool": "open_app", "arg": "screenshot"}
+{"text": "i had siri open all morning", "tool": null, "arg": ""}
+{"text": "lets have app store open", "tool": "open_app", "arg": "app store"}
+{"text": "do i still need the passwords app", "tool": "about_app", "arg": "passwords"}
+{"text": "can you open remote install mac os x for me", "tool": "open_app", "arg": "remote install mac os x"}
+{"text": "i need contacts open", "tool": "open_app", "arg": "contacts"}
+{"text": "do i still need the games app", "tool": "about_app", "arg": "games"}
+{"text": "can you open voice memos for me", "tool": "open_app", "arg": "voice memos"}
+{"text": "i had printer setup utility open all morning", "tool": null, "arg": ""}
+{"text": "cpu monitor open please", "tool": "open_app", "arg": "cpu monitor"}
+{"text": "whats archive utility on a mac", "tool": "about_app", "arg": "archive utility"}
+{"text": "tell me about the ichat app", "tool": "about_app", "arg": "ichat"}
+{"text": "whats the voice memos app for", "tool": "about_app", "arg": "voice memos"}
+{"text": "whats the netinfo manager app for", "tool": "about_app", "arg": "netinfo manager"}
+{"text": "is the remote install mac os x app any use", "tool": "about_app", "arg": "remote install mac os x"}
+{"text": "start colorsync utility up", "tool": "open_app", "arg": "colorsync utility"}
+{"text": "what does the game center app do on a mac", "tool": "about_app", "arg": "game center"}
+{"text": "what does the printer setup utility app do on a mac", "tool": "about_app", "arg": "printer setup utility"}
+{"text": "i need phone open", "tool": "open_app", "arg": "phone"}
+{"text": "how can i combine two pdfs with what came on this mac", "tool": "app_to_use", "arg": "combine two pdfs"}
+{"text": "what mac app lets me install a font", "tool": "app_to_use", "arg": "install a font"}
+{"text": "can you open audio midi setup for me", "tool": "open_app", "arg": "audio midi setup"}
+{"text": "whats the expose app for", "tool": "about_app", "arg": "expose"}
+{"text": "i want to edit a video, what app is that", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "can i delete the audio midi setup app or is it for something", "tool": "about_app", "arg": "audio midi setup"}
+{"text": "what do i use to move everything to a new computer on this mac", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "fire up control panel", "tool": "open_app", "arg": "control panel"}
+{"text": "i want to zip a folder, what app is that", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "go ahead and launch isync", "tool": "open_app", "arg": "isync"}
+{"text": "i had final cut pro open all morning", "tool": null, "arg": ""}
+{"text": "what is this magnifier app on my mac", "tool": "about_app", "arg": "magnifier"}
+{"text": "go ahead and launch task manager", "tool": "open_app", "arg": "task manager"}
+{"text": "can you open keynote for me", "tool": "open_app", "arg": "keynote"}
+{"text": "fire up x11", "tool": "open_app", "arg": "x11"}
+{"text": "what mac app lets me record my screen", "tool": "app_to_use", "arg": "record my screen"}
+{"text": "i really like imovie", "tool": null, "arg": ""}
+{"text": "whats the airport utility app for", "tool": "about_app", "arg": "airport utility"}
+{"text": "how do i burn a cd on a mac", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "what is this applescript editor app on my mac", "tool": "about_app", "arg": "applescript editor"}
+{"text": "is there an app to record a song on here", "tool": "app_to_use", "arg": "record a song"}
+{"text": "whats the best built in app to back up my files", "tool": "app_to_use", "arg": "back up my files"}
+{"text": "lets have aperture open", "tool": "open_app", "arg": "aperture"}
+{"text": "explain the keychain app to me", "tool": "about_app", "arg": "keychain"}
+{"text": "whats the best built in app to pick a colour off the screen", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "lets have stickies open", "tool": "open_app", "arg": "stickies"}
+{"text": "start numbers up", "tool": "open_app", "arg": "numbers"}
+{"text": "open expos\u00e9", "tool": "open_app", "arg": "expos\u00e9"}
+{"text": "do i already have an app to sign a pdf", "tool": "app_to_use", "arg": "sign a pdf"}
+{"text": "app store came with my first mac", "tool": null, "arg": ""}
+{"text": "was mac app store written in objective c", "tool": null, "arg": ""}
+{"text": "the digital color meter icon is nice", "tool": null, "arg": ""}
+{"text": "hey open find my iphone", "tool": "open_app", "arg": "find my iphone"}
+{"text": "what does the aperture app do on a mac", "tool": "about_app", "arg": "aperture"}
+{"text": "what app can zip a folder", "tool": "app_to_use", "arg": "zip a folder"}
+{"text": "fire up final cut pro", "tool": "open_app", "arg": "final cut pro"}
+{"text": "hey open task manager", "tool": "open_app", "arg": "task manager"}
+{"text": "can i delete the find my iphone app or is it for something", "tool": "about_app", "arg": "find my iphone"}
+{"text": "how can i check a disk for errors with what came on this mac", "tool": "app_to_use", "arg": "check a disk for errors"}
+{"text": "do i already have an app to move everything to a new computer", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "what is the print center app", "tool": "about_app", "arg": "print center"}
+{"text": "explain the dashcode app to me", "tool": "about_app", "arg": "dashcode"}
+{"text": "what is the shortcuts app", "tool": "about_app", "arg": "shortcuts"}
+{"text": "get feedback assistant running", "tool": "open_app", "arg": "feedback assistant"}
+{"text": "hey open console", "tool": "open_app", "arg": "console"}
+{"text": "launch ical please", "tool": "open_app", "arg": "ical"}
+{"text": "i need stickies open", "tool": "open_app", "arg": "stickies"}
+{"text": "was idvd written in objective c", "tool": null, "arg": ""}
+{"text": "whats the best built in app to move everything to a new computer", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "is there an app to record a voice memo on here", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "whats the idisk app for", "tool": "about_app", "arg": "idisk"}
+{"text": "what do i use to see what is slowing it down on this mac", "tool": "app_to_use", "arg": "see what is slowing it down"}
+{"text": "start idisk up", "tool": "open_app", "arg": "idisk"}
+{"text": "what does the digital color meter app do on a mac", "tool": "about_app", "arg": "digital color meter"}
+{"text": "ibooks was my favourite app", "tool": null, "arg": ""}
+{"text": "open print center", "tool": "open_app", "arg": "print center"}
+{"text": "what does the find my app do on a mac", "tool": "about_app", "arg": "find my"}
+{"text": "is the numbers app any use", "tool": "about_app", "arg": "numbers"}
+{"text": "whats isync on a mac", "tool": "about_app", "arg": "isync"}
+{"text": "what is this bomarchivehelper app on my mac", "tool": "about_app", "arg": "bomarchivehelper"}
+{"text": "go ahead and launch boot camp", "tool": "open_app", "arg": "boot camp"}
+{"text": "who designed text edit", "tool": null, "arg": ""}
+{"text": "how can i install a font with what came on this mac", "tool": "app_to_use", "arg": "install a font"}
+{"text": "what mac app lets me make a slide show", "tool": "app_to_use", "arg": "make a slide show"}
+{"text": "whats the airport admin utility app for", "tool": "about_app", "arg": "airport admin utility"}
+{"text": "what is the wireless diagnostics app", "tool": "about_app", "arg": "wireless diagnostics"}
+{"text": "whats image playground on a mac", "tool": "about_app", "arg": "image playground"}
+{"text": "grab was my favourite app", "tool": null, "arg": ""}
+{"text": "get game center running", "tool": "open_app", "arg": "game center"}
+{"text": "lets have launchpad open", "tool": "open_app", "arg": "launchpad"}
+{"text": "is the print center app any use", "tool": "about_app", "arg": "print center"}
+{"text": "who designed stuffit", "tool": null, "arg": ""}
+{"text": "what happened to the find my app", "tool": "about_app", "arg": "find my"}
+{"text": "what happened to the pages app", "tool": "about_app", "arg": "pages"}
+{"text": "how can i burn a cd with what came on this mac", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "is the launchpad app any use", "tool": "about_app", "arg": "launchpad"}
+{"text": "whats the stickies app for", "tool": "about_app", "arg": "stickies"}
+{"text": "we talked about apple tv at lunch", "tool": null, "arg": ""}
+{"text": "we talked about airport utility at lunch", "tool": null, "arg": ""}
+{"text": "how do i convert a heic to jpg on a mac", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "open system profiler", "tool": "open_app", "arg": "system profiler"}
+{"text": "do i still need the font book app", "tool": "about_app", "arg": "font book"}
+{"text": "bluetooth file exchange open please", "tool": "open_app", "arg": "bluetooth file exchange"}
+{"text": "hey open iphoto", "tool": "open_app", "arg": "iphoto"}
+{"text": "what is the idvd app", "tool": "about_app", "arg": "idvd"}
+{"text": "what app can edit a video", "tool": "app_to_use", "arg": "edit a video"}
+{"text": "lets have system profiler open", "tool": "open_app", "arg": "system profiler"}
+{"text": "whats the best built in app to burn a cd", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "the imovie icon is nice", "tool": null, "arg": ""}
+{"text": "go ahead and launch expose", "tool": "open_app", "arg": "expose"}
+{"text": "i learned iphoto at school", "tool": null, "arg": ""}
+{"text": "launch dvd studio pro please", "tool": "open_app", "arg": "dvd studio pro"}
+{"text": "someone at work told me numbers is great", "tool": null, "arg": ""}
+{"text": "i want to make a budget, what app is that", "tool": "app_to_use", "arg": "make a budget"}
+{"text": "i want to convert a heic to jpg, what app is that", "tool": "app_to_use", "arg": "convert a heic to jpg"}
+{"text": "what mac app lets me read an ebook", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "what does the screenshot app do on a mac", "tool": "about_app", "arg": "screenshot"}
+{"text": "do i still need the netinfo manager app", "tool": "about_app", "arg": "netinfo manager"}
+{"text": "was dictionary written in objective c", "tool": null, "arg": ""}
+{"text": "lets have my photo stream open", "tool": "open_app", "arg": "my photo stream"}
+{"text": "bring find my mac up", "tool": "open_app", "arg": "find my mac"}
+{"text": "what happened to the dashcode app", "tool": "about_app", "arg": "dashcode"}
+{"text": "contacts was my favourite app", "tool": null, "arg": ""}
+{"text": "i need transporter open", "tool": "open_app", "arg": "transporter"}
+{"text": "launch stickies please", "tool": "open_app", "arg": "stickies"}
+{"text": "is the passwords app any use", "tool": "about_app", "arg": "passwords"}
+{"text": "what app can move everything to a new computer", "tool": "app_to_use", "arg": "move everything to a new computer"}
+{"text": "what happened to the testflight app", "tool": "about_app", "arg": "testflight"}
+{"text": "how do i read an ebook on a mac", "tool": "app_to_use", "arg": "read an ebook"}
+{"text": "explain the imovie app to me", "tool": "about_app", "arg": "imovie"}
+{"text": "someone at work told me my photo stream is great", "tool": null, "arg": ""}
+{"text": "game center was my favourite app", "tool": null, "arg": ""}
+{"text": "launch internet connect please", "tool": "open_app", "arg": "internet connect"}
+{"text": "what happened to the interface builder app", "tool": "about_app", "arg": "interface builder"}
+{"text": "i need boot camp open", "tool": "open_app", "arg": "boot camp"}
+{"text": "i learned numbers at school", "tool": null, "arg": ""}
+{"text": "what replaced the find my friends app", "tool": "about_app", "arg": "find my friends"}
+{"text": "can i delete the dvd player app or is it for something", "tool": "about_app", "arg": "dvd player"}
+{"text": "my dad uses passwords every day", "tool": null, "arg": ""}
+{"text": "how can i record a voice memo with what came on this mac", "tool": "app_to_use", "arg": "record a voice memo"}
+{"text": "my dad uses ibooks every day", "tool": null, "arg": ""}
+{"text": "dictionary came with my first mac", "tool": null, "arg": ""}
+{"text": "i really like spotlight", "tool": null, "arg": ""}
+{"text": "we talked about aperture at lunch", "tool": null, "arg": ""}
+{"text": "my dad uses remote desktop every day", "tool": null, "arg": ""}
+{"text": "what is this directory utility app on my mac", "tool": "about_app", "arg": "directory utility"}
+{"text": "can i delete the photo booth app or is it for something", "tool": "about_app", "arg": "photo booth"}
+{"text": "launch dictionary please", "tool": "open_app", "arg": "dictionary"}
+{"text": "i really like feedback assistant", "tool": null, "arg": ""}
+{"text": "do i still need the mobileme app", "tool": "about_app", "arg": "mobileme"}
+{"text": "is there an app to burn a cd on here", "tool": "app_to_use", "arg": "burn a cd"}
+{"text": "whats the best built in app to write a letter", "tool": "app_to_use", "arg": "write a letter"}
+{"text": "whats the migration assistant app for", "tool": "about_app", "arg": "migration assistant"}
+{"text": "i really like garageband", "tool": null, "arg": ""}
+{"text": "what happened to the imovie app", "tool": "about_app", "arg": "imovie"}
+{"text": "what does the apple tv app do on a mac", "tool": "about_app", "arg": "apple tv"}
+{"text": "explain the airport setup assistant app to me", "tool": "about_app", "arg": "airport setup assistant"}
+{"text": "bring project builder up", "tool": "open_app", "arg": "project builder"}
+{"text": "go ahead and launch final cut", "tool": "open_app", "arg": "final cut"}
+{"text": "is the chess app any use", "tool": "about_app", "arg": "chess"}
+{"text": "what do i use to pick a colour off the screen on this mac", "tool": "app_to_use", "arg": "pick a colour off the screen"}
+{"text": "swift playgrounds came with my first mac", "tool": null, "arg": ""}
+{"text": "tell me about the time machine app", "tool": "about_app", "arg": "time machine"}
+{"text": "go ahead and launch stuffit", "tool": "open_app", "arg": "stuffit"}
+{"text": "what does the spotlight app do on a mac", "tool": "about_app", "arg": "spotlight"}
+{"text": "open migration assistant", "tool": "open_app", "arg": "migration assistant"}
+{"text": "what replaced the journal app", "tool": "about_app", "arg": "journal"}
+{"text": "i learned quicktime at school", "tool": null, "arg": ""}
+{"text": "what mac app lets me erase a usb drive", "tool": "app_to_use", "arg": "erase a usb drive"}
+{"text": "explain the tv app to me", "tool": "about_app", "arg": "tv"}
+{"text": "launch colorsync utility please", "tool": "open_app", "arg": "colorsync utility"}
+{"text": "bring simulator up", "tool": "open_app", "arg": "simulator"}
+{"text": "fire up migration assistant", "tool": "open_app", "arg": "migration assistant"}
+{"text": "what does the expos\u00e9 app do on a mac", "tool": "about_app", "arg": "expos\u00e9"}
+{"text": "launch quicktime please", "tool": "open_app", "arg": "quicktime"}
+{"text": "bring soundtrack pro up", "tool": "open_app", "arg": "soundtrack pro"}
+{"text": "what does the expose app do on a mac", "tool": "about_app", "arg": "expose"}
+{"text": "what happened to the front row app", "tool": "about_app", "arg": "front row"}
+{"text": "i need final cut open", "tool": "open_app", "arg": "final cut"}
+{"text": "what do i use to record my screen on this mac", "tool": "app_to_use", "arg": "record my screen"}

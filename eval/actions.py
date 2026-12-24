@@ -24,6 +24,11 @@ CASES = [
     ("look up laconic in the dictionary", "define_word", "laconic"),
     ("what is the definition of ephemeral", "define_word", "ephemeral"),
     # opening apps
+    ("pull up the terminal app", "open_app", "terminal"),
+    ("what is itunes", "about_app", "itunes"),
+    ("what happened to iphoto", "about_app", "iphoto"),
+    ("which app do i use to combine pdfs", "app_to_use", "combine pdfs"),
+    ("how do i record my screen on my mac", "app_to_use", "record my screen"),
     ("open chrome", "open_app", "chrome"),
     ("launch safari", "open_app", "safari"),
     ("start pixelmator", "open_app", "pixelmator"),

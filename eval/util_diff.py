@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.join(REPO, "app"))
 import tools
 
 FIXED = [
+    "what is itunes", "what happened to iPhoto?", "what does the console app do", "what is system preferences", "what is grapher", "what replaced aperture", "what happened to idvd", "tell me about audio midi setup",
+    "which app do i use to combine pdfs", "how do i record my screen on my mac", "how do i sign a pdf in preview", "which app is best for making slides", "what do i use on a mac to scan a document",
     "calculate 17*23", "calc 2^10", "compute 15% of 80", "math sqrt(144) + 1", "calculate 1/0", "calculate 10 // 3", "calculate -7 % 3",
     "calculate 2 ** -1", "calculate -2**2", "calculate (1+2)*(3+4)", "calculate 0.1 + 0.2", "calculate pi", "calculate 9**9999", "calculate hello",
     "calculate __import__('os')", "calculate 1,000 * 3", "calculate 3 x 4", "calculate 7 / 2", "calculate 2 +", "calculate ((2)", "calculate abs(-5)",
@@ -41,7 +43,7 @@ FIXED = [
     "what time is 3pm pst in tokyo", "convert 3pm pst to tokyo", "15:30 london to new york", "noon utc in vancouver", "midnight est to london", "3:30 p.m. PST in Tokyo", "10pm eastern time in pacific", "9am Asia/Tokyo to Europe/London", "11:59 pm hst to auckland", "12am jst in honolulu", "whats 9am utc in narnia", "13pm pst in tokyo", "days until 2000-01-01", "100 days from now", "3 weeks ago", "2 months after 2026-01-31", "1 month after january 31 2024", "13 months after 2026-01-31", "a week before christmas", "what day of the week was july 4 1976", "what day was 4 july 1976", "day of the week for 29th february 2024", "what day is 2026-02-30", "what day of the week is 2023-02-29", "days between 2026-01-01 and 2026-12-25", "days between 9999-12-31 and 0001-01-01", "days between yesterday and tomorrow", "how many days between july 4 1776 and 2026-07-04", "1 day before 0001-01-01", "999999 years from now", "5 days from tomorrow", "0 days from today", "ten years after 2016-02-29", "days until 2999-12-31", "days until soon", "days until 2026-02-31", "days until dec 25 2999", "days until 4th of july 2999", "days until july 4", "days until feb 30 2999", "days until tomorrow",
     "recall my dog", "forget zebra", "can you please calculate 6*7 for me", "hey calculate 8 + 8", "please convert 10 km to miles",
 ]
-NOT_COMMANDS = ["what is turing", "calculating machines are cool", "roll call", "hash browns are good", "reverse psychology"]
+NOT_COMMANDS = ["what is music", "how do i fix my bike", "how do i cook rice on my mac", "what is motion", "which app should i build next", "what is turing", "calculating machines are cool", "roll call", "hash browns are good", "reverse psychology"]
 SHAPES = {"flip a coin": r"(Heads|Tails)\.", "roll 2d6": r"\d+ \+ \d+ = \d+", "roll a die": r"[1-6]", "roll a d20": r"\d+", "roll d20": r"\d+",
           "random number between 5 and 9": r"[5-9]", "random number from 5-9": r"[5-9]", "make me a password": r".{16}", "generate a strong password of 24 characters": r".{24}",
           "make a uuid": r"[0-9a-f-]{36}", "time in tokyo": r"It is \d+:\d\d [AP]M on \w+ in Tokyo\.", "what day is it": r"It is \w+, \w+ \d+, \d{4}\.",
@@ -56,7 +58,7 @@ MAC_ONLY = ["disk space", "uptime", "how much memory do i have", "cpu load", "wh
             "git status", "git status of nimble", "recent commits", "run the tests", "open prs", "open turing in the editor"]
 
 JS = """
-require(process.argv[1]);
+require(process.argv[1].replace("samantha.js", "macapps.js")); require(process.argv[1]);
 const S = globalThis.Samantha, cases = JSON.parse(process.argv[2]);
 (async () => {
   const out = [];

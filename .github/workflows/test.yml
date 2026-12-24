@@ -183,13 +183,13 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get install -y -q xvfb xclip scrot >/dev/null
       - run: python tests/test_desktop.py
-      - run: python tests/test_navigate.py
       - name: A real app or window (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run -s "-screen 0 1280x860x24" python tests/live_apps.py
       - name: A real app
         if: runner.os != 'Linux'
         run: python tests/live_apps.py
+      - run: python tests/test_navigate.py   # after the picture: its little web server makes macOS ask about the local network
       - uses: actions/upload-artifact@v4
         if: always()
         with:

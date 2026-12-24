@@ -5,9 +5,12 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 # classic apps only say what their controls are through this library, and Windows does not always load it by itself
-try { [Windows.Automation.ClientSettings]::RegisterClientSideProviderAssembly([Reflection.AssemblyName]'UIAutomationClientsideProviders, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35') } catch {}
+try {
+  Add-Type -AssemblyName UIAutomationClientsideProviders
+  [Windows.Automation.ClientSettings]::RegisterClientSideProviders([UIAutomationClientsideProviders.UIAutomationClientSideProviders]::ClientSideProviderDescriptionTable)
+} catch { [Console]::Error.WriteLine("providers: $_") }
 $raw = @{ Edit = "Edit"; RichEdit = "Edit"; RichEdit20W = "Edit"; RICHEDIT50W = "Edit"; RichEditD2DPT = "Edit"; Button = "Button"; ComboBox = "ComboBox" }
-Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, System.Text.StringBuilder s); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
 function No($why) { "NO $why"; exit 0 }
 function Flat($s) { $t = ("$s" -replace '\s+', ' ').Trim(); if ($t.Length -gt 160) { $t.Substring(0, 160) } else { $t } }
 $all = [Windows.Automation.TreeScope]
@@ -45,6 +48,7 @@ switch ($Do) {
       $t = $e.Current.ControlType.ProgrammaticName; $p = $null
       if ($e.Current.IsPassword) { continue }
       if ($e.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$p)) { $p.DocumentRange.GetText(4000) }
+      elseif ($raw["$($e.Current.ClassName)"] -eq "Edit") { $b = New-Object Text.StringBuilder 4001; [void][W.U]::SendMessage([IntPtr]$e.Current.NativeWindowHandle, 13, [IntPtr]4000, $b); "$b" }
       elseif ($t -eq "ControlType.Text" -and $e.Current.Name) { $e.Current.Name }
     }
   }
@@ -53,7 +57,7 @@ switch ($Do) {
     if ($n -lt $items.Count -and $items[$n].Label -eq $B) { $hit = $items[$n] } else { $hit = $items | Where-Object Label -eq $B | Select-Object -First 1 }
     if (-not $hit) { No "gone" }
     $p = $null
-    if ($Do -eq "focus") { Front; $hit.E.SetFocus() }
+    if ($Do -eq "focus") { Front; try { $hit.E.SetFocus() } catch {} }   # a classic app gives its text box the keyboard by itself
     elseif ($hit.E.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke() }
     elseif ($hit.E.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$p)) { $p.Expand() }
     elseif ($hit.E.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select() }

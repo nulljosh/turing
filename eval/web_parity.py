@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(REPO, "eval"))
 from actions import CASES
 
 JS = """
-require(process.argv[1]);
+require(process.argv[1].replace("samantha.js", "macapps.js")); require(process.argv[1]);
 const cases = JSON.parse(process.argv[2]);
 const guard = JSON.parse(process.argv[3]);
 console.log(JSON.stringify([cases.map(c => globalThis.Samantha.route(c)), guard.map(g => globalThis.Samantha.sound(g[0], "", g[1], []))]));

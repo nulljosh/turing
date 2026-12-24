@@ -33,7 +33,7 @@ def parse(out):
     """The helper's list as things on the screen, in the shape tools_navigate.match reads."""
     items = []
     for line in out.splitlines()[1:]:
-        parts = line.split("\t", 3)
+        parts = (line + "\t").split("\t", 3)  # a control with no name ends its line early
         if len(parts) == 4 and parts[0].isdigit():
             items.append({"i": int(parts[0]), "kind": parts[1], "hint": parts[2], "name": parts[3].strip(), "main": parts[1] != "menu"})
     return items

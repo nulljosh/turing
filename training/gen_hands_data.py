@@ -33,6 +33,14 @@ SPEC = [
     ("open_app", ["open {}", "launch {}", "start {}", "open up {}", "fire up {}", "bring up {}", "start up {}", "run {}",
                   "i want {} open", "get {} open", "load up {}"],
      ["boot up {}", "pop open {}", "switch to {}", "let's use {}"], APPS, None),
+    ("open_app", ["open {}", "launch {}", "start {}", "open up {}", "i want {} open", "can you open {}", "bring up {}"],
+     ["boot up {}", "let's use {}", "pop open {}"], MAC_APPS, None),
+    ("about_app", ["what is the {} app", "what is {} for on a mac", "what does {} do on my mac", "tell me about the {} app", "what's the {} app for", "explain the {} app",
+                   "what happened to the {} app", "what replaced the {} app", "do i need the {} app"],
+     ["why do i have the {} app", "is there still a {} app", "what would i use the {} app for"], MAC_APPS, None),
+    ("app_to_use", ["which app do i use to {}", "what app can {}", "what do i use on a mac to {}", "is there an app on this mac to {}", "which mac app lets me {}", "what program do i need to {}",
+                 "how do i {} on a mac", "how can i {} on my mac"],
+     ["what's the right app to {}", "i need to {}, which app", "what on this mac can {}"], MAC_JOBS, None),
     ("open_url", ["go to {}", "visit {}", "pull up {}", "open {}", "browse to {}", "take me to {}", "head to {}", "navigate to {}",
                   "open {} in chrome", "load {}", "swing by {}", "check out {}"],
      ["jump over to {}", "get me to {}", "hop on {}", "bring me to {}"], SITES, None),
@@ -488,7 +496,7 @@ def main():
     from basic_questions import CASES as QUESTIONS
     reserved = {c[0].lower() for c in CASES} | {q[0].lower() for q in QUESTIONS}  # other evals stay unseen
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for name in ("heldout.jsonl", "heldout2.jsonl", "heldout3.jsonl", "heldout4.jsonl", "heldout5.jsonl", "heldout6.jsonl"):  # the blind sets most of all
+    for name in ("heldout.jsonl", "heldout2.jsonl", "heldout3.jsonl", "heldout4.jsonl", "heldout5.jsonl", "heldout6.jsonl", "heldout_macapps.jsonl"):  # the blind sets most of all
         with open(os.path.join(here, "eval", name)) as f:
             reserved |= {json.loads(line)["text"].lower().rstrip(".?!") for line in f if line.strip()}
     train = {k: v for k, v in build(0, 9, seed=7).items() if k.lower().rstrip(".?!") not in reserved}

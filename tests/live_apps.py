@@ -43,6 +43,8 @@ if sys.platform == "linux":
     assert "I can open or press" in got, got
     nav._live["hands"].b.quit()
 else:
+    if sys.platform == "win32":  # an empty desktop at a normal size, for the picture
+        subprocess.run(["powershell", "-NoProfile", "-Command", "try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch {}; (New-Object -ComObject Shell.Application).MinimizeAll()"])
     app = "notepad" if sys.platform == "win32" else "textedit"
     got = say(f"open {app} and look around")
     if "Accessibility" in got:
