@@ -43,11 +43,27 @@ def words():
     return out
 
 
+def someone_else_froze(seen):
+    """Android's own home screen can hang while a test phone starts, and its box covers everything. Presses Wait on it, as a
+    person would. A box about Samantha is left alone, so her own freeze still fails."""
+    box = next((w[0] for w in seen if "isn't responding" in w[0]), "")
+    button = next((w for w in seen if w[0] == "Wait"), None)
+    if not box or not button or box.startswith("Samantha"):
+        return False
+    print("     closed a box: " + box, flush=True)
+    sh("input", "tap", str(button[1]), str(button[2]))
+    time.sleep(2)
+    return True
+
+
 def find(text, wait=15):
     """Where something is on screen, an exact match first, the lowest one on the page."""
     end = time.time() + wait
     while time.time() < end:
         seen = words()
+        if someone_else_froze(seen):
+            end += 5
+            continue
         hit = [w for w in seen if w[0].strip() == text] or [w for w in seen if text.lower() in w[0].lower()]
         if hit:
             return hit[-1]
@@ -205,6 +221,8 @@ tap("Forget this Mac")
 shows("and forget it", "Address")
 crashes = [line for line in adb("logcat", "-d", "-b", "crash").decode(errors="replace").splitlines() if ID in line]
 check("nothing crashed", not crashes)
+froze = [line for line in adb("logcat", "-d", "-b", "events").decode(errors="replace").splitlines() if "am_anr" in line and ID in line]
+check("and nothing froze", not froze)
 print("\n".join(crashes[:20]))
 print(f"{len(failed)} failed")
 sys.exit(1 if failed else 0)
