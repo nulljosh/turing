@@ -35,7 +35,7 @@ A small, private AI that lives on your computer and does things for you. You cal
 
 **From source:** `python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt && ./.venv/bin/python app/chat.py`
 
-Small computer? Put `SAMANTHA_NO_LLM=1` in front and she runs her built-in tools with no model, in about 35 MB of memory.
+Small computer? With less than 2 GB of memory, the Linux install picks a small copy of her model that runs on 500 MB. With `SAMANTHA_NO_LLM=1` in front she runs her built-in tools and no model, in about 35 MB.
 
 ## How good she is
 

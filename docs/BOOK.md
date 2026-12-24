@@ -82,7 +82,7 @@ list your tools
 ## Older or smaller Mac?
 art: cloud
 
-Her full chat model wants about 16 GB of memory. On a smaller or older Mac, a built-in guard keeps the model off so the computer never freezes, and she still answers everything her tools cover.
+Her full chat model wants about 16 GB of memory. Her smallest one, which only picks the right tool, runs on a computer with 500 MB. A built-in guard loads only what fits, so the computer never freezes, and she still answers everything her tools cover.
 
 To run that way on purpose:
 
