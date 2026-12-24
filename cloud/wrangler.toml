@@ -1,0 +1,19 @@
+name = "samantha-code"
+main = "worker.js"
+compatibility_date = "2025-07-01"
+workers_dev = true
+preview_urls = false
+
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "SPENT"
+class_name = "Spent"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Spent"]
