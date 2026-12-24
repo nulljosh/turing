@@ -170,5 +170,17 @@ class MusicByName(unittest.TestCase):
         self.assertEqual(tools.plan("play the song"), [("music", ("play",))])
 
 
+class Directions(unittest.TestCase):
+    """Directions open in Google Maps, with a start only when a real one is named."""
+
+    def test_routes(self):
+        """Either order works, and "from here" leaves the start for Maps to fill in."""
+        url = "https://www.google.com/maps/dir/?api=1&destination=stanley+park"
+        self.assertEqual(tools.plan("directions to stanley park"), [("open_url", (url,))])
+        self.assertEqual(tools.plan("directions to stanley park from here"), [("open_url", (url,))])
+        for said in ("directions from the airport to stanley park", "can you get directions to stanley park from the airport"):
+            self.assertEqual(tools.plan(said), [("open_url", (url + "&origin=the+airport",))])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -138,6 +138,13 @@ def site_search(site, query):
     return SITE_SEARCH[site.lower()] + urllib.parse.quote_plus(query.strip())
 
 
+def directions_url(to, start=""):
+    """The address of directions on Google Maps. No start, or "here", leaves the start for Maps to fill in."""
+    start = "" if re.fullmatch(r"here|my (?:current )?location", start.strip(), re.I) else start.strip()
+    return ("https://www.google.com/maps/dir/?api=1&destination=" + urllib.parse.quote_plus(to.strip())
+            + ("&origin=" + urllib.parse.quote_plus(start) if start else ""))
+
+
 def search_url(query):
     """The address of a web search for this query."""
     return "https://duckduckgo.com/?q=" + urllib.parse.quote_plus(query)

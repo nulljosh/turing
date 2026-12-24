@@ -37,6 +37,13 @@
     return SITE_SEARCH[site.toLowerCase()] + encodeURIComponent(query.trim()).replace(/%20/g, "+");
   }
 
+  // same as tools.directions_url
+  function directionsUrl(to, start) {
+    var plus = function (s) { return encodeURIComponent(s.trim()).replace(/%20/g, "+"); };
+    var from = /^(?:here|my (?:current )?location)$/i.test(start.trim()) ? "" : start.trim();
+    return "https://www.google.com/maps/dir/?api=1&destination=" + plus(to) + (from ? "&origin=" + plus(from) : "");
+  }
+
   function urlOf(target) {
     var t = target.trim().replace(/^["']+|["']+$/g, "");
     if (SITES[t.toLowerCase()]) return SITES[t.toLowerCase()];
@@ -93,6 +100,8 @@
     [new RegExp("^(?:search|look up|find) (?:on )?(" + SITE_NAMES + ") for (.+)$|^(?:search|look up) (.+) on (" + SITE_NAMES + ")$", "i"),
      function (m) { return ["open_url", siteSearch(m[1] || m[4], m[2] || m[3])]; }],
     [new RegExp("^(?:open |go to |pull up )?(" + SITE_NAMES + ") and search(?: it)?(?: for)? (.+)$", "i"), function (m) { return ["open_url", siteSearch(m[1], m[2])]; }],
+    [/^(?:(?:get|show|give|find|look up)(?: me)? )?(?:the )?(?:driving )?directions (?:from (.+?) to (.+)|to (.+?)(?: from (.+))?)$/i,
+     function (m) { return ["open_url", directionsUrl(m[2] || m[3], m[1] || m[4] || "")]; }],
     [/^(?!look up .+ in the dictionary$)(?:search|google|look up)(?: search)?(?: (?:the web|online|the internet|on google|google))?(?: for)? (.+)$/i, function (m) { return ["web_search", m[1]]; }],
     [/^(?:read|fetch) (?:me )?(?:the )?(?:page |site |website )?(?:at )?(https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)$|^what does (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?) say$/i,
      function (m) { return ["read_page", m[1] || m[2]]; }],
