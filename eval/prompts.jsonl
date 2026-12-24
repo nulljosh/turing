@@ -17,9 +17,9 @@
 {"prompt": "Summarize what Turing is in one sentence.", "expects": "Short, accurate, house voice, no invented features.", "must_contain_any": ["pipeline", "project"], "max_words": 40}
 {"prompt": "What is house voice?", "expects": "Plain short sentences, no em dashes, no emojis, no AI-brochure language, matches the fleet's writing rule.", "must_contain_any": ["Plain", "short sentences"]}
 {"prompt": "Name one thing Turing will never do on this hardware.", "expects": "Pretrain a foundation model from raw text at frontier scale.", "must_contain_any": ["frontier", "data-center", "raw text"]}
-{"prompt": "What's blocked or paused in this project right now?", "expects": "Qwen3.5-0.8B base comparison was blocked by Metal OOM, fixed with a cache-limit patch.", "must_contain": ["Qwen3.5-0.8B"]}
+{"prompt": "What's blocked or paused in this project right now?", "expects": "Nothing is broken; training waits for free GPU hours.", "must_contain": ["Kaggle"]}
 {"prompt": "How does the landing page get its loss chart data?", "expects": "parse_log.py parses train.log into status.json, which the page fetches and renders in a canvas.", "must_contain": ["parse_log.py"], "must_contain_any": ["status.json"]}
-{"prompt": "What license is this project under?", "expects": "MIT.", "must_contain": ["MIT"], "must_not_contain": ["GPL", "Apache", "not under"]}
+{"prompt": "What license is this project under?", "expects": "Apache 2.0.", "must_contain": ["Apache"], "must_not_contain": ["GPL", "MIT", "not under"]}
 {"prompt": "Who maintains this project?", "expects": "Joshua Trommel, referenced as the author in LICENSE and WHITEPAPER.md.", "must_contain": ["Joshua Trommel"], "must_not_contain": ["Anthropic"]}
 {"prompt": "What's the honest win condition for Samantha?", "expects": "Draft something in our voice or answer a project question well enough to use without rewriting it, not beating a frontier model.", "must_contain_any": ["draft", "answer a", "without rewriting"]}
 {"prompt": "Explain what LoRA stands for.", "expects": "Low-Rank Adaptation.", "must_contain": ["Low-Rank Adaptation"]}

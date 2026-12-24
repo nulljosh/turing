@@ -1,5 +1,7 @@
 # Progress log
 
+- 2026-12-24: v10.27.1 The iPhone app as Apple wants it: no product names in what Siri reads out, and Apple's own Swift library beside ours in the upload.
+- 2026-12-24: v10.27.0 Windows, Linux and Intel Macs with 4 GB of memory get the same 1.5B tool picker as the Mac: 792 of 900 unseen phrasings right, where the one before got 591. The installers choose one of three sizes by the computer's memory and swap it when run again. The gate takes 13 seconds instead of 32.
 - 2026-12-24: v10.26.3 Her icon is navy with an orange square under the head, on the iPhone, the Mac, Android and the site. This is the build that goes to the App Store.
 - 2026-12-24: v10.26.2 The iPhone, Mac and Android apps match the site again: navy and white, orange with navy text for what you press and say. Teal and raspberry are gone. Homebrew follows each release by one script that waits for its test.
 - 2026-12-24: v10.26.1 No more purple: the iPhone, Mac and Android apps take the site's new colours, teal behind her icon, raspberry for what you press and say, and deep blue at night. `brew install nulljosh/tap/turing` puts her on a Mac or Linux.

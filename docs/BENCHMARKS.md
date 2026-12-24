@@ -29,17 +29,19 @@ The September rows need a Mac with 16 GB to run again.
 
 Both setups failed the word counter, which must count blank lines too, all three times. Ten terminal jobs are harder: 8 of 30 runs today, 12 of 30 with the stricter terminal.
 
-Windows and Linux still use the smaller 0.5B picker from 2026-10-03. It got 395 of 484 unseen phrasings right (82%) and hasn't been run on the sealed requests.
+Windows, Linux and Intel Macs with 4 GB of memory or more run the same 1.5B picker in another file format, from v10.27.0. Smaller computers use a 0.5B one from 2026-10-03, which got 395 of 484 unseen phrasings right (82%) and hasn't been run on the sealed requests.
 
-## On 500 MB of memory
+## Three sizes
 
-A Linux computer with less than 2 GB gets a smaller copy of that picker. Both were given the same 900 unseen phrasings on 2026-12-24, with no rules in front to help, which is why these are lower than the 82% above.
+The installers pick a size by the computer's memory. All three were given the same 900 unseen phrasings on 2026-12-24, with no rules in front to help, which is why the 0.5B ones are lower than the 82% above.
 
-| Picker | File | Right | Most memory it held, with no limit |
-| --- | --- | --- | --- |
-| Full | 531 MB | 591 of 900 (66%) | 766 MB |
-| Small | 283 MB | 563 of 900 (63%) | 419 MB |
+| Picker | Computer | File | Right | Most memory it held, with no limit |
+| --- | --- | --- | --- | --- |
+| 1.5B | 4 GB or more | 861 MB | 792 of 900 (88%) | 1,551 MB |
+| 0.5B | 2 to 4 GB | 531 MB | 591 of 900 (66%) | 766 MB |
+| 0.5B, small | under 2 GB | 283 MB | 563 of 900 (63%) | 419 MB |
 
+The 1.5B takes half to three quarters of a second a request on a four-core computer with no graphics card, and still runs with a hard limit of 1.5 GB. It keeps 43,674 of the model's word pieces, which costs two answers in 900 against the whole list and saves 180 MB. `.github/workflows/sizes.yml` makes and measures it.
 With a hard limit of 350 MB the small one is still as fast, a quarter of a second a request. At 300 MB it takes six seconds.
 
 The small one uses fewer bits per number and keeps 36,192 of the model's 151,936 word pieces: the commonest 20,000 and every one in her tools, code, docs and training phrasings. Keeping the commonest 32,000 alone got 411 right, so her own words matter. `eval/small.py` makes it, `.github/workflows/small.yml` measures it with a hard limit and no swap.
