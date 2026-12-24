@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="Free and private. Watch her use websites and apps, keep your notes, find your files and paint.">
     <meta name="twitter:image" content="https://turing.jaybulb.com/samantha-logo.png?v=2">
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="landing.css?v=9">
+    <link rel="stylesheet" href="landing.css?v=10">
   </head>
   <body id="top">
     <a class="skip" href="#content">Skip to content</a>
@@ -76,10 +76,6 @@
 
     <header class="hero auto computer" id="try">
       <div class="stage-art" aria-hidden="true"></div>
-      <div class="hero-film">
-        <video class="hero-video" src="reel/hero-loop.mp4?v=2" poster="reel/hero-loop.jpg?v=2" autoplay muted loop playsinline preload="auto" aria-label="Samantha using real websites and apps" aria-describedby="hero-desc"></video>
-        <p class="sr" id="hero-desc">The video shows Samantha using real websites and apps. She searches Wikipedia for Alan Turing and finds when he was born, opens python.org and finds the latest version, types into Notepad on Windows, and draws a fox, a coral reef and a lighthouse.</p>
-      </div>
       <div id="desk" class="desk" role="group" aria-label="A small desktop that you and Samantha can both use">
         <div id="desk-space" class="desk-space">
           <div class="hero-copy">
@@ -90,6 +86,14 @@
               <a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a>
               <a class="btn btn-ghost" href="reel/trailer.mp4" data-trailer>Watch the trailer</a>
               <button type="button" class="btn btn-ghost install-app" hidden>Install app</button>
+            </div>
+            <div class="hero-film">
+              <div class="win-bar" aria-hidden="true"><span class="win-title">Samantha at work</span></div>
+              <div class="shot">
+                <video class="hero-video" src="reel/hero-loop.mp4?v=2" poster="reel/hero-loop.jpg?v=2" autoplay muted loop playsinline preload="auto" aria-label="Samantha using real websites and apps" aria-describedby="hero-desc"></video>
+                <i class="crt"></i>
+              </div>
+              <p class="sr" id="hero-desc">The video shows Samantha using real websites and apps. She searches Wikipedia for Alan Turing and finds when he was born, opens python.org and finds the latest version, types into Notepad on Windows, and draws a fox, a coral reef and a lighthouse.</p>
             </div>
           </div>
           <div class="desk-now"><span id="desk-music"></span><span id="desk-timer"></span></div>
@@ -160,9 +164,10 @@
 
       <section id="why" class="band" aria-labelledby="why-h">
         <div class="band-art">
-          <img src="shots/chat-1.webp" alt="The iPhone app: each answer names the tool behind it, like time_in(tokyo) and flip_coin(3)" width="800" height="935" loading="lazy">
-          <img src="shots/chat-2.webp" alt="The same chat in light mode: days_until(christmas) and convert_units(5 miles to km)" width="800" height="935" loading="lazy">
-          <img src="shots/chat-3.webp" alt="She writes a Python function that reverses a string, and says how to call it" width="800" height="935" loading="lazy">
+          <div class="stage-art" aria-hidden="true"></div>
+          <span class="shot"><img src="shots/chat-1.webp" alt="The iPhone app: each answer names the tool behind it, like time_in(tokyo) and flip_coin(3)" width="800" height="935" loading="lazy"></span>
+          <span class="shot"><img src="shots/chat-2.webp" alt="The same chat in light mode: days_until(christmas) and convert_units(5 miles to km)" width="800" height="935" loading="lazy"></span>
+          <span class="shot"><img src="shots/chat-3.webp" alt="She writes a Python function that reverses a string, and says how to call it" width="800" height="935" loading="lazy"></span>
         </div>
         <div class="band-copy">
           <p class="label">Small, on your computer, yours</p>
@@ -202,11 +207,11 @@
           <h2 id="run-h">Every computer you have</h2>
           <p class="body">On a Mac, her bigger brain is about 850 MB and downloads once, in the background.</p>
           <div class="plats">
-            <div class="plat c1"><img src="shots/on-mac.webp?v=2" alt="The Mac app: she writes a Python function and says how to try it" width="1000" height="680" loading="lazy"><b>Mac</b><p>All of her: chat, voice, code, your apps and the web. macOS 13 or later. Her models need Apple silicon and 16 GB.</p><a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a></div>
-            <div class="plat c4"><img src="shots/on-iphone.webp?v=3" alt="The iPhone app, asking before it moves a file on your Mac" width="1000" height="680" loading="lazy"><b>iPhone</b><p>Talk to your Mac from anywhere in the house, or chat with no network. Built from the source for now, not on the App Store yet.</p><a class="btn btn-ghost" href="https://github.com/nulljosh/turing/tree/main/ios">See the iPhone app</a></div>
-            <div class="plat c5"><img src="shots/on-windows.webp" alt="Windows, with words she typed into Notepad herself" width="1000" height="680" loading="lazy"><b>Windows</b><p>In PowerShell. Opens and uses your apps and websites, keeps notes and reminders.</p><pre>irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex</pre></div>
-            <div class="plat c3"><img src="shots/on-linux.webp" alt="Linux, with a website she opened and used herself" width="1000" height="680" loading="lazy"><b>Linux</b><p>In any shell. Uses websites, runs your music, notes and reminders. Not other apps yet.</p><pre>curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh</pre></div>
-            <div class="plat c2 wide"><img src="shots/on-joshuatree.webp" alt="The Joshua Tree desktop with its apps open" width="1200" height="675" loading="lazy"><div><b>Joshua Tree</b><p>An OS written from scratch, with her built in. She opens its apps, takes notes and answers, and a small copy of her runs inside the kernel with the network off.</p><a class="btn btn-ghost" href="https://joshuatree.jaybulb.com">Try Joshua Tree</a></div></div>
+            <div class="plat c1"><span class="shot"><img src="shots/on-mac.webp?v=2" alt="The Mac app: she writes a Python function and says how to try it" width="1000" height="680" loading="lazy"></span><b>Mac</b><p>All of her: chat, voice, code, your apps and the web. macOS 13 or later. Her models need Apple silicon and 16 GB.</p><a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a></div>
+            <div class="plat c4"><span class="shot"><img src="shots/on-iphone.webp?v=3" alt="The iPhone app, asking before it moves a file on your Mac" width="1000" height="680" loading="lazy"></span><b>iPhone</b><p>Talk to your Mac from anywhere in the house, or chat with no network. Built from the source for now, not on the App Store yet.</p><a class="btn btn-ghost" href="https://github.com/nulljosh/turing/tree/main/ios">See the iPhone app</a></div>
+            <div class="plat c5"><span class="shot"><img src="shots/on-windows.webp" alt="Windows, with words she typed into Notepad herself" width="1000" height="680" loading="lazy"></span><b>Windows</b><p>In PowerShell. Opens and uses your apps and websites, keeps notes and reminders.</p><pre>irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex</pre></div>
+            <div class="plat c3"><span class="shot"><img src="shots/on-linux.webp" alt="Linux, with a website she opened and used herself" width="1000" height="680" loading="lazy"></span><b>Linux</b><p>In any shell. Uses websites, runs your music, notes and reminders. Not other apps yet.</p><pre>curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh</pre></div>
+            <div class="plat c2 wide"><span class="shot"><img src="shots/on-joshuatree.webp" alt="The Joshua Tree desktop with its apps open" width="1200" height="675" loading="lazy"></span><div><b>Joshua Tree</b><p>An OS written from scratch, with her built in. She opens its apps, takes notes and answers, and a small copy of her runs inside the kernel with the network off.</p><a class="btn btn-ghost" href="https://joshuatree.jaybulb.com">Try Joshua Tree</a></div></div>
           </div>
           <p class="body">In a terminal, from the source: <code>install/samantha</code> chats, and <code>samantha code</code> writes code in a folder, asking before every change.</p>
           <p class="body"><button type="button" class="btn btn-ghost copy-install" aria-label="Copy the install command for this computer">Copy install command</button></p>
@@ -250,7 +255,7 @@
     <script src="glyphs.js"></script>
     <script src="langs.js"></script>
     <script src="navigate.js?v=2"></script>
-    <script src="hero.js?v=9"></script>
+    <script src="hero.js?v=10"></script>
     <script src="desktop.js?v=2"></script>
     <script src="demo.js?v=12"></script>
     <script src="paint.js" defer></script>

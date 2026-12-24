@@ -1,6 +1,6 @@
 /* Turing landing. It wears the same clothes as the apps: navy or white, soft cards, one accent (cobalt, for anything you
    press or said). The other colours are the cells of the tape in her icon and stay that small. One big colour field:
-   the hero, cobalt under the film and flat violet once the desktop is yours. */
+   the hero's flat violet wallpaper. */
 :root {
   color-scheme: dark;
   /* the tape's cells, white text on every one (4.5 to 1 or better): c1 cobalt, c2 violet, c3 teal, c4 pink, c5 sky */
@@ -78,35 +78,41 @@ section.lit { animation: lit 1.6s ease-out; }
 :root[data-theme="light"] .theme-btn .sun { display: block; }
 :root[data-theme="light"] .theme-btn .moon { display: none; }
 
-/* hero: her desktop, the whole width of the page. "auto": the film of her runs under the headline and melts into cobalt on the
-   left. Without it the desktop is yours, on flat violet. "playing": the trailer fills the same place (hero.js). */
+/* hero: her desktop, the whole width of the page. "auto": the film of her runs in a window under the
+   headline. Without it the desktop is yours. "playing": the trailer fills the same place (hero.js). */
 .hero { position: relative; isolation: isolate; overflow: hidden; --band: var(--c2); background: var(--band); height: max(620px, min(100svh - 60px, 920px)); }
 .stage-art { position: absolute; inset: 0; isolation: isolate; background: var(--band); }
-.stage-art::before, .stage-art::after { content: ""; position: absolute; inset: 0; }
-.stage-art::before { background: radial-gradient(circle, #000, #fff) 0 0 / 6px 6px, linear-gradient(#fff 25%, #000 130%); background-blend-mode: hard-light; filter: contrast(18); mix-blend-mode: multiply; opacity: .22; }
-.stage-art::after { background: repeating-linear-gradient(rgba(7, 10, 28, .16) 0 1px, transparent 1px 4px); }
-.hero.auto { background: var(--c1); }
-.stage-art { transition: opacity .4s; }
-.auto .stage-art { opacity: 0; }
-.hero-film { position: absolute; inset: 0; isolation: isolate; opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
-.auto .hero-film { opacity: 1; visibility: visible; }
-/* multiplied, so a white page under the words turns cobalt and they stay readable whatever she has open */
-.hero-film::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: linear-gradient(90deg, var(--c1) 30%, rgba(255, 255, 255, 0) 60%); }
-.hero-video { position: absolute; right: 0; top: 0; width: 88%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, .4) 26%, #000 56%); mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, .4) 26%, #000 56%); }
-.hero-copy { position: absolute; left: max(4vw, var(--s-3)); top: 50%; width: min(560px, 60%); transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-start; color: #fff; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+/* the old screen look: dots that swell toward the bottom, and scanlines. It goes behind things, on the wallpaper and around the screenshots */
+.stage-art::before, .stage-art::after, .crt, .crt::before, .crt::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.stage-art::before, .crt::before { background: radial-gradient(circle, #000, #fff) 0 0 / 6px 6px, linear-gradient(#fff 25%, #000 130%); background-blend-mode: hard-light; filter: contrast(18); mix-blend-mode: multiply; opacity: .22; }
+.stage-art::after, .crt::after { background: repeating-linear-gradient(rgba(7, 10, 28, .16) 0 1px, transparent 1px 4px); }
+.crt { mix-blend-mode: multiply; }
+.shot { position: relative; isolation: isolate; display: block; overflow: hidden; }
+/* anything with small words in it stays readable: no dots over it, and only faint lines on the film */
+.crt::before { display: none; }
+.crt::after { opacity: .5; }
+.hero.playing .crt { display: none; }
+/* the headline and the film in its window, one centred column on the wallpaper */
+.hero-copy { position: absolute; inset: 0; padding: var(--s-4) var(--s-3) var(--s-3); display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
 .auto .hero-copy, .titled .hero-copy { opacity: 1; visibility: visible; }
+.hero-film { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; aspect-ratio: 16 / 9.75; max-width: 100%; height: 100%; margin-top: var(--s-4); border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--fg); box-shadow: 0 16px 48px rgba(7, 10, 28, .35); overflow: hidden; cursor: pointer; }
+.titled:not(.auto) .hero-film { visibility: hidden; }
+.hero-film .win-bar { flex: none; height: 34px; padding: 0 14px; cursor: pointer; touch-action: auto; }
+.hero-film .shot { flex: 1; min-height: 0; }
+.hero-video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hero .label, .hero .label a { color: #fff; }
-.hero h1 { font-size: clamp(52px, 6.6vw, 108px); line-height: .94; font-weight: 700; letter-spacing: -.045em; margin-top: var(--s-2); }
-.hero .sub { font-size: clamp(17px, 1.5vw, 21px); line-height: 1.5; max-width: 25em; margin-top: var(--s-3); text-wrap: balance; }
-.hero .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--s-4); }
+.hero h1 { font-size: clamp(44px, 5.4vw, 88px); line-height: 1; font-weight: 700; letter-spacing: -.045em; margin-top: 12px; }
+.hero .sub { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; margin-top: 12px; text-wrap: balance; }
+.hero .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
 .hero .btn, .hero .btn:hover { background: rgba(13, 18, 48, .72); border-color: transparent; color: #fff; }
 .hero .btn-solid, .hero .btn-solid:hover { background: #fff; color: #0d1230; }
 .hero-stop { position: absolute; z-index: 3; right: 18px; top: 18px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: rgba(13, 18, 48, .86); color: #fff; font: 600 14px/1 var(--font); cursor: pointer; }
 .hero-stop[hidden] { display: none; }
 .hero-stop:hover { background: #0d1230; }
-.hero.playing .hero-film { z-index: 2; background: #070a1c; }
-.hero.playing .hero-film::after { display: none; }
-.hero.playing .hero-video { width: 100%; object-fit: contain; -webkit-mask-image: none; mask-image: none; }
+.hero.playing .desk, .hero.playing .desk-space, .hero.playing .hero-copy { position: static; }
+.hero.playing .hero-film { position: absolute; inset: 0; z-index: 2; aspect-ratio: auto; max-width: none; margin: 0; border: 0; border-radius: 0; background: #070a1c; visibility: visible; }
+.hero.playing .hero-film .win-bar { display: none; }
+.hero.playing .hero-video { object-fit: contain; }
 .hero.playing .desk { visibility: hidden; }
 
 
@@ -114,8 +120,11 @@ section.lit { animation: lit 1.6s ease-out; }
 .band { --band: var(--card-bg); --band-sub: var(--muted); --band-line: var(--line); margin: var(--s-6) auto 0; width: min(1280px, 100% - 48px); border: 1px solid var(--line); border-radius: 28px; background: var(--band); color: var(--fg); overflow: hidden; }
 .band .label { color: var(--band-sub); }
 .band-art { display: flex; justify-content: center; gap: var(--s-3); padding: var(--s-5) var(--s-3) 0; border-bottom: 1px solid var(--band-line); }
-.band-art img { display: block; flex: 0 1 340px; min-width: 0; height: auto; }
-.band-art { overflow: hidden; }
+.band-art .shot { flex: 0 1 340px; min-width: 0; }
+.band-art .shot img, .band-art .shot video { display: block; width: 100%; height: auto; }
+.band-art { position: relative; overflow: hidden; }
+.band-art .stage-art { --band: var(--c2); }
+.band-art .shot { border-radius: 24px 24px 0 0; }
 .band-copy { text-align: center; padding: var(--s-5) var(--s-3) var(--s-5); }
 .band-copy h2 { font-size: clamp(48px, 8vw, 124px); line-height: .95; }
 .band-copy p:last-child { margin: var(--s-3) auto 0; max-width: 500px; color: var(--band-sub); }
@@ -138,14 +147,15 @@ section.lit { animation: lit 1.6s ease-out; }
 .step > span { display: block; margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--muted); }
 .plats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-5); text-align: left; }
 .plat { display: flex; flex-direction: column; gap: 10px; padding: var(--s-3); border: 1px solid var(--line); border-radius: 24px; background: var(--card-bg); min-width: 0; }
-.plat img { display: block; width: 100%; height: auto; border-radius: 14px; margin-bottom: 8px; background: var(--bg2); }
+.plat .shot { border-radius: 14px; margin-bottom: 8px; background: var(--bg2); }
+.plat .shot img, .plat .shot video { display: block; width: 100%; height: auto; }
 .plat b { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; }
 .plat p { font-size: 16px; line-height: 24px; color: var(--muted); }
 .plat pre { margin: auto 0 0; padding: 12px; border-radius: 12px; background: var(--bg2); color: var(--fg); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .plat .btn { align-self: flex-start; margin-top: auto; }
 .plat.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--s-4); align-items: center; }
 .plat.wide > div { display: grid; gap: 14px; justify-items: start; }
-.plat.wide img { margin: 0; }
+.plat.wide .shot { margin: 0; }
 .c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); } .c4 { --c: var(--c4); } .c5 { --c: var(--c5); }
 
 /* what she does: each tile carries one cell of the tape, and lines you can tap to run in the demo */
@@ -348,18 +358,22 @@ canvas { display: block; }
   .plats, .plat.wide { grid-template-columns: 1fr; }
   .tiles, .langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 900px) {   /* narrow: the film melts downward, and Samantha sits under the desktop */
+@media (min-width: 901px) and (max-height: 800px) {   /* a short laptop screen: the film gets the room */
+  .hero-copy { padding: 18px var(--s-3) 12px; }
+  .hero-copy .label { display: none; }
+  .hero h1 { font-size: 56px; margin-top: 0; }
+  .hero .sub { margin-top: 8px; }
+  .hero .cta { margin-top: 14px; }
+  .hero-film { margin-top: 18px; }
+}
+@media (max-width: 900px) {   /* narrow: Samantha sits under the desktop */
   .hero { height: auto; }
   .desk { grid-template: "space" clamp(480px, 62svh, 600px) "dock" auto "sam" 330px / minmax(0, 1fr); }
-  .hero-film { bottom: auto; height: clamp(480px, 62svh, 600px); }
-  .hero-film::after { background: linear-gradient(var(--c1) 58%, rgba(255, 255, 255, 0) 80%); }
-  .hero-video { top: auto; bottom: 0; width: 100%; height: 56%; -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
-  .hero-copy { left: 0; right: 0; top: 0; width: auto; transform: none; padding: 28px 14px 0; align-items: center; text-align: center; }
-  .hero h1 { font-size: clamp(36px, 11.4vw, 96px); }
+  .hero-copy { padding: 24px 12px 0; }
+  .hero-film { width: 100%; height: auto; margin-top: 20px; }
+  .hero h1 { font-size: clamp(36px, 11.4vw, 88px); }
   .tries, .auto .sam .tries { display: none; }
   .win-paint { left: 4%; top: 12px; width: 92%; }
-  .hero .sub { margin-top: var(--s-2); }
-  .hero .cta { justify-content: center; margin-top: var(--s-3); }
   .hero .cta { gap: 8px; }
   .hero .cta .btn { padding: 0 15px; font-size: 15px; }
   .hero .install-app { display: none; }
@@ -367,8 +381,7 @@ canvas { display: block; }
   .sam { margin: 0 8px 12px; }
   .hero.playing { aspect-ratio: 16 / 9; }
   .hero.playing .hero-film { height: 100%; }
-  .hero.playing .hero-video { height: 100%; }
-  .hero.playing .desk { display: none; }
+  .hero.playing .desk { display: block; height: 0; }
   .hero-stop { top: 8px; right: 8px; min-height: 36px; }
   .hero.full .desk { grid-template-rows: minmax(0, 1fr) auto 42%; }
 }
@@ -390,7 +403,7 @@ canvas { display: block; }
   .plat b { font-size: 28px; }
   .tile { min-height: 0; }
   .band-art { gap: 12px; padding: var(--s-4) var(--s-2) 0; }
-  .band-art img:nth-child(3) { display: none; }
+  .band-art .shot:last-child { display: none; }
   #desk-vol, .desk-file { display: none; }
   .win-keys button { min-height: 38px; }
   .win-sum { min-height: 36px; font-size: 26px; }

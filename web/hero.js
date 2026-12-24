@@ -1,5 +1,5 @@
 // The top of the page is her desktop, in one of three states:
-//   auto     the film runs behind the headline (reel/hero-loop.mp4, cut from the trailer by trailer/film/render.py --loop) and
+//   auto     the film runs in a window under the headline (reel/hero-loop.mp4, cut from the trailer by trailer/film/render.py --loop) and
 //            her chat shows what she was asked in it
 //   yours    you clicked or typed: the film gives way to the working desktop (desktop.js, demo.js)
 //   playing  the whole trailer, with sound, in the same place
