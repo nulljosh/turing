@@ -21,10 +21,10 @@ Docstring, route, its JavaScript twin in `web/samantha.js`, a case in `eval/util
 
 ## Shipping
 - Work on main. Commit subjects start with the area (`picker: ...`, `site: ...`). Watch every workflow after a push and fix a red one first.
-- A release: bump `VERSION` (patch for a fix, minor for an ability, major when a roadmap family's bars all pass), run `python3 scripts/stats.py`, add a line to the top of `docs/PROGRESS.md`, commit `Release vX.Y.Z: what shipped`. GitHub tags and deploys it. Then `./scripts/hf_publish.sh`.
+- A release: bump `VERSION` (patch for a fix, minor for an ability, major when a roadmap family's bars all pass), run `python3 scripts/stats.py`, add a line to the top of `docs/PROGRESS.md`, commit `Release vX.Y.Z: what shipped`. GitHub tags and deploys it. Then `./scripts/hf_publish.sh` and `./scripts/brew_publish.sh`.
 - Keep in step: landing, README, `docs/BENCHMARKS.md`, `docs/ARCHITECTURE.md`.
 - App builds come from `store.yml`: `gui/package.sh` signs the Mac download, `scripts/appstore-ios.sh` the iPhone app.
 - Training: `train.yml` runs one Kaggle round a day. By hand: `gh workflow run train.yml --ref main -f track=coder|practice|picker|agent`. Details in `docs/TRAINING.md`.
 
 ## Look
-The site and the apps: clrs.cc navy or white, soft cards, deep teal for the big fields, raspberry for what you press or said. No purple (Joshua, 2026-12-24). The tape's other colours stay as small as the cells in the icon. No beige, no gradients. Tokens: `web/landing.css`, `ios/App/Theme.swift`, `Look` in `gui/SamanthaGUI.swift`.
+The site and the apps: clrs.cc navy or white, soft cards, navy blue for the big fields, orange with navy text for what you press or said. No purple and no teal fields (Joshua, 2026-12-24). The tape's other colours stay as small as the cells in the icon. No beige, no gradients. Tokens: `web/landing.css`, `ios/App/Theme.swift`, `Look` in `gui/SamanthaGUI.swift`.

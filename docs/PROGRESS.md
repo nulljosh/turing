@@ -1,5 +1,7 @@
 # Progress log
 
+- 2026-12-24: v10.26.3 Her icon is navy with an orange square under the head, on the iPhone, the Mac, Android and the site. This is the build that goes to the App Store.
+- 2026-12-24: v10.26.2 The iPhone, Mac and Android apps match the site again: navy and white, orange with navy text for what you press and say. Teal and raspberry are gone. Homebrew follows each release by one script that waits for its test.
 - 2026-12-24: v10.26.1 No more purple: the iPhone, Mac and Android apps take the site's new colours, teal behind her icon, raspberry for what you press and say, and deep blue at night. `brew install nulljosh/tap/turing` puts her on a Mac or Linux.
 - 2026-12-24: v10.26.0 Samantha runs on a computer with 500 MB of memory. Under 2 GB the Linux install picks a 283 MB copy of her tool picker, which chooses right 563 times in 900 where the full one gets 591. The Android app is a download, the page shows her recorded on Android, Windows, Linux and Joshua Tree, and "open wikipedia and search for Alan Turing" works by name.
 - 2026-12-24: v10.25.2 Pictures get the count right for small groups: five apples and two pears, four kittens, six friends round a fire. Past seven or so she can still be one or two off. A training track for her own small model is ready too (all of Fieldbook, open conversation data, lessons in her voice); its first round waits for free Kaggle hours.

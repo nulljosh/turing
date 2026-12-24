@@ -5,9 +5,9 @@
 A small, private AI that lives on your computer and does things for you. You call her Samantha. Anything that writes, sends or deletes asks first.
 
 [![test](https://github.com/nulljosh/turing/actions/workflows/test.yml/badge.svg)](https://github.com/nulljosh/turing/actions/workflows/test.yml)
-[![release](https://img.shields.io/github/v/release/nulljosh/turing?label=release&color=3352ff)](https://github.com/nulljosh/turing/releases)
-[![model](https://img.shields.io/badge/model-samantha--hands--1.5b-3352ff?logo=huggingface&logoColor=white)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
-[![license](https://img.shields.io/badge/license-Apache%202.0-3352ff)](LICENSE)
+[![release](https://img.shields.io/github/v/release/nulljosh/turing?label=release&color=14508f)](https://github.com/nulljosh/turing/releases)
+[![model](https://img.shields.io/badge/model-samantha--hands--1.5b-14508f?logo=huggingface&logoColor=white)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
+[![license](https://img.shields.io/badge/license-Apache%202.0-14508f)](LICENSE)
 
 [![Samantha looks up Alan Turing on Wikipedia, finds the latest Python, types in Notepad, asks before deleting a file, draws, and answers in six languages](docs/trailer.gif)](https://turing.jaybulb.com)
 
