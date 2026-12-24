@@ -47,7 +47,7 @@ if "as_chat" not in globals():  # run or imported on its own, not bundled above 
     from self_rows import as_chat
 
 SHARES = {"contest": 0.09, "class": 0.09, "python": 0.13, "js": 0.09, "lang": 0.60}  # of the tasks asked
-KEEP = {"contest": 250, "class": 250, "python": 300, "js": 250, "lang": 2000}  # at most this many rows of a kind
+KEEP = {"contest": 250, "class": 250, "python": 300, "js": 250, "lang": 2000, "shell": 450}  # at most this many rows of a kind
 FIXES, FIXES_A_TASK = 1500, 4                                          # fix rows made from her right python answers
 MAX_RATING, MAX_CASES, MAX_ASK, MAX_REPLY = 1400, 12, 2400, 3800       # a longer row would not fit the trainer's window
 LANG_RATING, LANGS_A_PROBLEM = 1200, 4                                  # she is learning the language, not the puzzle
@@ -399,7 +399,7 @@ def check():
         with open(os.path.join(d, "practice-rows.jsonl"), "w") as f:
             f.writelines(json.dumps({"kind": t["kind"], "entry": t.get("entry"), "messages": c}) + "\n" for (t, _), c in zip(rows, chats))
         got, fixes, line = practice_chats(lambda text: False, root=d)
-        assert got == chats and fixes == 0 and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0 lang 0 fix 0)", line
+        assert got == chats and fixes == 0 and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0 lang 0 shell 0 fix 0)", line
         assert len(practice_chats(lambda text: False, {"twice"}, d)[0]) == 1 and practice_chats(lambda text: True, root=d)[0] == []
     print("practice ok")
 

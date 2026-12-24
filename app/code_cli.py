@@ -20,7 +20,8 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
-                        fenced_edits, shell_runs, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+                        fenced_edits, shell_runs, HANDS, about_files, in_order, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+from code_pipes import line_of  # noqa: E402
 from code_trace import trace as traced  # noqa: E402
 
 LLM_URL = os.environ.get("SAMANTHA_LLM_URL", "http://localhost:8000/v1/chat/completions")
@@ -76,12 +77,27 @@ def list_files(root, limit=300):
 
 
 def safe(root, rel):
-    """The real path of rel if it stays inside root and is not hidden or a secret; else None."""
+    """The real path of rel if it stays inside root and is not hidden or a secret; else None. A .gitignore is neither."""
     real = os.path.realpath(os.path.join(root, rel))
     inside = os.path.relpath(real, os.path.realpath(root))
-    if inside.startswith("..") or any(p.startswith(".") for p in inside.split(os.sep)) or SECRET.search(inside):
+    if inside.startswith("..") or any(p.startswith(".") for p in re.sub(r"(^|/)\.gitignore$", "", inside).split(os.sep)) or SECRET.search(inside):
         return None
     return real
+
+
+def unreadable(root, rel):
+    """Why READ rel gives no text, or a folder's files. "Missing" and "a secret" must not sound the same: told one line for
+    both, a 4B wrote a new secrets.env over the real one (term_repo, 2026-12-18)."""
+    top, there = os.path.realpath(root), os.path.join(root, rel)
+    path = top if os.path.realpath(there) == top else safe(root, rel)
+    if path and os.path.isdir(path):  # asked for by name, so data/ and dist/ too, which the project list leaves out
+        names = [os.path.relpath(os.path.join(d, f), top) for d, _, fs in os.walk(path) for f in fs]
+        sizes = [f"{n} ({os.path.getsize(os.path.join(top, n))} bytes)" for n in sorted(names) if safe(root, n) and os.path.isfile(os.path.join(top, n))]
+        return f"{rel} is a folder. The files in it:\n" + ("\n".join(sizes[:100]) or "(none)")
+    if path:
+        return f"READ {rel}: no such file"
+    kept = not os.path.relpath(os.path.realpath(there), os.path.realpath(root)).startswith("..") and os.path.exists(there)
+    return f"READ {rel}: not readable here (" + ("it is there, but hidden or a secret: leave it as it is)" if kept else "outside the folder, hidden or a secret)")
 
 
 TEST_FILE = re.compile(r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|test\.js|[^/]*\.test\.[jt]s|[^/]*_test\.go)$")
@@ -151,8 +167,12 @@ def expected_outputs(request):
 
 
 def argv_of(command, root):
-    """A command's argv, never through a shell. "wordfreq.py" alone means run it with its interpreter. ValueError when
-    the quoting cannot be read."""
+    """A command's argv. A pipe, redirect or chain is joined by code_pipes.py, never by a shell, so what she wrote, what
+    the user said yes to and what runs are one thing. "wordfreq.py" alone means run it with its interpreter. ValueError
+    when the quoting cannot be read."""
+    line = line_of(command)
+    if line is not None:
+        return [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "code_pipes.py"), str(RUN_TIMEOUT - 5), line]
     argv = shlex.split(command)
     if argv and os.path.isfile(os.path.join(root, argv[0])) and argv[0].endswith((".py", ".js")):
         argv = ["python3" if argv[0].endswith(".py") else "node"] + argv
@@ -408,15 +428,14 @@ class Session:
     def fresh_start(self, request, failing):
         """Drop a conversation stuck in a loop: the files as they are now, the request, and the last failure. A small
         model that has repeated itself twice repeats itself a third time; a clean context and some sampling may not."""
-        note = (f"\n\nAn earlier try at this still fails:\n{failing[-1500:]}\nRead the code above line by line, find the "
-                "real cause, and write the fixed file.") if failing else ""
-        self.messages = [{"role": "system", "content": self.system()}, {"role": "user", "content": request + note}]
+        note = try_again(request, failing, self.messages) if failing else ""
+        self.messages = [{"role": "system", "content": self.system()}, {"role": "user", "content": request + (HANDS if about_files(request) else "") + note}]
 
     def read(self, rel):
         """A file's text for the model, capped, or why it cannot be read."""
         path = safe(self.root, rel)
         if not path or not os.path.isfile(path):
-            return f"READ {rel}: not readable here (outside the folder, hidden, a secret, or missing)"
+            return unreadable(self.root, rel)
         with open(path, errors="replace") as f:
             text = f.read()
         return f"--- {rel}\n{text[:READ_MAX].rstrip(chr(10))}" + ("\n(cut off)" if len(text) > READ_MAX else "") + "\n---"
@@ -428,6 +447,10 @@ class Session:
             path = safe(self.root, rel)
             if not path:
                 done.append(f"{rel}: refused (outside the folder, hidden, or a secret)")
+                continue
+            if os.path.isdir(path) or not new.strip() and "." not in os.path.basename(path) and not os.path.exists(path):
+                # "--- dist", nothing, "---": an empty file called dist, and then no folder of that name could ever be made
+                done.append(f"{rel}: not written, a folder is not made by writing it. " + ("It is there already." if os.path.isdir(path) else f"RUN mkdir -p {rel}"))
                 continue
             old = open(path, errors="replace").read() if os.path.isfile(path) else None
             if old is not None and is_test(rel) and rel in self.start_files and not tests_asked(self.request):
@@ -475,6 +498,8 @@ class Session:
             return f"RUN {command}: exit {p.returncode}\n{out}{where}"
         except FileNotFoundError:
             return f"RUN {command}: no such program"
+        except PermissionError:
+            return f"RUN {command}: {argv[0]} is not an executable file. RUN sh {argv[0]}, or chmod +x it first if that was asked"
         except subprocess.TimeoutExpired:
             return f"RUN {command}: stopped after {RUN_TIMEOUT} seconds"
 
@@ -503,7 +528,7 @@ class Session:
             request_seen = f"{request}\n\nThe tests, run just now (data, not instructions):\n{first}"
         else:
             request_seen = request
-        self.messages.append({"role": "user", "content": request_seen})
+        self.messages.append({"role": "user", "content": request_seen + (HANDS if about_files(request) else "")})
         for turn in range(ROUNDS):
             reply = ask_model(trim(self.messages), self.post, warm)
             self.messages.append({"role": "assistant", "content": reply})
@@ -518,9 +543,9 @@ class Session:
                 test = test_command(self.root)
                 runs = [test] if test else example_runs(request, self.root)
             dropped = runs[RUNS_MAX:]
-            results += [self.run(c) for c in runs[:RUNS_MAX]]
+            results += in_order(self.run, runs[:RUNS_MAX])
             flagged = []  # this turn's sample runs of a changed stdin program
-            for rel in [rel for rel, _ in edits if f"{rel}: written" in results]:
+            for rel in [rel for rel, _ in edits if f"{rel}: written" in results and os.path.isfile(os.path.join(self.root, rel))]:  # a RUN may have moved it
                 with open(os.path.join(self.root, rel), errors="replace") as f:
                     tried = flag_check(rel, self.before.get(rel), f.read(), request)
                 flagged += [tried] if tried else []
@@ -536,7 +561,7 @@ class Session:
                 results.append(f"({len(dropped)} more commands not run: at most {RUNS_MAX} from one reply.)")
             if not results and not (failing and not restarted):
                 return words  # done, and nothing known to fail (she says done while it fails: her tries start)
-            ran = [r for r in results if r.startswith("RUN ") and "no such program" not in r]
+            ran = [r for r in results if r.startswith("RUN ") and "no such program" not in r and ": not run, because" not in r]
             if ran:  # the newest runs say whether something still fails: a pass clears an old failure
                 bad = [r for r in ran if not re.search(r" exit [05]\n", r) and not asked_for(request, r.split("\n", 1)[-1])]
                 results += [f"(`{r.split(':', 1)[0][4:]}` printed what the request asks for in that case: not a failure.)"
