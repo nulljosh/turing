@@ -1,9 +1,10 @@
-// The top of the page is her desktop, in one of three states:
+// The top of the page is one display and her chat, in one of three states:
 //   auto     the film runs in a window under the headline (reel/hero-loop.mp4, cut from the trailer by trailer/film/render.py --loop) and
 //            her chat shows what she was asked in it
-//   yours    you clicked or typed: the film gives way to the working desktop (desktop.js, demo.js)
+//   yours    you clicked or typed: the chat is yours, and the film gives way to what she does the moment she does something
+//            (hero has the class "showing": display.js, demo.js)
 //   playing  the whole trailer, with sound, in the same place
-// After a quiet while the film takes over again. Your windows and your chat are kept, and the next click brings them back.
+// After a quiet while the film takes over again. Her last screen and your chat are kept, and the next click brings them back.
 (function () {
   var QUIET = 20000, WRITING = 45000;   // how long nothing has to happen before the film returns; longer in the middle of a sentence
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
@@ -37,7 +38,7 @@
 
   // ---- whose turn it is ----
   function touch() { last = Date.now(); }
-  function yours() { touch(); if (!has('auto')) return false; hero.classList.remove('auto'); v.pause(); return true; }
+  function yours() { touch(); if (!has('auto')) return false; hero.classList.remove('auto'); if (has('showing')) v.pause(); return true; }
   function auto() {
     if (live || has('playing')) return;
     var a = document.activeElement; if (a && hero.contains(a) && a.id !== 'demo-full') a.blur();   // or a phone would keep its keyboard up over the film
@@ -58,14 +59,14 @@
   ['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach(function (n) { hero.addEventListener(n, touch, { passive: true }); });
   document.addEventListener('visibilitychange', touch);
   // demo.js: she is answering, or she is the real one on this Mac
-  window.SamanthaStage = { yours: yours, busy: function (on) { busy = on; touch(); }, live: function () { live = true; hero.classList.remove('auto'); v.pause(); } };
+  window.SamanthaStage = { yours: yours, busy: function (on) { busy = on; touch(); }, shown: function () { if (!has('auto') && !has('playing')) v.pause(); }, live: function () { live = true; hero.classList.remove('auto'); v.pause(); } };
 
   // ---- the film ----
   if (still) { v.removeAttribute('autoplay'); v.pause(); show(1); } else { play(); show(0); }
   v.addEventListener('timeupdate', function () { if (has('auto') && !has('playing')) show(cueAt(v.currentTime)); });
   if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
     seen = e[0].isIntersecting;
-    if (has('playing') || still || !has('auto')) return;
+    if (has('playing') || still || (has('showing') && !has('auto'))) return;
     if (seen) play(); else v.pause();
   }).observe(hero);
 

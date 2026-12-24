@@ -1,6 +1,6 @@
 // The page's own small switches: the version numbers, the theme button, the right download for this computer, the
 // installable app, the copy button. A file, not inline, so _headers can refuse every inline script.
-fetch('stats.json').then(function(r){return r.json()}).then(function(s){if(s&&s.version){document.getElementById('footver').textContent='v'+s.version;document.getElementById('herover').textContent='v'+s.version}var t=s&&s.measured&&s.measured.tools&&s.measured.tools.after;if(t)document.querySelectorAll('[data-stat=tools]').forEach(function(e){e.textContent=t})}).catch(function(){});
+fetch('stats.json').then(function(r){return r.json()}).then(function(s){if(s&&s.version){document.getElementById('footver').textContent='v'+s.version;}var t=s&&s.measured&&s.measured.tools&&s.measured.tools.after;if(t)document.querySelectorAll('[data-stat=tools]').forEach(function(e){e.textContent=t})}).catch(function(){});
 document.getElementById("theme-toggle").addEventListener("click",function(){setTheme(document.documentElement.getAttribute("data-theme")==="light"?"dark":"light",true)});
 (function(){var u=navigator.userAgent,p=navigator.platform||"",label=null;
 if(/Android|iPhone|iPad/i.test(u))label="Get it on a computer";else if(/Win/i.test(p))label="Run on Windows";else if(/Linux|X11/i.test(p+u)&&!/Mac/i.test(p))label="Run on Linux";

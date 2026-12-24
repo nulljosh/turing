@@ -3,7 +3,7 @@
 # dependencies = ["playwright"]
 # ///
 """Does the landing page demo actually work? Headless Chromium types real
-commands into the page and checks what she says and what her desktop
+commands into the page and checks what she says and what her display
 shows. Fails on any console error. Never opens a visible browser.
 
 Run: eval/web_demo.py [url=http://localhost:8799] [--shots DIR]      (PW_CHANNEL=chrome uses the Chrome already here)
@@ -59,9 +59,9 @@ STEPS = [
     ("paint the mona lisa as a mosaic", "mosaic", lambda p: p.wait_for_function("() => document.getElementById('paint-title').textContent === 'Mona Lisa'", timeout=8000) is not None),
     ("paint the eniac", "ENIAC", lambda p: p.wait_for_function("() => document.getElementById('paint-title').textContent === 'The ENIAC'", timeout=8000) is not None),
     ("dark mode", "Lights off.", lambda p: p.evaluate("document.documentElement.dataset.theme") == "dark"),
-    ("scroll to the questions", "Scrolled to Questions.", lambda p: p.evaluate("window.scrollY") > 200),
+    ("scroll to the questions", "Scrolled to Nosy questions.", lambda p: p.evaluate("window.scrollY") > 200),
     ("go to github", "Opened https://github.com", None),
-    ("hide the questions", "Hid Questions", lambda p: p.evaluate("[...document.querySelectorAll('section')].filter(s => s.style.display === 'none').length") == 1),
+    ("hide the questions", "Hid Nosy questions", lambda p: p.evaluate("[...document.querySelectorAll('section')].filter(s => s.style.display === 'none').length") == 1),
     # a website or an app from plain words, one plan and one yes; every Mac app since 2001; five more languages
     ("what is itunes", "Use Music now.", None),
     ("which app do i use to combine pdfs", "Preview.", None),
@@ -130,49 +130,29 @@ def api_checks():
     return bad
 
 
-# the desktop belongs to no system, so every system's own names for an app open the same window
-DESKTOP_STEPS = [("in notepad, type hello", 'Typed "hello" into Notepad'), ("open paint", "Opened Paint"), ("open file explorer", "Opened File Explorer"), ("open safari", "Opened Safari"),
+# the display belongs to no system, so every system's own names for a thing work
+DESKTOP_STEPS = [("in notepad, type hello", 'Typed "hello" into Notepad'), ("open paint", "that opens Paint"), ("open file explorer", "Opened File Explorer"), ("open safari", "that opens Safari"),
                  ("show me windows", "Mac, Windows, Linux and Joshua Tree")]
 
 
-def use_desktop(page):
-    """The visitor's own hands on the desktop: (what was tried, did it work)."""
-    space = page.locator("#desk-space")
-    page.evaluate("document.querySelectorAll('#desk-space .win-x').forEach(b => b.click())")
-    page.click('.app[data-app="Calculator"]')
-    page.locator("#win-Calculator .win-body").focus()
-    page.keyboard.type("12*12=")
-    yield "calculator, typed", page.inner_text("#win-Calculator .win-sum") == "144"
-    page.keyboard.type("+=")
-    yield "calculator, half a sum stays put", page.inner_text("#win-Calculator .win-sum") == "144+"
-    page.click("#win-Calculator .win-x")
-    yield "a window closes", page.locator("#win-Calculator").count() == 0
-    page.click('.app[data-app="Notes"]')
-    page.click("#win-Notes .win-paper")
-    page.keyboard.type("<b>bold</b> <img src=x onerror=alert(5)>")
-    yield "notes keep markup as text", "<img src=x" in page.inner_text("#win-Notes .win-paper") and page.locator("#win-Notes img, #win-Notes b").count() == 0
-    page.click("#win-Notes .win-x")
-    page.click('.app[data-app="Notes"]')
-    yield "a note is still there after closing", "<b>bold</b>" in page.inner_text("#win-Notes .win-paper")
-    page.click("#win-Notes .win-x")
-    page.click('.app[data-app="Terminal"]')
-    for line, want in (("cd Documents", "~/Documents $"), ("cat todo.md", "knowledge to 60"), ("cd ../../..", "No folder called"), ("cat ../../etc/passwd", "No file called"), ("constructor", ""), ("what is 17*23", "391")):
-        page.fill("#win-Terminal .win-field", line)
-        page.press("#win-Terminal .win-field", "Enter")
-        page.wait_for_timeout(700 if want else 4000)
-        yield f"terminal: {line}", want in page.inner_text("#win-Terminal")
-    page.click("#win-Terminal .win-x")
-    page.click('.app[data-app="Files"]')
-    page.click("#win-Files >> text=Documents")
-    page.click("#win-Files >> text=ideas.txt")
-    yield "a file opens from its folder", "three-value weights" in page.inner_text("#win-Text")
-    box = page.locator("#win-Text .win-title").bounding_box()
-    page.mouse.move(box["x"] + 5, box["y"] + 5)
-    page.mouse.down()
-    page.mouse.move(box["x"] + 3000, box["y"] + 3000, steps=4)
-    page.mouse.up()
-    a, b = page.locator("#win-Text").bounding_box(), space.bounding_box()
-    yield "a window can't be dragged off the desktop", a["x"] + a["width"] <= b["x"] + b["width"] + 1 and a["y"] < b["y"] + b["height"]
+def on_display(page):
+    """One display and one chat: each thing she does takes the display, and there is nothing else to click."""
+    shown = lambda: page.inner_text("#screen")
+    for said, want in (("what is 12*12", "144"), ("in notes, type <b>bold</b> <img src=x onerror=alert(5)>", "<img src=x"), ("show me the files in ~/Documents", "todo.md"),
+                       ("read the file ~/Documents/todo.md", "knowledge to 60"), ("play some music", "Playing now"), ("write a python function that reverses a string", "def ")):
+        ask(page, said)
+        page.wait_for_timeout(300)
+        yield f"{said} -> {want}", want in shown() and page.is_visible("#screen") and not page.is_visible(".hero-video")
+    yield "markup on the display stays text", page.locator("#screen-body img, #screen-body b:not(.nav-title)").count() == 0
+    before = shown()
+    ask(page, "set the volume to 20")
+    yield "the volume leaves the display alone", shown() == before
+    ask(page, "paint the mona lisa")
+    page.wait_for_timeout(1500)
+    yield "a painting takes the display", page.is_visible("#paint-c") and not page.is_visible("#screen-body")
+    box, view = page.locator("#paint-c").bounding_box(), page.locator("#screen").bounding_box()
+    yield "the painting fits the display", box["y"] >= view["y"] and box["y"] + box["height"] <= view["y"] + view["height"] + 1
+    yield "no dock, no icons, no windows", page.locator(".dock, .app, .desk-icon, .win-x").count() == 0
 
 
 def ask(page, text):
@@ -214,9 +194,9 @@ def main():
                     ok = want.lower() in said.lower() and sane(said)
                     failed += not ok
                     print(f"[{'PASS' if ok else 'FAIL'}] desktop: {text!r} -> {said[:90]!r}")
-                for tried, ok in use_desktop(page):
+                for tried, ok in on_display(page):
                     failed += not ok
-                    print(f"[{'PASS' if ok else 'FAIL'}] by hand: {tried}")
+                    print(f"[{'PASS' if ok else 'FAIL'}] display: {tried}")
             wide = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
             print(f"[{'FAIL' if wide else 'PASS'}] {name}: no sideways scroll")
             failed += wide

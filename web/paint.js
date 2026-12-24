@@ -30,7 +30,6 @@ function load(src, name, finish) {
     c.style.aspectRatio = w + ' / ' + h;
     const titleEl = document.getElementById('paint-title');
     titleEl.textContent = name;
-    titleEl.style.display = 'inline';
     document.getElementById('desk-space').classList.add('painting');
     paint();
   };
