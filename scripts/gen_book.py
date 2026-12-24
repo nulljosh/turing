@@ -18,10 +18,10 @@ SOURCE = os.path.join(ROOT, "docs", "BOOK.md")
 OUT = os.path.join(ROOT, "web", "book", "index.html")
 DOCS = "https://github.com/nulljosh/turing/tree/main/docs"
 MAX_WORDS = 80
-# the brand kit (brand/tokens.css): navy lines, one orange, and the four small colours of her tape
-INK, NAVY, SKY, BLUE, ORANGE = "#00203f", "#0f3f73", "#b5d7f6", "#56a3e8", "#ff9a3d"
-TEAL, YELLOW, CORAL, WHITE = "#35bfb8", "#f8d03c", "#f47a6a", "#fff"
-PANELS = ["#d6eafc", "#ffdc3d", "#c4f0eb", "#ffd0c9", "#e4f1fd"]  # a light tint behind each drawing, in turn
+# the brand kit (brand/tokens.css) made soft for a picture book: pastel fills, a gentle navy line, nothing harsh
+INK, NAVY, SKY, BLUE, ORANGE = "#1c3d66", "#2a5a92", "#cfe4f8", "#8cc0f0", "#ffb877"
+TEAL, YELLOW, CORAL, WHITE = "#86d8d1", "#ffe48a", "#f8a99d", "#fff"
+PANELS = ["#e6f1fc", "#fff2b3", "#dcf4f1", "#ffe3de", "#eef5fd"]  # a light tint behind each drawing, in turn
 
 
 def star(cx, cy, r):
@@ -98,7 +98,7 @@ def svg(name, size=""):
     if os.path.exists(os.path.join(PAINTED, name + ".webp")):
         return f'<img class="art{size} painted" src="../book-art/{name}.webp" alt="" loading="lazy" decoding="async">'
     return (f'<svg class="art{size}" viewBox="0 0 120 120" aria-hidden="true" focusable="false" fill="none" stroke="{INK}" '
-            f'stroke-width="4" stroke-linejoin="round" stroke-linecap="round">{ART[name]}</svg>')
+            f'stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">{ART[name]}</svg>')
 
 
 def pages(text):
@@ -127,8 +127,8 @@ def leaf(inner, cls="", back=""):
 CSS = f"""
 @font-face {{ font-family: "Samantha Sans"; src: url(../fonts/SamanthaSans-Medium.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }}
 @font-face {{ font-family: "Samantha Sans"; src: url(../fonts/SamanthaSans-Semibold.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }}
-:root {{ --desk: {SKY}; --ink: {INK}; --paper: #fff; --muted: #46617c; --cover: {NAVY}; color-scheme: light dark; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --desk: #001a35; }} body {{ color: #f0f6fc; }} }}
+:root {{ --desk: {SKY}; --ink: {INK}; --paper: #fff; --muted: #5a7391; --soft: 0 10px 28px rgba(28, 61, 102, .13); --cover: {NAVY}; color-scheme: light dark; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --desk: #14294a; }} body {{ color: #f0f6fc; }} }}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; height: 100%; }}
 body {{ background: var(--desk); font-family: "Samantha Sans", system-ui, sans-serif; overflow: hidden; }}
@@ -141,25 +141,25 @@ main {{ min-height: 100%; display: flex; flex-direction: column; align-items: ce
 /* never trust backface-visibility alone (WebKit can flatten 3D): each side is hidden outright, swapped at the half-way point of the turn */
 .face, .back {{ transition: visibility 0s .42s; }}
 .leaf:not(.turned) .back, .leaf.turned .face {{ visibility: hidden; }}
-.face, .back {{ position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 3px solid var(--ink);
-  border-radius: 4px 14px 14px 4px; background: var(--paper); color: var(--ink); overflow: hidden; }}
-.face {{ box-shadow: 6px 8px 0 var(--ink); display: flex; flex-direction: column; padding: 7% 8% 5%; font-size: clamp(14px, calc(var(--w) * .043), 22px); line-height: 1.45; }}
-.back {{ transform: rotateY(180deg); border-radius: 14px 4px 4px 14px;
+.face, .back {{ position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 2.5px solid var(--ink);
+  border-radius: 8px 26px 26px 8px; background: var(--paper); color: var(--ink); overflow: hidden; }}
+.face {{ box-shadow: var(--soft); display: flex; flex-direction: column; padding: 7% 8% 5%; font-size: clamp(14px, calc(var(--w) * .043), 22px); line-height: 1.45; }}
+.back {{ transform: rotateY(180deg); border-radius: 26px 8px 8px 26px;
   background: radial-gradient(circle, {SKY} 1.5px, transparent 1.6px) 0 0 / 22px 22px, var(--paper); }}
-.back .spread {{ position: absolute; inset: 7%; border: 3px solid var(--ink); border-radius: 12px; display: grid; place-items: center; overflow: hidden; }}
+.back .spread {{ position: absolute; inset: 7%; border: 2.5px solid var(--ink); border-radius: 24px; display: grid; place-items: center; overflow: hidden; }}
 .back .spread .art {{ width: 72%; }}
-.back .spread::after {{ content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
-  background: repeating-linear-gradient(0deg, rgba(15, 63, 115, .09) 0 1px, transparent 1px 3px),
-    conic-gradient(rgba(0, 32, 63, .11) 25%, transparent 0 50%, rgba(0, 32, 63, .11) 0 75%, transparent 0) 0 0 / 4px 4px; }}
-.panel {{ border: 3px solid var(--ink); border-radius: 12px; display: grid; place-items: center; padding: 6%; margin-bottom: 6%; flex: 0 0 auto; }}
-.art {{ width: 44%; height: auto; position: relative; }}
+.back .spread::after {{ content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .3) 0 1px, transparent 1px 3px),
+    conic-gradient(rgba(255, 255, 255, .42) 25%, transparent 0 50%, rgba(255, 255, 255, .42) 0 75%, transparent 0) 0 0 / 4px 4px; }}
+.panel {{ border: 2.5px solid var(--ink); border-radius: 22px; display: grid; place-items: center; padding: 6%; margin-bottom: 6%; flex: 0 0 auto; }}
+.art {{ width: 44%; height: auto; position: relative; z-index: 1; }}  /* above the dither, so the lines stay whole */
 .art.painted {{ width: 64%; }} .back .spread .art.painted {{ width: 84%; }}
-/* every picture looks like it is on Samantha's little screen: a 2x2 ordered dither, scanlines, and a slow rolling bar */
+/* every picture looks like it is on Samantha's little screen, softly: a 2x2 dither and scanlines in white, and a slow rolling bar */
 .panel, .cover .hero span {{ position: relative; overflow: hidden; }}
-.panel::after, .cover .hero span::after {{ content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
-  background: repeating-linear-gradient(0deg, rgba(15, 63, 115, .09) 0 1px, transparent 1px 3px),
-    conic-gradient(rgba(0, 32, 63, .11) 25%, transparent 0 50%, rgba(0, 32, 63, .11) 0 75%, transparent 0) 0 0 / 4px 4px; }}
-.panel::before, .cover .hero span::before {{ content: ""; position: absolute; left: 0; right: 0; height: 30%; top: -30%; z-index: 1; pointer-events: none;
+.panel::after, .cover .hero span::after {{ content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .3) 0 1px, transparent 1px 3px),
+    conic-gradient(rgba(255, 255, 255, .42) 25%, transparent 0 50%, rgba(255, 255, 255, .42) 0 75%, transparent 0) 0 0 / 4px 4px; }}
+.panel::before, .cover .hero span::before {{ content: ""; position: absolute; left: 0; right: 0; height: 30%; top: -30%; z-index: 2; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .28), transparent); animation: roll 5s linear infinite; }}
 @keyframes roll {{ to {{ top: 100%; }} }}
 h1, h2 {{ margin: 0 0 .45em; line-height: 1.1; font-weight: 800; letter-spacing: -.01em; }}
@@ -167,13 +167,13 @@ h2 {{ font-size: 1.45em; }}
 p {{ margin: 0 0 .7em; }}
 .num {{ margin-top: auto; align-self: flex-end; font-weight: 700; font-size: .8em; border: 2.5px solid var(--ink); border-radius: 999px; padding: .1em .7em; }}
 .cover .face {{ background: var(--cover); color: #fff; padding: 0; }}
-.cover .band {{ background: #fff; color: var(--ink); border-bottom: 3px solid var(--ink); padding: 8% 8% 6%; }}
+.cover .band {{ background: #fff; color: var(--ink); border-bottom: 2.5px solid var(--ink); padding: 8% 8% 6%; }}
 .cover .tag {{ display: inline-block; font-size: .7em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   border: 2.5px solid var(--ink); border-radius: 6px; padding: .15em .5em; margin-bottom: .8em; }}
 .cover h1 {{ font-size: 2.1em; margin: 0 0 .3em; }}
 .cover .sub {{ margin: 0; color: var(--muted); }}
 .cover .hero {{ flex: 1; display: grid; place-items: center; }}
-.cover .hero span {{ width: 62%; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 3px solid var(--ink); display: grid; place-items: center; }}
+.cover .hero span {{ width: 62%; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); display: grid; place-items: center; }}
 .cover .hero .art {{ width: 78%; }}
 .cover .foot {{ display: flex; justify-content: space-between; padding: 0 8% 7%; font-weight: 700; font-size: .85em; }}
 .end .face {{ background: {SKY}; }}
@@ -181,13 +181,13 @@ p {{ margin: 0 0 .7em; }}
 .epigraph .mark {{ font-size: 5em; line-height: .6; font-weight: 800; }}
 .epigraph blockquote {{ margin: 0; }}
 .epigraph blockquote p {{ font-size: 1.35em; font-weight: 700; line-height: 1.3; margin: .2em 0 1em; }}
-.epigraph footer {{ font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .08em; border-top: 3px solid var(--ink); padding-top: .6em; display: inline-block; }}
+.epigraph footer {{ font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .08em; border-top: 2.5px solid var(--ink); padding-top: .6em; display: inline-block; }}
 a {{ color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px; }}
 .controls {{ display: flex; align-items: center; gap: 14px; }}
-.controls button {{ font: 700 17px/20px "Samantha Sans", system-ui, sans-serif; color: var(--ink); background: #fff; border: 3px solid var(--ink);
-  border-radius: 12px; padding: 10px 18px; box-shadow: 3px 4px 0 var(--ink); cursor: pointer; white-space: nowrap; }}
+.controls button {{ font: 700 17px/20px "Samantha Sans", system-ui, sans-serif; color: var(--ink); background: #fff; border: 2.5px solid var(--ink);
+  border-radius: 999px; padding: 10px 20px; box-shadow: 0 5px 14px rgba(28, 61, 102, .18); cursor: pointer; white-space: nowrap; }}
 #next {{ background: {ORANGE}; }}
-.controls button:active {{ transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }}
+.controls button:active {{ transform: translateY(2px); box-shadow: 0 2px 6px rgba(28, 61, 102, .18); }}
 .controls button:disabled {{ opacity: .35; cursor: default; }}
 .controls button:focus-visible, a:focus-visible {{ outline: 3px solid #fff; box-shadow: 0 0 0 6px {NAVY}; outline-offset: 3px; }}
 :fullscreen .stage, :-webkit-full-screen .stage {{ --w: min(92vw, calc(86vh * 0.72)); }}

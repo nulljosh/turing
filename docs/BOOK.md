@@ -10,16 +10,16 @@ We can only see a short distance ahead, but we can see plenty there that needs t
 ## Meet Samantha.
 art: robot
 
-Samantha is a small AI that lives on your computer. You type, or talk, and she does the job.
+Samantha is a small helper that lives inside your computer. You type, or talk, and she does the job.
 
 She opens your apps, uses websites, sets reminders, does the math, draws pictures and keeps you company.
 
-She is free, and every line of her is open for you to read.
+She is free, and anyone may look inside to see how she is made.
 
 ## What she can do.
 art: stars
 
-She has 208 tools, and each one does one thing well.
+She has 208 tools, like a very big toolbox. Each one does one small job well.
 
 The time, the weather, sums and units. Your notes, reminders and calendar. Music and volume. Your files, photos, PDFs and videos. Web searches, definitions and facts.
 
@@ -57,38 +57,38 @@ wie ist das Wetter in Berlin
 ## How she works.
 art: toolbox
 
-Every request goes to a small model called the picker. Its one job is to choose the right tool, like a good receptionist passing on a call.
+Samantha has small brains: programs that learned from examples. Everything you ask goes first to one called the picker. Its only job is to choose the right tool, like a person at a front desk passing on a call.
 
-Then plain rules check the choice. If the tool doesn't match what you said, it doesn't run.
+Then simple rules check the choice. If the tool doesn't fit what you said, it doesn't run.
 
-The tool does the real work. A bigger model steps in to chat, or to write code.
+The tool does the real work. A bigger brain steps in to chat, or to write code.
 
 ## Your words stay yours.
 art: lock
 
-Her models run on your own computer. What you say isn't sent to a company, kept in an account, or used to train anybody's AI.
+Her brains run on your own computer. What you say isn't sent to a company, kept in an account, or used to teach anybody's AI.
 
 She goes online only when the job needs it, like the weather or a web page.
 
-The demo on her website is different: it runs in the cloud, so don't type secrets there.
+The try-it box on her website is different: it runs on computers far away, so don't type secrets there.
 
 ## She asks first.
 art: hand
 
-Anything that writes, sends or deletes waits for your yes. Ask for a reminder and she shows you exactly what she is about to do:
+Anything that writes, sends or deletes waits for your yes. Ask for a reminder and she shows you exactly what she is about to do, then waits for y (yes) or n (no):
 
 Run new_reminder(call dad at 5pm)? [y/N]
 
 Say no and nothing happens.
 
-It is one of her 16 laws, and a version that breaks one never ships.
+It is one of her 16 laws. A new Samantha that breaks one is never let out.
 
 ## She says when she doesn't know.
 art: question
 
 A wrong answer said with confidence is worse than no answer.
 
-So she answers from things she can point to: her own docs, Wikipedia, the web, and a library that works offline.
+So she answers from things she can point to: her own guides, Wikipedia, the web, and a small library she keeps for when there is no internet.
 
 When none of them has it, she tells you.
 
@@ -97,18 +97,18 @@ art: devices
 
 Mac, Windows, Linux, iPhone and Android.
 
-She also lives inside Joshua Tree, an operating system written from scratch, where a tiny copy of her runs with the network switched off.
+She also lives inside Joshua Tree, a whole computer system built from nothing, where a tiny copy of her works with no internet at all.
 
 Your phone can talk to your Mac, so you can ask from the couch.
 
 ## Small, medium, large.
 art: sizes
 
-Her picker comes in three sizes, and she takes the one that fits your computer.
+Her picker comes in three sizes, like shoes, and she takes the one that fits your computer.
 
-Small runs in 500 MB of memory. Large needs 4 GB, and picks the right tool about nine times in ten.
+Small fits an old laptop with very little memory (500 MB). Large wants a newer one (4 GB), and picks the right tool about nine times in ten.
 
-A guard checks for room before it loads anything, so your computer never freezes.
+She checks there is room before she moves in, so your computer never freezes.
 
 ## Get started.
 art: rocket
@@ -117,7 +117,7 @@ On a Mac, download her from turing.jaybulb.com, open the zip, then open Samantha
 
 On Android, there is a file to download on the same page.
 
-In a terminal, on a Mac or Linux:
+If you like typing commands, on a Mac or Linux:
 
 brew install nulljosh/tap/turing
 
@@ -143,16 +143,16 @@ i had a long day
 ## How she learns.
 art: stairs
 
-Her models train on free computers in the cloud, from scripts anyone can read.
+She learns the way you do: from examples. Thousands of them, on borrowed computers, with recipes anyone can read.
 
-Each round practises on thousands of examples, then sits a sealed test it has never seen. The picker on the Mac got 94% on its last one.
+Then she takes a test she has never seen before. Her picker got 94 out of 100 on the last one.
 
-A new model has to beat the old one, or it stays home.
+A new brain has to beat the old one, or it stays home.
 
 ## What's next.
 art: ladder
 
-Talking with a model that is all her own. Getting better at terminal jobs and longer pieces of code. Knowing your messages and your week.
+A talking brain that is all her own. Longer jobs, done from start to finish. Knowing your messages and your week.
 
 And always asking first.
 
@@ -168,6 +168,6 @@ This book borrows its hands-on spirit from the No Starch Press computer books.
 ## Come say hi.
 art: wave
 
-The code is at github.com/nulljosh/turing. Tell us when something breaks, or when you wish she could do something new.
+Everything she is made of is at github.com/nulljosh/turing. Tell us when something breaks, or when you wish she could do something new.
 
-The docs folder has the deeper guides: Architecture, Training, Safety and the questions people ask.
+Grown-ups who want more will find the deeper guides there: how she is built, how she is taught, how she stays safe, and the questions people ask.
