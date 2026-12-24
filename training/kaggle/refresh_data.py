@@ -121,25 +121,32 @@ def fed_rows(path, seen, train=True):
 def refresh(d, hard=None, extra=None, feedback=None):
     """Rewrite the dataset in d in place. Returns (changed, manifest). `hard` and `extra` override the repo's rows
     (the self-check passes its own). `feedback` is a folder of training/feedback_to_data.py's output (feedback.jsonl,
-    pairs.jsonl), or None: only then are her rated turns added, and never by the nightly job, which has no such folder."""
+    pairs.jsonl), or None: only then are her rated turns added, and never by the nightly job, which has no such folder.
+    A rated turn replaces a train row that gives its sentence another answer, so a correction is never lost to the old one."""
     from feedback_to_data import reserved_phrases
     before = fingerprint(d)
     hard = hard_rows() if hard is None else hard
     held = {norm(user_text(r)) for r in hard}
     leak = lambda rows: [r for r in rows if norm(user_text(r)) not in held]  # noqa: E731
     train = leak(read_rows(os.path.join(d, "train.jsonl")))
-    seen = {norm(user_text(r)) for r in train} | held | {norm(t) for t in reserved_phrases()}
+    owned = held | {norm(t) for t in reserved_phrases()}
     for path in glob.glob(os.path.join(REPO, "eval", "heldout*.jsonl")):
-        seen |= {norm(json.loads(line)["text"]) for line in open(path)}
-    new = teacher_rows(seen) if extra is None else [r for r in extra if norm(user_text(r)) not in seen]
-    fed_pairs = []
+        owned |= {norm(json.loads(line)["text"]) for line in open(path)}
+    pairs, fed, fed_pairs = leak(read_rows(os.path.join(d, "pairs.jsonl"))), [], []
     if feedback:
-        fed_pairs = fed_rows(os.path.join(feedback, "pairs.jsonl"), set(seen), train=False)
-        new += fed_rows(os.path.join(feedback, "feedback.jsonl"), seen)
+        # a pair's sentence is often a train row already (her rating, added earlier), so only evals and old pairs rule it out
+        fed_pairs = fed_rows(os.path.join(feedback, "pairs.jsonl"), owned | {norm(user_text(r)) for r in pairs}, train=False)
+        fed = fed_rows(os.path.join(feedback, "feedback.jsonl"), set(owned))
+        rated = {norm(user_text(r)): r["messages"][-1]["content"] for r in fed}
+        train = [r for r in train if rated.get(norm(user_text(r)), r["messages"][-1]["content"]) == r["messages"][-1]["content"]]
+    seen = {norm(user_text(r)) for r in train} | owned
+    new = [r for r in fed if norm(user_text(r)) not in seen]
+    seen |= {norm(user_text(r)) for r in new}
+    new += teacher_rows(seen) if extra is None else [r for r in extra if norm(user_text(r)) not in seen]
     tag = "hard-" + hashlib.sha256("".join(json.dumps(r) for r in hard).encode()).hexdigest()[:8]
     out = {"train.jsonl": train + new, "valid.jsonl": leak(read_rows(os.path.join(d, "valid.jsonl"))), "test.jsonl": hard}
     if os.path.exists(os.path.join(d, "pairs.jsonl")) or fed_pairs:
-        out["pairs.jsonl"] = leak(read_rows(os.path.join(d, "pairs.jsonl"))) + fed_pairs
+        out["pairs.jsonl"] = pairs + fed_pairs
     for name, rows in out.items():
         with open(os.path.join(d, name), "w") as f:
             f.writelines(json.dumps(r) + "\n" for r in rows)
@@ -175,6 +182,14 @@ def demo():
         _, m = refresh(d, hard=hard, extra=[], feedback=fb)
         assert [user_text(r) for r in read_rows(os.path.join(d, "train.jsonl"))] == ["that was a lovely idea"]
         assert len(read_rows(os.path.join(d, "pairs.jsonl"))) == 1 and m["added"] == 1
+        os.remove(os.path.join(d, "pairs.jsonl"))
+        with open(os.path.join(d, "train.jsonl"), "w") as f:
+            f.write(json.dumps(row("That was a lovely idea!", '{"tool": "open_app", "arg": "x"}')) + "\n")
+        refresh(d, hard=hard, extra=[], feedback=fb)
+        kept = [r["messages"][-1]["content"] for r in read_rows(os.path.join(d, "train.jsonl"))]
+        assert kept == ['{"tool": null, "arg": ""}'], "a correction must replace the old answer"
+        assert len(read_rows(os.path.join(d, "pairs.jsonl"))) == 1, "a sentence already in train must still give its pair"
+        assert refresh(d, hard=hard, extra=[], feedback=fb)[0] is False, "the same ratings twice must not publish"
     print("refresh_data ok")
 
 
