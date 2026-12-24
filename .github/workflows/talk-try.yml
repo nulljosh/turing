@@ -1,0 +1,36 @@
+name: talk-try
+
+# A few lessons of the talk track (training/kaggle/talk/kernel.py) on a machine with no GPU: the whole script, exam and
+# all, runs once before a round spends free Kaggle hours. By hand, or when the script itself changes on a branch.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "how many lessons"
+        default: "64"
+  push:
+    branches: [talk-pictures]
+    paths: ["training/kaggle/talk/**", "training/talk_rows.py", ".github/workflows/talk-try.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers peft datasets
+      - name: The same single file Kaggle gets
+        run: |
+          python3 -c "import sys; sys.path.insert(0, 'training/kaggle'); import track; open('kernel_try.py', 'w').write(track.bundle('talk', 7))"
+          python3 kernel_try.py
+        env:
+          LIMIT: ${{ inputs.limit || '64' }}
+          EPOCHS: "1"
+          BATCH: "4"
+          OUT: talk-adapter

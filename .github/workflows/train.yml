@@ -2,7 +2,7 @@ name: train
 
 # Training without Claude or the Mac (training/kaggle/rotate.py): every 6 hours, log any finished Kaggle round of
 # the picker, coder and tool tracks, and push today's track once. Kaggle's free 30 GPU hours a week is the limit.
-# The logs live on the train-log branch (main is protected): eval/kaggle-{nightly,coder,practice,agent,rotation}.log.
+# The logs live on the train-log branch (main is protected): eval/kaggle-{nightly,coder,practice,agent,talk,rotation}.log.
 on:
   schedule:
     - cron: "17 */6 * * *"
@@ -13,7 +13,7 @@ on:
         required: false
         default: auto
         type: choice
-        options: [auto, picker, coder, practice, agent]
+        options: [auto, picker, coder, practice, agent, talk]
       again:
         description: "a second round of that track today, beside a running one"
         required: false
@@ -47,7 +47,7 @@ jobs:
         if: steps.token.outputs.ok == '1'
         run: |
           git fetch -q origin train-log || exit 0
-          for t in nightly coder practice agent rotation; do git show "origin/train-log:eval/kaggle-$t.log" > /tmp/l 2>/dev/null && cp /tmp/l "eval/kaggle-$t.log"; done; true
+          for t in nightly coder practice agent talk rotation; do git show "origin/train-log:eval/kaggle-$t.log" > /tmp/l 2>/dev/null && cp /tmp/l "eval/kaggle-$t.log"; done; true
       - name: Refresh the dataset on the picker's day (fixed hard test set, new teacher rows, no leaks)
         if: steps.token.outputs.ok == '1'
         env:
