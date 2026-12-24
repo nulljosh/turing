@@ -9,7 +9,7 @@
   var ICON = { Browser: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', Notes: 'M6 4h12v16H6zM9 9h6M9 13h6', Files: 'M3 7h7l2 2h9v10H3z',
                Paint: 'M5 19c4 1 5-1 5-3l8-9-2-2-9 8c-2 0-3 2-2 6', Calculator: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', Music: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
                Terminal: 'M4 6l5 6-5 6M12 18h8', Reminders: 'M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 17h7', Calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5' };
-  var INKS = ['#00233d', '#0074d9', '#007779', '#ce325d', '#f8d03c', '#f99a4b', '#ffffff'];
+  var INKS = ['#00203f', '#0074d9', '#35bfb8', '#ff9a3d', '#f8d03c', '#f47a6a', '#ffffff'];
 
   window.SamanthaDesktop = function (K) {
     var el = K.el, desk = K.desk, space = K.space, top = 1, APPS = {};

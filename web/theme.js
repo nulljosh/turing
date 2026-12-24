@@ -5,7 +5,7 @@
   window.systemTheme = function () { return mq.matches ? 'light' : 'dark'; };
   window.setTheme = function (mode, save) {
     root.setAttribute('data-theme', mode);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = mode === 'light' ? '#f6fbfd' : '#001f38';
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = mode === 'light' ? '#f7fafe' : '#001a35';
     var b = document.getElementById('theme-toggle');
     if (b) { b.setAttribute('aria-pressed', mode === 'light'); b.setAttribute('aria-label', mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'); }
     if (save) { try { localStorage.setItem('turing-theme', mode); } catch (e) {} }
