@@ -1,5 +1,5 @@
-// Hero, after Plank and Keyrate. Her real screen (reel/hero-loop.mp4, the trailer with its title cards and captions
-// cut) lies tilted on the desk under the title and flattens as you scroll. The readout under the buttons follows the
+// Hero, after Plank and Keyrate. Her real screen (reel/hero-loop.mp4, cut from the trailer by trailer/film/render.py
+// --loop, with no words on it) lies tilted on the desk under the title and flattens as you scroll. The readout under the buttons follows the
 // video: the command she was given and what she said back, typed out. Loose keycaps of her commands drift at three
 // depths and lean away from the pointer. "Sound on" plays it from the top with her voice. Reduced motion: a still scene.
 (function () {
@@ -8,20 +8,15 @@
   var cmd = document.getElementById('rCmd'), said = document.getElementById('rSaid');
   var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 
-  // what happens in the loop, by second (read off the trailer's own command bar and captions)
+  // what happens in the loop, by second (LOOP in trailer/film/render.py, from the shots in film.js)
   var CUES = [
-    [0, 'open calculator', 'Opened Calculator'],
-    [2, 'open chess', 'Opened Chess'],
-    [4, "type Hi, I'm Samantha", 'Typed it into TextEdit'],
-    [5.5, 'boot joshua tree', 'Booted Joshua Tree, the OS built from scratch'],
-    [7.5, 'write a script to today.py', 'Wrote today.py, shown first, saved on a yes'],
-    [9.5, 'make a logo for a surf school', 'I went with a wave, palette blue'],
-    [11.5, 'make a logo for a coffee roaster', 'I went with a cup, palette green'],
-    [13.5, 'reveal today.py in finder', 'Showing today.py in Finder'],
-    [15, 'add captions to talk.mp4', 'Wrote the captions from what I heard'],
-    [17, 'is 91 prime', '91 is not prime: 7 × 13'],
-    [19, 'convert 72 f to c', '72 F is 22.22 C'],
-    [21, 'time in tokyo', 'It is 8:36 AM in Tokyo']
+    [0, 'open wikipedia and search for Alan Turing', 'She shows her plan first. One yes, and she goes'],
+    [7, 'tell me when he was born', '23 June 1912, in Maida Vale, London'],
+    [11, 'open python.org, click Downloads and tell me the latest version', 'Python 3.15.3, out 8 December 2026'],
+    [17, 'in notepad, type "Hello from Samantha"', 'Typed it on Windows, and read it back'],
+    [20, 'draw a fox in the snow', 'Here it is'],
+    [21, 'a coral reef full of bright fish', 'And this one'],
+    [22.5, 'a lighthouse at dusk', 'Last one, at dusk']
   ];
   var shown = -1, typing = 0;
   function cueAt(t) { var i = 0; while (i + 1 < CUES.length && CUES[i + 1][0] <= t) i++; return i; }

@@ -5,7 +5,7 @@
   var W = 1920, H = 1080, cv = document.getElementById('c'), g = cv.getContext('2d');
   var C = { cobalt: '#3352ff', violet: '#7a3ff2', teal: '#087a6d', pink: '#cf1f68', sky: '#0b6cbd', navy: '#070a1c', ink: '#0d1230', white: '#ffffff' };
   var CELL = ['#12bfa9', '#28a8ff', '#ff2f80', '#8143ff', '#ffc81f'], FONT = '"Samantha Sans"';
-  var NAMES = ['wiki-00', 'wiki-01', 'wiki-02', 'wiki-03', 'py-01', 'py-02', 'draw-fox', 'draw-reef', 'draw-light', 'windows', 'linux', 'mac', 'mac-ask', 'ios', 'jt'], pic = {}, ART = 16;
+  var NAMES = ['wiki-00', 'wiki-01', 'wiki-02', 'wiki-03', 'py-01', 'py-02', 'draw-fox', 'draw-reef', 'draw-light', 'windows', 'linux', 'mac', 'ios', 'ios-ask', 'jt'], pic = {}, ART = 16;
   var clamp = function (x, a, b) { return Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, x)); };
   var ease = function (x) { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
   var out = function (x) { return 1 - Math.pow(1 - clamp(x), 4); };
@@ -44,7 +44,9 @@
   }
 
   // what you say to her, typed, in the white bar the site uses
+  var BARE = /bare/.test(location.search);   // the hero loop: her screen only, the page types the words itself
   function say(words, t, y, tint) {
+    if (BARE) return;
     if (t < 0) return;
     var up = out(t / .3), shown = words.slice(0, Math.floor(clamp((t - .15) * 34, 0, words.length))), size = 46;
     font(size, 500); var w = Math.min(W - 160, g.measureText(words).width + 150), x = (W - w) / 2; y = y + (1 - up) * 180;
@@ -55,6 +57,7 @@
   }
   // what she says back, on a solid colour tile
   function answer(big, small, t, color, y) {
+    if (BARE) return;
     if (t < 0) return;
     font(92); var w = g.measureText(big).width; font(38, 500); w = Math.max(w, g.measureText(small).width) + 110;
     var k = pop(t / .28), x = 90; y = y || 740; g.save(); g.translate(x, y + 230); g.scale(k, k); g.translate(-x, -y - 230);
@@ -107,7 +110,7 @@
       g.save(); g.beginPath(); g.rect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.clip(); camera(pic['wiki-02'], [640, 250, 760], [640, 300, 640], ease(t / 2)); g.restore();
       pointer(see(560, 372), see(837, 362), (t - 1.1) / .5, (t - 1.65) * 4);
     }],
-    [8, function (t) { camera(pic['wiki-03'], [640, 360, 1280], [800, 356, 560], ease((t - .5) / 1.5)); answer('Born 23 June 1912', 'Maida Vale, London, from Wikipedia', t - 2, C.pink); }],
+    [8, function (t) { camera(pic['wiki-03'], [716, 226, 700], [748, 234, 610], ease((t - .5) / 1.5)); answer('Born 23 June 1912', 'Maida Vale, London, from Wikipedia', t - 2, C.pink); }],
     [6, function (t) {
       var see = camera(pic['py-01'], [640, 228, 800], [560, 228, 760], ease(t / 3)); say('open python.org, click Downloads and tell me the latest version', t - .1, 900, C.cobalt); pointer([1500, 1160], see(363, 190), (t - 1.6) / .8, (t - 2.45) * 4);
     }],
@@ -118,8 +121,11 @@
       say('in notepad, type "Hello from Samantha. She typed this herself."', t - .1, 900, C.teal);
     }],
     [8, function (t) {   // she asks
-      if (t < 1.35) { fill(C.violet); spoken(['I always ask first.'], [.2, .45, .85, 1.0], t, 610, 210); return; }
-      fill(C.violet); var im = pic['mac-ask'], p = ease((t - 1.35) / 1.6); camera(im, [im.width / 2, im.height * .5, im.width], im.askTo || [im.width * .62, im.height * .55, im.width * .55], p, im.width); say('remind me to call dad at 5pm', t - 1.45, 900, C.violet);
+      fill(C.violet); var im = pic['ios-ask'], w = 860, k = w / im.width, p = out((t - 1.35) / .6), x = 960 + (1 - p) * 1000, y = 1050 - im.height * k;
+      if (t < 1.35) { spoken(['I always ask first.'], [.2, .45, .85, 1.0], t, 610, 210); return; }
+      text('I always', 110, 520, 170, '#fff', 'left'); text('ask first.', 110, 710, 170, '#fff', 'left');
+      g.save(); box(x, y, w, im.height * k, 150); g.clip(); g.drawImage(im, x, y, w, im.height * k); g.restore();
+      pointer([700, 1000], [x + 868 * k, y + 2390 * k], (t - 2) / .7, (t - 2.75) * 4);
     }],
     [2, function (t, p) { camera(pic['draw-fox'], [512, 470, 1000], [512, 440, 900], p, 1024); say('draw a fox in the snow', t + .6, 900); }],
     [3, function (t, p) { camera(pic['draw-reef'], [512, 512, 1000], [512, 540, 860], p, 1024); say('a coral reef full of bright fish', t + .8, 900, C.sky); }],
@@ -128,7 +134,7 @@
     return [2, function (t) { fill(l[3]); text(l[0], 110, 190, 60, 'rgba(255,255,255,.8)', 'left', 500); font(150); var w = g.measureText(l[1]).width, s = Math.min(1, 1700 / w); text(l[1], 110, 560, 150 * s, '#fff', 'left'); if (t > .34) { g.save(); g.translate((1 - out((t - .34) / .25)) * 80, 0); text(l[2], 110, 560 + 190 * s + 30, 104, l[3] === C.violet ? '#ffe08a' : l[3] === C.cobalt ? '#ffc81f' : '#ffe3ee', 'left', 500); g.restore(); } }];
   }), [
     [2, function (t, p) { camera(pic.mac, [pic.mac.width / 2, pic.mac.height * .5, pic.mac.width], [pic.mac.width / 2, pic.mac.height * .5, pic.mac.width * .94], p, pic.mac.width); label('Mac', t, C.cobalt); }],
-    [2, function (t, p) { fill(C.pink); var im = pic.ios, w = 720 + p * 40, h = w * im.height / im.width; g.save(); box(W / 2 - w / 2 + 14, 74, w, h, 90); g.fillStyle = C.ink; g.fill(); box(W / 2 - w / 2, 60, w, h, 90); g.save(); g.clip(); g.drawImage(im, W / 2 - w / 2, 60, w, h); g.restore(); g.strokeStyle = C.ink; g.lineWidth = 12; g.stroke(); g.restore(); label('iPhone', t, C.pink); }],
+    [2, function (t, p) { fill(C.pink); var im = pic.ios, w = 720 + p * 40, h = w * im.height / im.width; g.save(); box(W / 2 - w / 2 + 14, 74, w, h, 90); g.fillStyle = C.ink; g.fill(); box(W / 2 - w / 2, 60, w, h, 90); g.save(); g.clip(); g.drawImage(im, W / 2 - w / 2, 60, w, h); g.restore(); g.restore(); label('iPhone', t, C.pink); }],
     [2, function (t, p) { camera(pic.windows, [960, 540, 1920], [960, 540, 1800], p, pic.windows.width); label('Windows', t, C.sky); }],
     [2, function (t, p) { camera(pic.linux, [pic.linux.width / 2, pic.linux.height / 2, pic.linux.width], [pic.linux.width / 2, pic.linux.height / 2, pic.linux.width * .94], p, pic.linux.width); label('Linux', t, C.teal); }],
     [2, function (t, p) { camera(pic.jt, [960, 540, 1920], [960, 540, 1800], p, 1920); label('Joshua Tree', t, C.violet); }],

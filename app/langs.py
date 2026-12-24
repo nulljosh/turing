@@ -59,7 +59,7 @@ SAYS = {
         (r"erinner(?:e)? mich (?:daran,? |an )?(.+)", "remind me to $1"), (r"(?:notier|notiere|schreib auf)(?: dass)? (.+)", "take a note $1"),
         (r"(?:stell|stelle) einen timer (?:auf|für) (\d+) minuten?", "set a timer for $1 minutes"), (r"spiel(?:e)? musik", "play some music"), (r"(?:pausiere|pause)", "pause"),
         (r"nächstes lied", "skip this song"), (r"mach(?:e)? (?:einen screenshot|ein bildschirmfoto)", "take a screenshot"), (r"wie voll ist (?:der akku|die batterie)", "battery"),
-        (r"wie viele tage (?:sind es )?(?:noch )?bis (.+)", "days until $1"), (r"(?:berechne|rechne|was ist) (\d.*)", "calculate $1"), (r"lies (?:es|die seite)(?: vor)?", "read it"), (r"(?:finde|zeig mir|sag mir) (.+)", "find $1")),
+        (r"wie viele tage (?:sind es )?(?:noch )?bis (.+)", "days until $1"), (r"(?:berechne|rechne|(?:was|wie ?viel) (?:ist|sind|macht|ergibt)) (\d.*)", "calculate $1"), (r"lies (?:es|die seite)(?: vor)?", "read it"), (r"(?:finde|zeig mir|sag mir) (.+)", "find $1")),
     "pt": (
         (r"(?:abra|abre|abrir)(?: (?:a página|o site|o aplicativo|o app))? (.+)", "open $1"), (r"(?:vá|vai|ir) (?:para|a|ao) (.+)", "go to $1"),
         (r"(?:pesquise|pesquisa|procure|procura|busque) (?:na internet|na web|no google) (?:por )?(.+)", "search for $1"), (r"(?:pesquise|pesquisa|procure|procura|busque)(?: por)? (.+)", "search for $1"),

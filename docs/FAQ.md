@@ -168,6 +168,22 @@ Plain-text mode, the default. No flag means the ordinary line-by-line CLI (`app/
 
 Yes. `./.venv/bin/python app/serve.py` serves her over the OpenAI chat API shape on port 8127 (`POST /v1/chat/completions`, `GET /v1/models`), which is the one wire format most local-LLM tooling already speaks. Nimble needs no code changes at all: pick its Ollama engine and set the base URL to `http://localhost:8127`. A question Samantha declines comes back as the literal string `UNKNOWN`, which is Nimble's own signal to fall through to another engine rather than showing a refusal as if it were an answer. Run `./.venv/bin/python tests/test_nimble.py` to check the pipe still works; it starts the server itself, sends the exact request Nimble builds, and parses the reply the way Nimble does.
 
+## Can Samantha use websites and other apps for me?
+
+Yes. Say "open wikipedia, search for Alan Turing and tell me when he was born" or "in Notes, click New Note and type groceries". She shows her whole plan, one yes runs it, and she stops at the first thing that isn't what she expected. Websites work on Mac, Windows and Linux, other apps on Mac and Windows. Anything that pays, sends or deletes asks again by itself, and passwords, payments and "are you a person" checks stay yours.
+
+## What languages does Samantha understand?
+
+English, Spanish, French, German, Portuguese and Italian, for commands and for what she says back about them. Longer conversation is best in English.
+
+## Does Samantha know the apps on my Mac?
+
+Yes, every app Apple has put on a Mac since Mac OS X came out in 2001. Ask what one does, what replaced it, or which app does a job, like joining two PDFs. Ask for an old one and she opens the new one: iTunes opens Music. Any other app is read from your own computer when you ask, and nothing about it leaves.
+
+## What computers does Samantha run on?
+
+Mac (13 or later), Windows, Linux, and Joshua Tree, with an iPhone app that runs a small model of its own or pairs with your Mac.
+
 ## What is Joshua Tree?
 
 Joshua Tree is an operating system Joshua Trommel is building from nothing in C: its own bootloader, kernel, memory manager, filesystem, network stack, window system and typeface renderer, plus 25 native apps. No libc, no Linux underneath. It runs on a 32-bit Intel (i386) machine, and live in a browser tab at joshuatree.heyitsmejosh.com. It is free and open source under Apache 2.0, at github.com/nulljosh/joshuatree.

@@ -309,7 +309,10 @@
   var TOOLS = {
     open_app: function (name) {
       var app = S.appMatch(name);
-      if (!app) return 'No app called "' + name + '" on this Mac.';
+      var A = window.SamanthaApps, old = !app && A && A.find(name);
+      var to = old && (old[4] || old[0]).split(',')[0];
+      if (to && S.appMatch(to)) return (A.became(name) + ' ' + TOOLS.open_app(to)).trim();   // iTunes is Music now
+      if (!app) return 'No app called "' + name + '" on this Mac.' + (old ? ' ' + A.about_app(name) : '');
       var open = $('win-' + app);
       if (open && !/^(?:Notes|Reminders|Music|Calendar)$/.test(app)) { space.appendChild(open); return 'Opened ' + app + '.'; }  // already showing her work: raise it, don't wipe it
       win(app, app, function (b) {

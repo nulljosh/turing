@@ -5,6 +5,7 @@ is vendored. The page runs with reduced motion so scroll reveals do not hide sec
 
 Run: .venv/bin/python eval/a11y.py [URL]     (gate.sh --full runs it against the live site)
 """
+import os
 import sys
 import urllib.request
 
@@ -21,7 +22,7 @@ def main():
     axe = urllib.request.urlopen(AXE, timeout=30).read().decode()
     failed = 0
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"))  # PW_CHANNEL=chrome uses the Chrome already here
         for name, size in (("desktop", {"width": 1200, "height": 900}), ("phone", {"width": 390, "height": 844})):
             for scheme in ("light", "dark"):
                 page = browser.new_context(viewport=size, color_scheme=scheme, reduced_motion="reduce").new_page()

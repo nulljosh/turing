@@ -12,7 +12,10 @@
 
 ## What she does
 
-- **Runs your Mac.** Opens apps, types, sets reminders, plays music, finds files, reads your mail and notes: 169 tools, each picked by a tiny model trained for that one job.
+- **Runs your Mac.** Opens apps, types, sets reminders, plays music, finds files, reads your mail and notes: 171 tools, each picked by a tiny model trained for that one job.
+- **Uses websites and apps for you.** "Open python.org, click Downloads and tell me the latest version." "In Notes, click New Note and type groceries." She shows the whole plan, one yes runs it, and she stops at the first surprise. Passwords, payments and "are you a person" checks stay yours.
+- **Knows your Mac's apps.** Every app Apple has shipped since 2001: what it does, what replaced it, and which one does the job you have. Ask for iTunes and she opens Music.
+- **Speaks six languages.** English, Spanish, French, German, Portuguese and Italian, for commands and her answers to them.
 - **Writes code.** `samantha code`, from the source install on a Mac with 16 GB, opens a project folder, fixes a bug or builds a small app, runs the tests, and shows you every change and command before it happens.
 - **Comes with you.** The iPhone app runs a small model of its own, or pairs with your Mac by pointing the camera at a code.
 - **Stays on your Mac.** The models run locally. Nothing you say leaves the machine unless you ask for the web.
@@ -24,7 +27,7 @@
 | Check | Score | Last measured |
 | --- | --- | --- |
 | Picks the right tool, 420 sealed requests | 94% | 2026-11-18 |
-| Her tools do the right thing | 295 / 295 | 2026-12-18 |
+| Her tools do the right thing | 307 / 307 | 2026-12-23 |
 | Fixes a bug or builds a small app | 5 to 7 of 11 over eight full runs (first run: 1 of 6) | 2026-12-18 |
 | Everyday questions answered | 62 / 65 (was 47) | 2026-09-21 |
 | Confidently wrong answers in those | 0 (was 18) | 2026-09-21 |
@@ -47,7 +50,7 @@ python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
 ./.venv/bin/python app/chat.py
 ```
 
-**Windows and Linux** get her chat and the tools that don't need a Mac:
+**Windows and Linux** get her chat, websites, and the tools that don't need a Mac. On Windows she uses your apps too:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh    # Linux

@@ -495,10 +495,10 @@ Every app icon goes through the icon composer skill. Never put text in an icon.
 ### Color
 | Token | Dark | Light |
 |-------|------|-------|
-| `--bg` | #000000 | #ffffff |
-| `--fg` | #f2f2f2 | #151515 |
-| `--muted` | #9a9a9a | #666666 |
-| `--line` | #2a2a2a | #e4e4e4 |
+| `--bg` | #070a1c | #ffffff |
+| `--fg` | #f4f6ff | #0d1230 |
+| `--muted` | #a9b1d6 | #525a80 |
+| `--line` | #272e5c | #d9dff7 |
 | `--accent` | #8fa4ff | #3352ff |
 
 Five flat colours, taken from the cells of the icon: cobalt #3352ff, violet #7a3ff2, teal #087a6d, pink #cf1f68 and sky #0b6cbd, one per section, each dark enough for white text (past 4.5:1). Cobalt is also the accent: Send, links, focus rings, the main button, and Send and Yes in the apps. The page is deep navy #070a1c in dark and white in light. The tape from the icon runs between sections with the head in the middle. The landing footer carries one engraved plate, a language model writing, in pink. Banned: beige, brown, gradients in the interface. Joshua asked for colour on 2026-12-23; before that the one accent was silver.
