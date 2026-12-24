@@ -12,7 +12,7 @@
 
 ## What she does
 
-- **Runs your Mac.** Opens apps, types, sets reminders, plays music, finds files, reads your mail and notes: 171 tools, each picked by a tiny model trained for that one job.
+- **Runs your Mac.** Opens apps, types, sets reminders, plays music, finds files, reads your mail and notes: 173 tools, each picked by a tiny model trained for that one job.
 - **Uses websites and apps for you.** "Open python.org, click Downloads and tell me the latest version." "In Notes, click New Note and type groceries." She shows the whole plan, one yes runs it, and she stops at the first surprise. Passwords, payments and "are you a person" checks stay yours.
 - **Knows your Mac's apps.** Every app Apple has shipped since 2001: what it does, what replaced it, and which one does the job you have. Ask for iTunes and she opens Music.
 - **Speaks six languages.** English, Spanish, French, German, Portuguese and Italian, for commands and her answers to them.
