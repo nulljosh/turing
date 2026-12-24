@@ -8,6 +8,7 @@ the next round with a new seed. A refused push (quota, or Kaggle's 2 GPU session
     python3 training/kaggle/track.py coder     # needs KAGGLE_API_TOKEN
     python3 training/kaggle/track.py --check   # self-check, no network
 """
+import inspect
 import json
 import os
 import re
@@ -22,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 TRACKS = {"coder": "CODER", "practice": "PRACTICE", "agent": "AGENT"}
 PARTS = {  # files from training/ put above a track's kernel, in this order: each uses names from the ones before it
     "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py", "heldout.py"),
-    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py"),
+    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py", "shell_practice.py"),
     "agent": ("../eval/bfcl.py", "shell_rows.py"),
 }
 REFUSED = " (next round refused, retrying)"
@@ -72,7 +73,11 @@ def bundle(track, seed):
         sys.path.insert(0, os.path.join(ROOT, "app"))
         os.environ.setdefault("SAMANTHA_HEADLESS", "1")
         import code_cli
-        text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\n"
+        text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\nHANDS = {code_cli.HANDS!r}\n"
+        if track == "practice":  # it runs her commands as `samantha code` does
+            import code_pipes
+            text += f"PIPES = {open(code_pipes.__file__).read()!r}\nimport os\nimport re\nimport shlex\n"
+            text += inspect.getsource(code_pipes.shell_signs) + "\n\n" + inspect.getsource(code_pipes.line_of) + "\n\n"
         for part in PARTS[track]:
             text += open(os.path.join(ROOT, "training", part)).read().split('\nif __name__ == "__main__":')[0] + "\n\n"
     return text + open(os.path.join(HERE, track, "kernel.py")).read()

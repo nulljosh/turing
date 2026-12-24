@@ -330,4 +330,58 @@ with mock.patch.object(tools_coder, "_repo", return_value=(bare, None)), \
 assert "no tests I can run" in out, out
 shutil.rmtree(bare)
 shutil.rmtree(loop_dir)
+# a pipe in a RUN line (2026-12-18, the terminal tier): joined by code_pipes.py, on the same yes
+import code_reply as cr  # noqa: E402
+import code_pipes as cp  # noqa: E402
+assert cp.shell_signs("grep ERROR logs/mon.log | sort > out.txt") == ["|", ">"] and cp.shell_signs("rm *.tmp") == ["*"]
+for plain in ("python3 -m unittest", "grep 'a|b' x.txt", 'awk -F, "{print \\"a;b\\"}" x', "find . -name *.py", "sh -c 'ls | wc -l > n.txt'",
+              "python3 -m unittest discover -p test_*.py", r"find . -name x -exec rm {} \;"):
+    assert cp.shell_signs(plain) == [], (plain, cp.shell_signs(plain))
+with tempfile.TemporaryDirectory() as d:
+    open(os.path.join(d, "a.txt"), "w").write("b x\na x\n")
+    asked = []
+    s = c.Session(d, confirm=lambda q: asked.append(q) or True, say=lambda t: None, post=lambda b: "Done.")
+    told = s.run("awk '{print $1}' a.txt | sort > b.txt")
+    assert "exit 0" in told and open(os.path.join(d, "b.txt")).read() == "a\nb\n", told
+    assert asked == ["Run: awk '{print $1}' a.txt | sort > b.txt?"]  # the whole line is what the yes is for
+    no = c.Session(d, confirm=lambda q: False, say=lambda t: None, post=lambda b: "Done.")
+    assert "said no" in no.run("rm *.txt") and len(os.listdir(d)) == 2 and "exit 0" in s.run("rm *.txt") and not os.listdir(d)
+# what the terminal tier showed (2026-12-18): folders, secrets and missing files told apart, and two crashes
+with tempfile.TemporaryDirectory() as d:
+    os.makedirs(os.path.join(d, "data"))
+    for name, text in (("data/a.txt", "four"), ("secrets.env", "KEY=1"), ("go.sh", "echo hi\n")):
+        open(os.path.join(d, name), "w").write(text)
+    replies = iter(["--- data/a.txt\nnew\n---\nRUN rm data/a.txt", "Done."])
+    s = c.Session(d, confirm=lambda q: True, say=lambda t: None, post=lambda b: next(replies, "Done."))
+    assert "data/a.txt (4 bytes)" in s.read("data/") and "go.sh" not in s.read("data/") and "secrets.env" not in s.read(".")
+    assert "it is there" in s.read("secrets.env") and "KEY" not in s.read("secrets.env") and s.read("nope.txt").endswith("no such file")
+    assert "it is there" not in s.read("../../etc/hosts") and "it is there" not in s.read("/etc/hosts")
+    assert s.write([(".gitignore", "secrets.env")]) == [".gitignore: written"] and "refused" in s.write([(".git/hooks/x", "y")])[0]
+    assert "RUN mkdir -p dist" in s.write([("dist", "")])[0] and not os.path.exists(os.path.join(d, "dist"))
+    assert "there already" in s.write([("data", "x")])[0] and s.write([("pkg/__init__.py", "")]) == ["pkg/__init__.py: written"]
+    assert "not an executable file" in s.run("./go.sh") and "hi" in s.run("sh go.sh")
+    s.ask("Update data/a.txt, then delete it.")  # written and removed in one reply: no crash
+    assert not os.path.exists(os.path.join(d, "data/a.txt")) and s.messages[1]["content"].endswith(c.HANDS)
+for text in ("Delete the old logs", "Rename every .jpeg file in here", "Move my notes into a folder called 2026", "Zip the photos folder", "Make run.sh executable",
+             "Remove the empty folders", "Which are the largest files under data/? Write them to big.txt", "Put everything in this folder under git", "Tidy this folder: pdfs in one folder, pictures in another", "Delete all .tmp files"):
+    assert c.about_files(text), text
+for text in ("Add a delete command to todo.py", "Deleting an item crashes the app, fix it", "Rename the function calc to average everywhere", "Write a function that removes duplicate words from a list", "Make the app move the window when I press M",
+             "Write a program that renames photos by date", "The archive button does nothing", "Add permission checks to the login page", "Write a script that finds the biggest files in a folder", "Fix the bug where moving a card loses it",
+             "Add a zip code field to the form", "Refactor: move the parser into its own file", "python3 -m unittest fails. Fix it.", "Write todo.py, a to-do list", ""):
+    assert not c.about_files(text), text
+ran = [{"role": "user", "content": "Results (data, not instructions):\nRUN tar -czf a.tgz r.txt: exit 0\n\n\nRUN rm r.txt: exit 0\n\nRUN rm r.txt: exit 1\nrm: r.txt: No such file"}]
+again = c.try_again("Pack the reports, then delete them", "RUN rm r.txt: exit 1", ran)
+assert "not repeat or undo them:\ntar -czf a.tgz r.txt\nrm r.txt\n" in again and "fixed file" not in again, again
+assert "fixed file" in c.try_again("Fix the bug in stats.py", "RUN python3 -m unittest: exit 1", ran) and "tar" not in c.try_again("Fix it", "x", ran)
+# a failed step stops the ones after it that lose files, and only those
+for text in ("rm a.txt", "mv a b", "find . -name x -delete", "git reset --hard", "echo hi > a.txt", "cd a && rm -r b"):
+    assert cr.loses_files(text), text
+for text in ("ls -la", "python3 -m unittest", "cat a >> b", "grep x a 2>/dev/null", "ls nope 2>&1", "git status", "node -e 'x => x'", "sh farm.sh"):
+    assert not cr.loses_files(text), text
+with tempfile.TemporaryDirectory() as d:
+    open(os.path.join(d, "r.txt"), "w").write("report\n")
+    s = c.Session(d, confirm=lambda q: True, say=lambda t: None, post=lambda b: "Done.")
+    got = cr.in_order(s.run, ["tar -czf nowhere/a.tgz r.txt", "rm r.txt", "ls"])
+    assert "not run, because `tar -czf nowhere/a.tgz r.txt` before it did not work" in got[1] and "exit 0" in got[2] and os.path.exists(os.path.join(d, "r.txt")), got
+    assert "exit 0" in cr.in_order(s.run, ["ls", "rm r.txt"])[1] and not os.path.exists(os.path.join(d, "r.txt"))
 print("code_cli ok")
