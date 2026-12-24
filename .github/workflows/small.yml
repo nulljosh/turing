@@ -1,0 +1,45 @@
+name: small
+
+# Her picker on very little memory: shrunk a few ways, scored on open held-out phrasings, then run inside a hard limit with
+# no swap, where Linux kills it if it does not fit. By hand, or on a push to a small-* branch.
+on:
+  push:
+    branches: ["small-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shrink:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: ["", "q5_0", "q4_0", "q4_0 q8_0", "q4_k_m q4_0", "q3_k_m q4_0"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - name: Shrink it
+        run: |
+          curl -fsSL -o big.gguf https://github.com/nulljosh/turing/releases/download/portable/samantha-hands.gguf
+          if [ -n "${{ matrix.kind }}" ]; then python eval/small.py --shrink big.gguf small.gguf ${{ matrix.kind }} 2>&1 | tail -5; else mv big.gguf small.gguf; fi
+      - run: python eval/small.py small.gguf
+      - name: With hard limits
+        if: always()
+        run: |
+          PY=$(which python)
+          for limit in 1000M 500M 400M 300M; do
+            echo "== $limit, no swap"
+            sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null   # pages already read would be charged to the runner, not to her
+            sudo systemd-run --quiet --scope --uid="$(id -u)" -p MemoryMax=$limit -p MemorySwapMax=0 "$PY" eval/small.py small.gguf --cases 30 2>&1 | tail -3 || true
+            echo "exit ${PIPESTATUS[0]}"
+          done
