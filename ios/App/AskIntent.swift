@@ -19,6 +19,6 @@ struct AskSamantha: AppIntent {
 
 struct SamanthaShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: AskSamantha(), phrases: ["Ask \(.applicationName)", "Ask \(.applicationName) a question"], shortTitle: "Ask Samantha", systemImageName: "eyeglasses")
+        AppShortcut(intent: AskSamantha(), phrases: ["Ask \(.applicationName)", "Ask \(.applicationName) a question"], shortTitle: "Ask Samantha", systemImageName: "t.square.fill")
     }
 }

@@ -1,5 +1,5 @@
 // Talking to her: the whole screen. She listens, sends when you stop, reads the answer out loud, then listens again.
-// Her glasses sit in two rings that follow your voice. Everything said is also in the chat behind this screen.
+// Her icon sits in two rings that follow your voice. Everything said is also in the chat behind this screen.
 import SwiftUI
 
 struct VoiceView: View {

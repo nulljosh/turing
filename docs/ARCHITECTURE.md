@@ -239,12 +239,14 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `web/landing.css` | Every style on the landing: the tokens (dark and light), the house layout, the demo's stand-in Mac and chat, and the page effects' overlays (scanlines, grain, dots, vignette, the Bayer dither layer). No gradients. |
 | `web/hero.js` | The hero: keycaps of her commands at three depths, her screen tilted on the desk that flattens as you scroll, and the readout under the buttons that follows the video (the command, then what she said). Reduced motion gets a still scene. |
 | `web/footer.js` | The engraved footer plate, one WebGL fragment shader: a language model writing, every tone a hatch of ink lines. Animates only on screen. |
-| `web/art/` | Dither and halftone masks (eniac.png, screen.png), the second dithered from a real screenshot of her Mac, tinted silver by CSS. |
+| `web/art/` | Dither and halftone masks (eniac.png, screen.png), the second dithered from a real screenshot of her Mac, tinted by CSS. |
 | `web/reel/` | hero-loop.mp4 and its poster: the trailer with the title cards and captions cut and only her screen kept, so no video text sits under the headline. |
 | `web/shots/` | Real screenshots of her on a Mac (Chess, TextEdit, Calculator). The landing shows the video instead of a list of what she can do. |
 | `web/brand.html` | The brand kit as a page: logo, app icon, colors, Samantha Sans specimen, shapes, voice. Same tokens as the landing, no script. |
 | `brand/tokens.css` | The landing's design tokens (copied from the top of web/landing.css) as one stylesheet, for anything that wants them. |
-| `brand/mark.svg` | The mascot, copied from web/mascot.svg. |
+| `brand/mark.svg` | The flat logo, copied from web/logo.svg. |
+| `brand/icon/` | The icon as a small 3D scene (three.js): the tape, the cells, the head, one moving lamp averaged into soft shadows. |
+| `scripts/gen_icon.py` | Cuts every icon size for the Mac app, the iPhone app and the site from one master; `--render` draws the master again. |
 | `brand/icon-1024.png` | The app icon master: opaque, no alpha; web icons and favicons are cut from it. |
 | `web/favicon-32.png`, `web/apple-touch-icon.png` | Browser tab and home-screen icons, cut from brand/icon-1024.png. |
 | `docs/TRAINING.md` | How she works and how she is trained, the failures seen so far with their fixes, and the eval writeups. |
@@ -472,15 +474,15 @@ Both keys live in `~/.config/fish/secrets.fish`, never in the repo. Keep that fi
 One page for the look. The visual version is `web/brand.html`, live at /brand.html on the site. The source of truth stays where it lives (tokens in `web/index.html`, rules in `CLAUDE.md`); this points at all of it.
 
 ### Files
-`brand/` holds the kit's assets: `tokens.css` (the landing's tokens), `mark.svg` (the old mascot) and `icon-1024.png` (the app icon master, opaque, no alpha, the same picture as `gui/Samantha.icon`). Web sizes are `web/icon-192.png`, `icon-512.png`, `favicon-32.png` and `apple-touch-icon.png`, all cut from that master. The words stay here in `docs/ARCHITECTURE.md`.
+`brand/` holds the kit's assets: `tokens.css` (the landing's tokens), `mark.svg` (the flat logo) and `icon-1024.png` (the app icon master, opaque, no alpha, the same picture as `gui/Samantha.icon`). Web sizes are `web/icon-192.png`, `icon-512.png`, `favicon-32.png` and `apple-touch-icon.png`, all cut from that master. The words stay here in `docs/ARCHITECTURE.md`.
 
 ### Logos
 | Use | File |
 |-----|------|
-| The logo: her round glasses with a spark in one lens, graphite on silver | `web/logo.svg` |
-| App icon: the same glasses on brushed aluminum (`gui/Samantha.icon`, `brand/icon-1024.png`) | `brand/icon-1024.png` |
+| The logo: a Turing machine drawn flat, a tape of cells and a head holding one, together a T | `web/logo.svg`, `brand/mark.svg` |
+| App icon: the same machine in 3D. The master is drawn by `brand/icon/`, every size cut by `scripts/gen_icon.py` | `gui/Samantha.icon/Assets/tile.png`, `brand/icon-1024.png` |
 | The old mascot: her portrait as a flat icon, kept for the record | `web/mascot.svg` |
-| Her flower mark, rebuilt byte for byte by `tools_logo.icon_svg()`, mark 70 to 80 percent of the tile | `web/icon.svg`, `web/samantha-logo.png` |
+| Her flower mark, rebuilt byte for byte by `tools_logo.icon_svg()`, mark 70 to 80 percent of the tile | `web/icon.svg` |
 | Medallion: engraved SAMANTHA / TURING, kept for the record | `web/badge.svg`, `art/badge-source.svg` |
 
 Every app icon goes through the icon composer skill. Never put text in an icon.
@@ -492,9 +494,9 @@ Every app icon goes through the icon composer skill. Never put text in an icon.
 | `--fg` | #f2f2f2 | #151515 |
 | `--muted` | #9a9a9a | #666666 |
 | `--line` | #2a2a2a | #e4e4e4 |
-| `--accent` / `--ember` | #d3d6db | #3a3d44 |
+| `--accent` | #8fa4ff | #3352ff |
 
-One accent: silver aluminum, from her icon, #3a3d44 graphite in light and #d3d6db silver in dark (white text on the light one, near-black on the dark one, both past 4.5:1). It goes on Send, links, focus rings, selection, the live bar, the sliders and the main button; the iPhone app already wore it on Send and Yes. Everything else stays black, white and gray. The landing footer carries one engraved harbour plate in the accent: fine hatching on paper, which is texture, not a gradient. Banned: yellow, teal, purple, gradients, a second accent. Joshua asked for color on 2026-10-18; before that the web was fully neutral.
+Five flat colours, taken from the cells of the icon: cobalt #3352ff, violet #7a3ff2, teal #087a6d, pink #cf1f68 and sky #0b6cbd, one per section, each dark enough for white text (past 4.5:1). Cobalt is also the accent: Send, links, focus rings, the main button, and Send and Yes in the apps. The page is deep navy #070a1c in dark and white in light. The tape from the icon runs between sections with the head in the middle. The landing footer carries one engraved plate, a language model writing, in pink. Banned: beige, brown, gradients in the interface. Joshua asked for colour on 2026-12-23; before that the one accent was silver.
 
 ### Type
 Samantha Sans, three weights (Regular 400, Medium 500, Semibold 600), built by `scripts/gen_font.py` into `web/fonts`. Since 2026-10-18 it is Inter, the open face drawn in the spirit of SF and Helvetica, renamed for her under its SIL Open Font License; the hand-drawn monoline cut before it read too technical. Letters and figures are proportional. Sans-serif only in the UI, no monospace UI; code blocks stay monospace. The apps register it through `gui/Typeface.swift` and fall back to the system font. Samantha Sans is the one custom typeface in the house: Joshua rejected Talli Sans and wants system type elsewhere, but chose to keep hers (2026-10-17). It is hers alone; no other app copies it.

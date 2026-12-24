@@ -1,5 +1,5 @@
 /* Turing landing in the house layout (Plank and Keyrate are the references): sticky nav with the name in the middle,
-   a hero of loose command keycaps over her real screen tilted onto the desk, a silver band of halftone art and
+   a hero of loose command keycaps over her real screen tilted onto the desk, a cobalt band of halftone art and
    ruled cells, then plain sections and an engraved footer. Five flat colours, one per section; no gradients. */
 :root {
   color-scheme: dark;
@@ -53,7 +53,7 @@ h3 { font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.02e
 section.lit { animation: lit 1.6s ease-out; }
 @keyframes lit { 0%, 60% { outline: 3px solid var(--fg); outline-offset: 8px; } 100% { outline: 3px solid transparent; outline-offset: 8px; } }
 
-/* buttons: square-ish, one solid silver, one ghost */
+/* buttons: square-ish, one solid cobalt, one ghost */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 22px; border-radius: var(--r-sq); border: 1px solid transparent;
        font: 600 16px/1 var(--font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s; }
 .btn-solid { background: var(--btn); color: var(--on-accent); }
@@ -70,7 +70,7 @@ section.lit { animation: lit 1.6s ease-out; }
 .nav-links a, .nav-get { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .nav-links a:hover, .nav-get:hover { color: var(--fg); }
 .nav-brand { grid-column: 2; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; text-decoration: none; color: var(--fg); }
-.nav-brand img { width: 28px; height: 28px; border-radius: 50%; }
+.nav-brand img { width: 30px; height: 30px; }
 .nav-end { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: var(--s-2); font-size: 15px; font-weight: 500; }
 .nav-end .btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
 .theme-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
@@ -186,7 +186,7 @@ section.lit { animation: lit 1.6s ease-out; }
 .plat pre { margin: auto 0 0; padding: 12px; border-radius: 8px; background: #070a1c; color: #fff; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .plat .btn, .plat .btn:hover { align-self: flex-start; margin-top: auto; background: #fff; color: #0d1230; border-color: #0d1230; box-shadow: 4px 5px 0 #0d1230; }
 .plat.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--s-4); align-items: center; }
-.plat.wide > div { display: grid; gap: 14px; }
+.plat.wide > div { display: grid; gap: 14px; justify-items: start; }
 .plat.wide img { margin: 0; }
 .c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); } .c4 { --c: var(--c4); } .c5 { --c: var(--c5); }
 
@@ -203,6 +203,13 @@ section.lit { animation: lit 1.6s ease-out; }
 .langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-4); }
 .lang { display: grid; gap: 4px; padding: 18px 20px; border: 0; border-radius: 14px; background: var(--c); color: #fff; text-align: left; font-size: 16px; line-height: 1.4; cursor: pointer; transition: transform .12s; }
 .lang b { font-size: 24px; letter-spacing: -.02em; }
+
+/* the tape from her icon: cells run past, one at a time, and the head in the middle holds the one it reads */
+.tape { position: relative; height: 104px; margin: var(--s-6) 0 0; overflow: hidden; background: #fff; border-block: 3px solid #0d1230; }
+.tape i { position: absolute; top: 17px; left: calc(50% - 2032px); width: 4464px; height: 64px; background: url(tape.svg) 0 0 / 400px 64px repeat-x; animation: tape 10s cubic-bezier(.6, 0, .2, 1) infinite; }
+.tape::after { content: ""; position: absolute; left: 50%; top: 3px; width: 92px; height: 92px; box-sizing: border-box; transform: translateX(-50%); border: 12px solid #fff; border-radius: 26px; box-shadow: 0 0 0 3px #0d1230, inset 0 0 0 3px #0d1230; }
+@keyframes tape { 0%, 12% { transform: translateX(0); } 20%, 32% { transform: translateX(-80px); } 40%, 52% { transform: translateX(-160px); } 60%, 72% { transform: translateX(-240px); } 80%, 92% { transform: translateX(-320px); } 100% { transform: translateX(-400px); } }
+@media (prefers-reduced-motion: reduce) { .tape i { animation: none; } }
 
 /* the trailer */
 .film { padding: var(--s-6) var(--s-3) 0; }
@@ -235,7 +242,7 @@ details.more p { color: var(--muted); padding: 0 0 var(--s-3); max-width: 62ch; 
 footer { border-top: 1px solid var(--line); padding: var(--s-5) 0 var(--s-3); overflow: hidden; }
 .foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-4); }
 .foot-brand { display: grid; gap: 8px; align-content: start; }
-.foot-brand img { width: 44px; height: 44px; border-radius: 50%; }
+.foot-brand img { width: 56px; height: 56px; }
 .foot-brand b { font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; }
 .foot-brand p { color: var(--muted); font-size: 15px; }
 .foot-cols { display: flex; flex-wrap: wrap; gap: var(--s-5); }

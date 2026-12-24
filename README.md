@@ -1,12 +1,12 @@
-<img src="web/logo.svg" width="80" alt="Samantha's logo">
+<img src="web/samantha-logo.png" width="128" alt="The Turing icon: a tape of coloured cells and a head reading one, which together make a T">
 
 [![test](https://github.com/nulljosh/turing/actions/workflows/test.yml/badge.svg)](https://github.com/nulljosh/turing/actions/workflows/test.yml)
 [![deploy](https://github.com/nulljosh/turing/actions/workflows/deploy.yml/badge.svg)](https://github.com/nulljosh/turing/actions/workflows/deploy.yml)
 [![train](https://github.com/nulljosh/turing/actions/workflows/train.yml/badge.svg)](https://github.com/nulljosh/turing/actions/workflows/train.yml)
-[![release](https://img.shields.io/github/v/release/nulljosh/turing?label=release&color=2a2c31)](https://github.com/nulljosh/turing/releases)
-[![license](https://img.shields.io/badge/license-Apache%202.0-2a2c31)](LICENSE)
-[![macOS](https://img.shields.io/badge/macOS-13%2B-2a2c31?logo=apple)](https://github.com/nulljosh/turing/releases)
-[![weights](https://img.shields.io/badge/weights-Hugging%20Face-2a2c31?logo=huggingface)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
+[![release](https://img.shields.io/github/v/release/nulljosh/turing?label=release&color=3352ff)](https://github.com/nulljosh/turing/releases)
+[![license](https://img.shields.io/badge/license-Apache%202.0-3352ff)](LICENSE)
+[![macOS](https://img.shields.io/badge/macOS-13%2B-3352ff?logo=apple)](https://github.com/nulljosh/turing/releases)
+[![weights](https://img.shields.io/badge/weights-Hugging%20Face-3352ff?logo=huggingface)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
 
 **Samantha.** A small, private AI that lives on your Mac and does things for you. Anything that writes, sends or deletes asks first.
 

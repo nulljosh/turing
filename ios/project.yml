@@ -40,7 +40,7 @@ targets:
       # her router and the 49 exact tools, the same file the landing page and the Mac parity check run
       - path: ../web/samantha.js
         buildPhase: resources
-      # her flower as a Liquid Glass icon, the same Icon Composer bundle the Mac app compiles (icon composer skill, always)
+      # the Turing machine icon, the same Icon Composer bundle the Mac app compiles (icon composer skill, always)
       - path: ../gui/Samantha.icon
         buildPhase: resources
     dependencies:
