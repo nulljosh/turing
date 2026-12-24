@@ -14,7 +14,7 @@ winning run can be trained again to fetch its weights.
 
     python3 training/kaggle/nightly.py           # needs KAGGLE_API_TOKEN
     python3 training/kaggle/nightly.py --check   # self-check, no network
-    python3 training/kaggle/nightly.py --compare < LOG   # each base with and without recorded human steps first
+    python3 training/kaggle/nightly.py --compare < LOG   # each base with and without recorded human steps first, and the family first
 """
 import json
 import os
@@ -96,21 +96,44 @@ def pretrained(text):
     return int(found.group(1)) if found else 0
 
 
+def family_map(seed):
+    """Each tool's family (tools_agent.TOOL_FAMILIES) when this round trains two-step picking, {} when it does not: two laps
+    off, then two on, so each base gets it both with and without the recorded steps."""
+    if (seed - 100) // len(BASES) // 2 % 2 == 0:
+        return {}
+    sys.path.insert(0, os.path.join(ROOT, "app"))
+    os.environ.setdefault("SAMANTHA_HEADLESS", "1")
+    import tools  # noqa: F401  (first: tools.py imports tools_agent as it loads)
+    import tools_agent
+    return {tool: family for family, members in tools_agent.TOOL_FAMILIES.items() for tool in members}
+
+
+def family_first(text):
+    """1 when the kernel really trained her to name the family before the tool, else 0."""
+    return int(bool(re.search(r"family first: [1-9]\d* tools", text)))
+
+
+WAYS = {"pretrain": "recorded steps", "family": "the family"}  # what a round can do first, by its field in the log
+
+
 def compare(lines):
-    """One line per base and hard set scored both ways: the mean score with recorded steps first, the mean without, and the
-    gap. Rounds that scored nothing are left out; a line with no pretrain= is from before the stage existed, so it had none."""
+    """One line per base and hard set scored both ways, for each of WAYS: the mean score with it first, the mean without, and
+    the gap, only between rounds that agree on the other one. Rounds that scored nothing are left out; a line with no
+    pretrain= or family= is from before that stage existed, so it had none."""
     rounds = {}
     for line in lines:
         base, tag, score = re.search(r" base=(\S+)", line), re.search(r" test=(\S+)", line), line_score(line)
         if score is None or not base or not tag or tag.group(1) in ("easy", "unnamed"):
             continue
-        steps = re.search(r" pretrain=(\d+)", line)
-        rounds.setdefault((base.group(1), tag.group(1)), ([], []))[bool(steps and int(steps.group(1)))].append(score)
+        on = {way: bool(re.search(rf" {way}=[1-9]", line)) for way in WAYS}
+        for way in WAYS:
+            also = "".join(f", both with {WAYS[w]} first" for w in WAYS if w != way and on[w])
+            rounds.setdefault((base.group(1), tag.group(1), way, also), ([], []))[on[way]].append(score)
     out = []
-    for (base, tag), (without, first) in rounds.items():
+    for (base, tag, way, also), (without, first) in rounds.items():
         if without and first:
             a, b = sum(first) / len(first), sum(without) / len(without)
-            out.append(f"{base} on {tag}: {a:.1f} with recorded steps first ({len(first)} rounds), {b:.1f} without ({len(without)}), {a - b:+.1f}")
+            out.append(f"{base} on {tag}: {a:.1f} with {WAYS[way]} first ({len(first)} rounds), {b:.1f} without ({len(without)}), {a - b:+.1f}{also}")
     return out
 
 
@@ -120,6 +143,7 @@ def launch(base, seed):
         src = open(os.path.join(ROOT, "training", "kaggle_train.py")).read()
         head = (f'import os\nos.environ.setdefault("BASE", "{base}")\nos.environ.setdefault("SEED", "{seed}")\n'
                 f'os.environ.setdefault("PRETRAIN", "{pretrain_rows(seed)}")\n'
+                f'os.environ.setdefault("FAMILIES", {json.dumps(family_map(seed))!r})\n'
                 'os.environ.setdefault("SCORE_N", "500")\n')  # the whole hard set, not the first 200 rows
         open(os.path.join(d, "kernel.py"), "w").write(head + src)
         shutil.copy(os.path.join(HERE, "kernel-metadata.json"), d)
@@ -157,7 +181,7 @@ def main(may_launch=True):
         base, sft, dpo = scores(text)
         state, tag, ran = "error" if "ERROR" in status else "complete", test_tag(text), ran_version(lines)
         best = " best" if is_best(lines, tag, line_score(f"sft={sft} dpo={dpo}")) else ""
-        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} pretrain={pretrained(text)} test={tag} v={ran}{best}")
+        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} pretrain={pretrained(text)} family={family_first(text)} test={tag} v={ran}{best}")
         print("\n".join([lines[-1], *compare(lines)]))
     if not may_launch:
         if not retry:
@@ -200,6 +224,14 @@ def demo():
     assert compare([h, p]) == ["x on hard-1: 64.5 with recorded steps first (1 rounds), 62.5 without (1), +2.0"], compare([h, p])
     failed = "2026-12-10 01:00 error base=x sft=None dpo=None pretrain=600 test=hard-1 v=60"
     assert compare([h, failed]) == compare([h, p.replace("hard-1", "hard-2")]) == compare([a, p]) == []  # no fair pair yet
+    assert [bool(family_map(next_round(["a"] * n)[1])) for n in (0, 2 * lap - 1, 2 * lap, 4 * lap - 1, 4 * lap)] == [False, False, True, True, False]
+    assert family_map(100 + 2 * lap)["find_file"] == "files"
+    assert family_first('{"data": "family first: 150 tools\\n"}') == 1 and family_first("family first: 0 tools") == family_first("x") == 0
+    f = h.replace(" test=", " pretrain=0 family=1 test=").replace("62.5", "66.5")
+    assert compare([h, f]) == ["x on hard-1: 66.5 with the family first (1 rounds), 62.5 without (1), +4.0"], compare([h, f])
+    both = p.replace(" test=", " family=1 test=")
+    assert compare([p, both]) == ["x on hard-1: 64.5 with the family first (1 rounds), 64.5 without (1), +0.0, both with recorded steps first"]
+    assert compare([h, both]) == []  # two things changed at once: not a fair pair
     print("nightly ok")
 
 

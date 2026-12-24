@@ -5,7 +5,7 @@ Paste this file into a Kaggle notebook (GPU on), with hands-data's train.jsonl a
 samantha-hands. It LoRA-trains the base on the same chat rows the Mac uses (system, user words, assistant tool call), masks the
 prompt so only the tool call is learned, merges the adapter into the base and writes OUT as one folder to download.
 Steps for the Mac side (convert, score, compare) are in docs/TRAINING.md. Untested on a real GPU until Joshua runs it.
-Settings come from the environment: BASE, DATA, OUT, EPOCHS, MAXLEN, PRETRAIN (steps of recorded human behaviour to learn first). ponytail: plain Trainer, no quantization; a 1.5B fits a 16 GB card."""
+Settings come from the environment: BASE, DATA, OUT, EPOCHS, MAXLEN, PRETRAIN (steps of recorded human behaviour to learn first), FAMILIES (JSON, each tool's family: she names the family before the tool). ponytail: plain Trainer, no quantization; a 1.5B fits a 16 GB card."""
 import glob
 import json
 import os
@@ -27,6 +27,7 @@ MAXLEN = int(os.environ.get("MAXLEN", "512"))
 SCORE_N = int(os.environ.get("SCORE_N", "200"))  # rows scored in-kernel after each stage
 BETA = float(os.environ.get("BETA", "0.1"))  # DPO: how far the policy may move from the SFT model on each preference pair
 PRETRAIN = int(os.environ.get("PRETRAIN", "0"))  # recorded human steps learned before the task rows, 0 for none; nightly.py turns it on every other lap
+FAMILIES = json.loads(os.environ.get("FAMILIES", "{}"))  # {tool: family} for two-step picking, empty for none; nightly.py turns it on for two laps in four
 # Mind2Web (osunlp, CC-BY-4.0): people doing real tasks on real websites, every step recorded. Train split only. Read from
 # Hugging Face's parquet copy, two columns, because the original files carry gigabytes of page source.
 BEHAVIOUR = "hf://datasets/osunlp/Mind2Web@refs/convert/parquet/default/*train/*.parquet"
@@ -75,6 +76,19 @@ def parse_tool(raw):
         return None
 
 
+def family_first(content, families):
+    """A tool call with its family written before the tool, so she picks a family, then a tool inside it. A tool no family
+    names gets "other"; agent and no tool at all are their own family. Unchanged when families is empty or it is not a call."""
+    try:
+        call = json.loads(content)
+    except ValueError:
+        return content
+    if not families or not isinstance(call, dict) or "tool" not in call:
+        return content
+    tool = call["tool"]
+    return json.dumps({"family": families.get(tool, "other") if tool and tool != "agent" else tool, **call})
+
+
 def score_slice(model, tok, rows, torch, n=SCORE_N):
     """Fraction of the first n chat rows whose greedy reply picks the same tool as the row's own answer. A cheap in-kernel stand-in for eval/hands.py, enough to see a collapse before anything is downloaded."""
     model.eval()
@@ -84,7 +98,7 @@ def score_slice(model, tok, rows, torch, n=SCORE_N):
         want = parse_tool(msgs[-1]["content"])
         ids = tok(tok.apply_chat_template(msgs[:-1], add_generation_prompt=True, tokenize=False, enable_thinking=False), add_special_tokens=False, return_tensors="pt")["input_ids"].to(model.device)
         with torch.no_grad():
-            out = model.generate(ids, max_new_tokens=48, do_sample=False, pad_token_id=tok.pad_token_id)
+            out = model.generate(ids, max_new_tokens=64 if FAMILIES else 48, do_sample=False, pad_token_id=tok.pad_token_id)
         right, total = right + (parse_tool(tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True)) == want), total + 1
     return right / max(total, 1)
 
@@ -94,7 +108,8 @@ def load_rows(path, tok):
     rows = []
     for line in open(path):
         try:
-            rows.append(encode(tok, json.loads(line)["messages"]))
+            messages = json.loads(line)["messages"]
+            rows.append(encode(tok, messages[:-1] + [{**messages[-1], "content": family_first(messages[-1]["content"], FAMILIES)}]))
         except (ValueError, KeyError, TypeError):
             continue
     return rows
@@ -148,6 +163,7 @@ def main():
     tok.pad_token = tok.pad_token or tok.eos_token
     train, valid = load_rows(os.path.join(DATA, "train.jsonl"), tok), load_rows(os.path.join(DATA, "valid.jsonl"), tok)
     print(f"{len(train)} train rows, {len(valid)} valid rows, base {BASE}")
+    print(f"family first: {len(FAMILIES)} tools", flush=True)  # nightly.py logs whether this was on
     # fp16 overflowed Qwen3.5-2B on a T4 (grad_norm NaN from step 1, 0% picks, 2026-11-17): bf16 where the card has it,
     # else full fp32 with checkpointing and a smaller batch so it still fits
     bf16 = torch.cuda.is_bf16_supported()
@@ -193,7 +209,9 @@ def main():
         merged.save_pretrained(OUT + "-sft")  # the SFT-only model, kept so a bad DPO stage costs nothing
         tok.save_pretrained(OUT + "-sft")
         sft_state = {k: v.detach().clone().cpu() for k, v in merged.state_dict().items()}
-        merged = dpo_stage(merged, tok, [json.loads(line) for line in open(pairs_path)], torch, get_peft_model, LoraConfig)
+        pairs = [json.loads(line) for line in open(pairs_path)]
+        pairs = [{**p, **{k: family_first(p[k], FAMILIES) for k in ("chosen", "rejected")}} for p in pairs]
+        merged = dpo_stage(merged, tok, pairs, torch, get_peft_model, LoraConfig)
         dpo_score = score_slice(merged, tok, held, torch)
         print(f"DPO picks the right tool on {dpo_score:.1%}", flush=True)
         if dpo_score < sft_score:  # round twenty-eight collapsed to abstaining (151/1960): never ship a DPO that scores worse
