@@ -4,7 +4,7 @@ import AppIntents
 
 struct AskSamantha: AppIntent {
     static var title: LocalizedStringResource = "Ask Samantha"
-    static var description = IntentDescription("The time anywhere, sums, units, days until a date, dice, and what she remembers. Answered on this iPhone.")
+    static var description = IntentDescription("The time anywhere, sums, units, days until a date, dice, and what she remembers. Answered with no network.")  // Apple refuses its own product names here (90626)
 
     @Parameter(title: "Question", requestValueDialog: "What would you like to ask?")
     var question: String
