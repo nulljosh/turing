@@ -15,7 +15,7 @@ The bars are written out under Majors below. This table only reads them.
 | 11.0 (3) loss on our held-out files | 1.83 or less a token, 0.514 or less a byte | 1.46 and 0.419, round 6 | met by round 6; the round that ships has to meet it too |
 | 12.0 (1) when to call a tool | 75%, and 10 points over the base | 72.2% in round 4, 66.8% in round 5, from 38.2% | close |
 | 12.0 (2) calling the right function (BFCL) | 65%, and 5 points over the base | 88.3% in round 5; the untrained base scores 89.7% | the 65% is met, the 5 points are not |
-| 12.0 (3) the sealed 30 terminal jobs | 18 of 30 | the scorer is ready, the 30 are not; 2 of 10 on the dev set | the next practice round has terminal jobs |
+| 12.0 (3) the sealed 30 terminal jobs | 18 of 30 | written and not yet scored; 2 of 10 on the dev set | the next practice round has terminal jobs |
 
 Three steps get her there, in this order:
 
@@ -128,7 +128,7 @@ Ask her to draft something in our voice, or answer a question about one of our o
   - [x] Argument shape: tools read loose wording themselves ("between 1 and 100", "dec 25 2026", "150 lbs to kg") instead of the picker learning every format. Those three are read now, and so are "july 4", "1-100" and numbers with a comma in them ("1,000 lbs to kg")
   - [ ] Gives up to "agent" on one-step asks: more single-step training templates for tools she hands off
   - [ ] Multi-step planning: the agent loop above is the fix
-  - [ ] Writing quality: route drafts and long answers to the local 8B, keep the 0.5B for picking. Drafts and rewrites already go to the biggest local model, and when it cannot answer, its error is now a reply and never saved as the draft (2026-12-23). Left: answers about her own projects that her notes cannot give word for word still come from the 0.5B
+  - [x] Writing quality: route drafts and long answers to the local 8B, keep the 0.5B for picking. Drafts and rewrites already go to the biggest local model, and when it cannot answer, its error is now a reply and never saved as the draft (2026-12-23). Answers about her own projects that her notes cannot give word for word now go there too, with the same notes, and the 0.5B writes them only when no bigger model answers (2026-12-24, not yet scored on the project questions)
   - [x] Long documents and images: chunked reading for documents, see_screen's vision model for images. Done: ask_document answers from the passages that match the question (`_passages` in app/tools_docs.py), and see_image looks at a picture with the same vision model (app/tools_see.py)
 - [ ] Painting hands (scripts/pixelmator/): paint her own screenshot at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, run the speed probes (`scripts/pixelmator/probe.py`: group layers, fill inside make) on the Mac and keep the fastest
 - [ ] Picker trick: constrained output. Tried once (round six, tool-name logits trie) and it collapsed accuracy instead of helping; worth another look feeding the prefix through the chat template's own generation-prompt path
@@ -138,7 +138,7 @@ Ask her to draft something in our voice, or answer a question about one of our o
 - [ ] Outside benchmark: score her on the Berkeley Function Calling Leaderboard next to other small models, so her numbers are not only our own test sets
 - [ ] From Joshua's notebook (2026-10-04), key phrases she should handle:
   - [ ] "open app X and handle xyz": open, then drive it with click_text/type_text through the screen agent, end to end. The phrase works, with or without the word "app" (2026-12-22). Left: see it finish a real job on the Mac
-  - [ ] Full app support: every app's main actions reachable by voice, not just open/switch/quit. Music plays a song or a playlist by name and shuffles (2026-12-23, not yet heard on a real Mac). "Directions to the airport" opens the route in Google Maps, in Chrome (2026-12-23, not yet seen on a real Mac). Left: the other apps
+  - [ ] Full app support: every app's main actions reachable by voice, not just open/switch/quit. Music plays a song or a playlist by name and shuffles (2026-12-23, not yet heard on a real Mac). "Directions to the airport" opens the route in Google Maps, in Chrome (2026-12-23, not yet seen on a real Mac). "Open wifi settings" opens that page of System Settings, and so do 15 other pages (2026-12-24, not yet seen on a real Mac). Left: the other apps
   - [ ] Photoshop, Pixelmator, video and audio editors: real edits (trim a clip, cut audio, apply an adjustment), not just paint_image and transcribe. Trimming video and sound works, and so do photo adjustments by name: "brighten cat.jpg", "increase the contrast of cat.jpg" (2026-12-22, not yet looked at on a real photo). Left: edits inside Photoshop and Pixelmator themselves
   - [ ] "code feature in xyz project": the v6 coding harness (read the repo, edit, run tests, ask before writing), beyond today's write_code. The phrase works, and she now reads whole files, subfolders too, before she replaces one (2026-12-23). Left: see it finish a real feature on the Mac
   - [ ] "make a promo video about xyz with these assets": ElevenLabs voice plus Higgsfield clips plus ffmpeg, the way the Turing promo was made; costs money, asks first with the price

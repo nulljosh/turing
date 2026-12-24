@@ -283,8 +283,12 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
         else:
             context = "\n\n---\n\n".join(r["text"][:800] for r in results)
             prompt = build_prompt(history, context, question, [*tools_about.lines(), *memory_context(question)])
+            # same order as ask.py: the biggest model on this Mac writes from the notes, her own small one when none answers
+            import tools_llm
+            llm = tools_llm.fallback(prompt, SYSTEM)
+            said = clean(llm[0], question) if llm and llm[1] else ""
             try:
-                answer = clean(generate(prompt, on_text=on_text), question) or MODEL_DOWN
+                answer = tools_llm.labelled((said, llm[1])) if said else clean(generate(prompt, on_text=on_text), question) or MODEL_DOWN
             except ram_guard.NoRoom as e:
                 answer = str(e)  # "Not loading her answer model (1 GB): this Mac has 8 GB ...", the plain reason
             except (OSError, ImportError):

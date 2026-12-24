@@ -371,6 +371,10 @@ def ask(question):
         return OUT_OF_SCOPE, []
     context = "\n\n---\n\n".join(r["text"][:800] for r in results)
     prompt = f"{SYSTEM}\n\nContext:\n{context}\n\nQuestion: {question}"
+    # the biggest model on this Mac writes better from the same notes; her own small one only when none answers
+    llm = tools_llm.fallback(prompt, SYSTEM)
+    if llm and llm[1]:
+        return llm[0], [r["source"] for r in results] + [f"{llm[1]} on this Mac"]
     # generation is a ~2s subprocess that reloads the model every call, and
     # the same prompt always yields the same text, so cache it like a fetch
     cache_key = f"generate::{ADAPTER}::100::{prompt}"
