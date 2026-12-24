@@ -2,13 +2,18 @@
 // and what a run cost is counted from what the model reports. A made-up model and a made-up counter: nothing is spent.
 import assert from "node:assert";
 import worker, { Spent } from "../cloud/worker.js";
-import { DAY_DOLLARS, MODELS, dollars, sameKey, usageIn } from "../cloud/rules.js";
+import { Count, DAY_DOLLARS, MODELS, dollars, sameKey } from "../cloud/rules.js";
 
 assert.ok(await sameKey("abc", "abc") && !(await sameKey("abd", "abc")) && !(await sameKey("", "")) && !(await sameKey("x", undefined)));
 assert.strictEqual(dollars([1, 0.5, 4], { prompt_tokens: 1e6, completion_tokens: 1e6, prompt_tokens_details: { cached_tokens: 5e5 } }), 0.5 + 0.25 + 4);
 assert.strictEqual(dollars([3, 1, 3], null, 3e6, 3e6), 6);   // no usage reported: a guess from the characters
 const stream = 'data: {"choices":[],"usage":{"prompt_tokens":1}}\n\ndata: {"response":"","usage":{"prompt_tokens":900,"completion_tokens":100}}\n\ndata: [DONE]\n';
-assert.deepStrictEqual(usageIn(stream), { prompt_tokens: 900, completion_tokens: 100 });
+const counted = (pieces, finished) => { const c = new Count(); for (const p of pieces) c.add(p); return c.usage(finished); };
+const piece = (i, o) => `data: {"choices":[{}],"usage":{"prompt_tokens":${i},"completion_tokens":${o},"total_tokens":${i + o}}}\n\n`;
+assert.deepStrictEqual(counted([stream.slice(0, 70), stream.slice(70)], true), { prompt_tokens: 900, completion_tokens: 100 });   // cut mid-line
+assert.deepStrictEqual(counted([piece(28, 0), piece(0, 3), piece(0, 4)], false), { prompt_tokens: 28, completion_tokens: 7 });       // stopped, each piece by itself
+assert.strictEqual(counted([piece(28, 3), piece(28, 7)], false).completion_tokens, 7);                                              // stopped, counted from the start
+assert.strictEqual(counted(["data: [DONE]\n"], true), undefined);
 
 let used = 0, ran = [];
 const store = new Map(), spent = new Spent({ storage: { get: async k => store.get(k), put: async (k, v) => store.set(k, v), list: async () => new Map(store), delete: async k => store.delete(k) } });
@@ -30,15 +35,21 @@ assert.ok((await ok.text()).includes("[DONE]"));
 await Promise.all(waits);
 const [id, ask] = ran[0];
 assert.strictEqual(id, MODELS.quick.id);
-assert.ok(ask.stream && ask.tools.length === 1 && ask.max_tokens === 16000 && !("secret" in ask));
+assert.ok(ask.stream && ask.tools.length === 1 && ask.max_tokens === 32000 && !("secret" in ask));
 used = (await (await worker.fetch(new Request("https://c.example/v1/models", { headers: { authorization: "Bearer right" } }), env, ctx)).json()).used;
 assert.ok(Math.abs(used - dollars(MODELS.quick.price, { prompt_tokens: 900, completion_tokens: 100 })) < 1e-12, String(used));
 // an unknown model name is the big one, never a model of the caller's choosing
 await post({ model: "@cf/anything/else", messages: [{ role: "user", content: "hi" }] });
 assert.strictEqual(ran[1][0], MODELS.big.id);
+// stopped part way: what came is still paid for
+env.AI.run = async (id, ask) => { ran.push([id, ask]); return new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(piece(1000, 0) + piece(0, 50))); } }); };
+const sum = async () => (await (await spent.fetch(new Request("https://spent/", { method: "POST", body: "0" }))).json()).used, before = await sum();
+const stop = (await post({ messages: [{ role: "user", content: "hi" }] })).body.getReader();
+await stop.read(); await stop.cancel(); await Promise.all(waits);
+assert.ok(Math.abs(await sum() - before - dollars(MODELS.big.price, { prompt_tokens: 1000, completion_tokens: 50 })) < 1e-12);
 // the cap: once the day is spent, nothing runs
 store.set(new Date().toISOString().slice(0, 10), DAY_DOLLARS);
 const full = await post({ messages: [{ role: "user", content: "hi" }] });
 assert.strictEqual(full.status, 429);
-assert.ok((await full.json()).error.message.includes("spent") && ran.length === 2);
+assert.ok((await full.json()).error.message.includes("spent") && ran.length === 3);
 console.log("code_cloud worker ok");

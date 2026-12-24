@@ -26,10 +26,14 @@ import code_cloud  # noqa: E402
 
 BLUE, ORANGE, GREEN, RED, DIM, BOLD = "38;5;75", "38;5;208", "38;5;71", "38;5;167", "2", "1"  # the site's blue and orange, bright enough for a dark terminal
 SHOW_ROWS = 14  # lines of a program's output shown
-DOING = {"list_files": "List", "search": "Search", "read_file": "Read", "edit_file": "Edit", "write_file": "Write", "run": "Run"}
+DOING = {"list_files": "List", "search": "Search", "read_file": "Read", "edit_file": "Edit", "write_file": "Write", "run": "Run", "again": "Again"}
+EFFORTS = ("low", "medium", "high")  # how long the hosted model may think before it writes. Low, because above it
+# GLM 5.3 spent a whole answer planning a 60-line program and wrote none of it (measured 2026-12-24)
 HELP = """Ask for anything in plain words. She reads, changes and runs things here, and asks before each change or command.
   /undo      put back her last change          /files    the files she can see
   /model     which model answers, or change it (/model quick, /model big, /model local)
+  /effort    how hard she thinks: low is quick, high is careful (/effort low, medium or high).
+             The word ultrathink in a request is high, just for that one
   /cost      what today has cost               /clear    start the conversation again
   !command   run a program yourself            /exit     leave (or Ctrl-D)
 A line ending in \\ goes on to the next. Ctrl-C stops her part way."""
@@ -188,7 +192,7 @@ class Desk:
     def __init__(self, root, screen, local=False, where=None, chat=None):
         """Open root. The hosted model when the cloud is on (where) and local was not asked for; else her own."""
         self.root, self.screen, self.model, self.chat = root, screen, "big", chat or code_cloud.chat
-        self.where = None if local else where
+        self.where, self.effort, self.ultra = None if local else where, EFFORTS[0], False
         self.open()
 
     def open(self):
@@ -200,11 +204,13 @@ class Desk:
         else:
             self.engine = self.session = code_cli.Session(self.root, s.confirm, s.say, local_post(s))
 
-    def ask_cloud(self, messages, tools):
-        """One turn from the hosted model, her words drawn as they come."""
-        self.screen.wait()
+    def ask_cloud(self, messages, tools, effort=None):
+        """One turn from the hosted model, her words drawn as they come. effort is the engine's own ask, over yours: it
+        wants low after a turn that was all thinking. The word ultrathink in a request is high for that request."""
+        self.screen.wait("ultrathinking" if self.ultra and not effort else "thinking")
+        effort = effort or ("high" if self.ultra else self.effort)
         try:
-            return self.chat(self.where, self.model, messages, tools, self.screen.feed, lambda piece: None)
+            return self.chat(self.where, self.model, messages, tools, self.screen.feed, lambda piece: None, effort=effort)
         finally:
             self.screen.done()
 
@@ -240,6 +246,14 @@ class Desk:
             s.w("A new conversation.\n")
         elif word == "/cost":
             s.w(self.cost() + "\n")
+        elif word == "/effort":
+            if not self.where:
+                s.w("Her own model always works the same way. /effort is for the hosted ones.\n")
+            elif rest.strip() in EFFORTS:
+                self.effort = rest.strip()
+                s.w(f"Effort: {self.effort}.\n")
+            else:
+                s.w(f"Effort: {self.effort}. Pick one of {', '.join(EFFORTS)}.\n")
         elif word == "/model":
             cloud = code_cloud.settings()
             if rest.strip() in code_cloud.NAMES and (self.where or cloud):
@@ -257,7 +271,7 @@ class Desk:
 
     def ask(self, request):
         """One request, start to finish. A stop or a model that does not answer is a line on the screen, never a crash."""
-        s = self.screen
+        s, self.ultra = self.screen, bool(re.search(r"\bultrathink\b", request, re.I))
         try:
             s.wait()
             self.engine.ask(request)
@@ -375,7 +389,7 @@ def check():
                                                     {"id": "4", "name": "run", "arguments": json.dumps({"command": "python3 -V"})}]},
                        {"content": "unused", "usage": {"prompt_tokens": 1200, "completion_tokens": 30}}])
 
-        def chat(where, model, messages, tools, on_text, on_think):
+        def chat(where, model, messages, tools, on_text, on_think, effort=None):
             """The scripted model: its last answer arrives in pieces, the way a stream does."""
             reply = next(script)
             if not reply.get("tool_calls"):
@@ -397,10 +411,21 @@ def check():
         assert open(os.path.join(root, "app.py")).read() == "print('hello')\n"
         assert desk.command("/undo") is None and open(os.path.join(root, "app.py")).read() == "print('hi')\n"
         assert desk.command("/exit") == "exit" and "not her own" in desk.who() and desk.command("/nope") is None
+        asked = []
+        desk.chat = lambda where, model, messages, tools, on_text, on_think, effort=None: asked.append(effort) or {"content": "ok"}
+        desk.ask("one")
+        desk.command("/effort high")
+        desk.ask("two")
+        desk.command("/effort silly")
+        desk.command("/effort low")
+        desk.ask("Ultrathink: three")
+        desk.ask("four")
+        desk.ask_cloud([], [], effort="low")
+        assert asked == ["low", "high", "high", "low", "low"] and "Effort: high.\n" in out.getvalue() and "Pick one of low, medium, high." in out.getvalue(), asked
         desk.command("/model local")
         assert "Her own model" in desk.who() and isinstance(desk.engine, code_cli.Session)
 
-        def fails(where, model, messages, tools, on_text, on_think):
+        def fails(where, model, messages, tools, on_text, on_think, effort=None):
             """A model that is out for the day."""
             raise code_cloud.CloudError("Today's $3 is spent.")
         out2 = io.StringIO()

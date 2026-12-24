@@ -50,9 +50,9 @@ def setup(url, key, path=None):
 
 
 def read_stream(lines, on_text=None, on_think=None):
-    """A streamed answer added up: {"content", "tool_calls": [{"id", "name", "arguments"}], "usage"}. lines are the
-    stream's own, bytes or text. on_text gets each piece of the answer as it comes, on_think each piece of reasoning."""
-    content, calls, usage = [], {}, {}
+    """A streamed answer added up: {"content", "tool_calls": [{"id", "name", "arguments"}], "usage", "cut"}. lines are the
+    stream's own, bytes or text. cut says the length limit ended it. on_text gets each piece of the answer as it comes, on_think each piece of reasoning."""
+    content, calls, usage, cut = [], {}, {}, False
     for raw in lines:
         line = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
         if not line.startswith("data: {"):
@@ -67,7 +67,7 @@ def read_stream(lines, on_text=None, on_think=None):
         if seen.get("total_tokens", 0) >= usage.get("total_tokens", 0):
             usage = seen  # each piece counts itself; the last line counts everything
         for choice in piece.get("choices") or []:
-            delta = choice.get("delta") or {}
+            delta, cut = choice.get("delta") or {}, cut or choice.get("finish_reason") == "length"
             if delta.get("content"):
                 content.append(delta["content"])
                 if on_text:
@@ -81,15 +81,17 @@ def read_stream(lines, on_text=None, on_think=None):
                 slot["name"] += fn.get("name") or ""
                 slot["arguments"] += fn.get("arguments") or ""
     made = [dict(c, id=c["id"] or f"call_{i}") for i, c in sorted(calls.items()) if c["name"]]
-    return {"content": "".join(content), "tool_calls": made, "usage": usage}
+    return {"content": "".join(content), "tool_calls": made, "usage": usage, "cut": cut}
 
 
-def chat(where, model, messages, tools=None, on_text=None, on_think=None, opener=None):
+def chat(where, model, messages, tools=None, on_text=None, on_think=None, opener=None, effort=None):
     """One streamed turn from the model at where ({"url", "key"}). opener(request) stands in for the network in tests.
-    Raises CloudError, never anything else, when there is no answer."""
+    effort ("low", "medium", "high") says how long to think.     Raises CloudError, never anything else, when there is no answer."""
     body = {"model": model, "messages": messages, "stream": True, "stream_options": {"include_usage": True}}
     if tools:
         body["tools"] = tools
+    if effort:
+        body["reasoning_effort"] = effort
     req = urllib.request.Request(where["url"] + "/v1/chat/completions", json.dumps(body).encode(),
                                  {"Content-Type": "application/json", "Authorization": "Bearer " + where.get("key", ""),
                                   "User-Agent": "samantha-code"})

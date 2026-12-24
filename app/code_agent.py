@@ -24,6 +24,9 @@ READ_LINES = 800       # lines of a file shown at once
 RESULT_MAX = 30000     # characters of one tool result
 CONTEXT_MAX = 400000   # characters of conversation kept whole; older tool results are emptied first
 SEARCH_HITS, SEARCH_SECONDS, SEARCH_BYTES = 80, 10, 1_000_000
+AGAIN = 2              # times she is asked again after an answer that ran out of room
+CUT = "That was cut off at the length limit, so nothing happened. Write a shorter file first, then add to it with edit_file."
+NUDGE = "(You ran out of room while thinking, before doing anything. Stop planning. Take the simplest design that works and write the file now.)"
 STOPPED = "(the user stopped this before it ran)"
 
 SYSTEM = """You are Samantha, a careful coding assistant working in the folder {root} on the user's own computer.
@@ -153,14 +156,17 @@ class Agent:
         self.note("output", got.split(": ", 1)[-1] if got.startswith("RUN ") else got)  # she sees it all; the person sees it too
         return got
 
-    def use(self, call):
-        """What one tool call gives back, as text. A broken call is an answer the model can read, never a crash."""
+    def use(self, call, cut=False):
+        """What one tool call gives back, as text. A broken call is an answer the model can read, never a crash. cut says
+        the length limit ended her turn, which is why a call may be half there."""
         try:
             args = json.loads(call["arguments"] or "{}")
             if call["name"] not in {t["function"]["name"] for t in TOOLS} or not isinstance(args, dict):
                 return f"There is no tool called {call['name']}."
             return str(getattr(self, call["name"])(**args))[:RESULT_MAX]
         except (ValueError, TypeError) as e:
+            if cut:
+                return CUT
             return f"That call could not be read ({e}). Send every argument the tool needs, as JSON."
         except OSError as e:
             return f"That did not work: {e}"
@@ -185,12 +191,20 @@ class Agent:
         if not self.plank and (plank_card.about(request) or any(f.endswith(".pk") for f in s.start_files)):
             self.plank, seen = True, request + "\n\n(For reference, the rules of Plank, a new language you have not seen before.)\n" + plank_card.CARD
         self.messages.append({"role": "user", "content": seen})
+        again = 0
         try:
             for _ in range(STEPS):
-                reply = self.chat(self.fit(), TOOLS)
+                reply = self.chat(self.fit(), TOOLS, **({"effort": "low"} if again else {}))
                 for k in self.usage:
                     self.usage[k] += int((reply.get("usage") or {}).get(k) or 0)
-                calls = reply.get("tool_calls") or []
+                calls, cut = reply.get("tool_calls") or [], bool(reply.get("cut"))
+                if not calls and not (reply.get("content") or "").strip():  # she thought and said nothing
+                    if again == AGAIN:
+                        return "(She ran out of room before she answered. Ask for a smaller piece first.)"
+                    again += 1
+                    self.note("again", "ran out of room, trying a simpler way")
+                    self.messages.append({"role": "user", "content": NUDGE})
+                    continue
                 said = {"role": "assistant", "content": reply.get("content") or ""}
                 if calls:
                     said["tool_calls"] = [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["arguments"] or "{}"}} for c in calls]
@@ -198,7 +212,7 @@ class Agent:
                 if not calls:
                     return said["content"]
                 for c in calls:
-                    self.messages.append({"role": "tool", "tool_call_id": c["id"], "content": self.use(c)})
+                    self.messages.append({"role": "tool", "tool_call_id": c["id"], "content": self.use(c, cut)})
             return f"(Stopped after {STEPS} steps. Say continue to go on.)"
         finally:
             self.mend()
@@ -268,6 +282,13 @@ def check():
             raise AssertionError("not stopped")
         except KeyboardInterrupt:
             assert [m["content"] for m in cut.messages if m["role"] == "tool"][-1] == STOPPED and len([m for m in cut.messages if m["role"] == "tool"]) == 2
+        # an answer that was all thinking is asked for again, with less thinking, and a half-written call says why it failed
+        efforts, half = [], {"id": "h", "name": "write_file", "arguments": '{"path": "a.py", "content": "x'}
+        runs = iter([{"content": "", "cut": True}, {"content": "", "tool_calls": [half], "cut": True}, {"content": "Done."}])
+        thin = Agent(root, lambda q: True, lambda t: None, lambda m, t, effort=None: efforts.append(effort) or next(runs))
+        assert thin.ask("a big game") == "Done." and efforts == [None, "low", "low"] and [m["content"] for m in thin.messages if m["role"] == "tool"] == [CUT]
+        mute = Agent(root, lambda q: True, lambda t: None, lambda m, t, effort=None: {"content": ""})
+        assert "ran out of room" in mute.ask("x") and len([m for m in mute.messages if m["content"] == NUDGE]) == AGAIN
         # Plank's card comes once, when the request is about Plank
         pk = Agent(root, lambda q: True, lambda t: None, lambda m, t: {"content": "ok"})
         pk.ask("hello")

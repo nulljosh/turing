@@ -2,7 +2,7 @@
 // the request goes here only with the key, which is a Worker secret and a file on your own computer. The shape is OpenAI's chat
 // completions, streamed. It is a Worker of its own, so nothing it spends comes out of the website's daily budget.
 //   cd cloud && npx wrangler deploy && npx wrangler secret put KEY
-import { DAY_DOLLARS, dollars, MAX_BODY, MAX_OUT, MODELS, sameKey, usageIn } from "./rules.js";
+import { Count, DAY_DOLLARS, dollars, MAX_BODY, MAX_OUT, MODELS, sameKey } from "./rules.js";
 
 export class Spent {   // the day's dollars, in one place for every location
   constructor(state) { this.state = state; }
@@ -36,11 +36,19 @@ export default {
     for (const k of ["tools", "tool_choice", "reasoning_effort"]) if (body[k]) ask[k] = body[k];
     let stream;
     try { stream = await env.AI.run(model.id, ask); } catch (e) { return no(502, String(e?.message || e).slice(0, 300)); }
-    const [out, read] = stream.tee();
-    ctx.waitUntil((async () => {
-      let said = "";
-      try { said = await new Response(read).text(); } finally { await meter(env, dollars(model.price, usageIn(said), text.length, said.length)); }
-    })());
+    // counted as it goes by, not in waitUntil: that is cut off 30 seconds in, and a long answer takes minutes
+    const from = stream.getReader(), count = new Count(), letters = new TextDecoder();
+    const settle = finished => meter(env, dollars(model.price, count.usage(finished), text.length, count.chars));
+    const out = new ReadableStream({
+      async pull(to) {
+        let got;
+        try { got = await from.read(); } catch (e) { await settle(false); return to.error(e); }
+        if (got.done) { await settle(true); return to.close(); }
+        count.add(letters.decode(got.value, { stream: true }));
+        to.enqueue(got.value);
+      },
+      cancel(why) { ctx.waitUntil(Promise.all([settle(false), from.cancel(why)])); },
+    });
     return new Response(out, { headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
   },
 };
