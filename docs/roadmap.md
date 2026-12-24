@@ -145,7 +145,7 @@ Ask her to draft something in our voice, or answer a question about one of our o
   - [ ] "build me a game with Unreal Engine": hand off to the Unreal pipeline (the unreal-game skill) from her chat
 - [ ] Hugging Face page: publish the GGUF and the adapter with a model card (what she does, the measured numbers, the limits); needs Joshua's HF token
 - [ ] PaintBar (moved to nulljosh/paintbar): share its background setting with Samantha's own paint tool, add launch at login
-- [ ] Two-step picking: pick a family first, then a tool inside it, so no single choice is bigger than about twelve. In place for the six-step agent (app/tools_agent.py) and the planner (app/planner.py). Not closed: her own picker (tools_agent.pick) still chooses from every tool it learned in one go, so it needs a family-first training run on Kaggle; the planner can still list more than twelve when the model names several families.
+- [ ] Two-step picking: pick a family first, then a tool inside it, so no single choice is bigger than about twelve. In place for the six-step agent (app/tools_agent.py) and the planner (app/planner.py). When the named families hold more than twelve tools, the planner now asks inside each family first. Not closed: her own picker (tools_agent.pick) still chooses from every tool it learned in one go, so it needs a family-first training run on Kaggle.
 - [ ] System family, the rest: brightness and turning bluetooth on or off (this Mac has no CLI for either and nothing gets installed; dark mode, running apps, quit an app, bluetooth status and Do Not Disturb via a Shortcut shipped in 4.8)
 - [ ] Sharp paintings: merge same-color neighbor cells so each layer buys more picture
 

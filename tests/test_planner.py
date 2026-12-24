@@ -52,6 +52,21 @@ class PlanParsingAndValidation(unittest.TestCase):
         self.assertIn("find_file", asked[1])
         self.assertNotIn("web_search", asked[1])
 
+    def test_several_families_are_narrowed_before_the_plan(self):
+        """Families holding more than twelve tools between them are asked about one at a time first."""
+        asked = []
+        replies = iter([{"families": ["files", "web"]}, {"tools": ["find_file"]}, {"tools": ["web_search"]}, {"steps": []}])
+
+        def urlopen(req, timeout=None):
+            """The next scripted Ollama reply."""
+            asked.append(json.loads(req.data)["messages"][0]["content"])
+            return io.BytesIO(json.dumps({"message": {"content": json.dumps(next(replies))}}).encode())
+
+        with mock.patch("urllib.request.urlopen", urlopen):
+            planner._query_model("find resume.docx and search the web", set(tools.model_tools()))
+        self.assertEqual(len(asked), 4)
+        self.assertTrue(asked[3].endswith("Tools by family: files: find_file; web: web_search."))
+
     def test_no_real_family_never_lists_every_tool(self):
         """A model that names no real family is not asked a second question over the whole tool list."""
         for families in (None, [], ["nonsense"]):
