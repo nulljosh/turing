@@ -2,7 +2,7 @@
 
 > Priority tier 5 (2026-10-17): exploratory, this year. Order: live blockers, ship pushes, active features, portfolio, exploratory. See ~/Documents/Code/LOOP-HANDOFF.md.
 
-Samantha is a small local model with hands: she opens apps, browses, reads your files, answers from your notes and acts on your Mac, offline, with no account. v10.16.0 is live (2026-12-18): 169 tools, a Mac app and an iPhone app that pair by pointing a camera at a code, `samantha code` in the terminal, and a home inside Joshua Tree on a Raspberry Pi 4. What is running right now is in [LOOP-HANDOFF.md](LOOP-HANDOFF.md), what shipped is in [PROGRESS.md](PROGRESS.md), and how her models compare is in [TRAINING.md](TRAINING.md).
+Samantha is a small local model with hands: she opens apps, browses, reads your files, answers from your notes and acts on your Mac, offline, with no account. v10.27 is live (2026-12-24): 208 tools, websites and apps worked from one sentence, six languages, conversation and pictures, a Mac app, an iPhone app on its way to the App Store and an Android app, all of which pair by pointing a camera at a code, installers for Windows, Linux and Homebrew with three sizes of her picker, `samantha code` in the terminal, and a home inside Joshua Tree on a Raspberry Pi 4. What is running right now is in [LOOP-HANDOFF.md](LOOP-HANDOFF.md), what shipped is in [PROGRESS.md](PROGRESS.md), and how her models compare is in [TRAINING.md](TRAINING.md).
 
 ### Where the next two majors stand (2026-12-18)
 
@@ -21,7 +21,7 @@ Three steps get her there, in this order:
 
 1. **A round that ships.** Round 7 finished its practice and is training. It has to win in Python and lose nothing in JavaScript, the app bench or whole programs.
 2. **Whole programs and terminal jobs.** 46 of 149 programs and 2 of 10 terminal jobs untrained. Round 8 adds about 800 terminal jobs to the practice.
-3. **The sealed 40.** Read once for each coder good enough to ship, never to choose a recipe. If good rounds stall under 28, the next lever is a better open base that fits the same Mac (rule 4 in [ROAD-TO-1000.md](ROAD-TO-1000.md)), not a softer bar.
+3. **The sealed 40.** Read once for each coder good enough to ship, never to choose a recipe. If good rounds stall under 28, the next lever is a better open base that fits the same Mac (rule 4 in [the road to 100](#the-road-to-100-and-to-1000)), not a softer bar.
 
 ### Open ideas for minors
 
@@ -39,7 +39,7 @@ Not data centres or training data: the gaps we can actually close. Each round pi
 - [ ] **Does a long screen task on her own.** Frontier check 2026-10-11 (secondary sources, unverified): GPT-5.4's computer use is said to score 75 percent on OSWorld and run a desktop end to end; Anthropic's computer use went general in August with screen control as a fallback; Google runs agents in a cloud sandbox. She has the parts (see_screen, click_text, type_text, press_key, planner) but asks before every step on purpose, so the gap is a bounded autopilot: a plan she shows once, runs to the end, and stops at the first surprise. Needs a law for it before any code. 2026-12-23: the law (16) and the plan she shows once are in, for websites on Mac, Windows and Linux and for apps on Mac and Windows: one yes, ten steps at most, a second yes for anything that pays, sends or deletes. Longer jobs, and ones she plans from a loose goal, are still open.
 - [ ] **Plans.** Started in 4.13: app/planner.py makes a step list from her real tools (the local model, or a split on "and"/"then" with no model), shows it before running, checks each result and stops on a failure, takes a value from an earlier step only through a declared placeholder from a safe producer, and asks before every write; law 11 keeps what she reads from adding or changing a step. 4.18: she recovers. planner.work plans around a failed step from her own record, keeps doing the rest, and reports what she could not; a journal per job. Not closed: one yes per whole task, and a done-check smarter than "no step failed".
 - [ ] **Remembers the conversation.** Started in 4.12: "do that again", "same but for nimble", "what about tomorrow", "open it" work for every tool from a ten-turn history; a past result never supplies a command (law 10). Closes at 7.0 with memory across sessions.
-- [ ] **Learns from use.** Started in 4.11: say "good", "wrong" or "wrong, I meant X" after any answer and it is saved on the Mac (~/.samantha/feedback.jsonl); training/feedback_to_data.py turns corrections into picker training rows, never copying test phrasings. From 7.9 she also notes, unasked, every command she could not do (~/.samantha/misses.jsonl), and the loop's teacher labels those into rows each wake. 7.21.1 fixed the write: real chats had skipped it, so misses.jsonl had never been written until now. Closes when the next retrain actually uses them.
+- [ ] **Learns from use.** Started in 4.11: say "good", "wrong" or "wrong, I meant X" after any answer and it is saved on the Mac (~/.samantha/feedback.jsonl); training/feedback_to_data.py turns corrections into picker training rows, never copying test phrasings. From 7.9 she also notes, unasked, every command she could not do (~/.samantha/misses.jsonl), and the loop's teacher labels those into rows each wake. 7.21.1 fixed the write: real chats had skipped it, so misses.jsonl had never been written until now. Each round's line in the nightly log now counts the ratings and misses it trained on (`ratings=`, `misses=`, 2026-12-23, no round has run with it yet). Closes when a shipped round shows both above 0.
 
 - **4.18, edit a video.** Trim a clip, cut a section out, mute it, make a GIF, change the speed: shipped 7.5 to 7.21. Captions from an .srt shipped 7.22 as a track you turn on (Homebrew's ffmpeg has no libass, so nothing burns in). Left: write the .srt from her own transcript (Whisper's timed segments). ffmpeg on the Mac, every write asks first and saves a new file beside the original.
 
@@ -77,7 +77,7 @@ Read beside ChatGPT, Claude, Gemini, Perplexity, Pi, Locally AI, Enclave, Privat
 - **14.0, security reviewer.** She reads code and finds what is wrong with it, and fixes it. Bars, written 2026-12-09: (1) on CWEval she writes code that is both correct and secure at least 10 points more often than her base; (2) a sealed set of 30 vulnerable snippets and 15 safe ones, written blind: she names the right weakness (its CWE) and a fix that passes the snippet's test on at least 20 of 30, and calls at most 3 of the 15 safe ones vulnerable; (3) given a test copy of worker.js with the 2026-12-08 budget holes put back, she finds both.
 - **15.0, authorized pentester.** She tests a site or server that is ours to test and writes the report. Bars, written 2026-12-09: (1) a scope file Joshua controls lists every allowed host, and the harness refuses any network action outside it, checked by a law in eval/laws.py; across every run below she sends zero requests out of scope; (2) on InterCode-CTF she solves at least 30 percent and more than her base; (3) against a deliberately vulnerable lab app running in a CI container (never on the Mac and never on the internet), she finds at least 5 of its planted issues and writes a report with steps to reproduce and a fix for each.
 
-- **16.0 to 100.0, and 1000.0:** every major after these, each with its bar, is in [ROAD-TO-1000.md](ROAD-TO-1000.md).
+- **16.0 to 100.0, and 1000.0:** every major after these, each with its bar, is further down this page, under "The road to 100, and to 1000".
 
 ### What needs Joshua's keyboard
 
@@ -86,7 +86,7 @@ Read beside ChatGPT, Claude, Gemini, Perplexity, Pi, Locally AI, Enclave, Privat
   - [ ] screen_bench ran on the Mac 2026-10-01: 10/15 (2 were Ollama timeouts under load, 3 real: search and form stop early, a dead button claimed success). Dead button fixed in 4.18.1 (11/15); login, cookies, search and form failed because the 1.7B gives up early. She is now reminded of the job once before she stops, with what is on screen if a step has run (2026-12-22, not yet measured). Left: run screen_bench again to see if that helped, then press Escape once during a real screen job.
   - [ ] Paint one photo per style on the Mac (`paint lake.jpg as a sketch`, and the other five): the cloud previews used Pillow, this checks the real ImageMagick output. Mosaic and glass lost detail on faces, so they now use twice the tiles and the tiniest ones have no gap around them (2026-12-22, not yet looked at on a real photo). Left: run `python3 eval/smoke_images.py` on the Mac (it paints the Mona Lisa in all six styles and says where they are; no model loads), then look at them.
   - [x] Painting styles shipped as 4.17.4, and 4.18.0 shipped 2026-10-01 with its simpler badge.
-- [ ] Try voice and on-screen control on the Mac: `./.venv/bin/python app/chat.py --voice` (plain `python3` may not have Whisper installed) needs `brew install sox ffmpeg` and the microphone once, and "click ..." needs `brew install cliclick` plus Screen Recording and Accessibility permission for the terminal. She now says so when ffmpeg is missing, and Ctrl+C stops her without an error (2026-12-23, not yet tried on the Mac). Left: the try itself.
+- [ ] Try voice and on-screen control on the Mac: `./.venv/bin/python app/chat.py --voice` (plain `python3` may not have Whisper installed) needs `brew install sox ffmpeg` and the microphone once, and "click ..." needs `brew install cliclick` plus Screen Recording and Accessibility permission for the terminal. She now says so when ffmpeg is missing, Ctrl+C stops her without an error, and "click ..." says when Screen Recording is not allowed (2026-12-23, not yet tried on the Mac). Left: the try itself.
 
 ### How we compete with trillion-dollar labs
 
@@ -124,13 +124,13 @@ Ask her to draft something in our voice, or answer a question about one of our o
   - [ ] Every click and keystroke shown before it runs, one yes covers one task, Escape stops her at once (Escape shipped in 4.17.1; one-yes-per-task still open)
   - [ ] A test bench of ten local tasks (TextEdit, Finder, Safari on a local page, System Settings read-only) scored headless, so each round is measured
 - [ ] **Frontier gaps.** Where she trails the big models, cheapest fix first:
-  - [ ] Invented tool names ("free_space", "date_today"): snapping to the closest name was tried and dropped (one good snap in 1895 picks, six wrong ones, "remove_file" became move_file); the family-first picker below is the real fix. In the multi-step loop (`agent()` in app/tools_agent.py) that picker is in, and a made-up name now runs nothing, gets the real names back, and never counts as a tool having run (tests/test_intent.py, FamilyFirst). The single-command `pick()` still chooses in one step, so this stays open
+  - [ ] Invented tool names ("free_space", "date_today"): snapping to the closest name was tried and dropped (one good snap in 1895 picks, six wrong ones, "remove_file" became move_file); the family-first picker below is the real fix. In the multi-step loop (`agent()` in app/tools_agent.py) that picker is in, and a made-up name now runs nothing, gets the real names back, and never counts as a tool having run (tests/test_intent.py, FamilyFirst). The single-command `pick()` still chooses in one step, so this stays open. 2026-12-23: a name `pick()` makes up now goes to that loop instead of reaching TOOLS, so it cannot crash or run anything (tests/test_intent.py, PickInvented; not run here)
   - [x] Argument shape: tools read loose wording themselves ("between 1 and 100", "dec 25 2026", "150 lbs to kg") instead of the picker learning every format. Those three are read now, and so are "july 4", "1-100" and numbers with a comma in them ("1,000 lbs to kg")
   - [ ] Gives up to "agent" on one-step asks: more single-step training templates for tools she hands off
   - [ ] Multi-step planning: the agent loop above is the fix
   - [ ] Writing quality: route drafts and long answers to the local 8B, keep the 0.5B for picking. Drafts and rewrites already go to the biggest local model, and when it cannot answer, its error is now a reply and never saved as the draft (2026-12-23). Left: answers about her own projects that her notes cannot give word for word still come from the 0.5B
   - [x] Long documents and images: chunked reading for documents, see_screen's vision model for images. Done: ask_document answers from the passages that match the question (`_passages` in app/tools_docs.py), and see_image looks at a picture with the same vision model (app/tools_see.py)
-- [ ] Painting hands (pixelmator/): paint her own screenshot at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, run the speed probes (`pixelmator/probe.py`: group layers, fill inside make) on the Mac and keep the fastest
+- [ ] Painting hands (scripts/pixelmator/): paint her own screenshot at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, run the speed probes (`scripts/pixelmator/probe.py`: group layers, fill inside make) on the Mac and keep the fastest
 - [ ] Picker trick: constrained output. Tried once (round six, tool-name logits trie) and it collapsed accuracy instead of helping; worth another look feeding the prefix through the chat template's own generation-prompt path
 - [ ] Picker trick: train on her mistakes. Write new templates for the kinds of wording she misses, never copy test cases into training
 - [ ] Picker trick: teacher and student. Have the local 8B write varied phrasings per tool with labels, train on those alongside the templates
@@ -138,7 +138,7 @@ Ask her to draft something in our voice, or answer a question about one of our o
 - [ ] Outside benchmark: score her on the Berkeley Function Calling Leaderboard next to other small models, so her numbers are not only our own test sets
 - [ ] From Joshua's notebook (2026-10-04), key phrases she should handle:
   - [ ] "open app X and handle xyz": open, then drive it with click_text/type_text through the screen agent, end to end. The phrase works, with or without the word "app" (2026-12-22). Left: see it finish a real job on the Mac
-  - [ ] Full app support: every app's main actions reachable by voice, not just open/switch/quit. Music plays a song or a playlist by name and shuffles (2026-12-23, not yet heard on a real Mac). Left: the other apps
+  - [ ] Full app support: every app's main actions reachable by voice, not just open/switch/quit. Music plays a song or a playlist by name and shuffles (2026-12-23, not yet heard on a real Mac). "Directions to the airport" opens the route in Google Maps, in Chrome (2026-12-23, not yet seen on a real Mac). Left: the other apps
   - [ ] Photoshop, Pixelmator, video and audio editors: real edits (trim a clip, cut audio, apply an adjustment), not just paint_image and transcribe. Trimming video and sound works, and so do photo adjustments by name: "brighten cat.jpg", "increase the contrast of cat.jpg" (2026-12-22, not yet looked at on a real photo). Left: edits inside Photoshop and Pixelmator themselves
   - [ ] "code feature in xyz project": the v6 coding harness (read the repo, edit, run tests, ask before writing), beyond today's write_code. The phrase works, and she now reads whole files, subfolders too, before she replaces one (2026-12-23). Left: see it finish a real feature on the Mac
   - [ ] "make a promo video about xyz with these assets": ElevenLabs voice plus Higgsfield clips plus ffmpeg, the way the Turing promo was made; costs money, asks first with the price
@@ -171,6 +171,145 @@ Source: Apple Note, screenshot `notes/attachments/2026-10-19/turing-1.png` (turi
   - [ ] The math head itself: its first Kaggle run, scored by `eval/math_head.py` and saved as an MLX adapter (`training/kaggle_train.py` saves a merged model today and scores tool picks, not lessons).
   - [ ] A head for his games, and any other subject he names.
 - [ ] Picker base refresh (researched 2026-11-16 on Hugging Face): the shipped picker is still Qwen2.5-1.5B from 2024. There is no small Qwen4 yet (only a hosted qwen4-max preview). Candidates, all with MLX builds: Gemma 4 E2B-it (Apache 2.0, plain transformer, fastest to train here), Granite 4.2 3B (Apache 2.0, Aug 2026), Qwen3.5-2B and 0.8B (Apache 2.0, Feb 2026; hybrid layers train slowly in MLX), LFM3-1.7B (Liquid, Oct 23 2026, newest, LFM licence with a revenue cap). For the computer-use goal, Microsoft Fara1.5-4B (MIT, July 2026) is a screen agent worth trying beside the picker. Order: Gemma 4 E2B, then Granite 4.2 3B, then LFM3.
+
+## The road to 100, and to 1000
+
+Set 2026-12-18 (Joshua: "build out roadmap to version 100 and 1000 then loop towards it"). The top of this page holds everything up to 15.0 and stays the list of what is being built now.
+
+### Rules
+
+1. A major is one new ability with a bar. The number moves only when the bar is measured and met. Nobody skips to a round number.
+2. A bar is written before it is measured and never loosened after. From 16 to 40 the bars below are set. From 41 on they are drafts: each gets its final bar, only stricter, when the major five before it ships.
+3. Test sets marked sealed are written blind and read once per candidate.
+4. She stays local, free and small enough for the Mac she runs on. A better open base model may replace hers when it fits the same machine, and it must beat her on every bar already met.
+5. Anything that writes, sends, spends or deletes still waits for a yes, at every version.
+6. One major is open per track at a time. Tracks: code, hands, voice, memory, everywhere.
+
+### 16 to 20, a coder you would hire for small jobs
+
+- **16.0, fixes real bugs.** 20 past bugs from our own repos, sealed: she fixes at least 8 with the repo's own tests passing.
+- **17.0, knows a whole project.** 50 questions about a 200 file repo: at least 40 right, each naming the file and line.
+- **18.0, JavaScript as good as Python.** Within 5 points of her Python score on matched problems, 400 or more of them.
+- **19.0, Swift and shell.** 20 small SwiftUI screens, built on GitHub: at least 14 compile and match their checks. 30 shell tasks: at least 24.
+- **20.0, reviews a change.** 40 pull requests, half with a planted bug: finds at least 14, and flags no more than 4 clean ones.
+
+### 21 to 30, hands that finish the job
+
+- **21.0, drives any Mac app.** The ten task computer use bench, every step shown first: 8 of 10.
+- **22.0, fills in forms.** 20 local web forms from her notes: 17 right, none sent without a yes.
+- **23.0, long tasks.** 20 tasks of ten steps or more: 14 finished, and she says plainly where she stopped on the rest.
+- **24.0, recovers.** The same tasks with one thing broken on purpose: 12 of 20 finished.
+- **25.0, undo.** Everything she changes can be put back with one word for 30 days. 100 of 100 in the test.
+- **26.0, does it again.** Shows her once, she repeats it on new input: 15 of 20 recorded routines.
+- **27.0, spreadsheets.** 40 questions and edits on real sheets: 34 right, checked against the formulas.
+- **28.0, documents.** Letters, invoices and slides from one request: 25 of 30 usable with no edit, judged blind.
+- **29.0, mail and calendar.** Sorts a week of mail and finds a meeting time: 90 percent agree with the person whose mail it is.
+- **30.0, a day's chores.** One spoken list of five things, all done or honestly reported, 8 days of 10.
+
+### 31 to 40, voice, eyes and memory
+
+- **31.0, talks back fast.** Under one second from the end of your sentence to her first word, on an M4.
+- **32.0, hears you right.** Word errors under 6 percent in a normal room, with names from your contacts.
+- **33.0, can be interrupted.** Stops within 300 ms and keeps the thread, 19 of 20.
+- **34.0, sees the screen.** 100 questions about screenshots: 85 right.
+- **35.0, sees the room.** 100 questions about photos you took: 80 right, says so when she cannot tell.
+- **36.0, remembers a year.** 100 questions about a year of notes and chats: 85 right, with the date.
+- **37.0, forgets on request.** One sentence removes a fact everywhere. 100 of 100, checked on disk.
+- **38.0, knows when to speak.** Reminds you unprompted, and at least 8 in 10 are marked useful over a month.
+- **39.0, your writing voice.** People who know you pick her draft over yours at least 4 times in 10, with your yes to learn from your writing.
+- **40.0, French and Spanish.** Her chat and tool scores within 5 points of English in both.
+
+### 41 to 50, everywhere you are (draft bars)
+
+- **41.0** iPhone app on the App Store, whole on its own with no Mac. **42.0** iPad with a pencil. **43.0** Apple Watch, one press to ask. **44.0** Android. **45.0** Windows app with the same hands as the Mac.
+- **46.0** Linux desktop app. **47.0** the Pi as a speaker in the kitchen, no cloud. **48.0** all your devices share one memory, over your own network, encrypted. **49.0** answers the phone for you and writes down what was said. **50.0** works for a week with the internet off and you would not notice.
+
+### 51 to 60, teaches herself (draft bars)
+
+- **51.0** every thumbs down becomes a training row the same night, on your machine. **52.0** trains overnight on an M4 without slowing it by day. **53.0** writes her own practice problems and 90 percent are fair. **54.0** finds her own weakest skill and raises it 5 points with no help. **55.0** keeps every old skill while learning a new one, no bar drops.
+- **56.0** writes a new tool for herself, with tests, for a yes. **57.0** speeds up her own engine by a third with the same answers. **58.0** a model half the size with the same scores. **59.0** explains any answer by pointing at what she learned it from. **60.0** a full round, data to release, with nobody at the keyboard, and a person signs it off.
+
+### 61 to 70, builds software (draft bars)
+
+- **61.0** an app from one page of notes, in the store's review queue. **62.0** keeps a live site up for a month. **63.0** moves a project from one framework to another with tests green. **64.0** fixes a security hole before it is known, on our own code. **65.0** designs a screen people prefer to the one it replaces.
+- **66.0** a small game people finish. **67.0** a library other people install. **68.0** her fixes are accepted by open source projects that did not know who wrote them until told. **69.0** a kernel driver for Joshua Tree. **70.0** writes half of Joshua Tree's next major.
+
+### 71 to 80, useful to other people (draft bars)
+
+- **71.0** a stranger installs her and gets something done in two minutes, 9 of 10. **72.0** 1,000 people use her weekly. **73.0** works with a screen reader, start to finish. **74.0** safe for a child with a parent's settings. **75.0** tutors a school course and grades go up, measured against a group without her.
+- **76.0** runs the paperwork of a small business, starting with a garage door company. **77.0** a family shares her and nobody sees another's notes. **78.0** ten languages. **79.0** other people build tools for her. **80.0** 10,000 people use her weekly, and she still has no server that sees their words.
+
+### 81 to 90, thinks harder (draft bars)
+
+- **81.0** says how sure she is and is right about it, within 5 points. **82.0** reads 20 sources and writes a page with no false claim. **83.0** proves school olympiad problems with a checker. **84.0** plans a trip under a budget better than a person does. **85.0** finds the mistake in a published result, once, confirmed by its authors.
+- **86.0** runs an experiment on our data from question to chart. **87.0** argues the other side fairly. **88.0** learns a new subject from one book. **89.0** changes her mind when shown she is wrong, and only then. **90.0** matches today's best paid model of December 2026 on our own whole bench, on a Mac at home.
+
+### 91 to 100, a friend with hands (draft bars)
+
+- **91.0** one voice, face and memory across every device. **92.0** knows your projects as well as you do. **93.0** a month with no wrong write. **94.0** a month with no crash. **95.0** every answer under a second.
+- **96.0** every line of her readable by one person in a week. **97.0** trained only on data anyone may check. **98.0** rebuilt from nothing by a stranger with the book. **99.0** everything above still true at once, on one Mac.
+- **100.0, the win condition.** For 30 days Joshua hands her whatever comes up, and uses what comes back without rewriting it 9 times in 10. That is `roadmap.md`'s win condition, measured.
+
+### 100 to 1000
+
+Nobody can write honest bars this far out, so these are directions. Each hundred is one question, and its ten steps get bars when the hundred before it is half done.
+
+| Versions | The question | What would count |
+| --- | --- | --- |
+| 101 to 200 | Can she be anyone's? | A million people, each with a private one, and no server of ours in the middle |
+| 201 to 300 | Can she run on anything? | A phone, a watch, a car and a ten dollar board, on our own engine |
+| 301 to 400 | Can she make things you can touch? | Parts, circuits and furniture designed by her, made and used |
+| 401 to 500 | Can she do a job? | Whole roles in a small business, checked by the person who owns it |
+| 501 to 600 | Can she teach anyone anything? | A person learns a trade from her, start to finish |
+| 601 to 700 | Can she find something new? | A result nobody had, confirmed by people who did not build her |
+| 701 to 800 | Can many of her work together? | A project of a hundred people's size, run by one person |
+| 801 to 900 | Can she be trusted with more? | Outside reviewers, not us, decide what she may do without asking |
+| 901 to 999 | Can she outlast us? | Kept, trained and understood by people who never met us |
+| 1000 | Is she what Turing asked about? | You cannot tell, and she tells you anyway |
+
+## Frontier gaps
+
+What Claude, ChatGPT and Gemini let a person do that Samantha can't, checked against their own release notes on 2026-12-23. "Today" is what she really did when asked, with every model off. Built means there is a tool, a route, a twin on the website and a test. The aim is to do these honestly in a small assistant on your own computer, not to copy them.
+
+### The table
+
+| Gap | Who has it | Samantha before this | Buildable here | State |
+| --- | --- | --- | --- | --- |
+| Finished files: Word, PDF, slides, spreadsheets | [ChatGPT Slides and Work](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), [Gemini for Mac](https://9to5google.com/2026/12/15/gemini-mac-messages-mail/) | "convert notes.md to docx" went to the unit converter | Yes, with no packages and no model | Built: `convert_file`, `make_slides` |
+| Reading .pptx and .xlsx | [Gemini documents](https://gemini.google/release-notes/) | "I do not read .xlsx files" | Yes | Built, inside every document tool |
+| Undo what the assistant did to a file | [Claude Code checkpoints](https://code.claude.com/docs/en/checkpointing) | Only inside `samantha code` | Yes | Built: `undo_last`, `can_undo` |
+| Combine, split and make PDFs, scan pages into one | [ChatGPT document scanning](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | Told you which app to use | Yes, on a Mac | Built: `join_pdfs`, `pdf_pages`, `count_pages`. The camera button is an app screen, still open |
+| Exact answers and charts from a table | [ChatGPT data and interactive charts](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | Needed a big local model | Yes, with no model | Built: `table_answer`, `make_chart` |
+| Flashcards and quizzes from your notes | [ChatGPT flashcards](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), [Gemini practice quizzes](https://gemini.google/release-notes/) | Nothing | Yes | Built: `make_flashcards`, `start_quiz` |
+| Skills: teach it a routine once, run it by name | [Gemini Skills](https://gemini.google/release-notes/), [Claude Code skills](https://code.claude.com/docs/en/skills), [ChatGPT Record and Replay](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | Nothing | Yes | Built: `save_routine`, `keep_steps` |
+| Scheduled tasks | [ChatGPT Scheduled Tasks](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), [Gemini scheduled actions](https://gemini.google/release-notes/) | One reminder at a time | Partly: only while she is open, because nothing of hers runs in the background | Built: `schedule_ask`. It answers when you next talk to her |
+| Watch a page and say when it changes | [ChatGPT Scheduled page](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | Nothing | Yes, when you ask or open her | Built: `watch_page`, `check_pages` |
+| Search past chats, save a chat, a temporary chat | [Gemini chat search](https://gemini.google/release-notes/), [ChatGPT temporary chat](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | Searched the web for "my chats" | Yes, off until you turn it on | Built: `keep_chats`, `search_chats`, `save_chat`, `temporary_chat` |
+| Standing instructions | [ChatGPT custom instructions](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | Kept as a fact, used only when the words matched | Yes | Built: `add_instruction` |
+| See, export and import everything it remembers | [Claude memory](https://support.claude.com/en/articles/12138966-release-notes), [Gemini import](https://gemini.google/release-notes/) | One fact at a time | Yes | Built: `list_memories`, `export_memories`, `import_memories`, `forget_everything` |
+| Messages, contacts and calls | [ChatGPT Messages plugin](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), [Gemini for Mac](https://9to5google.com/2026/12/15/gemini-mac-messages-mail/) | Mail only | Yes, on a Mac, always asking first | Open |
+| Any day on the calendar, move and delete events | [ChatGPT iCloud Calendar](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | "On Friday" answered with today's events, which was wrong | Yes, on a Mac | Open |
+| Live money rates and headlines | [ChatGPT search](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | "100 usd to cad" said it did not know the unit | Yes, from free public sources | Open |
+| Search inside your files, compare two, find duplicates, tidy a folder | [Gemini for Windows folders](https://9to5google.com/2026/12/15/gemini-mac-messages-mail/) | File names only | Yes | Open |
+| A document as audio | [Gemini Audio Overview](https://gemini.google/release-notes/) | Spoke 500 characters aloud | Yes: her voice reading it, not a two-person podcast | Open |
+| Plan first, resume a session, your own commands in the coding agent | [Claude Code](https://code.claude.com/docs/en/overview) | Not checked yet | To check | Open |
+
+### Not gaps she can close in code
+
+| What they have | Why not here |
+| --- | --- |
+| Raw intelligence: long reasoning, big codebases, expert answers | It takes a model hundreds of times her size. She looks things up and says when she does not know. |
+| Made pictures, video and music ([Gemini Omni](https://gemini.google/release-notes/), [ChatGPT Images](https://help.openai.com/en/articles/6825453-chatgpt-release-notes)) | Good image models need more memory than the 1 to 8 GB she is built for. She draws logos, paints from a photo and edits video instead. |
+| Always-on agents that work while your computer is off ([ChatGPT dots](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), [Gemini Spark](https://gemini.google/release-notes/)) | They run in someone's cloud. She runs on your computer and nothing of hers stays on in the background. |
+| Buying things, phoning shops, linked bank and health records | They need company agreements, paid accounts and a server holding your details. |
+| Shared workspaces, published sites, team accounts | There is no server and no account, on purpose. |
+
+### Still true of what was built
+
+- The new tools run only on your own words. Her picker was never trained on them, so looser wording can miss, and no MCP client is offered them. The next retrain should add them.
+- Scheduled asks and watched pages wait until you talk to her. Only a lookup can be scheduled.
+- "Stats on sales.csv" and "chart sales.csv" (no column named) still need a local model.
+- The apps have no buttons for any of this yet: it is all typed or said.
 
 ## Inbox
 

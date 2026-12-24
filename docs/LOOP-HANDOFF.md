@@ -1,18 +1,54 @@
-# Turing loop handoff (2026-12-23, v10.24.3, the loop runs to 11.0 and then 12.0)
+# Turing loop handoff (2026-12-24, v10.27, the loop runs to 11.0 and then 12.0)
 
-The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 in [ROAD-TO-1000.md](ROAD-TO-1000.md), what shipped in [PROGRESS.md](PROGRESS.md). This file says what is running, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md`.
+The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 further down the same page, what shipped in [PROGRESS.md](PROGRESS.md). This file says what is running, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md`.
 
 ## This Mac (read first)
 
 The iMac has 8 GB of RAM and a Fusion disk. A local model froze it twice on 2026-12-08. Never train here and never start llama.cpp, Ollama or MLX here: training runs on Kaggle, the benches on GitHub. `app/ram_guard.py` refuses model loads and law 14 keeps every loader behind it. Local checks: `./gate.sh` (never `--full`), unit tests, `--check` modes. One subagent at a time, and only when Joshua asks.
 
-## Running now
+## Every language, and the coding terminal (2026-12-24)
 
-| What | Where | Due | Then |
-| --- | --- | --- | --- |
-| Nothing. Kaggle's 30 free GPU hours were spent on Dec 23 | `train.yml` tries again by itself every 6 hours | The picker's days are Tuesday and Friday | Step 1 below |
+From the "Turing Code" session. Worktree `~/Documents/turing-langs-wt`, branch `every-language`.
 
-Read a log with `git fetch origin train-log && git show origin/train-log:eval/kaggle-coder.log | tail -2`. The logs are written by train.yml, every 6 hours by itself, or at once with `gh workflow run train.yml --ref main -f track=auto`. While a round runs, its latest version has no output, so always pass `version` when scoring.
+**Measured.** `langs.yml` asks her coder MultiPL-E problems in 24 languages plus Plank (Rust problems translated by `eval/plank_tasks.py`) and prints one LANGBENCH line, weakest language first. Base model first: `gh workflow run langs.yml`; a trained one: `-f lora_run=<code.yml run id>`. Plank is asked with the card in `app/plank_card.py`; `-f no_card=true` shows what she knows without it.
+
+**Trained.** The practice round now deals easy contest problems to 26 languages (`training/lang_rows.py`, Plank four times as often), and only answers that pass the tests are learned. Nothing is trained yet: Kaggle refused on 2026-12-24 06:21 UTC. After the reset: `gh workflow run train.yml --ref main -f track=practice -f again=true`, then `-f track=coder -f again=true`, then `code.yml` and `langs.yml -f lora_run=...`. Write the bar in `roadmap.md` from the base LANGBENCH before the first trained round. Set `LANG_WEIGHTS` from the ranking: weak languages more often.
+
+**The terminal.** `samantha code` opens `app/code_tui.py`. With `~/.samantha/cloud.json` it uses GLM 5.3 through the Worker in `cloud/` (`samantha-code`, $10 a day, held back before each request so parallel ones cannot run past it, key in that file only); the header says it is not her own model. Without the file it is her own coder, which this iMac cannot run. Redeploy: `cd cloud && npx wrangler deploy`.
+
+**Then.** The landing page shows her building things in many languages, from real recordings, once a trained round has numbers (Joshua, 2026-12-24). Its own pull request.
+
+## Conversation and pictures (2026-12-24, v10.25.2 live)
+
+Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-talk-wt`, branch `talk-pictures`; everything in it is on main once the pull request that adds this section is merged.
+
+**Live on the site.** `talk.js` and `worker.js`: conversation that remembers the chat, and FLUX.2 pictures from a written plan. These are big Cloudflare models, not her own 500 MB one. Test with `python3 eval/talk_live.py` (66 conversations, about 4 minutes; `SAMANTHA_URL` points it at a local copy). v10.25.0 scored 57 of the 57 there were then.
+
+**Pictures.** Counts are right up to about six things. Seven boats, nine eggs and eight candles still came out one to three off. "To the left of" cuts the bicycle off at the edge.
+
+**Her own small model** (Joshua, 2026-12-24: train her on general data and all of Fieldbook). Ready and not yet trained:
+
+1. Read the dry run: `gh run list -w talk-try.yml`. The whole script has to finish on 64 lessons with no GPU first. The first try failed because it looked for the lessons on main; the second was still going at handover.
+2. Write the bar in `roadmap.md` before the first round, not after.
+3. When Kaggle's 30 weekly GPU hours reset (refused on 2026-12-24 06:21 UTC): `gh workflow run train.yml --ref main -f track=talk -f again=true`. The talk track has no day in `rotate.py`, so it only runs when asked.
+4. If it wins, put the model in the Mac app (`app/ask.py` MODEL and ADAPTER). Nothing is wired yet.
+
+668 of 2,600 lessons are written (`training/talk_batches/one.jsonl`), enough for a first round. For more: `cd training/talk_teacher_worker && npx wrangler dev --port 8797`, then `TEACHER=http://localhost:8797 python3 training/talk_teacher.py 2600 one` writes only what is missing, for about 60 cents a thousand on Joshua's Cloudflare account.
+
+**Known traps.** DeepSeek's `-1214` build refuses half the calls and mixes in Chinese; keep `-1017`. The account gets about 300 model calls a minute, the live site included. Wikipedia answers 429 when tests hammer it from this Mac.
+
+## Colours (2026-12-24)
+
+Black and white since v10.27.2, colour only in her tape and icon: tokens in `web/landing.css` and `brand/tokens.css`, same values in the iPhone, Mac and Android code.
+Still in the old colours: the trailer, `docs/trailer.gif`, the icon and the book. Render the trailer again in the new ones, then cut the gif from it.
+
+## Running now (2026-12-24)
+
+- **App Store.** The iPhone app is built by `store.yml` on a `store-*` branch, signed and sent by `scripts/appstore-ios.sh`. Apple turned the first upload away for two reasons, both fixed in 10.27.1: its own Swift library has to travel in the upload, and Siri's description may not name an Apple product.
+- **Pictures of the apps.** `apps.yml` photographs and films the iPhone, Mac and Android apps. A push to main that touches `ios/`, `gui/` or `web/fonts/` cancels the run before it, so let it finish first.
+- **Training waits.** No round is running. Kaggle's free GPU hours for the week are used up.
+
+Read a training log with `git fetch origin train-log && git show origin/train-log:eval/kaggle-coder.log | tail -2`. While a round runs, its latest version has no output, so always pass `version` when scoring.
 
 ## Next, in order
 
@@ -59,7 +95,6 @@ Read a log with `git fetch origin train-log && git show origin/train-log:eval/ka
 
 - **Everyday questions need Ollama.** With every model off she gets 32 of 65, none wrong, 33 declined (2026-12-18): she finds the right article ("the capital of France") and has nothing to read it with, because the reader is qwen3:1.7b in Ollama. Check what a downloaded app does on a Mac without Ollama; it should read with a model it already has.
 - `eval/basic_questions.py` gets rate-limited by Wikipedia on a cold cache. Never shorten its pause. Run it twice and keep the second score.
-- `architecture.svg` and `release.sh` still sit in the root; they belong in `docs/` and `scripts/`.
 - Security, all low: the cost of scanning a chat's body in worker.js, the image word blocklist, inline styles in `web/_headers`.
 - Landing: issues 141 (stop listing what the video shows) and 123 (a demo that starts simple).
 - Nobody has tried these yet: pairing on a real iPhone, "Ask Samantha" spoken to Siri, the voice screen with real speech. They need Joshua's phone.

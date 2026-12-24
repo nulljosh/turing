@@ -23,6 +23,7 @@ import followup
 import langs
 
 import tools
+import tools_more
 import tools_util
 import untrusted
 
@@ -63,6 +64,9 @@ class Session:
             return self.rate(*verdict)
         if _RECALL.match(bare):
             return self.recall()
+        done = tools_more.before(self, bare)
+        if done is not None:
+            return done
         spawned = _SPAWN.match(q)
         if spawned:
             tasks = [t.strip() for t in re.split(r";|\n", spawned.group(1)) if t.strip()]
@@ -95,7 +99,7 @@ class Session:
         # what she was told to remember about this ask rides along with a multi-step task, never over MCP
         context += "".join(f"Remembered: {f}\n" for f in tools_util.recall_lines(q))
         try:
-            result = tools.do((context + q) if context and tools._MULTISTEP.search(tools._bare(q)) else q, log=log, confirm=self.confirm)
+            result = tools.do((context + q) if context and tools._MULTISTEP.search(tools._bare(q)) and not tools_more.WHOLE.match(tools._bare(q)) else q, log=log, confirm=self.confirm)
         except Exception as e:
             # one tool breaking (a missing command, a hung app) is a reply, never the end of the conversation
             result = failed(calls, e)
@@ -109,6 +113,8 @@ class Session:
             return None
         if not result:
             feedback.note_miss(q, "unknown")
+        else:
+            tools_more.after(q, result)
         result = result or "That is not a command I know. Ask me a question, or tell me to do something."
         self.history.append({"q": q, "calls": calls, "result": result})
         return result
@@ -189,8 +195,12 @@ def _sub():
 
 
 def confirm_note(name):
-    """What a confirm must say besides the call itself: the price of a paid render (restyle, keep_look), else ""."""
+    """What a confirm must say besides the call itself: the price of a paid render (restyle, keep_look), what an undo would
+    put back, else ""."""
     import tools_character
+    import tools_undo
+    if name == "undo_last":
+        return tools_undo.about()
     return tools_character.CONFIRM_NOTES.get(name, "")
 
 

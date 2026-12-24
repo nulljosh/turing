@@ -1,4 +1,4 @@
-"""Her small Swift helpers: swift/ocr.swift reads the screen's text, swift/ax.swift lists what can be clicked, swift/pdf.swift
+"""Her small Swift helpers: gui/helpers/ocr.swift reads the screen's text, gui/helpers/ax.swift lists what can be clicked, gui/helpers/pdf.swift
 reads a PDF. The Mac download carries them compiled (gui/build.sh); a source checkout runs the scripts with swift."""
 import os
 
@@ -13,4 +13,4 @@ def mac_helper(name):
         built = os.path.normpath(os.path.join(folder, name))
         if os.access(built, os.X_OK):
             return [built]
-    return ["swift", os.path.join(HERE, "swift", name + ".swift")]
+    return ["swift", os.path.join(HERE, "gui", "helpers", name + ".swift")]

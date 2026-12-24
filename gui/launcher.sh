@@ -19,12 +19,14 @@ export PYTHONPYCACHEPREFIX="$APPSUP/pycache"  # never __pycache__ inside the app
 CHECK=0
 [ "$1" = "--check" ] && CHECK=1
 
-if [ ! -x "$VENV/bin/python3" ]; then
+# .ready is written only once everything installed, so a first run cut short tries again instead of staying broken
+if [ ! -x "$VENV/bin/python3" ] || { [ "$CHECK" -eq 0 ] && [ ! -f "$VENV/.ready" ]; }; then
     echo '{"working": "Setting up Samantha, about two minutes..."}'
     mkdir -p "$APPSUP"
     python3 -m venv "$VENV"
     if [ "$CHECK" -eq 0 ]; then
         "$VENV/bin/pip" install --quiet --disable-pip-version-check -r "$RESOURCES/app/requirements.txt"
+        touch "$VENV/.ready"
     fi
 fi
 

@@ -166,13 +166,15 @@ def fallback(question):
     REFUSED.clear()
     if _get(OLLAMA + "/api/tags") is None:
         start_local()  # an Intel Mac: her own llama.cpp server, started on first need
+    import tools_about
+    system = SYSTEM + tools_about.for_prompt()  # "from now on, answer in one sentence": here and not in ask_llm, whose jobs need an exact format
     own = [(_ask_own, OWN, None)] if _own_ready() else []  # hers first; the local servers only when she has no coder
     for ask, model, probe in own + [(_ask_omlx, MODEL, OMLX + "/v1/models"), (_ask_ollama, OLLAMA_MODEL, OLLAMA + "/api/tags")]:
         if probe and _get(probe) is None:
             continue
         model = _ollama_default() if ask is _ask_ollama else model
         try:
-            text, cut = ask([{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}], model)
+            text, cut = ask([{"role": "system", "content": system}, {"role": "user", "content": question}], model)
         except urllib.error.HTTPError as e:
             body = e.read()[:300].decode("utf-8", "replace")
             sys.stderr.write(f"local model {model}: HTTP {e.code}: {body}\n")  # the chat shows a short reason, the log the whole one

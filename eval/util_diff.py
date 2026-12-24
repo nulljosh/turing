@@ -22,7 +22,7 @@ import tools
 
 FIXED = [
     "what is itunes", "what happened to iPhoto?", "what does the console app do", "what is system preferences", "what is grapher", "what replaced aperture", "what happened to idvd", "tell me about audio midi setup",
-    "which app do i use to combine pdfs", "how do i record my screen on my mac", "how do i sign a pdf in preview", "which app is best for making slides", "what do i use on a mac to scan a document",
+    "which app do i use to combine pdfs", "which app combines pdfs", "how do i record my screen on my mac", "how do i sign a pdf in preview", "which app is best for making slides", "what do i use on a mac to scan a document",
     "calculate 17*23", "calc 2^10", "compute 15% of 80", "math sqrt(144) + 1", "calculate 1/0", "calculate 10 // 3", "calculate -7 % 3",
     "calculate 2 ** -1", "calculate -2**2", "calculate (1+2)*(3+4)", "calculate 0.1 + 0.2", "calculate pi", "calculate 9**9999", "calculate hello",
     "calculate __import__('os')", "calculate 1,000 * 3", "calculate 3 x 4", "calculate 7 / 2", "calculate 2 +", "calculate ((2)", "calculate abs(-5)",
@@ -55,7 +55,12 @@ MAC_ONLY = ["disk space", "uptime", "how much memory do i have", "cpu load", "wh
             "what's on my calendar tomorrow", "search notes for eggs", "add eggs to my shopping note",
             "turn on dark mode", "dark mode off", "what apps are running", "quit spotify", "close the app slack",
             "turn on do not disturb", "turn on bluetooth", "bluetooth status",
-            "git status", "git status of nimble", "recent commits", "run the tests", "open prs", "open turing in the editor"]
+            "git status", "git status of nimble", "recent commits", "run the tests", "open prs", "open turing in the editor",
+            "undo that", "what can you undo", "convert ~/notes.md to pdf", "turn ~/sales.csv into an excel spreadsheet", "make slides from ~/notes.md", "make a presentation about whales",
+            "combine ~/a.pdf and ~/b.pdf", "turn ~/Desktop/receipt.jpg into a pdf", "extract pages 2 to 5 of ~/report.pdf", "how many pages in ~/report.pdf",
+            "chart amount by month in ~/bank.csv", "bar chart of tea 3, coffee 5, water 9", "total amount by category in ~/bank.csv", "how many rows in ~/bank.csv where status is paid",
+            "list my routines", "what's scheduled", "what do you remember about me", "what are my instructions", "check my watched pages", "search my chats for bread",
+            "when i say wrap up, flip a coin; roll a die", "from now on, answer in one sentence", "watch example.com for sold out", "quiz me on ~/bio.md"]
 
 JS = """
 require(process.argv[1].replace("samantha.js", "macapps.js")); require(process.argv[1]);
@@ -101,6 +106,8 @@ def main():
     # only the route is checked here. "run the tests" really ran the whole suite again, one file at a time, on any Mac
     # whose projects folder holds this repo; test.yml and gate.sh already run every one of those files themselves
     tools.run_tests = lambda *a: "routed"
+    # "how big is ~/Documents" counted every file of the real folder: 210,000 of them, most of the gate's time
+    tools.folder_size = lambda *a: "routed"
     for q in MAC_ONLY:
         if not theirs[q]["tool"] or "real Mac" not in (theirs[q]["text"] or ""):
             fails += 1

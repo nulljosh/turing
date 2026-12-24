@@ -1,5 +1,5 @@
 """Hands inside one app, for tools_navigate.py: what it shows, press it, type, read it. On a Mac through
-swift/hands.swift (the accessibility tree), on Windows through install/hands.ps1 (UI Automation); both answer in the
+gui/helpers/hands.swift (the accessibility tree), on Windows through install/hands.ps1 (UI Automation); both answer in the
 same words, so everything above this file is the same on either. Linux has no one way in yet, so she says so."""
 import os
 import subprocess

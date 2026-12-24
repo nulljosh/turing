@@ -88,6 +88,22 @@ func saveChat(_ lines: [String], to file: URL) {
     if let data = try? JSONEncoder().encode(lines) { try? data.write(to: file, options: .atomic) }
 }
 
+/// A chat as one reply: each thing you asked with the first line of her answer, the last 12 of them. Nil when nothing was asked.
+/// Made here, with no model, so nothing leaves the Mac. An answer that failed is left out.
+func compacted(_ lines: [String]) -> String? {
+    func short(_ s: String, _ n: Int) -> String { s.count > n ? s.prefix(n).trimmingCharacters(in: .whitespaces) + "…" : s }
+    var pairs: [(ask: String, answer: String)] = []
+    for line in lines {
+        if line.hasPrefix("You: ") { pairs.append((short(String(line.dropFirst(5)).replacingOccurrences(of: "\n", with: " "), 60), "")) }
+        else if line.hasPrefix("Samantha: "), !pairs.isEmpty, pairs[pairs.count - 1].answer.isEmpty {
+            pairs[pairs.count - 1].answer = short(String(line.dropFirst(10)).split(separator: "\n").first.map(String.init) ?? "", 90)
+        }
+    }
+    let kept = pairs.filter { !$0.answer.isEmpty && !$0.answer.hasPrefix("Not loading") && !$0.answer.hasPrefix("I couldn't find") }.suffix(12)
+    guard !pairs.isEmpty else { return nil }
+    return "Samantha: Compacted. The full chat is in the sidebar." + (kept.isEmpty ? "" : "\n\n" + kept.map { "- **\($0.ask)** \($0.answer)" }.joined(separator: "\n"))
+}
+
 /// The lines saved at `file`, or none.
 func dayKey(_ date: Date) -> String {
     let d = Calendar.current.dateComponents([.year, .month, .day], from: date)
@@ -229,7 +245,10 @@ final class Samantha: ObservableObject {
 
     func send(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !busy, pending == nil, let stdin else { return }
+        guard !text.isEmpty, !busy, pending == nil else { return }
+        if text.lowercased() == "/clear" { newChat(); return }
+        if text.lowercased() == "/compact" { compact(); return }
+        guard let stdin else { return }
         transcript.append("You: \(text)")
         busy = true
         stdin.write(askLine(text).data(using: .utf8)!)
@@ -268,6 +287,14 @@ final class Samantha: ObservableObject {
         try? FileManager.default.removeItem(at: chatDir.appendingPathComponent("chat.json"))
     }
 
+    /// /compact: the whole chat is kept in the sidebar, and the window goes on with one short list of what was said.
+    func compact() {
+        guard !busy, let short = compacted(transcript) else { return }
+        keep()
+        transcript = [short]; openFile = nil
+        saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))
+    }
+
     /// A past chat back on screen, ready to go on with.
     func open(_ file: URL) {
         guard !busy, pending == nil else { return }
@@ -298,10 +325,14 @@ final class Samantha: ObservableObject {
 
 /// The window's colors, the same tokens as the top of web/landing.css.
 private enum Look {
-    static let muted = Color(light: 0x5F6368, dark: 0x9A9A9A)
-    static let accent = Color(light: 0x3352FF, dark: 0x4560FF)
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
-    static let card = Color.primary.opacity(0.06)
+    static let muted = Color(light: 0x5C5C64, dark: 0xA1A1A8)
+    static let paper = Color(light: 0xFFFFFF, dark: 0x000000)
+    static let accent = Color(light: 0x000000, dark: 0xFFFFFF)
+    static let link = Color(light: 0x000000, dark: 0xFFFFFF)   // links and switches
+    /// Small marks only: blue, teal, yellow, coral.
+    static let cells = [Color(light: 0x1D5FA8, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x7D5800, dark: 0xF8D03C), Color(light: 0xB23A2A, dark: 0xF47A6A)]
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x000000)
+    static let card = Color(light: 0xF4F4F6, dark: 0x161618)
     static let column: CGFloat = 720   // her text never runs wider than you can read
 }
 
@@ -336,9 +367,9 @@ private struct MessageRow: View {
             HStack {
                 Spacer(minLength: 80)
                 Text(words).font(Typeface.sized(14)).lineSpacing(2).textSelection(.enabled).padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(Color.primary.opacity(0.09), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .foregroundStyle(Look.onAccent).background(Look.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
-            .padding(.top, 10)
+            .padding(.top, 14)
         } else {
             // Her replies: prose with headings and lists, every fenced block as real code with its own Copy button,
             // and "(Answered by X on this Mac.)" as a small line under the reply instead of a sentence inside it.
@@ -347,18 +378,24 @@ private struct MessageRow: View {
                 ForEach(Array(replySegments(text).enumerated()), id: \.offset) { _, seg in
                     if let lang = seg.lang { CodeBlock(code: seg.text, lang: lang) } else { Prose(text: seg.text, size: 14, line: 4) }
                 }
-                HStack(spacing: 2) {
-                    tool(copied ? "checkmark" : "doc.on.doc", "Copy") {
-                        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string); copied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-                    }
-                    if isLast { tool("arrow.clockwise", "Ask again", again) }
-                    if let model { Text("Answered by \(model) on this Mac").font(Typeface.sized(12)).foregroundStyle(Look.muted).padding(.leading, 6) }
-                }
-                .padding(.leading, -7).opacity(hover || isLast || model != nil ? 1 : 0)
+                if isLast || model != nil { tools(text, model) }
             }
+            // an older reply keeps its buttons in the gap below it, so nothing holds an empty row open
+            .overlay(alignment: .bottomLeading) { if !isLast && model == nil { tools(text, nil).opacity(hover ? 1 : 0).offset(y: 24) } }
             .contentShape(Rectangle()).onHover { hover = $0 }
         }
+    }
+
+    private func tools(_ text: String, _ model: String?) -> some View {
+        HStack(spacing: 2) {
+            tool(copied ? "checkmark" : "doc.on.doc", "Copy") {
+                NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string); copied = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+            }
+            if isLast { tool("arrow.clockwise", "Ask again", again) }
+            if let model { Text("Answered by \(model) on this Mac").font(Typeface.sized(12)).foregroundStyle(Look.muted).padding(.leading, 6) }
+        }
+        .padding(.leading, -7)
     }
 
     private func tool(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -407,15 +444,34 @@ private struct CodeBlock: View {
     }
 }
 
-/// Three dots that pulse while she is thinking, so a wait reads as alive, not frozen.
+/// Her tape while she is thinking: coloured cells step under a still frame, one at a time. With Reduce Motion the cell only changes colour.
 private struct TypingIndicator: View {
+    private static let tape: [Color] = [0xFF9A3D, 0x56A3E8, 0x35BFB8, 0xF8D03C, 0xF47A6A].map { Color(light: $0, dark: $0) }
+    @Environment(\.accessibilityReduceMotion) private var still
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.4)) { t in
-            let on = Int(t.date.timeIntervalSinceReferenceDate / 0.4) % 3
-            HStack(spacing: 5) { ForEach(0..<3, id: \.self) { i in Circle().frame(width: 6, height: 6).opacity(on == i ? 1 : 0.3) } }
-                .foregroundStyle(Look.muted).frame(height: 20)
+        TimelineView(.animation(minimumInterval: still ? 0.6 : 1 / 30)) { t in
+            let beat: Double = t.date.timeIntervalSinceReferenceDate / 0.6
+            Canvas { context, size in draw(context, size, beat) }
+                .frame(width: 92, height: 22)
         }
         .accessibilityLabel("Samantha is working")
+    }
+
+    // Outside `body`, with the types spelled out: in one expression the compiler gives up type-checking it.
+    private func draw(_ context: GraphicsContext, _ size: CGSize, _ beat: Double) {
+        let cell: Double = floor(beat), part: Double = beat - cell
+        let slide: CGFloat = still ? 0 : CGFloat(part * part * (3 - 2 * part))   // eases into each cell, the way the machine reads
+        let mid = CGPoint(x: size.width / 2, y: size.height / 2), step: CGFloat = 16, count: Int = Self.tape.count
+        for i in -3...4 {
+            let x: CGFloat = mid.x + (CGFloat(i) - slide) * step
+            let off: CGFloat = min(1, abs(x - mid.x) / (size.width / 2))
+            let hue: Color = Self.tape[((Int(cell) + i) % count + count) % count]
+            let square = CGRect(x: x - 5, y: mid.y - 5, width: 10, height: 10)
+            context.fill(Path(roundedRect: square, cornerRadius: 3), with: .color(hue.opacity(Double(1 - off * off))))
+        }
+        let frame = CGRect(x: mid.x - 8.5, y: mid.y - 8.5, width: 17, height: 17)
+        context.stroke(Path(roundedRect: frame, cornerRadius: 5.5), with: .color(.primary), lineWidth: 2)
     }
 }
 
@@ -509,17 +565,17 @@ struct ChatView: View {
         } detail: { chat }
         .frame(minWidth: 680, minHeight: 480)
         .font(Typeface.font(.body))
-        .tint(Look.accent)
+        .tint(Look.link)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .sheet(isPresented: $samantha.pairing) { PairSheet(samantha: samantha) }
-        .animation(.spring(duration: 0.35), value: samantha.pending == nil)
+        .animation(calm(.spring(duration: 0.35)), value: samantha.pending == nil)
         .onAppear {
             samantha.start(); samantha.morningBrief(); Hotkey.register()
             if CommandLine.arguments.contains("--pair") { samantha.pairing = true }  // for screenshots
             // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing
             if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
                 let queue = DemoQueue(CommandLine.arguments[i + 1].split(separator: "|").map(String.init))
-                Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { t in
+                Timer.scheduledTimer(withTimeInterval: CommandLine.arguments.contains("--film") ? 3.2 : 1.5, repeats: true) { t in
                     Task { @MainActor in
                         guard !samantha.busy, samantha.pending == nil else { return }
                         if queue.items.isEmpty { t.invalidate(); return }
@@ -551,7 +607,8 @@ struct ChatView: View {
                     .help("New chat").disabled(inputDisabled || samantha.transcript.isEmpty)
             }
         }
-        .background(Vibrancy().ignoresSafeArea())  // the frosted, see-through window Ventura's own apps use
+        .toolbarBackground(Look.paper, for: .windowToolbar).toolbarBackground(.visible, for: .windowToolbar)  // one sheet from the title down, no gray strip
+        .background(Look.paper.ignoresSafeArea())
     }
 
     /// A fresh chat: her icon, a greeting for the time of day, and four things to start with.
@@ -559,19 +616,20 @@ struct ChatView: View {
         let hour = Calendar.current.component(.hour, from: Date())
         return VStack(spacing: 0) {
             Spacer()
-            Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 96, height: 96)
-            Text(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening").font(Typeface.sized(28, weight: .semibold, relativeTo: .largeTitle)).padding(.top, 10)
+            Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 96, height: 96).accessibilityHidden(true)
+                .frame(maxWidth: 440, minHeight: 160).background(OldScreen()).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            Text(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening").font(Typeface.sized(28, weight: .semibold, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader).padding(.top, 20)
             if samantha.status.hasPrefix("Setting up") {
                 ProgressView().controlSize(.small).padding(.top, 14)
                 Text(samantha.status).font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 8)
             } else {
                 Text("Ask me anything, or tell me to do something on this Mac. From any app, press \u{2303}\u{2325}Space.").font(Typeface.sized(14)).foregroundStyle(Look.muted).padding(.top, 6)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                    ForEach(starters) { s in
+                    ForEach(Array(starters.enumerated()), id: \.element.id) { n, s in
                         // a line that ends in a space is yours to finish; a whole one is sent
                         Button { if s.ask.hasSuffix(" ") { text = s.ask; fieldFocused = true } else { samantha.send(s.ask) } } label: {
                             HStack(spacing: 10) {
-                                Image(systemName: s.symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(Look.muted).frame(width: 22)
+                                Image(systemName: s.symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(Look.cells[n % Look.cells.count]).frame(width: 22)
                                 Text(s.title).font(Typeface.sized(13, weight: .medium))
                                 Spacer(minLength: 0)
                             }
@@ -595,11 +653,12 @@ struct ChatView: View {
                         MessageRow(line: line, isLast: i == samantha.transcript.count - 1 && !samantha.busy, again: samantha.again).id(i)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
-                    if samantha.busy && samantha.pending == nil { TypingIndicator().id("typing") }
+                    if samantha.busy && samantha.pending == nil { TypingIndicator().transition(.opacity) }
+                    Color.clear.frame(height: 8).id("end")  // what a scroll aims for, so the last line never sits under the input
                 }
-                .padding(.horizontal, 20).padding(.vertical, 16)
+                .padding(.horizontal, 20).padding(.top, 16)
                 .frame(maxWidth: Look.column + 40).frame(maxWidth: .infinity)
-                .animation(.easeOut(duration: 0.2), value: samantha.transcript.count)
+                .animation(calm(.easeOut(duration: 0.2)), value: samantha.transcript.count)
             }
             .onAppear { scrollToEnd(proxy) }
             .onChange(of: samantha.transcript.count) { _ in scrollToEnd(proxy) }  // one-argument form: runs on macOS 13
@@ -608,9 +667,8 @@ struct ChatView: View {
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
-        withAnimation(.easeOut(duration: 0.25)) {
-            if samantha.busy { proxy.scrollTo("typing", anchor: .bottom) }
-            else if let last = samantha.transcript.indices.last { proxy.scrollTo(last, anchor: .bottom) }
+        withAnimation(calm(.easeOut(duration: 0.25))) {
+            proxy.scrollTo("end", anchor: .bottom)
         }
     }
 
@@ -637,8 +695,8 @@ struct ChatView: View {
             .buttonStyle(Press()).disabled(empty || inputDisabled).help("Send").accessibilityLabel("Send")
         }
         .padding(.leading, 18).padding(.trailing, 7).frame(height: 44)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.primary.opacity(fieldFocused ? 0.3 : 0.12)))
+        .background(Look.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(fieldFocused ? 0.35 : 0.14)))
         .frame(maxWidth: Look.column).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
     }
 }
@@ -737,6 +795,7 @@ func runSelfCheck() -> Never {
     precondition(highlightSelfTest(), "code colors (gui/Highlight.swift) failed its self-test")
     precondition(Typeface.available, "Samantha Sans did not load: the fonts are missing from the app's Resources/Fonts")
     precondition(parseLine("{\"answer\": \"hi\"}") == .answer("hi"))
+    precondition(compacted([]) == nil && compacted(["You: 5 plus 5", "Samantha: 10\nmore"])!.hasSuffix("- **5 plus 5** 10"))
     precondition(parseLine("{\"working\": \"open_app(chrome)\"}") == .working("open_app(chrome)"))
     if case .confirm(let name, let args, let note)? = parseLine("{\"confirm\": {\"name\": \"new_note\", \"args\": [\"buy milk\"]}}") {
         precondition(name == "new_note" && args == ["buy milk"] && note.isEmpty)

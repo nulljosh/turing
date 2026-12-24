@@ -69,14 +69,16 @@ def hard_rows(n=HARD_N, seed=HARD_SEED):
 
 
 def teacher_rows(seen):
-    """Picker rows from training/teacher_batches that pass extra_to_data.keep; `seen` grows with each kept sentence."""
+    """Picker rows from training/teacher_batches that pass extra_to_data.keep; `seen` grows with each kept sentence.
+    Rows of a batch named misses*.jsonl (her labelled misses) are marked, so the kernel can count them."""
     from extra_to_data import keep
     out = []
     for path in sorted(glob.glob(os.path.join(REPO, "training", "teacher_batches", "*.jsonl"))):
+        mark = {"from": "miss"} if os.path.basename(path).startswith("misses") else {}
         for line in open(path):
             row, _ = keep(json.loads(line), seen)
             if row:
-                out.append(row)
+                out.append({**row, **mark})
     return out
 
 
@@ -123,7 +125,8 @@ def refresh(d, hard=None, extra=None, feedback=None):
     """Rewrite the dataset in d in place. Returns (changed, manifest). `hard` and `extra` override the repo's rows
     (the self-check passes its own). `feedback` is a folder of training/feedback_to_data.py's output (feedback.jsonl,
     pairs.jsonl), or None: only then are her rated turns added, and never by the nightly job, which has no such folder.
-    A rated turn replaces a train row that gives its sentence another answer, so a correction is never lost to the old one."""
+    A rated turn replaces a train row that gives its sentence another answer, so a correction is never lost to the old one.
+    Her rated turns are marked "from": "rating", which later refreshes keep, so the kernel can count what it learned from."""
     from feedback_to_data import reserved_phrases
     before = fingerprint(d)
     hard = hard_rows() if hard is None else hard
@@ -140,8 +143,9 @@ def refresh(d, hard=None, extra=None, feedback=None):
         fed = fed_rows(os.path.join(feedback, "feedback.jsonl"), set(owned))
         rated = {norm(user_text(r)): r["messages"][-1]["content"] for r in fed}
         train = [r for r in train if rated.get(norm(user_text(r)), r["messages"][-1]["content"]) == r["messages"][-1]["content"]]
+        train = [{**r, "from": "rating"} if norm(user_text(r)) in rated else r for r in train]
     seen = {norm(user_text(r)) for r in train} | owned
-    new = [r for r in fed if norm(user_text(r)) not in seen]
+    new = [{**r, "from": "rating"} for r in fed if norm(user_text(r)) not in seen]
     seen |= {norm(user_text(r)) for r in new}
     new += teacher_rows(seen) if extra is None else [r for r in extra if norm(user_text(r)) not in seen]
     tag = "hard-" + hashlib.sha256("".join(json.dumps(r) for r in hard).encode()).hexdigest()[:8]
@@ -191,6 +195,12 @@ def demo():
         assert kept == ['{"tool": null, "arg": ""}'], "a correction must replace the old answer"
         assert len(read_rows(os.path.join(d, "pairs.jsonl"))) == 1, "a sentence already in train must still give its pair"
         assert refresh(d, hard=hard, extra=[], feedback=fb)[0] is False, "the same ratings twice must not publish"
+        assert refresh(d, hard=hard, extra=[])[0] is False, "the nightly refresh must keep her ratings as they are"
+        assert [r.get("from") for r in read_rows(os.path.join(d, "train.jsonl"))] == ["rating"], "a rated row must stay marked"
+        with open(os.path.join(d, "train.jsonl"), "w") as f:
+            f.write(json.dumps(row("that was a lovely idea", '{"tool": null, "arg": ""}')) + "\n")
+        refresh(d, hard=hard, extra=[], feedback=fb)
+        assert [r.get("from") for r in read_rows(os.path.join(d, "train.jsonl"))] == ["rating"], "a rating added before marks existed gets one"
     print("refresh_data ok")
 
 

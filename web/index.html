@@ -4,26 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preload" href="fonts/SamanthaSans-Semibold.woff2" as="font" type="font/woff2" crossorigin>
-    <title>Turing: Samantha, a small AI that lives on your computer</title>
-    <meta name="description" content="Samantha is a small, free, private AI for Mac, iPhone, Windows, Linux and Joshua Tree. She uses websites and apps for you, in six languages, and asks first. Try her right on the page.">
+    <title>Turing: say the word and Samantha does it</title>
+    <meta name="description" content="Samantha runs your computer for you. Free and private, in six languages, on Mac, iPhone, Windows, Linux and Joshua Tree. Try her right on the page.">
     <link rel="canonical" href="https://turing.jaybulb.com/">
-    <meta name="theme-color" content="#070a1c">
-    <link rel="icon" type="image/svg+xml" href="logo.svg?v=2">
+    <meta name="theme-color" content="#000000">
+    <link rel="icon" type="image/svg+xml" href="logo.svg?v=3">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
     <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
     <meta property="og:image" content="https://turing.jaybulb.com/samantha-logo.png?v=2">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Turing">
-    <meta property="og:title" content="Samantha, a small AI that lives on your computer">
+    <meta property="og:title" content="Say the word. Samantha does it.">
     <meta property="og:description" content="Free and private. Watch her use websites and apps, keep your notes, find your files and paint.">
     <meta property="og:url" content="https://turing.jaybulb.com/">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Samantha, a small AI that lives on your computer">
+    <meta name="twitter:title" content="Say the word. Samantha does it.">
     <meta name="twitter:description" content="Free and private. Watch her use websites and apps, keep your notes, find your files and paint.">
     <meta name="twitter:image" content="https://turing.jaybulb.com/samantha-logo.png?v=2">
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="landing.css?v=5">
+    <link rel="stylesheet" href="landing.css?v=18">
   </head>
   <body id="top">
     <a class="skip" href="#content">Skip to content</a>
@@ -59,12 +59,12 @@
     <div class="wrap">
     <nav class="nav" aria-label="Site">
       <div class="nav-links">
-        <a href="#try">Try her</a>
-        <a href="#film">Trailer</a>
+        <a href="reel/trailer.mp4?v=2" data-trailer>Trailer</a>
         <a href="#can">What she does</a>
         <a href="#run">Install</a>
+        <a href="book/">Book</a>
       </div>
-      <a class="nav-brand" href="#top" aria-label="Turing home"><img src="logo.svg?v=2" alt="" width="28" height="28">Turing</a>
+      <a class="nav-brand" href="#top" aria-label="Turing home"><img src="logo.svg?v=3" alt="" width="28" height="28">Turing</a>
       <div class="nav-end">
         <a class="nav-get" href="https://github.com/nulljosh/turing">GitHub</a>
         <button type="button" id="theme-toggle" class="theme-btn" aria-label="Switch to light mode" aria-pressed="false">
@@ -75,106 +75,82 @@
       </div>
     </nav>
 
-    <header class="hero">
-      <div class="sky" id="sky" aria-hidden="true"></div>
-      <div class="hero-copy">
-        <p class="label">Turing <a href="https://github.com/nulljosh/turing/releases" id="herover">v8</a>, a small model on your computer</p>
-        <h1>Meet Samantha<span class="dot">.</span></h1>
-        <p class="sub">A small AI that lives on your computer and does things for you. Free, private, and she asks first.</p>
-        <div class="cta">
-          <a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a>
-          <a class="btn btn-ghost" href="#film">Watch the trailer</a>
-          <button type="button" class="btn btn-ghost install-app" hidden>Install app</button>
+    <header class="hero auto computer" id="try">
+      <div class="stage-art" aria-hidden="true"></div>
+      <div id="desk" class="desk" role="group" aria-label="Samantha's display and chat">
+        <div id="desk-space" class="desk-space">
+          <div class="hero-copy">
+            <h1>Say the word<span class="dot">.</span></h1>
+            <p class="sub">Samantha runs your computer for you. Free, private, and she asks first.</p>
+            <div class="cta">
+              <a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a>
+              <a class="btn btn-ghost" href="reel/trailer.mp4?v=2" data-trailer>Watch the trailer</a>
+              <button type="button" class="btn btn-ghost install-app" hidden>Install app</button>
+            </div>
+            <div class="hero-film">
+              <div class="win-bar"><span class="win-title film-title">Samantha at work</span><span id="screen-title" class="win-title"></span><span id="paint-title" class="win-title"></span>
+                <span class="desk-now"><span id="desk-music"></span><span id="desk-timer"></span></span></div>
+              <div class="shot">
+                <video class="hero-video" src="reel/hero-loop.mp4?v=4" poster="reel/hero-loop.jpg?v=4" autoplay muted loop playsinline preload="auto" aria-label="Programs built in her coding terminal, then Samantha using real websites and apps" aria-describedby="hero-desc"></video>
+                <i class="crt"></i>
+              </div>
+              <div id="screen" class="screen" role="region" aria-label="Samantha's display" tabindex="0">
+                <div id="screen-body"></div>
+                <div class="easel"><canvas id="paint-c" role="img" aria-label="A picture she paints from squares"></canvas><p><b id="paint-n">0</b> squares</p></div>
+              </div>
+              <p class="sr" id="hero-desc">The video opens with five programs built in her coding terminal, each running: fireworks over a city in Go, a flight over mountains at sunrise in C, a dungeon walked through in awk, a ray traced picture written in a language made up for it, and a small computer built from NAND gates that paints a picture. Then it shows Samantha using real websites and apps. She searches Wikipedia for Alan Turing and finds when he was born, opens python.org and finds the latest version, types into Notepad on Windows, and draws a fox, a coral reef and a lighthouse.</p>
+            </div>
+          </div>
         </div>
-        <p class="readout" aria-hidden="true"><span class="cmd" id="rCmd">open calculator</span><span class="said" id="rSaid"></span></p>
-      </div>
-      <div class="ground">
-        <div class="screen">
-          <div class="screen-bar"><i></i><i></i><i></i><b>Samantha, on real websites and apps</b><button type="button" class="hero-sound" aria-pressed="false">Sound on</button></div>
-          <video class="hero-video" src="reel/hero-loop.mp4?v=2" poster="reel/hero-loop.jpg?v=2" autoplay muted loop playsinline preload="auto" aria-label="Samantha using real websites and apps" aria-describedby="hero-desc"></video>
-          <p class="sr" id="hero-desc">The video shows Samantha using real websites and apps. She searches Wikipedia for Alan Turing and finds when he was born, opens python.org and finds the latest version, types into Notepad on Windows, and draws a fox, a coral reef and a lighthouse.</p>
+        <div class="sam" role="region" aria-label="Samantha">
+          <div class="sam-bar"><img src="logo.svg?v=3" alt="" width="22" height="22"><b id="desk-name">Samantha</b>
+            <span class="desk-right"><span id="desk-vol">Vol 50</span><span class="desk-vol-track"><span id="desk-vol-fill"></span></span><span id="desk-clock"></span></span></div>
+          <div class="tries"><b>Try one</b>
+            <button type="button" class="say" data-say="draw a fox in the snow">draw a fox in the snow</button>
+            <button type="button" class="say" data-say="open wikipedia, search for alan turing and tell me when he was born">open wikipedia and find when Alan Turing was born</button>
+            <button type="button" class="say" data-say="build a computer out of NAND gates">build a computer out of NAND gates</button>
+            <button type="button" class="say" data-say="play some music">play some music</button></div>
+          <div id="film-chat" aria-hidden="true"></div>
+          <div id="chat-transcript" aria-live="polite" aria-label="Conversation with Samantha" tabindex="0"></div>
+          <div class="composer">
+            <label for="chat-input" class="sr">Ask Samantha</label>
+            <input type="text" id="chat-input" list="chat-suggest" maxlength="200" autocomplete="off" placeholder="Ask her anything">
+            <button id="chat-send" type="button">Send</button>
+          </div>
+          <datalist id="chat-suggest"></datalist>
+          <div class="desk-foot"><p class="film-note">A film of her. Ask something to try it.</p><p id="chat-status"></p><button type="button" id="demo-full" aria-pressed="false">Full screen</button></div>
         </div>
       </div>
+      <button type="button" class="hero-stop" hidden>Close</button>
     </header>
 
     <main id="content">
       <div class="tape" aria-hidden="true"><i></i></div>
-      <section id="try" class="try" aria-labelledby="try-h">
-        <div class="inner center">
-          <p class="label">Live, in this page</p>
-          <h2 id="try-h">Ask her anything</h2>
-          <p class="try-line">She runs through what she can do while you watch. Type to take over.</p>
-        </div>
-        <div class="stage">
-          <div class="art stage-art" style="--img: url(art/eniac.png)" aria-hidden="true"></div>
-          <div class="try-media" id="demo">
-            <div class="card">
-              <div class="systems" role="group" aria-label="Which computer she is on">
-                <button type="button" data-system="mac" aria-pressed="true">Mac</button>
-                <button type="button" data-system="windows" aria-pressed="false">Windows</button>
-                <button type="button" data-system="linux" aria-pressed="false">Linux</button>
-                <button type="button" data-system="jt" aria-pressed="false">Joshua Tree</button>
-              </div>
-              <div id="desk" class="desk" aria-label="A stand-in computer that Samantha controls">
-                <div class="desk-bar">
-                  <b id="desk-name">Samantha's Mac</b>
-                  <span id="desk-music"></span>
-                  <span id="desk-timer"></span>
-                  <span class="desk-right"><span id="desk-vol">Vol 50</span><span class="desk-vol-track"><span id="desk-vol-fill"></span></span><span id="desk-clock"></span></span>
-                </div>
-                <div id="desk-space" class="desk-space">
-                  <div class="desk-paint-info"><b id="paint-n">0</b> squares, <span id="paint-title" style="display:none"></span></div>
-                  <canvas id="paint-c" aria-label="A painting rebuilt from squares"></canvas>
-                  <span id="desk-file" class="desk-file"></span>
-                </div>
-              </div>
-              <button type="button" id="demo-full" aria-pressed="false">Full screen</button>
-              <div id="chat-status"></div>
-              <div id="chat-transcript" aria-live="polite" aria-label="Conversation with Samantha"></div>
-              <div class="composer">
-                <label for="chat-input" class="sr">Ask Samantha</label>
-                <input type="text" id="chat-input" list="chat-suggest" maxlength="200" autocomplete="off" placeholder="Ask her anything">
-                <button id="chat-send" type="button">Send</button>
-              </div>
-              <datalist id="chat-suggest"></datalist>
-            </div>
-          </div>
-        </div>
-        <p class="demo-hint">A stand-in computer. When she uses Wikipedia here, that is the live site.</p>
-      </section>
 
-      <section id="film" class="film" aria-labelledby="film-h">
+      <section id="can" class="sec" aria-labelledby="can-h" data-name="what she does, examples">
         <div class="inner center">
-          <p class="label">The film</p>
-          <h2 id="film-h">Watch the trailer</h2>
-          <p class="body">56 seconds, with sound. Every screen in it is real.</p>
-        </div>
-        <video class="film-video" controls preload="none" playsinline width="1920" height="1080" poster="reel/trailer.jpg" aria-label="The trailer: she uses Wikipedia, python.org and Notepad by request, asks before she writes, draws, speaks six languages, and runs on Mac, iPhone, Windows, Linux and Joshua Tree"><source src="reel/trailer.mp4" type="video/mp4"></video>
-      </section>
-
-      <section id="can" class="sec" aria-labelledby="can-h">
-        <div class="inner center">
-          <p class="label">Tap one and she does it above</p>
-          <h2 id="can-h">What she does</h2>
+          <p class="label">Tap one and watch the display</p>
+          <h2 id="can-h">Go on, ask her</h2>
           <div class="tiles">
-            <article class="tile c1"><h3>Uses websites for you</h3><p>She opens the page, clicks, types and reads. You see the steps first and say yes once.</p><div class="says"><button type="button" class="say" data-say="open wikipedia, search for alan turing and tell me when he was born">open wikipedia, search for alan turing and tell me when he was born</button></div></article>
-            <article class="tile c4"><h3>Uses your apps</h3><p>She presses the buttons and fills the boxes, on Mac and Windows. She knows every Mac app since 2001.</p><div class="says"><button type="button" class="say" data-say="in notes, type buy milk">in notes, type buy milk</button><button type="button" class="say" data-say="which app do i use to combine pdfs">which app combines pdfs</button></div></article>
-            <article class="tile c3"><h3>Runs your computer</h3><p>Volume, screenshots, music, timers, files, reminders. You just say it.</p><div class="says"><button type="button" class="say" data-say="set the volume to 40">set the volume to 40</button><button type="button" class="say" data-say="remind me to call mom tomorrow at 9">remind me to call mom tomorrow at 9</button></div></article>
-            <article class="tile c2"><h3>Paints and designs</h3><p>Pictures, logos, wordmarks and avatars, from one line.</p><div class="says"><button type="button" class="say" data-say="draw a lighthouse at dusk">draw a lighthouse at dusk</button><button type="button" class="say" data-say="make me a logo for a surf school">make me a logo for a surf school</button></div></article>
-            <article class="tile c5"><h3>Writes code</h3><p>Python, Swift, C, JavaScript. In a terminal, <code>samantha code</code> works on a whole folder.</p><div class="says"><button type="button" class="say" data-say="write a python function that reverses a string">write a python function that reverses a string</button></div></article>
-            <article class="tile c1"><h3>Knows and works out</h3><p>Facts with a source, weather, sums, units, dates and time zones.</p><div class="says"><button type="button" class="say" data-say="who painted the mona lisa">who painted the mona lisa</button><button type="button" class="say" data-say="convert 72 f to c">convert 72 f to c</button></div></article>
+            <article class="tile c1"><h3>Does the clicking</h3><p>Opens the page, clicks, types, reads. You say yes once.</p><div class="says"><button type="button" class="say" data-say="open wikipedia, search for alan turing and tell me when he was born">open wikipedia, search for alan turing and tell me when he was born</button></div></article>
+            <article class="tile c4"><h3>Works your apps</h3><p>Presses the buttons and fills the boxes, on Mac and Windows.</p><div class="says"><button type="button" class="say" data-say="in notes, type buy milk">in notes, type buy milk</button><button type="button" class="say" data-say="which app do i use to combine pdfs">which app combines pdfs</button></div></article>
+            <article class="tile c3"><h3>Minds the machine</h3><p>Volume, music, timers, files, reminders.</p><div class="says"><button type="button" class="say" data-say="set the volume to 40">set the volume to 40</button><button type="button" class="say" data-say="remind me to call mom tomorrow at 9">remind me to call mom tomorrow at 9</button></div></article>
+            <article class="tile c2"><h3>Draws what you describe</h3><p>Photos, paintings, logos. Say "make it night time" and she redoes it.</p><div class="says"><button type="button" class="say" data-say="draw four puppies in a basket">draw four puppies in a basket</button><button type="button" class="say" data-say="make me a logo for a surf school">make me a logo for a surf school</button></div></article>
+            <article class="tile c5"><h3>Writes the code</h3><p>A function here, or a whole program with <code>samantha code</code>.</p><div class="says"><button type="button" class="say" data-say="write a python function that reverses a string">write a python function that reverses a string</button><button type="button" class="say" data-say="fireworks over a city, in Go">fireworks over a city, in Go</button><button type="button" class="say" data-say="a dungeon to walk through, in awk">a dungeon to walk through, in awk</button><button type="button" class="say" data-say="invent a language, then ray trace in it">invent a language, then ray trace in it</button></div></article>
+            <article class="tile c1"><h3>Good company</h3><p>Tell her about your day, or ask her facts, weather and sums.</p><div class="says"><button type="button" class="say" data-say="i had a long day">i had a long day</button><button type="button" class="say" data-say="who painted the mona lisa">who painted the mona lisa</button><button type="button" class="say" data-say="convert 72 f to c">convert 72 f to c</button></div></article>
           </div>
+          <p class="body">Here, bigger cloud models do the talking, the pictures and the big programs. Her own small ones come with the app.</p>
         </div>
       </section>
 
-      <section id="langs" class="sec langs-sec" aria-labelledby="langs-h">
+      <section id="langs" class="sec langs-sec" aria-labelledby="langs-h" data-name="languages">
         <div class="inner center">
           <p class="label">Six languages</p>
-          <h2 id="langs-h">Say it your way</h2>
-          <p class="body">Commands work in English, Spanish, French, German, Portuguese and Italian, and she answers in kind.</p>
+          <h2 id="langs-h">She speaks yours</h2>
+          <p class="body">Ask in any of these and she answers in it.</p>
           <div class="langs">
-            <button type="button" class="lang c1" data-say="open calculator"><b lang="en">English</b><span lang="en">open calculator</span></button>
-            <button type="button" class="lang c2" data-say="abre la calculadora"><b lang="es">Español</b><span lang="es">abre la calculadora</span></button>
+            <button type="button" class="lang c1" data-say="open wikipedia.org"><b lang="en">English</b><span lang="en">open wikipedia.org</span></button>
+            <button type="button" class="lang c2" data-say="abre es.wikipedia.org"><b lang="es">Español</b><span lang="es">abre es.wikipedia.org</span></button>
             <button type="button" class="lang c3" data-say="quelle heure est-il à Londres"><b lang="fr">Français</b><span lang="fr">quelle heure est-il à Londres</span></button>
             <button type="button" class="lang c4" data-say="wie ist das Wetter in Berlin"><b lang="de">Deutsch</b><span lang="de">wie ist das Wetter in Berlin</span></button>
             <button type="button" class="lang c5" data-say="que horas são em Tóquio"><b lang="pt">Português</b><span lang="pt">que horas são em Tóquio</span></button>
@@ -183,12 +159,17 @@
         </div>
       </section>
 
-      <section id="why" class="band" aria-labelledby="why-h">
-        <div class="art band-art" style="--img: url(art/screen.png?v=2)" aria-hidden="true"></div>
+      <section id="why" class="band" aria-labelledby="why-h" data-name="privacy, open source, numbers">
+        <div class="band-art">
+          <div class="stage-art" aria-hidden="true"></div>
+          <span class="shot"><img src="shots/chat-1.webp?v=2" alt="The iPhone app at night: each answer names the tool behind it, like time_in(tokyo) and flip_coin(3)" width="800" height="935" loading="lazy"></span>
+          <span class="shot"><img src="shots/chat-2.webp?v=2" alt="The same chat in light mode: days_until(christmas) and convert_units(5 miles to km)" width="800" height="935" loading="lazy"></span>
+          <span class="shot"><img src="shots/chat-3.webp?v=2" alt="She writes a Python function that reverses a string, and says how to call it" width="800" height="935" loading="lazy"></span>
+        </div>
         <div class="band-copy">
-          <p class="label">Small, on your computer, yours</p>
-          <h2 id="why-h">A model you can read</h2>
-          <p>Trained in the open, small enough for a laptop, and every tool she uses is a plain file you can open.</p>
+          <p class="label">Small, open and yours</p>
+          <h2 id="why-h">Nothing hidden</h2>
+          <p>Every tool is a file you can open.</p>
         </div>
         <div class="facts" aria-label="Samantha in numbers">
           <div class="fact"><b data-stat="tools">173</b><span>tools, each one a plain Python function</span></div>
@@ -197,85 +178,86 @@
           <div class="fact"><b>$0</b><span>no account, no subscription, no server</span></div>
         </div>
         <div class="cells">
-          <article class="cell"><p class="label">Private</p><h3>Nothing leaves</h3><p>She runs on your computer. Your words, files and screen never go to a server.</p></article>
-          <article class="cell"><p class="label">Careful</p><h3>Asks first</h3><p>Anything that writes, sends or deletes waits for your yes.</p></article>
-          <article class="cell"><p class="label">Open</p><h3>All of it</h3><p>The pipeline, the training runs and the tools, Apache 2.0. A small copy of her picker even runs inside the Joshua Tree kernel, in plain C, network off.</p></article>
+          <article class="cell"><p class="label">Private</p><h3>It stays home</h3><p>Your words, files and screen never go to a server.</p></article>
+          <article class="cell"><p class="label">Careful</p><h3>She waits for your yes</h3><p>Before she writes, sends or deletes anything.</p></article>
+          <article class="cell"><p class="label">Open</p><h3>Every line is out there</h3><p>The training, the tools and the apps, Apache 2.0.</p></article>
         </div>
       </section>
 
-      <section id="how" class="sec" aria-labelledby="how-h">
+      <section id="how" class="sec" aria-labelledby="how-h" data-name="how she works, models">
         <div class="inner center">
           <p class="label">How she works</p>
-          <h2 id="how-h">Three small models and a rule book</h2>
-          <p class="body">A half-billion-parameter model talks. A 1.5B model picks the tool. A coder trained on our own code writes code. Plain rules check every pick before anything runs.</p>
+          <h2 id="how-h">Three small brains</h2>
+          <p class="body">One talks, one picks the tool, one writes code. Plain rules check every pick.</p>
           <div class="steps">
-            <div class="step"><b>You ask</b><span>Type or talk, in your own words. Control, Option and Space opens her from any app.</span></div>
+            <div class="step"><b>You ask</b><span>Type or talk. Control, Option and Space opens her anywhere.</span></div>
             <div class="step"><b>She picks</b><span>One of <span data-stat="tools">173</span> tools, chosen by her picker on your computer.</span></div>
             <div class="step"><b>A guard checks</b><span>A pick that doesn't fit your words is refused.</span></div>
             <div class="step"><b>She asks, then acts</b><span>Reads right away. Writes, sends and deletes wait for your yes.</span></div>
           </div>
+          <p class="body"><a class="btn btn-ghost" href="book/">Read the picture book</a></p>
         </div>
       </section>
 
-      <section id="run" class="sec" aria-labelledby="run-h">
+      <section id="run" class="sec" aria-labelledby="run-h" data-name="install, download, computers">
         <div class="inner center">
           <p class="label">Run it yourself</p>
-          <h2 id="run-h">Every computer you have</h2>
-          <p class="body">On a Mac, her bigger brain is about 850 MB and downloads once, in the background.</p>
+          <h2 id="run-h">Bring her home</h2>
+          <p class="body">On a Mac, her bigger brain is about 850 MB, downloaded once.</p>
           <div class="plats">
-            <div class="plat c1"><img src="shots/on-mac.webp?v=2" alt="The Mac app: she writes a Python function and says how to try it" width="1000" height="680" loading="lazy"><b>Mac</b><p>All of her: chat, voice, code, your apps and the web. macOS 13 or later. Her models need Apple silicon and 16 GB.</p><a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a></div>
-            <div class="plat c4"><img src="shots/on-iphone.webp" alt="The iPhone app, asking before it moves a file on your Mac" width="1000" height="680" loading="lazy"><b>iPhone</b><p>Talk to your Mac from anywhere in the house, or chat with no network. Built from the source for now, not on the App Store yet.</p><a class="btn btn-ghost" href="https://github.com/nulljosh/turing/tree/main/ios">See the iPhone app</a></div>
-            <div class="plat c5"><img src="shots/on-windows.webp" alt="Windows, with words she typed into Notepad herself" width="1000" height="680" loading="lazy"><b>Windows</b><p>In PowerShell. Opens and uses your apps and websites, keeps notes and reminders.</p><pre>irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex</pre></div>
-            <div class="plat c3"><img src="shots/on-linux.webp" alt="Linux, with a website she opened and used herself" width="1000" height="680" loading="lazy"><b>Linux</b><p>In any shell. Uses websites, runs your music, notes and reminders. Not other apps yet.</p><pre>curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh</pre></div>
-            <div class="plat c2 wide"><img src="shots/on-joshuatree.webp" alt="The Joshua Tree desktop with its apps open" width="1200" height="675" loading="lazy"><div><b>Joshua Tree</b><p>An OS written from scratch, with her built in. She opens its apps, takes notes and answers, and a small copy of her runs inside the kernel with the network off.</p><a class="btn btn-ghost" href="https://joshuatree.jaybulb.com">Try Joshua Tree</a></div></div>
+            <div class="plat c1"><span class="shot"><img src="shots/on-mac.webp?v=2" alt="The Mac app: she writes a Python function and says how to try it" width="1000" height="680" loading="lazy"></span><b>Mac</b><p>All of her. macOS 13 or later, Apple silicon for her models.</p><a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a></div>
+            <div class="plat c4"><span class="shot phone"><span class="stage-art" aria-hidden="true"></span><video class="loop" src="reel/on-iphone.mp4?v=1" poster="shots/on-iphone.webp?v=4" width="540" height="1174" muted loop playsinline preload="none" tabindex="0" aria-label="A recording of the iPhone app: she tells the time in Tokyo, works out a sum, writes a Python function and asks before deleting a file. Press to pause or play."></video></span><b>iPhone</b><p>Reaches your Mac, or chats with no network. Waiting for Apple's review.</p><a class="btn btn-ghost" href="https://github.com/nulljosh/turing/tree/main/ios">See the iPhone app</a></div>
+            <div class="plat c1"><span class="shot phone"><span class="stage-art" aria-hidden="true"></span><video class="loop" src="reel/on-android.mp4?v=2" poster="shots/on-android.webp?v=2" width="540" height="1200" muted loop playsinline preload="none" tabindex="0" aria-label="A recording of the Android app: she tells the time in Tokyo, works out a sum, converts miles and flips three coins. Press to pause or play."></video></span><b>Android</b><p>Timers, sums, your apps and the web. Open the file on your phone to install.</p><a class="btn btn-ghost" href="https://github.com/nulljosh/turing/releases/download/android-app/Samantha.apk">Download for Android</a></div>
+            <div class="plat c5"><span class="shot"><video class="loop" src="reel/on-windows.mp4" poster="shots/on-windows.webp?v=2" width="1000" height="680" muted loop playsinline preload="none" tabindex="0" aria-label="A recording of Windows: she opens Notepad and types a line in it. Press to pause or play."></video></span><b>Windows</b><p>Uses your apps and websites. Paste this in PowerShell.</p><pre>irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex</pre></div>
+            <div class="plat c3"><span class="shot"><video class="loop" src="reel/on-linux.mp4" poster="shots/on-linux.webp?v=2" width="1000" height="680" muted loop playsinline preload="none" tabindex="0" aria-label="A recording of Linux: she opens Wikipedia, finds Alan Turing and marks when he was born. Press to pause or play."></video></span><b>Linux</b><p>Uses websites, music, notes and reminders. Paste this in a terminal.</p><pre>curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh</pre></div>
+            <div class="plat c2"><span class="shot"><video class="loop" src="reel/on-joshuatree.mp4" poster="shots/on-joshuatree.webp?v=2" width="1000" height="680" muted loop playsinline preload="none" tabindex="0" aria-label="A recording of Joshua Tree: she answers 17*24 and the time in its terminal. Press to pause or play."></video></span><b>Joshua Tree</b><p>An OS from scratch with her inside, even with the network off.</p><a class="btn btn-ghost" href="https://joshuatree.jaybulb.com">Try Joshua Tree</a></div>
           </div>
-          <p class="body">In a terminal, from the source: <code>install/samantha</code> chats, and <code>samantha code</code> writes code in a folder, asking before every change.</p>
+          <p class="body">In a terminal: <code>brew install nulljosh/tap/turing</code>, then <code>samantha</code>.</p>
           <p class="body"><button type="button" class="btn btn-ghost copy-install" aria-label="Copy the install command for this computer">Copy install command</button></p>
         </div>
       </section>
 
-      <section id="faq" class="sec" aria-labelledby="faq-h">
+      <section id="faq" class="sec" aria-labelledby="faq-h" data-name="questions, faq">
         <div class="inner center">
-          <p class="label">Fair questions</p>
-          <h2 id="faq-h">Questions</h2>
+          <p class="label">Ask away</p>
+          <h2 id="faq-h">Nosy questions</h2>
           <div class="faq">
             <details class="more"><summary>Is it really private?</summary><p>Yes. She runs on your computer. Your words, files and screen never go to a server. The demo on this page is a stand-in on the web, so type nothing you would not post.</p></details>
             <details class="more"><summary>Can she break my stuff?</summary><p>Not without asking. Anything that writes, sends or deletes waits for your yes. <a href="https://github.com/nulljosh/turing/blob/main/docs/SAFETY.md">The rules</a>.</p></details>
             <details class="more"><summary>Can she use a website for me?</summary><p>Yes. Say "open python.org, click Downloads and tell me the latest version". She shows you the steps, you say yes once, and she does them in a browser window of her own. She stops the moment something is not where you said, never types a password or a card number, and asks again before anything that pays, sends or deletes.</p></details>
             <details class="more"><summary>Is she as smart as ChatGPT or Claude?</summary><p>No. She is small, free and private, and says "I don't know" instead of guessing.</p></details>
-            <details class="more"><summary>What does she run on?</summary><p>A Mac with Apple silicon and 16 GB of memory runs all of her. Any other Mac on macOS 13 or later runs the app and her exact tools, without her models. Windows and Linux run her picker, her tools and chat. She also answers inside <a href="https://joshuatree.jaybulb.com">Joshua Tree</a>, an OS built from scratch.</p></details>
+            <details class="more"><summary>What does she run on?</summary><p>Almost anything. A Mac with Apple silicon and 16 GB of memory runs all of her. Any other Mac on macOS 13 or later runs the app and her exact tools. Windows and Linux run her tools, her chat and the model that picks a tool, in the size that fits: the same one as the Mac from 4 GB of memory, a smaller one down to 500 MB. There are iPhone and Android apps as well. She also answers inside <a href="https://joshuatree.jaybulb.com">Joshua Tree</a>, an OS built from scratch.</p></details>
           </div>
         </div>
       </section>
     </main>
 
-    <div class="tape" aria-hidden="true"><i></i></div>
     <footer>
-      <div class="inner">
-        <div class="foot-top">
-          <div class="foot-brand"><img src="logo.svg?v=2" alt="" width="44" height="44"><b>Turing</b><p>Samantha, a small AI on your computer. <span id="footver"></span></p></div>
-          <nav class="foot-cols" aria-label="Footer">
-            <div><p class="label">Samantha</p><a href="#try">Try her</a><a href="#film">Trailer</a><a href="#run">Download</a><a href="book/">The Turing Book</a><a href="https://github.com/nulljosh/turing/blob/main/docs/FAQ.md">Everything she can do</a></div>
-            <div><p class="label">Source</p><a href="https://github.com/nulljosh/turing">GitHub</a><a href="https://huggingface.co/trommatic/samantha-hands-1.5b-mlx">Weights</a><a href="https://github.com/nulljosh/turing/releases">Releases</a></div>
-            <div><p class="label">More</p><a href="https://joshuatree.jaybulb.com">Joshua Tree</a><a href="brand.html">Brand</a><a href="privacy.html">Privacy</a><a href="#top">Back to top</a></div>
-          </nav>
-        </div>
-      </div>
-      <canvas class="foot-scene" aria-hidden="true"></canvas>
-      <p class="legal">&copy; 2026 Joshua Trommel &middot; Apache License 2.0 &middot; Made in Vancouver, BC</p>
+      <section class="foot-lead inner" aria-label="About Turing">
+        <img src="logo.svg?v=3" alt="The Turing icon: a tape of coloured cells and the head that reads it" width="72" height="72" loading="lazy">
+        <div><h2>One cell at a time.</h2><p>Turing's machine read a tape one square at a time. So does Samantha.</p></div>
+      </section>
+      <nav class="foot-dir inner" aria-label="Footer">
+        <div><h3>Use it</h3><a href="#try">Try her live</a><a href="reel/trailer.mp4?v=2" data-trailer>Watch the trailer</a><a href="#run">Download</a><a href="https://github.com/nulljosh/turing/blob/main/docs/FAQ.md">Everything she can do</a></div>
+        <div><h3>Developers</h3><a href="https://github.com/nulljosh/turing">Source</a><a href="https://huggingface.co/trommatic/samantha-hands-1.5b-mlx">Models</a><a href="https://github.com/nulljosh/turing/blob/main/docs/BENCHMARKS.md">Benchmarks</a><a href="book/">Read the book</a></div>
+        <div><h3>Project</h3><a href="https://github.com/nulljosh/turing/releases">What's new</a><a href="https://github.com/nulljosh/turing/blob/main/docs/roadmap.md">Roadmap</a><a href="brand.html">Brand</a><a href="privacy.html">Privacy</a></div>
+      </nav>
+      <div class="inner"><p class="foot-meta"><span>Turing <a href="https://github.com/nulljosh/turing/releases" id="footver">releases</a> &middot; Apache License 2.0</span> <span>&copy; 2026 Joshua Trommel</span> <span>Made in Vancouver, BC</span></p></div>
+      <div class="foot-scene" aria-hidden="true"><canvas></canvas></div>
     </footer>
     </div>
 
-    <script src="page.js"></script>
-    <script src="macapps.js"></script>
-    <script src="samantha.js?v=2"></script>
+    <script src="page.js?v=3"></script>
+    <script src="macapps.js?v=2"></script>
+    <script src="samantha.js?v=3"></script>
     <script src="highlight.js"></script>
     <script src="glyphs.js"></script>
     <script src="langs.js"></script>
     <script src="navigate.js?v=2"></script>
-    <script src="demo.js?v=10"></script>
-    <script src="hero.js?v=6"></script>
-    <script src="paint.js" defer></script>
-    <script src="footer.js?v=2"></script>
+    <script src="hero.js?v=13"></script>
+    <script src="display.js?v=2"></script>
+    <script src="demo.js?v=14"></script>
+    <script src="paint.js?v=2" defer></script>
+    <script src="footer.js?v=3"></script>
   </body>
 </html>

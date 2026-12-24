@@ -23,10 +23,12 @@ import time
 
 BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
-PRACTICE_MIN = float(os.environ.get("PRACTICE_MIN", "75"))
+PRACTICE_MIN = float(os.environ.get("PRACTICE_MIN", "90"))
 TASKS = int(os.environ.get("TASKS", "5000"))  # more than the clock allows; a round stops at PRACTICE_MIN
 SHELL_TASKS = int(os.environ.get("SHELL_TASKS", "900"))  # terminal jobs among them, training/shell_practice.py
 TRIES = int(os.environ.get("TRIES", "4"))
+TEST_MIN = float(os.environ.get("TEST_MIN", "50"))  # testing may run this long after the answering stops, then the rest go untested
+TEST_UNTIL = [float("inf")]
 WORK = "/kaggle/working"
 SCRATCH = "/tmp/practice"
 VLLM, EXCLUDE_NEWER = "vllm==0.8.5.post1", "2025-05-20"
@@ -35,7 +37,7 @@ WORKER = '''"""One vLLM on one GPU: answers its share of the tasks until the clo
 import json, os, sys, time
 from vllm import LLM, SamplingParams
 tasks, out, minutes, tries, seed = json.load(open(sys.argv[1])), sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
-llm = LLM(model=sys.argv[6], dtype="half", max_model_len=4096, gpu_memory_utilization=0.92, seed=seed, enable_prefix_caching=True,
+llm = LLM(model=sys.argv[6], dtype="half", max_model_len=6144, gpu_memory_utilization=0.92, seed=seed, enable_prefix_caching=True,
           max_num_seqs=48)  # about what a T4 can hold: the default of 256 kept throwing half-written answers away
 until, tokens, began = time.time() + minutes * 60, 0, time.time()
 params = SamplingParams(n=tries, temperature=0.8, top_p=0.95, max_tokens=1536)
@@ -65,13 +67,24 @@ def new_lines(handle, rest):
 
 
 def tested(task, reply, finished):
-    """Whether a finished answer passes its tests. One that cannot even be written down or run is wrong, never the end of the round."""
+    """Whether a finished answer passes its tests, or None when the testing clock ran out before its turn. One that
+    cannot even be written down or run is wrong, never the end of the round."""
+    if time.time() > TEST_UNTIL[0]:
+        return None  # compilers are slow: an untested answer is left out, never counted as wrong
     try:
         reply.encode()  # a character cut in half cannot be written to a file, or learned from
         return bool(finished and (shell_right(task, reply) if task["kind"] == "shell" else right(task, block(reply))))  # noqa: F821, training/practice.py
     except Exception as e:  # noqa: BLE001, seen 2026-12-18: one bad character threw away 75 minutes of answers
         print(f"answer not tested: {type(e).__name__}: {str(e)[:120]}", flush=True)
         return False
+
+
+def drop_untested(tried):
+    """tried without the answers nobody got to test, and without the tasks left with none. Says how many."""
+    kept = [(task, [a for a in answers if a[2] is not None]) for task, answers in tried]
+    lost = sum(len(a) for _, a in tried) - sum(len(a) for _, a in kept)
+    print(f"PRACTICE self untested {lost} answers of {sum(len(a) for _, a in tried)}", flush=True)
+    return [(task, answers) for task, answers in kept if answers]
 
 
 def install():
@@ -101,6 +114,7 @@ def answer(python, tasks, gpus):
         procs.append(subprocess.Popen([python, f"{SCRATCH}/worker.py", f"{SCRATCH}/tasks-{k}.json", out, str(PRACTICE_MIN), str(TRIES), str(SEED), BASE],
                                       env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(k), PYTHONPATH=""), stdout=log, stderr=subprocess.STDOUT))
     rests = [""] * gpus
+    TEST_UNTIL[0] = time.time() + (PRACTICE_MIN + TEST_MIN + 8) * 60  # 8: about what the model takes to load
     with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) - 1)) as pool:
         running = True
         while running:
@@ -113,7 +127,7 @@ def answer(python, tasks, gpus):
             time.sleep(5 if running else 0)
         for k, p in enumerate(procs):
             print(f"worker {k} exit {p.returncode}\n" + open(f"{WORK}/worker-{k}.txt").read()[-1500:], flush=True)
-        return [(task, [(r, ok, job.result()) for r, ok, job in answers]) for task, answers in jobs]
+        return drop_untested([(task, [(r, ok, job.result()) for r, ok, job in answers]) for task, answers in jobs])
 
 
 def main():
@@ -126,7 +140,9 @@ def main():
         sys.exit("No GPU. On Kaggle: Accelerator: GPU T4 x2.")
     python = install()
     print(f"vLLM in after {(time.time() - began) / 60:.1f} min, {gpus} GPUs", flush=True)
-    tasks = load_tasks(SEED, TASKS) + shell_tasks(CODE_SYSTEM, HANDS, SEED, SHELL_TASKS)  # noqa: F821, training/practice.py and shell_practice.py
+    langs = lang_install(list(LANG_WEIGHTS))  # noqa: F821, training/lang_rows.py: only what builds here is practised
+    print(f"PRACTICE self languages {len(langs)}: {' '.join(langs)}, ready after {(time.time() - began) / 60:.1f} min", flush=True)
+    tasks = load_tasks(SEED, TASKS, langs=langs) + shell_tasks(CODE_SYSTEM, HANDS, SEED, SHELL_TASKS)  # noqa: F821, training/practice.py and shell_practice.py
     random.Random(SEED).shuffle(tasks)
     from huggingface_hub import snapshot_download
     snapshot_download(BASE)
@@ -154,6 +170,10 @@ def self_check():
     compile(WORKER, "worker.py", "exec")
     parts = shares([{"ask": a} for a in "abc"], 2)
     assert parts == [[{"i": 0, "ask": "a"}, {"i": 2, "ask": "c"}], [{"i": 1, "ask": "b"}]], parts
+    assert drop_untested([("a", [("x", True, True), ("y", True, None)]), ("b", [("z", True, None)])]) == [("a", [("x", True, True)])]
+    TEST_UNTIL[0] = 0
+    assert tested({}, "x", True) is None
+    TEST_UNTIL[0] = float("inf")
     assert new_lines(io.StringIO('1}\n{"b": 2}\n{"c"'), '{"a": ') == ([{"a": 1}, {"b": 2}], '{"c"')
     print("practice kernel ok")
 

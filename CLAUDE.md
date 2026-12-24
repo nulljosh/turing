@@ -1,34 +1,30 @@
 # Turing
 
-Turing is the project. Samantha is its first model, a small on-device assistant. A future model gets a new name, never "Samantha-2". Resuming the `/loop`? Read `docs/LOOP-HANDOFF.md` first: what is running, what is next, the restart prompt.
+Turing is the project. Samantha is its first model, a small on-device assistant; a future model gets a new name. Resuming the `/loop`? Read `docs/LOOP-HANDOFF.md` first.
 
-## This Mac
-8 GB of RAM; loading a model froze it twice. Never train here and never start llama.cpp, Ollama or MLX here: training runs on Kaggle, the benches on GitHub. Every model load goes through `app/ram_guard.py`. Local checks are `./gate.sh` (never `--full`), `python3 tests/test_x.py` from the root, and `--check` modes. One subagent at a time.
+## The shared iMac
+8 GB of RAM, and loading a model froze it twice. Never train here, never start llama.cpp, Ollama or MLX. Training runs on Kaggle, benches on GitHub. Local checks: `./gate.sh` (never `--full`) and `python3 tests/test_x.py` from the root.
 
-## Layout
-- `app/`: her code (router `tools.py`, `tools_*`, `harness.py`, `chat.py`, `voice.py`, and `code_cli.py` for `samantha code`).
-- `gui/`: the Mac app. `ios/`: the iPhone app. `install/`: Windows, Linux and the `samantha` launcher. `web/` + `worker.js`: turing.jaybulb.com.
-- `training/`: data and Kaggle. `eval/`: benches, laws, blind sets. `scripts/`: stats and publishing.
-- Markdown lives in `docs/`; only README.md and CLAUDE.md sit at the root. No AGENTS.md.
+## Where things are
+- `app/` her code: router `tools.py`, tools in `tools_*`, `harness.py`, `chat.py`, `code_cli.py`. `docs/ARCHITECTURE.md` has a row for every file.
+- `gui/` Mac app, `ios/` iPhone app, `install/` Windows, Linux and the `samantha` command, `web/` + `worker.js` the site.
+- `training/` data and Kaggle, `eval/` benches and laws, `scripts/` stats and publishing, `brand/` logo and icon.
+- Markdown goes in `docs/`. Only README.md and CLAUDE.md sit at the root.
 
 ## Never
-- Read `eval/sealed/` or train on it. CI scores it, once per candidate.
-- Commit `data/`, `models/` or adapters. Print or commit `KAGGLE_API_TOKEN`.
-- Loosen a bar in `docs/roadmap.md` after it is written.
+- Read `eval/sealed/` or train on it.
+- Commit `data/`, `models/`, adapters or `KAGGLE_API_TOKEN`.
+- Loosen a bar in `docs/roadmap.md`, or raise `MAX_LINES`: split the file.
 
-## Rules the checks enforce
-- `eval/laws.py`: anything that writes, sends or deletes is in `WRITES` and asks first. Hidden tools stay in `NOT_FOR_MODELS`. Every `app/` and `scripts/` file has a row in `docs/ARCHITECTURE.md`. No em dashes in docs people read. No Python file over `MAX_LINES` (lower it after a split, never raise it).
-- `scripts/stats.py --check`: every function and class has a docstring. `eval/util_diff.py`: every utility has a JavaScript twin in `web/samantha.js`.
-- A new tool needs a docstring, a route, its JS twin, a `util_diff` case and an ARCHITECTURE row. A broken tool is a reply in chat, never a crash.
+## Adding a tool
+Docstring, route, its JavaScript twin in `web/samantha.js`, a case in `eval/util_diff.py`, a row in `docs/ARCHITECTURE.md`. If it writes, sends or deletes, it goes in `WRITES` and asks first. A broken tool is a reply in chat, never a crash. `eval/laws.py` and `scripts/stats.py --check` enforce this.
 
 ## Shipping
-- Work on main, `./gate.sh` before a push, commit subjects start with the area (`picker: ...`, `site: ...`). Check every workflow after a push and fix a red one first. A check that can't run yet skips green, never red.
-- Patch for a fix, minor for a new ability, major when a roadmap family's bars all pass. A release: bump `VERSION`, run `python3 scripts/stats.py`, add one line (newest first) to `docs/PROGRESS.md`, commit `Release vX.Y.Z: what shipped`. `release.yml` tags it; `deploy.yml` deploys and checks the live `/stats.json`.
-- Keep in step: the landing, README, `docs/ARCHITECTURE.md`, `docs/TRAINING.md` (at minors), the Hugging Face card (`./scripts/hf_publish.sh`).
-- The Mac download: take the `mac-app` artifact of the apps.yml run, `GUI_APP=<Samantha.app> ./gui/package.sh`, then `gh release upload mac-app gui/dist/SamanthaGUI.zip --clobber`.
+- Work on main. Commit subjects start with the area (`picker: ...`, `site: ...`). Watch every workflow after a push and fix a red one first.
+- A release: bump `VERSION` (patch for a fix, minor for an ability, major when a roadmap family's bars all pass), run `python3 scripts/stats.py`, add a line to the top of `docs/PROGRESS.md`, commit `Release vX.Y.Z: what shipped`. GitHub tags and deploys it. Then `./scripts/hf_publish.sh` and `./scripts/brew_publish.sh`.
+- Keep in step: landing, README, `docs/BENCHMARKS.md`, `docs/ARCHITECTURE.md`.
+- App builds come from `store.yml`: `gui/package.sh` signs the Mac download, `scripts/appstore-ios.sh` the iPhone app.
+- Training: `train.yml` runs one Kaggle round a day. By hand: `gh workflow run train.yml --ref main -f track=coder|practice|picker|agent`. Details in `docs/TRAINING.md`.
 
-## Training
-`train.yml` runs one Kaggle round a day, the track set by weekday (about 30 GPU hours a week, 2 sessions at once). By hand: `gh workflow run train.yml --ref main -f track=coder|practice|picker|agent`, with `-f again=true` for a second one that day. Scores land on the `train-log` branch. Details in `docs/TRAINING.md`.
-
-## Site
-Tokens at the top of `web/landing.css`. Five flat colours, one per section (cobalt, violet, teal, pink, sky), white text on each, on deep navy or white: no beige, no gradients. Every section keeps its `<h2>`, stats come from `stats.json`, `eval/a11y.py` stays clean. Every paid call spends from the Worker's daily `Budget`.
+## Look
+The site and the apps: clrs.cc navy or white, soft cards, navy blue for the big fields, orange with navy text for what you press or said. No purple and no teal fields (Joshua, 2026-12-24). The tape's other colours stay as small as the cells in the icon. No beige, no gradients. Tokens: `web/landing.css`, `ios/App/Theme.swift`, `Look` in `gui/SamanthaGUI.swift`.

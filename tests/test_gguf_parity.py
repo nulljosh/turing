@@ -38,11 +38,10 @@ def main():
         print(f"SKIP: {why}")
         return
 
-    from tools_agent import HANDS_SYSTEM, _generate_hands
-    from llama_cpp import Llama
+    from tools_agent import _generate_hands, small_llama
     import re
 
-    model = Llama(model_path=GGUF, n_ctx=512, n_gpu_layers=0, verbose=False)
+    model = small_llama(GGUF)
     cases = json.load(open(FIXTURE))
     agree, total = 0, len(cases)
     for c in cases:

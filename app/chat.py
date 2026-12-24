@@ -13,6 +13,7 @@ from ask import search, try_extract, faq_match, general_knowledge, is_project_qu
 
 from util_words import memory_context
 import ram_guard
+import tools_about
 
 HISTORY_TURNS = 3  # how many prior exchanges to keep as short-term memory
 
@@ -281,7 +282,7 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
                 answer = tools_llm.labelled(llm) if llm else (NETWORK_DOWN if gk_source is UNREACHABLE else OUT_OF_SCOPE)
         else:
             context = "\n\n---\n\n".join(r["text"][:800] for r in results)
-            prompt = build_prompt(history, context, question, memory_context(question))
+            prompt = build_prompt(history, context, question, [*tools_about.lines(), *memory_context(question)])
             try:
                 answer = clean(generate(prompt, on_text=on_text), question) or MODEL_DOWN
             except ram_guard.NoRoom as e:
@@ -354,8 +355,13 @@ def chat():
     session = harness.Session(confirm=harness._ask_yes, log=print)
     print("Samantha (Turing project assistant). She answers questions and does things on this " + ("Mac" if sys.platform == "darwin" else "computer") + ", and asks before anything that writes. "
           "Type /voice to talk out loud, /face to see her, Ctrl+C or 'exit' to quit.\n")
+    import tools_chats
+    import tools_schedule
     face_window = None
     while True:
+        late = tools_schedule.late(print)
+        if late:
+            print(f"Samantha: {late}\n")
         try:
             question = input("You: ").strip()
         except (EOFError, KeyboardInterrupt):
@@ -384,6 +390,7 @@ def chat():
         if did is not None:
             print(f"Samantha: {did}\n")
             history.append((question, did))
+            tools_chats.add(question, did)
             continue
         shown = []
 
@@ -396,6 +403,7 @@ def chat():
         said = "".join(shown).removeprefix("Samantha: ")
         print(answer[len(said):] + "\n" if shown and answer.startswith(said) else ("\n" if shown else "") + f"Samantha: {answer}\n")
         history.append((question, answer))
+        tools_chats.add(question, answer)
         session.record(question, answer)  # so "good"/"wrong" right after a generated answer has something to rate
 
 

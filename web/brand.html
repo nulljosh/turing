@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="logo.svg?v=2">
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
@@ -12,27 +12,28 @@
 @font-face{font-family:"Samantha Sans";font-weight:400;font-display:swap;src:url(fonts/SamanthaSans-Regular.woff2) format("woff2")}
 @font-face{font-family:"Samantha Sans";font-weight:500;font-display:swap;src:url(fonts/SamanthaSans-Medium.woff2) format("woff2")}
 @font-face{font-family:"Samantha Sans";font-weight:600;font-display:swap;src:url(fonts/SamanthaSans-Semibold.woff2) format("woff2")}
-/* one column, deep navy or white, the landing page's own tokens */
-:root{--c1:#3352ff;--c2:#7a3ff2;--c3:#087a6d;--c4:#cf1f68;--c5:#0b6cbd;--bg:#ffffff;--fg:#0d1230;--muted:#525a80;--line:#d9dff7;--card:#f1f4ff;--accent:#3352ff;--on-accent:#fff;--r-sm:6px;--r-md:16px;--r-pill:999px;--s-1:8px;--s-2:16px;--s-3:24px;--s-4:40px;--s-5:64px;
+@font-face{font-family:"Samantha Display";font-weight:600;font-display:swap;src:url(fonts/SamanthaSans-Display.woff2) format("woff2")}
+/* one column, black or white, the landing page's own tokens */
+:root{--bg:#ffffff;--fg:#000000;--muted:#5c5c64;--line:#e2e2e6;--card:#fff;--field:#f1f1f4;--on-field:#000000;--accent:#000;--on-accent:#fff;--r-sm:6px;--r-md:16px;--r-pill:999px;--s-1:8px;--s-2:16px;--s-3:24px;--s-4:40px;--s-5:64px;
 --sans:"Samantha Sans",-apple-system,"Helvetica Neue",Helvetica,Lato,Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070a1c;--fg:#f4f6ff;--muted:#a9b1d6;--line:#272e5c;--card:#10153a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#070a1c;--fg:#f4f6ff;--muted:#a9b1d6;--line:#272e5c;--card:#10153a;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--fg:#ffffff;--muted:#a1a1a8;--line:#2a2a2e;--card:#111113;--field:#0b0b0d;--on-field:#fff;--accent:#fff;--on-accent:#000;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000000;--fg:#ffffff;--muted:#a1a1a8;--line:#2a2a2e;--card:#111113;--field:#0b0b0d;--on-field:#fff;--accent:#fff;--on-accent:#000;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.5;padding-inline:var(--s-2);padding-block:var(--s-5)}
 main{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:var(--s-5)}
-h1{font-size:clamp(40px,9vw,72px);font-weight:600;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.025em}
+h1{font-size:clamp(40px,9vw,72px);font-weight:600;line-height:1.02;margin:0;text-wrap:balance;font-family:"Samantha Display",var(--sans);letter-spacing:-.014em;word-spacing:.03em}
 h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 var(--s-2)}
 p{margin:0;max-width:62ch} .muted{color:var(--muted)}
 section{border-top:1px solid var(--line);padding-top:var(--s-3)}
-.head{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap}
+.head{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;padding:var(--s-4);border-radius:24px;background:var(--field);color:var(--on-field)} .head .muted{color:inherit;margin-top:14px}
 .head img{width:128px;height:128px}
 .logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--s-2)}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);display:flex;flex-direction:column;gap:var(--s-1);align-items:flex-start;min-width:0}
 .tile img{width:128px;height:128px} .tile b{font-weight:600} .tile span{font-size:14px;color:var(--muted)}
-.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s-2)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:var(--s-2)}
 .sw div{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;font-size:14px;min-width:0}
 .sw i{display:block;height:64px} .sw p{padding:var(--s-1) 12px;line-height:1.35}
 .sw code{font-family:inherit;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
-.a{font-size:clamp(56px,14vw,112px);font-weight:600;line-height:1;letter-spacing:-.03em;overflow-wrap:anywhere}
+.a{font-size:clamp(56px,14vw,112px);font-weight:600;line-height:1.05;font-family:"Samantha Display",var(--sans);letter-spacing:-.014em;overflow-wrap:anywhere}
 .scale{display:flex;flex-direction:column;gap:var(--s-2)} .scale>div{display:flex;align-items:baseline;gap:var(--s-2);flex-wrap:wrap} .scale code{font-family:inherit;font-size:13px;color:var(--muted);min-width:150px}
 .w{display:flex;flex-direction:column;gap:6px;font-size:28px}
 .w span:nth-child(1){font-weight:400} .w span:nth-child(2){font-weight:500} .w span:nth-child(3){font-weight:600}
@@ -45,34 +46,35 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px} .no li
 </head>
 <body>
 <main id="main">
-<div class="head"><img alt="The Turing icon" src="samantha-logo.png?v=2"><div><h1>Turing</h1><p class="muted">Brand kit. One machine, one tape, five colours, one typeface.</p></div></div>
+<div class="head"><img alt="The Turing icon" src="samantha-logo.png?v=3"><div><h1>Turing</h1><p class="muted">Brand kit. Black and white, a tape of small colours, one typeface.</p></div></div>
 
 <section><h2>Logos</h2><div class="logos">
-<div class="tile"><img alt="App icon" src="samantha-logo.png?v=2"><b>App icon</b><span>A Turing machine: a tape of cells with no end, and a head holding the one it reads. Together they are a T. Mac, iPhone and home screen.</span></div>
-<div class="tile"><img alt="Logo" src="logo.svg?v=2"><b>Logo</b><span>The same machine drawn flat, for small sizes: browser tab, nav, footer, README.</span></div>
-</div><p class="muted" style="margin-top:var(--s-2)">It is also how she writes: a language model reads along a row of tokens and adds one at a time. The pink cell is the one being read, and it is always in the middle. No words inside the icon.</p></section>
+<div class="tile"><img alt="App icon" src="samantha-logo.png?v=3"><b>App icon</b><span>A Turing machine: a tape of cells with no end, and a head holding the one it reads. Together they are a T. Mac, iPhone and home screen.</span></div>
+<div class="tile"><img alt="Logo" src="logo.svg?v=3"><b>Logo</b><span>The same machine drawn flat, for small sizes: browser tab, nav, footer, README.</span></div>
+</div><p class="muted" style="margin-top:var(--s-2)">It is also how she writes: a language model reads along a row of tokens and adds one at a time. The orange cell is the one being read, and it is always in the middle. No words inside the icon.</p></section>
 
-<section><h2>Color</h2><div class="sw"><div><i style="background:#3352ff"></i><p><b>Cobalt</b><br><code>#3352ff</code> the ground, buttons</p></div><div><i style="background:#7a3ff2"></i><p><b>Violet</b><br><code>#7a3ff2</code> the demo</p></div><div><i style="background:#087a6d"></i><p><b>Teal</b><br><code>#087a6d</code> done, Linux</p></div><div><i style="background:#cf1f68"></i><p><b>Pink</b><br><code>#cf1f68</code> what is being read now</p></div><div><i style="background:#0b6cbd"></i><p><b>Sky</b><br><code>#0b6cbd</code> Windows, code</p></div><div><i style="background:#070a1c"></i><p><b>Navy</b><br><code>#070a1c</code> page, dark</p></div><div><i style="background:#ffffff"></i><p><b>White</b><br><code>#ffffff</code> page, light</p></div><div><i style="background:#0d1230"></i><p><b>Ink</b><br><code>#0d1230</code> text and outlines</p></div></div><p class="muted" style="margin-top:var(--s-2)">Five flat colours, one per section, all dark enough for white text. The icon uses brighter versions of the same five, because nothing is written on them. No beige, and no gradients in the interface.</p></section>
+<section><h2>Color</h2><div class="sw"><div><i style="background:#000000;box-shadow:inset 0 0 0 1px var(--line)"></i><p><b>Black</b><br><code>#000000</code> page at night, text and buttons by day</p></div><div><i style="background:#ffffff;box-shadow:inset 0 0 0 1px var(--line)"></i><p><b>White</b><br><code>#ffffff</code> page by day, text and buttons at night</p></div><div><i style="background:#f1f1f4;box-shadow:inset 0 0 0 1px var(--line)"></i><p><b>Light gray</b><br><code>#f1f1f4</code> hero and bands, light</p></div><div><i style="background:#0b0b0d;box-shadow:inset 0 0 0 1px var(--line)"></i><p><b>Near black</b><br><code>#0b0b0d</code> hero and bands, dark</p></div><div><i style="background:#14508f;box-shadow:inset 0 0 0 1px var(--line)"></i><p><b>Icon blue</b><br><code>#14508f</code> the icon's ground, nowhere else</p></div></div><p class="muted" style="margin-top:var(--s-2)">Black and white do everything. The only colour is her tape, and the icon that holds it.</p><div class="sw" style="margin-top:var(--s-3)"><div><i style="background:#ff9a3d;box-shadow:inset 0 0 0 1px var(--line)"></i><p><b>Orange</b><br><code>#ff9a3d</code> the cell being read</p></div><div><i style="background:#56a3e8"></i><p><b>Blue</b><br><code>#56a3e8</code> small cell</p></div><div><i style="background:#35bfb8"></i><p><b>Teal</b><br><code>#35bfb8</code> small cell</p></div><div><i style="background:#f8d03c"></i><p><b>Yellow</b><br><code>#f8d03c</code> small cell</p></div><div><i style="background:#f47a6a"></i><p><b>Coral</b><br><code>#f47a6a</code> small cell</p></div></div><p class="muted" style="margin-top:var(--s-2)">The tape's other colours stay as small as the cells in the icon, with black on top of them. No purple, no beige, and no gradients in the interface.</p></section>
 
 <section><h2>Typeface</h2><p class="a">Samantha Sans</p>
-<div class="w" style="margin-top:var(--s-2)"><span>Regular 400, quiet and clear</span><span>Medium 500, a little firmer</span><span>Semibold 600, for headings</span></div>
+<div class="w" style="margin-top:var(--s-2)"><span>Regular 400, quiet and clear</span><span>Medium 500, a little firmer</span><span>Semibold 600, for buttons and labels</span></div>
+<p style="font-family:'Samantha Display',var(--sans);font-size:40px;font-weight:600;letter-spacing:-.012em;margin-top:var(--s-2)">Display, drawn for headlines</p>
 <p class="num" style="margin-top:var(--s-2)">0123456789<br>9876543210</p>
 <p class="muted">Built on Inter, drawn in the spirit of SF and Helvetica. Letters and figures are spaced to their own widths. I, l, 1, O and 0 all look different, so a password she prints reads clearly. Sans-serif only in the interface. Code blocks keep their own monospace.</p></section>
 
 <section><h2>Scale</h2><div class="scale">
-<div><code>Display 28 to 40, 500</code><span style="font-size:clamp(28px,5vw,40px);font-weight:500;letter-spacing:-.02em;line-height:1.15">Ask her anything</span></div>
-<div><code>Title 26, 500</code><span style="font-size:26px;font-weight:500;letter-spacing:-.01em">What she can do</span></div>
+<div><code>Display 24 and up, 600</code><span style="font-family:'Samantha Display',var(--sans);font-size:clamp(28px,5vw,40px);font-weight:600;letter-spacing:-.012em;line-height:1.15">Say the word.</span></div>
+<div><code>Title 26, 500</code><span style="font-size:26px;font-weight:500;letter-spacing:-.01em">Go on, ask her</span></div>
 <div><code>Body 17, 400</code><span style="font-size:17px">She runs on your computer and answers in plain words.</span></div>
 <div><code>Small 14, 400</code><span style="font-size:14px;color:var(--muted)">Answered on this computer, nothing sent.</span></div>
 <div><code>Label 12, 600 caps</code><span style="font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)">Tools</span></div>
-</div><p class="muted" style="margin-top:var(--s-2)">Five sizes, three weights. Display sizes track a little tighter, small capital labels a little looser. Line height 1.6 for reading, 1.15 for headlines.</p></section>
+</div><p class="muted" style="margin-top:var(--s-2)">Five sizes, three weights. Headlines use the Display cut, which is already spaced for big sizes, so it is only tightened about 1 percent. Small capital labels are set a little looser. Line height 1.6 for reading, 1.15 for headlines.</p></section>
 
 <section><h2>Shape and space</h2><div class="shape"><span class="send">Send</span><span class="pill">Pill 999</span><span class="box">Card 16</span><span class="sm">Small 6</span></div>
-<p class="muted" style="margin-top:var(--s-2)">Spacing is an 8 point grid: 8, 16, 24, 40, 64. Buttons and inputs are pills. Send is solid cobalt. Cards have a thick ink outline and a hard shadow, and press down when you click.</p></section>
+<p class="muted" style="margin-top:var(--s-2)">Spacing is an 8 point grid: 8, 16, 24, 40, 64. Buttons and inputs are pills. Send is solid black, or white at night. Cards are soft: a thin line, a 16 point corner, no hard shadow.</p></section>
 
 <section><h2>Voice</h2><ul><li>Short, plain, direct.</li><li>Say what she did, not how she is built.</li><li>Lead with on-device and tools.</li><li>No em dashes, no emojis.</li></ul></section>
 
-<section><h2>Never</h2><ul class="no"><li>Beige, brown or gray for its own sake</li><li>Gradients or glows in the interface</li><li>Two section colours on one card</li><li>The tape without a cell in the head</li><li>Monospace in the interface</li><li>Text inside an icon</li></ul></section>
+<section><h2>Never</h2><ul class="no"><li>Beige, brown or gray for its own sake</li><li>Gradients or glows in the interface</li><li>Purple, or teal over a big area</li><li>A coloured button, bubble or band</li><li>The tape without a cell in the head</li><li>Monospace in the interface</li><li>Text inside an icon</li></ul></section>
 </main>
 </body>
 </html>

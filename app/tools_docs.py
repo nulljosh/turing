@@ -35,10 +35,24 @@ def _doc_text(path):
         return None, f"No file {path.strip()} I am allowed to read."
     ext = os.path.splitext(full)[1].lower()
     if ext == ".pdf":
-        text = _sh([*mac_helper("pdf"), full], timeout=90)
-    elif ext in (".docx", ".doc", ".rtf", ".rtfd", ".html", ".htm", ".odt", ".webarchive"):
+        helper = mac_helper("pdf")
+        if helper[0] != "swift":
+            text = _sh([*helper, full], timeout=90)
+        else:  # no compiled reader here: osascript has PDFKit too, and unlike swift it needs no Xcode
+            import pdfkit
+            try:
+                text = pdfkit.text(full)
+            except ValueError as e:
+                return None, f"I could not open that PDF: {e}."
+    elif ext in (".docx", ".pptx", ".xlsx"):  # read here, so Windows, Linux and a Mac all can (textutil never knew .pptx or .xlsx)
+        import office
+        try:
+            text = office.text_of(full)
+        except (OSError, ValueError, KeyError, IndexError, SyntaxError, office.zipfile.BadZipFile):
+            return None, f"I could not open that file: it is not a real {ext} file, or it is damaged."
+    elif ext in (".doc", ".rtf", ".rtfd", ".html", ".htm", ".odt", ".webarchive"):
         text = _sh(["textutil", "-convert", "txt", "-stdout", full], timeout=30)
-    elif ext in (".txt", ".md", ".csv", ".json", ".log", ""):
+    elif ext in (".txt", ".md", ".csv", ".tsv", ".json", ".log", ""):
         try:
             text = open(full, errors="replace").read(400_000)
         except OSError:

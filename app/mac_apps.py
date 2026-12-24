@@ -264,7 +264,7 @@ def about(name):
 def job(question):
     """(the app, how) for a job said in your own words, or None when nothing in the table is clearly it."""
     words = [w for w in re.findall(r"[a-z'-]+", question.lower()) if w not in _LITTLE]
-    forms = {f for w in words for f in (w, re.sub(r"(?:ing|ed|es|s)$", "", w), re.sub(r"ing$", "e", w), re.sub(r"(.)\1ing$", r"\1", w))}
+    forms = {f for w in words for f in (w, re.sub(r"(?:ing|ed|es|s)$", "", w), re.sub(r"s$", "", w), re.sub(r"ing$", "e", w), re.sub(r"(.)\1ing$", r"\1", w))}
     if not words:
         return None
     score, _, app, how = max(((len(forms & keys) / len(set(words)) + .1 * len(forms & keys), -n, a, h) for n, (keys, a, h) in enumerate(JOBS) if forms & keys & DOING), default=(0, 0, "", ""))
@@ -328,7 +328,7 @@ ROUTES = (
     (re.compile(rf"^{_ASKS} (?:the )?({_NAMES})(?: app(?: do| for)?{_MAC}?|(?: do| for)?{_MAC})\??$", re.I), "about_app", lambda m: m[1]),
     (re.compile(rf"^(?:what happened to|whatever happened to|what replaced|when did apple (?:drop|kill|stop making)|where did|what do i use instead of|what can i use instead of) (?:the )?({_NAMES})(?: app)?(?: go)?{_MAC}?\??$", re.I), "about_app", lambda m: m[1]),
     (re.compile(r"^what (?:is|does) the ([\w .+-]{2,40}?) app(?: do| for)?" + _MAC + r"?\??$", re.I), "about_app", lambda m: m[1]),
-    (_Job(r"^(?:what|which) (?:mac |apple )?app(?:lication|s)?" + _MAC + r"? (?:(?:do|should|can|would|could) (?:i|you|we) (?:use )?(?:to |for )?|(?:is )?(?:best )?(?:to |for )|lets me |can |does )(.+?)\??$"), "app_to_use", lambda m: m[1]),
+    (_Job(r"^(?:what|which) (?:mac |apple )?app(?:lication|s)?" + _MAC + r"? (?:(?:do|should|can|would|could) (?:i|you|we) (?:use )?(?:to |for )?|(?:is )?(?:best )?(?:to |for )|lets me |can |does )?(.+?)\??$"), "app_to_use", lambda m: m[1]),
     (_Job(r"^what (?:do|should|can) i use" + _MAC + r"? to (.+?)\??$"), "app_to_use", lambda m: m[1]),
     (_Job(r"^how (?:do|can|would|should) (?:i|you) (.+?)" + _MAC + r"\??$"), "app_to_use", lambda m: m[1]),
     (_Job(rf"^how (?:do|can|would|should) (?:i|you) (.+?) (?:in|with|using) (?:the )?(?:{_NAMES})(?: app)?\??$"), "app_to_use", lambda m: m[1]),

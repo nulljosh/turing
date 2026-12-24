@@ -5,7 +5,7 @@ name: apps
 on:
   push:
     branches: [main, "apps-*"]
-    paths: ["ios/**", "gui/**", "swift/**", "web/fonts/**", "scripts/mac-shots.sh", "tests/mock_pipe.py", ".github/workflows/apps.yml"]
+    paths: ["ios/**", "gui/**", "web/fonts/**", "scripts/mac-shots.sh", "tests/mock_pipe.py", ".github/workflows/apps.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
         run: |
           D=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
-          ds=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS-26' in k for d in v if d['name'].startswith('iPhone') and d['name'].endswith('Pro')]
+          ds=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS-26' in k for d in v if d['name'].startswith('iPhone') and d['name'].endswith('Pro Max')]   # the size the App Store asks for
           print(sorted(ds,key=lambda x:([int(n) for n in x[0].split('iOS-')[1].split('-')],x[1]['name']))[-1][1]['udid'])")
           echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1
           xcrun simctl status_bar "$D" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
@@ -54,6 +54,17 @@ jobs:
             grep -hE "Test Case.*(passed|failed)|error:" "test-$T.log" | sort -u | head -20 || true
           done
           ls shots | wc -l; exit $F
+      - name: Film it
+        continue-on-error: true   # for the landing page; the walk above is the test
+        run: |
+          for T in light dark; do
+            xcrun simctl ui "$D" appearance $T
+            xcrun simctl io "$D" recordVideo --codec h264 --force "shots/film-$T.mp4" 2> "film-$T.log" & R=$!
+            for _ in $(seq 40); do grep -q "Recording started" "film-$T.log" && break; sleep 0.5; done; date +%s > "shots/film-$T.start"
+            TEST_RUNNER_FILM_MARKS="$PWD/shots/film-$T.up" xcodebuild test-without-building -scheme Samantha -destination "platform=iOS Simulator,id=$D" -derivedDataPath build -only-testing:SamanthaUITests/Film > "test-film-$T.log" 2>&1 && F=0 || F=1
+            kill -INT $R; wait $R || true
+            grep -hE "Test Case.*(passed|failed)|error:" "test-film-$T.log" | sort -u | head; ls -l "shots/film-$T.mp4"; [ $F = 0 ]
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -76,7 +87,7 @@ jobs:
         run: |
           H=gui/build/Samantha.app/Contents/Helpers
           for B in ocr ax pdf hands; do [ "$(otool -arch all -l $H/$B | grep -c 'minos 13.0')" = 2 ]; done
-          $H/ocr web/shots/terminal.png | tee ocr.txt | head -3; grep -qi samantha ocr.txt
+          $H/ocr web/shots/on-iphone.webp | tee ocr.txt | head -3; grep -qi samantha ocr.txt
           echo "The otter reads this page." > page.txt; cupsfilter page.txt > page.pdf 2>/dev/null; $H/pdf page.pdf | grep "otter reads"
           $H/ax | grep -x AX
           $H/hands Finder list | head -1 | grep -E '^(HANDS|NO )'

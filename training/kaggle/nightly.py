@@ -115,6 +115,12 @@ def family_first(text):
     return int(bool(re.search(r"family first: [1-9]\d* tools", text)))
 
 
+def learned_from(text):
+    """(ratings, misses): how many of her saved ratings and labelled misses the kernel really trained on, 0 when it printed none."""
+    found = re.search(r"learned from: (\d+) ratings, (\d+) misses", text)
+    return (int(found.group(1)), int(found.group(2))) if found else (0, 0)
+
+
 WAYS = {"pretrain": "recorded steps", "family": "the family"}  # what a round can do first, by its field in the log
 
 
@@ -183,7 +189,8 @@ def main(may_launch=True):
         base, sft, dpo = scores(text)
         state, tag, ran = "error" if "ERROR" in status else "complete", test_tag(text), ran_version(lines)
         best = " best" if is_best(lines, tag, line_score(f"sft={sft} dpo={dpo}")) else ""
-        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} pretrain={pretrained(text)} family={family_first(text)} test={tag} v={ran}{best}")
+        ratings, misses = learned_from(text)
+        lines.append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {state} base={base} sft={sft} dpo={dpo} pretrain={pretrained(text)} family={family_first(text)} ratings={ratings} misses={misses} test={tag} v={ran}{best}")
         print("\n".join([lines[-1], *compare(lines)]))
     if not may_launch:
         if not retry:
@@ -229,6 +236,8 @@ def demo():
     assert [bool(family_map(next_round(["a"] * n)[1])) for n in (0, 2 * lap - 1, 2 * lap, 4 * lap - 1, 4 * lap)] == [False, False, True, True, False]
     assert family_map(100 + 2 * lap)["find_file"] == "files"
     assert family_first('{"data": "family first: 150 tools\\n"}') == 1 and family_first("family first: 0 tools") == family_first("x") == 0
+    assert learned_from('{"data": "learned from: 12 ratings, 30 misses\\n"}') == (12, 30) and learned_from("x") == (0, 0)
+    assert line_score(h.replace(" test=", " ratings=120 misses=300 test=")) == 62.5  # nor are these counts
     f = h.replace(" test=", " pretrain=0 family=1 test=").replace("62.5", "66.5")
     assert compare([h, f]) == ["x on hard-1: 66.5 with the family first (1 rounds), 62.5 without (1), +4.0"], compare([h, f])
     both = p.replace(" test=", " family=1 test=")

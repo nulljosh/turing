@@ -6,8 +6,13 @@
 
 Run: trailer/film/render.py out.mp4 music.m4a            the whole film (about two minutes)
      trailer/film/render.py --stills folder 1.5 12 30     single frames, to look at
-     trailer/film/render.py --loop web/reel/hero-loop.mp4 music.m4a     the hero's loop: her screen with no words on it"""
+     trailer/film/render.py --loop web/reel/hero-loop.mp4 music.m4a     the hero's loop: her screen with no words on it
+     trailer/film/render.py --code web/reel/hero-loop.mp4               put the programs she built back in front of a loop
+
+The loop opens with the recordings in web/reel/code (trailer/film/terminal.py makes them), in name order, then the cut from
+the trailer. web/hero.js CUES has a line for each."""
 import base64
+import glob
 import concurrent.futures
 import functools
 import http.server
@@ -57,8 +62,31 @@ def part(port, n, path, loop=False):
     ff.wait()
 
 
+def with_code(loop):
+    """Put the recordings of programs she built in front of the trailer's cut, in place. The cut is the loop's last
+    sum(LOOP) seconds, so doing this twice changes nothing."""
+    clips, cut = sorted(glob.glob(os.path.join(REPO, "web", "reel", "code", "*.mp4"))), sum(b - a for a, b in LOOP)
+    if not clips:
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        tail = os.path.join(tmp, "tail.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-sseof", f"-{cut}", "-i", loop, "-c", "copy", tail], check=True)
+        ins = [x for c in clips + [tail] for x in ("-i", c)]
+        n = len(clips) + 1
+        video = "".join(f"[{i}:v]scale=1280:720,fps={FPS},setsar=1[v{i}];" for i in range(n)) + "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]"
+        quiet = sum(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", c], capture_output=True, text=True, check=True).stdout) for c in clips)
+        sound = f"anullsrc=r=48000:cl=stereo,atrim=0:{quiet}[q];[{n - 1}:a]aresample=48000[t];[q][t]concat=n=2:v=0:a=1[a]"
+        out = os.path.join(tmp, "out.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", f"{video};{sound}", "-map", "[v]", "-map", "[a]", "-c:a", "aac", "-b:a", "96k", "-c:v", "libx264", "-preset", "medium",
+                        "-crf", "27", "-maxrate", "1200k", "-bufsize", "2400k", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], check=True)
+        os.replace(out, loop)
+    print("the loop opens with", ", ".join(os.path.basename(c) for c in clips))
+
+
 def main():
     """Serve the repo and render."""
+    if sys.argv[1] == "--code":
+        return with_code(sys.argv[2])
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=REPO))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     if sys.argv[1] == "--stills":
@@ -81,6 +109,8 @@ def main():
                 "-maxrate", "900k", "-bufsize", "2M"] if loop else ["-c:a", "copy", "-maxrate", "6M", "-bufsize", "12M"]
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f.name, "-i", music, *size, "-c:v", "libx264", "-preset", "medium", "-crf", "27" if loop else "23",
                         "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-shortest", out], check=True)
+    if loop:
+        with_code(out)
     print("wrote", out)
 
 

@@ -10,7 +10,7 @@ Turing is a pipeline for building small language models on consumer hardware.
 
 ## What is Samantha?
 
-Samantha is the first model Turing produced. It is a LoRA fine-tune of `Qwen2.5-0.5B-Instruct-4bit`, trained mostly on this project's own docs, plus a small capped sample of the wider fleet for house voice. Samantha is not pretrained from scratch, it starts from an already-trained small open model and adjusts it with a small set of trainable weight deltas.
+Samantha is the first assistant Turing produced: a small AI that lives on your computer, picks one of 208 tools for what you ask, and says yes or no with you before anything changes. Two small models are hers: a chat model, a LoRA fine-tune of `Qwen2.5-0.5B-Instruct-4bit`, and a 1.5B model that picks the tool. Neither was pretrained from scratch; each starts from an already-trained open model and adjusts it.
 
 ## What is the relationship between Turing and Samantha?
 
@@ -18,7 +18,7 @@ The same relationship as Anthropic and Claude, or Anthropic and one specific Cla
 
 ## Why doesn't Turing pretrain a model from scratch at full scale?
 
-Needs data-center-scale compute: gigabytes of clean text and enough GPU time to make noise start looking like language. That's a research-lab budget, not a single Mac Mini's. Arthur (see next answer) already proved what happens when you try it anyway on consumer hardware, gibberish, no working checkpoint. Turing's answer is LoRA fine-tuning an already-trained small base model instead, which needs a tiny fraction of the data and compute.
+Needs data-center-scale compute: gigabytes of clean text and enough GPU time to make noise start looking like language. That's a research-lab budget, not a hobby project's. Arthur (see next answer) already proved what happens when you try it anyway on consumer hardware, gibberish, no working checkpoint. Turing's answer is LoRA fine-tuning an already-trained small base model instead, which needs a tiny fraction of the data and compute.
 
 ## What went wrong with Arthur?
 
@@ -26,11 +26,11 @@ Arthur was an earlier attempt at this same idea, months before Turing. Arthur tr
 
 ## What base model does Samantha use?
 
-`Qwen2.5-0.5B-Instruct-4bit`, downloaded from Hugging Face via the `mlx-community` org, run through Apple's MLX framework on-device.
+Her chat model starts from `Qwen2.5-0.5B-Instruct-4bit` and her tool picker from `Qwen2.5-1.5B-Instruct`. On a computer with under 4 GB of memory the picker is a `Qwen2.5-0.5B` one instead.
 
 ## Was another base model tried?
 
-Yes. `Qwen3.5-0.8B-4bit` was tried as a Phase 3 comparison, to see if a bigger base earns its extra cost before committing to one. It caused three crashes in a row on this machine (two plain out-of-memory crashes, then a Metal/GPU out-of-memory error mid-backprop even with plenty of free system RAM). That comparison is paused, not abandoned, `ada-1b-adapter/` holds its unfinished state. It would need a smaller batch size or different hardware to revisit properly, not a blind retry.
+Yes, several. `Qwen3.5-0.8B-4bit` crashed the Mac it was trained on three times, and that comparison was dropped. Her picker moved from 0.5B to 1.5B and went from 82% to 94% on tests it had never seen. Her coder is being trained on `Qwen3-4B`. The scores are in docs/BENCHMARKS.md.
 
 ## What's the difference between LoRA and full fine-tuning?
 
@@ -66,7 +66,7 @@ Plain, short sentences. No em dashes anywhere, in code, UI, or prose. No emojis.
 
 ## What tool actually runs training?
 
-`mlx_lm.lora`, run through Apple's MLX framework, entirely on-device on this Mac Mini. No cloud GPU, no API cost. Always invoked through `run_lora_capped.py`, a thin wrapper that sets a Metal cache limit and memory limit before calling `mlx_lm.lora`'s own unmodified entry point, see TRAINING.md for why that wrapper exists.
+`mlx_lm.lora`, through Apple's MLX framework, trained her chat model on a Mac, always inside `run_lora_capped.py`, which caps the memory it may take. Her picker and her coder train on Kaggle's free GPUs, started by `.github/workflows/train.yml`. The steps are in docs/TRAINING.md.
 
 ## Why was run_lora_capped.py written?
 
@@ -78,11 +78,11 @@ A wrapper around `run_lora_capped.py` for long unattended runs: it checks free m
 
 ## How does the landing page get its loss chart data?
 
-`parse_log.py` parses the most recent training run's log (previously `train.log`, now `ada-1-adapter.resilient.log` since training moved to the resilient wrapper) into `web/status.json`. The landing page fetches that file and renders the loss curve and roadmap-phase markers on a canvas, no charting library.
+There is no loss chart on the page any more. `training/parse_log.py` still turns a training log into `web/status.json` for anyone who wants to draw one.
 
 ## What license is this project under?
 
-MIT.
+Apache License 2.0. You can use it, change it and share it, also for work; keep the notice.
 
 ## Who maintains this project?
 
@@ -90,7 +90,7 @@ Joshua Trommel, listed as the author in `LICENSE` and `TRAINING.md`.
 
 ## What's blocked or paused right now?
 
-The `Qwen3.5-0.8B` base comparison (Phase 3) is paused after three crashes, the last being a real Metal/GPU memory-fit problem rather than a background-process conflict. Phase 2 (real eval prompts) is active but the model still scores poorly, see the eval/ folder's run-by-run results for the honest numbers.
+Nothing is broken. The next training rounds, for her picker, her coder and a chat model that is all her own, wait for the free weekly GPU hours on Kaggle. docs/LOOP-HANDOFF.md says what is running today.
 
 ## What does Phase 4 of the roadmap involve?
 
@@ -98,7 +98,7 @@ Retrieval instead of memorization: wiring Samantha to `brain` (the existing RAG-
 
 ## Does Turing use a paid API or cloud service to train?
 
-No. Training runs entirely on-device via Apple's MLX framework, no cloud GPU, no API cost. The only paid-adjacent thing involved is `brain`'s Cloudflare Workers AI usage for retrieval embeddings, which is separate infrastructure, not part of training itself.
+No paid one. Her chat model was trained on-device with Apple's MLX, and her picker and coder train on Kaggle's free GPUs. The demo on the website does run on Cloudflare's models, and that has a small bill; the app you download runs its own models locally.
 
 ## Can I add my own FAQ entries?
 
@@ -122,7 +122,7 @@ In-voice drafting (journal entries, commit messages, README sections in house st
 
 ## What should Samantha be used for eventually, and what will Turing never do on this hardware?
 
-Eventually: in-voice drafting, project Q&A from real data via retrieval, local autocomplete, or acting as a cheap first-pass judge/filter model, not competing with frontier models. Never, on this Mac Mini: pretrain a foundation model from raw text at frontier scale, that needs data-center-scale compute and a research team's budget, not a personal project's. Beating Claude or GPT was never the goal.
+Every small job on your computer, with you saying yes: opening, finding, writing a draft, filling a form, fixing a bit of code, answering a question. Turing will never pretrain a foundation model from raw text at frontier scale; that needs data-center-scale compute and a research team's budget. Beating Claude or GPT was never the goal.
 
 ## What is app/chat.py?
 
@@ -138,15 +138,15 @@ app/ask.py is the one-shot core: a single question in, one grounded answer out, 
 
 ## Why is there no live chat demo on the landing page?
 
-The model runs locally via MLX on this Mac Mini, it isn't servable from a static Cloudflare Worker page without real hosting infrastructure (a running inference server, not just static files). Building that is real, separate infrastructure work, not attempted yet. Run `app/chat.py` locally instead for a real session.
+There is one. Open turing.jaybulb.com and type in the box next to the display. It runs on Cloudflare's models, bigger than her own, so don't type anything there you would not post. In the app her own small models run on your computer.
 
 ## What's the current eval score?
 
-As of 2026-09-14 there are four separate harnesses, because one number was hiding too much. `eval/score.py` scores 29 out of 29 on the hand-written set and 18 out of 18 on the held-out set. `test_chat.py` passes 18 out of 18 pure-function tests. `eval/faq_paraphrase.py` scores 13 out of 16 on natural rephrasings of questions the FAQ genuinely answers, a number that was 3 out of 16 before semantic matching landed. `eval/basic_questions.py` scores 16 out of 19 on general questions a child could answer, up from a 9 out of 19 baseline. The first two look perfect because their prompts are worded the way the FAQ words things; the last two exist precisely because that flattered the matcher. See `eval/` for every run's actual numbers and honest writeup, including the failed attempts that got there.
+Her picker chooses the right tool for 94% of 420 sealed requests it never trained on, and her tools pass 307 of 307 checks. On Windows and Linux the same model got 792 of 900 fresh phrasings right with no rules to help it. Every score, with the ones she misses, is in docs/BENCHMARKS.md.
 
 ## How long does a question actually take to answer, and how much memory does it use?
 
-Measured directly on this Mac Mini: an FAQ-matched question (no model load at all) answers in about 0.04 seconds using about 26MB. A question that falls through to retrieval plus generation takes about 2 seconds and peaks around 570MB, mostly the base model loading into memory. Neither is slow enough to need a persistent server process, that's why `app/ask.py` is invoked fresh each time instead of running as a daemon.
+Measured on a Mac mini: an FAQ-matched question (no model load at all) answers in about 0.04 seconds using about 26MB. A question that falls through to retrieval plus generation takes about 2 seconds and peaks around 570MB, mostly the base model loading into memory. Neither is slow enough to need a persistent server process, that's why `app/ask.py` is invoked fresh each time instead of running as a daemon.
 
 ## How does app/ask.py decide when to trust a FAQ match versus generate an answer?
 
@@ -154,13 +154,13 @@ A similarity score (Python's difflib, comparing the question to every FAQ questi
 
 ## How do I boot into Samantha and chat with her?
 
-Run `./samantha` from the turing repo root. It activates the venv and launches `app/chat.py`'s plain text loop, type a question, get an answer, `exit` or Ctrl+C to quit.
+On a Mac, open the Samantha app. In a terminal, `brew install nulljosh/tap/turing` and then `samantha`. From a copy of the repo, run `install/samantha`. Type a question, get an answer, and `exit` or Ctrl+C to quit.
 
 ## Is there a TUI, not just a plain CLI?
 
-Yes. `./samantha --tui` launches a full-screen curses interface (`app/chat.py`'s `tui()` function, stdlib `curses`, no new dependency), same conversation logic as the plain CLI, just a scrolling full-screen view instead of line-by-line prints. `./samantha` with no flag stays plain-text.
+Yes. `install/samantha --tui` launches a full-screen curses interface (`app/chat.py`'s `tui()` function, stdlib `curses`, no new dependency), same conversation logic as the plain CLI, just a scrolling full-screen view instead of line-by-line prints. `install/samantha` with no flag stays plain-text.
 
-## What happens if I run ./samantha with no flags at all?
+## What happens if I run install/samantha with no flags at all?
 
 Plain-text mode, the default. No flag means the ordinary line-by-line CLI (`app/chat.py`'s `chat()` function), not the TUI. Only `--tui` changes that.
 
@@ -182,11 +182,11 @@ Yes, every app Apple has put on a Mac since Mac OS X came out in 2001. Ask what 
 
 ## What computers does Samantha run on?
 
-Mac (13 or later), Windows, Linux, and Joshua Tree, with an iPhone app that runs a small model of its own or pairs with your Mac.
+Mac (13 or later), Windows, Linux, iPhone, Android and Joshua Tree. Her tool picker comes in three sizes, chosen by the computer's memory: one for 4 GB or more, one for 2 GB, and one that runs in 500 MB. The phone apps answer simple things by themselves and pair with your Mac for the rest.
 
 ## What is Joshua Tree?
 
-Joshua Tree is an operating system Joshua Trommel is building from nothing in C: its own bootloader, kernel, memory manager, filesystem, network stack, window system and typeface renderer, plus 25 native apps. No libc, no Linux underneath. It runs on a 32-bit Intel (i386) machine, and live in a browser tab at joshuatree.heyitsmejosh.com. It is free and open source under Apache 2.0, at github.com/nulljosh/joshuatree.
+Joshua Tree is an operating system Joshua Trommel is building from nothing in C: its own bootloader, kernel, memory manager, filesystem, network stack, window system and typeface renderer, plus 25 native apps. No libc, no Linux underneath. It runs on a 32-bit Intel (i386) machine, and live in a browser tab at joshuatree.jaybulb.com. It is free and open source under Apache 2.0, at github.com/nulljosh/joshuatree.
 
 ## What apps does Joshua Tree have?
 
@@ -194,13 +194,20 @@ Joshua Tree is an operating system Joshua Trommel is building from nothing in C:
 
 ## How do I try Joshua Tree?
 
-Open joshuatree.heyitsmejosh.com in a browser, no install. To run it as the real OS on a PC, write the ISO from the GitHub releases to a USB stick and boot from it.
+Open joshuatree.jaybulb.com in a browser, no install. To run it as the real OS on a PC, write the ISO from the GitHub releases to a USB stick and boot from it.
 
 ## How does Samantha relate to Joshua Tree?
 
-Joshua Tree is the OS, Samantha is the assistant. Joshua Tree runs her as a normal app that talks to this repo's `/api/chat` and `/api/pick`. The long goal on the roadmap is for her to run inside it, with her picker's inference written in plain C and no borrowed runtime.
-
+Joshua Tree is the operating system, Samantha is the assistant in it. She opens its apps, takes notes and answers, and a small copy of her picker runs inside its kernel, in plain C, with the network off.
 
 ## How do I contribute?
 
 Open an issue with the bug form, or a pull request with the checklist filled in. Run `./gate.sh` before you push; it runs what CI runs. `git config core.hooksPath .githooks` turns on the same checks as git hooks. Keep the house rules in CLAUDE.md: anything that writes, sends or deletes asks first, every function has a docstring, every new tool has its JavaScript twin, and no model loads without `app/ram_guard.py`. Commit subjects start with the area they touch (`picker: ...`, `site: ...`, `training: ...`); a release is `Release vX.Y.Z: what shipped`.
+
+## Is there a book about Samantha?
+
+Yes, The Turing Book, a picture book with pages that turn, at turing.jaybulb.com/book. It says what she can do, how she works and how to start, one idea a page.
+
+## Can Samantha draw pictures and hold a conversation?
+
+Yes. Ask for a photo, a painting or a logo in one line, then say "make it night time" and she changes the last one. Tell her about your day and she remembers what you just said. On the website both run on bigger models in the cloud.

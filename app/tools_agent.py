@@ -82,7 +82,7 @@ def _load_hands():
     """MLX when it's importable (Apple Silicon): the 1.5B first (_hands_model), else the 0.5B plus hands-adapter, also when the
     1.5B is broken or half there; otherwise llama-cpp-python over the GGUF export (training/export_gguf.py), same prompt and
     decoding everywhere. Returns (backend, model, tok_or_none) or None when neither is here, or when ram_guard says there
-    is no room (tests, a Mac under 16 GB, another model running, too little free memory): then nothing is imported."""
+    is no room (tests, another model running, too little free memory, a no-models file): then nothing is imported."""
     if not ram_guard.room_for(_hands_bytes(), "her picker")[0]:
         return None
     try:
@@ -101,12 +101,18 @@ def _load_hands():
     except Exception:
         pass
     try:
-        from llama_cpp import Llama
         if os.path.isfile(HANDS_GGUF):
-            return "llama_cpp", Llama(model_path=HANDS_GGUF, n_ctx=512, n_gpu_layers=0, verbose=False), None
+            return "llama_cpp", small_llama(HANDS_GGUF), None
     except Exception:
         pass
     return None
+
+
+def small_llama(path):
+    """Her GGUF picker opened with the least memory: a command is short, so 64 words at a time is enough, and the whole app
+    fits a 500 MB computer (eval/small.py). ram_guard is asked before this is called."""
+    from llama_cpp import Llama
+    return Llama(model_path=path, n_ctx=512, n_batch=64, n_gpu_layers=0, verbose=False)
 
 
 def _tool_confidence(pieces):
@@ -290,6 +296,8 @@ def pick(query):
         return "agent", ""
     if not tool:
         return None
+    if tool not in tools.model_tools():  # an invented name: the family-first loop in agent() picks from the real ones
+        return "agent", ""
     arg = tools.repair(tool, arg, query)
     if tools._sound(tool, arg, query, sure if _unsure_at else None):  # only the 1.5B's sureness is calibrated
         return ("unsure", tool, arg) if sure < _unsure_at else (tool, arg)

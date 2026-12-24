@@ -1,0 +1,32 @@
+name: langrows
+
+# The compilers her language practice needs (training/lang_rows.py), installed on the system Kaggle runs (Ubuntu 22.04) and
+# proved with a right and a wrong program each, so a Kaggle round never learns on GPU time that one is missing.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["training/lang_rows.py", ".github/workflows/langrows.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: langrows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilers:
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        langs: ["adb c cpp cs d go", "clj java scala rkt r", "hs ml elixir lua php pl rb sh", "jl swift dart", "js ts rs plank"]
+    steps:
+      - run: apt-get update -qq && apt-get install -qq -y python3 curl ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - run: python3 training/lang_rows.py --check
+      - env:
+          LANGS: ${{ matrix.langs }}
+        run: python3 -u training/lang_rows.py --live $LANGS

@@ -1,5 +1,5 @@
 {
-  "version": "10.24.3",
+  "version": "10.28.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -32,12 +32,20 @@
         "documented": 19
       },
       "app/chat_pipe.py": {
-        "total": 17,
-        "documented": 17
+        "total": 18,
+        "documented": 18
+      },
+      "app/code_agent.py": {
+        "total": 24,
+        "documented": 24
       },
       "app/code_cli.py": {
         "total": 32,
         "documented": 32
+      },
+      "app/code_cloud.py": {
+        "total": 12,
+        "documented": 12
       },
       "app/code_reply.py": {
         "total": 13,
@@ -46,6 +54,10 @@
       "app/code_trace.py": {
         "total": 2,
         "documented": 2
+      },
+      "app/code_tui.py": {
+        "total": 35,
+        "documented": 35
       },
       "app/coder_fetch.py": {
         "total": 12,
@@ -75,6 +87,10 @@
         "total": 8,
         "documented": 8
       },
+      "app/keep.py": {
+        "total": 3,
+        "documented": 3
+      },
       "app/langs.py": {
         "total": 6,
         "documented": 6
@@ -95,17 +111,33 @@
         "total": 4,
         "documented": 4
       },
+      "app/office.py": {
+        "total": 24,
+        "documented": 24
+      },
+      "app/office_pages.py": {
+        "total": 14,
+        "documented": 14
+      },
+      "app/pdfkit.py": {
+        "total": 5,
+        "documented": 5
+      },
       "app/phone_bridge.py": {
         "total": 29,
         "documented": 29
+      },
+      "app/plank_card.py": {
+        "total": 1,
+        "documented": 1
       },
       "app/planner.py": {
         "total": 15,
         "documented": 15
       },
       "app/ram_guard.py": {
-        "total": 14,
-        "documented": 14
+        "total": 21,
+        "documented": 21
       },
       "app/robot.py": {
         "total": 6,
@@ -119,9 +151,13 @@
         "total": 33,
         "documented": 33
       },
+      "app/tools_about.py": {
+        "total": 11,
+        "documented": 11
+      },
       "app/tools_agent.py": {
-        "total": 13,
-        "documented": 13
+        "total": 14,
+        "documented": 14
       },
       "app/tools_apps.py": {
         "total": 16,
@@ -138,6 +174,14 @@
       "app/tools_character.py": {
         "total": 14,
         "documented": 14
+      },
+      "app/tools_chart.py": {
+        "total": 9,
+        "documented": 9
+      },
+      "app/tools_chats.py": {
+        "total": 11,
+        "documented": 11
       },
       "app/tools_code.py": {
         "total": 7,
@@ -156,8 +200,8 @@
         "documented": 11
       },
       "app/tools_files.py": {
-        "total": 21,
-        "documented": 21
+        "total": 22,
+        "documented": 22
       },
       "app/tools_glyphs.py": {
         "total": 7,
@@ -187,9 +231,17 @@
         "total": 2,
         "documented": 2
       },
+      "app/tools_make.py": {
+        "total": 7,
+        "documented": 7
+      },
       "app/tools_mark.py": {
         "total": 6,
         "documented": 6
+      },
+      "app/tools_more.py": {
+        "total": 2,
+        "documented": 2
       },
       "app/tools_navigate.py": {
         "total": 39,
@@ -200,6 +252,10 @@
         "documented": 7
       },
       "app/tools_page.py": {
+        "total": 6,
+        "documented": 6
+      },
+      "app/tools_pdf.py": {
         "total": 6,
         "documented": 6
       },
@@ -219,6 +275,14 @@
         "total": 6,
         "documented": 6
       },
+      "app/tools_routines.py": {
+        "total": 9,
+        "documented": 9
+      },
+      "app/tools_schedule.py": {
+        "total": 10,
+        "documented": 10
+      },
       "app/tools_screen_agent.py": {
         "total": 9,
         "documented": 9
@@ -231,9 +295,21 @@
         "total": 4,
         "documented": 4
       },
+      "app/tools_study.py": {
+        "total": 10,
+        "documented": 10
+      },
       "app/tools_system.py": {
         "total": 9,
         "documented": 9
+      },
+      "app/tools_table.py": {
+        "total": 16,
+        "documented": 16
+      },
+      "app/tools_undo.py": {
+        "total": 10,
+        "documented": 10
       },
       "app/tools_util.py": {
         "total": 27,
@@ -242,6 +318,10 @@
       "app/tools_video.py": {
         "total": 25,
         "documented": 25
+      },
+      "app/tools_watch.py": {
+        "total": 9,
+        "documented": 9
       },
       "app/tools_write.py": {
         "total": 8,
@@ -268,8 +348,8 @@
         "documented": 18
       },
       "scripts/gen_book.py": {
-        "total": 7,
-        "documented": 7
+        "total": 8,
+        "documented": 8
       },
       "scripts/gen_font.py": {
         "total": 5,
@@ -295,39 +375,39 @@
         "total": 7,
         "documented": 7
       },
-      "pixelmator/arc_text.py": {
+      "scripts/pixelmator/arc_text.py": {
         "total": 3,
         "documented": 3
       },
-      "pixelmator/probe.py": {
+      "scripts/pixelmator/probe.py": {
         "total": 2,
         "documented": 2
       },
-      "pixelmator/pxm.py": {
+      "scripts/pixelmator/pxm.py": {
         "total": 24,
         "documented": 24
       },
-      "pixelmator/pxm_spec.py": {
+      "scripts/pixelmator/pxm_spec.py": {
         "total": 9,
         "documented": 9
       },
-      "pixelmator/styles.py": {
+      "scripts/pixelmator/styles.py": {
         "total": 12,
         "documented": 12
       },
-      "pixelmator/test_probe.py": {
+      "scripts/pixelmator/test_probe.py": {
         "total": 7,
         "documented": 7
       },
-      "pixelmator/test_pxm.py": {
+      "scripts/pixelmator/test_pxm.py": {
         "total": 54,
         "documented": 54
       },
-      "pixelmator/test_pxm_run.py": {
+      "scripts/pixelmator/test_pxm_run.py": {
         "total": 48,
         "documented": 48
       },
-      "pixelmator/test_styles.py": {
+      "scripts/pixelmator/test_styles.py": {
         "total": 11,
         "documented": 11
       },
@@ -387,6 +467,10 @@
         "total": 4,
         "documented": 4
       },
+      "eval/lang_bench.py": {
+        "total": 14,
+        "documented": 14
+      },
       "eval/laws.py": {
         "total": 9,
         "documented": 9
@@ -402,6 +486,10 @@
       "eval/mutants.py": {
         "total": 3,
         "documented": 3
+      },
+      "eval/plank_tasks.py": {
+        "total": 6,
+        "documented": 6
       },
       "eval/program_bench.py": {
         "total": 12,
@@ -427,9 +515,17 @@
         "total": 15,
         "documented": 15
       },
+      "eval/small.py": {
+        "total": 7,
+        "documented": 7
+      },
       "eval/smoke_images.py": {
         "total": 5,
         "documented": 5
+      },
+      "eval/talk_live.py": {
+        "total": 6,
+        "documented": 6
       },
       "eval/terminal_tasks.py": {
         "total": 1,
@@ -440,16 +536,16 @@
         "documented": 2
       },
       "eval/web_demo.py": {
-        "total": 5,
-        "documented": 5
+        "total": 6,
+        "documented": 6
       },
       "eval/web_parity.py": {
         "total": 1,
         "documented": 1
       },
       "tests/live_apps.py": {
-        "total": 2,
-        "documented": 2
+        "total": 4,
+        "documented": 4
       },
       "tests/mock_pipe.py": {
         "total": 2,
@@ -540,8 +636,8 @@
         "documented": 49
       },
       "tests/test_files.py": {
-        "total": 21,
-        "documented": 21
+        "total": 22,
+        "documented": 22
       },
       "tests/test_followup.py": {
         "total": 30,
@@ -624,6 +720,10 @@
         "documented": 5
       },
       "tests/test_mail_send.py": {
+        "total": 26,
+        "documented": 26
+      },
+      "tests/test_make.py": {
         "total": 26,
         "documented": 26
       },
@@ -715,9 +815,17 @@
         "total": 51,
         "documented": 51
       },
+      "tests/test_table.py": {
+        "total": 21,
+        "documented": 21
+      },
       "tests/test_tabs.py": {
         "total": 10,
         "documented": 10
+      },
+      "tests/test_teach.py": {
+        "total": 39,
+        "documented": 39
       },
       "tests/test_terminal_tasks.py": {
         "total": 1,
@@ -811,6 +919,10 @@
         "total": 17,
         "documented": 17
       },
+      "training/lang_rows.py": {
+        "total": 8,
+        "documented": 8
+      },
       "training/mac_app_rows.py": {
         "total": 1,
         "documented": 1
@@ -839,6 +951,14 @@
         "total": 6,
         "documented": 6
       },
+      "training/talk_rows.py": {
+        "total": 14,
+        "documented": 14
+      },
+      "training/talk_teacher.py": {
+        "total": 8,
+        "documented": 8
+      },
       "training/teacher_phrasings.py": {
         "total": 5,
         "documented": 5
@@ -852,14 +972,13 @@
       "roadmap.md": true,
       "LICENSE": true,
       "SAFETY.md": true,
-      "architecture.svg": true,
-      "icon.svg": true
+      "architecture.svg": true
     }
   },
   "measured": {
     "tools": {
       "before": 0,
-      "after": 173
+      "after": 208
     },
     "actions_eval": "307/307",
     "knowledge_sweep": {

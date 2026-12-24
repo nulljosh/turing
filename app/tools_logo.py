@@ -14,7 +14,7 @@ import urllib.request
 import tools_glyphs
 import tools_image
 
-PXM = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pixelmator", "pxm.py")  # paint_image's magick engine only
+PXM = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "pixelmator", "pxm.py")  # paint_image's magick engine only
 
 
 def _tools():
@@ -304,7 +304,7 @@ def make_logo(description):
             if os.path.exists(out) else f"ImageMagick refused my design: {result[-300:]}")
 
 
-PAINT_STYLES = ("squares", "mosaic", "dots", "poster", "sketch", "glass")  # pixelmator/styles.py STYLES, same order
+PAINT_STYLES = ("squares", "mosaic", "dots", "poster", "sketch", "glass")  # scripts/pixelmator/styles.py STYLES, same order
 _STYLE_WORDS = {"pointillism": "dots", "pointillist": "dots", "dot": "dots", "pencil": "sketch", "drawing": "sketch",
                 "engraving": "sketch", "stained glass": "glass", "stained-glass": "glass", "screen print": "poster",
                 "pop art": "poster", "tiles": "mosaic", "tile": "mosaic", "square": "squares"}
@@ -335,7 +335,7 @@ def paint_image(path):
         os.remove(out)  # a stale file must not read as a fresh success
     if not shutil.which("magick"):
         return "ImageMagick (`magick`) is not installed, so I can't paint this."
-    # pixelmator/pxm.py's quadtree planner and its ImageMagick engine draw the plan in seconds; this
+    # scripts/pixelmator/pxm.py's quadtree planner and its ImageMagick engine draw the plan in seconds; this
     # never touches Pixelmator Pro, only the magick engine.
     shapes = {"squares": 40000, "poster": 20000, "dots": 9000, "sketch": 30000, "mosaic": 7000, "glass": 3600}[style]
     result = _run([sys.executable, PXM, "paint", full, "--out", out, "--engine", "magick", "--shapes", str(shapes),
@@ -384,18 +384,18 @@ def layers_to_svg(layers, note=""):
     return "\n".join(out + ["</svg>"]) + "\n"
 
 
-ICON = ("ember", 89, "circle", 1, "flower")  # the dials behind web/icon.svg and icon.svg
+ICON = ("ember", 89, "circle", 1, "flower")  # the dials behind web/icon.svg
 ICON_NOTE = ("Made with Samantha: her logo designer laid 89 ember petals on a golden-angle spiral (style flower), cleared a dark ring, "
-             "and lit one core, the cell under the tape head. Rebuild with tools_logo.icon_svg(); spec in pixelmator/examples/turing-flower.json.")
+             "and lit one core, the cell under the tape head. Rebuild with tools_logo.icon_svg(); spec in scripts/pixelmator/examples/turing-flower.json.")
 
 
 MARK_NOTE = ("Samantha's mark. She drew it herself through her own draw path (the image model she paints from), traced to one ink "
              "#000000 on a silver aluminum tile, like the Joshua Tree mark. A woman in profile with a constellation for a mind, "
-             "in a 1970s engraved oval, on the rounded square of the little computer she lives in. The drawing is art/mark.svg.")
+             "in a 1970s engraved oval, on the rounded square of the little computer she lives in. The drawing is brand/art/mark.svg.")
 
 
 def _icon_svg_from(inner):
-    """The icon tile wrapped around one traced drawing (art/mark.svg's <g> block), so promote_mark can build and
+    """The icon tile wrapped around one traced drawing (brand/art/mark.svg's <g> block), so promote_mark can build and
     check a candidate before it ever touches the committed file."""
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">\n'
             f"  <!-- {MARK_NOTE} -->\n"
@@ -405,8 +405,8 @@ def _icon_svg_from(inner):
 
 
 def icon_svg():
-    """Turing's own icon: the exact bytes of web/icon.svg and icon.svg, her traced drawing on the paper tile."""
-    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "art", "mark.svg")) as f:
+    """Turing's own icon: the exact bytes of web/icon.svg, her traced drawing on the paper tile."""
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand", "art", "mark.svg")) as f:
         return _icon_svg_from(f.read())
 
 
@@ -490,16 +490,16 @@ def _rasterize_grid(svg_inner, size=128):
 
 
 def promote_mark(root=None):
-    """Promote art/mark-candidate.svg to her real, shipped mark, but only when mark_sanity passes on a fresh
+    """Promote brand/art/mark-candidate.svg to her real, shipped mark, but only when mark_sanity passes on a fresh
     rasterize of it. When it doesn't, every committed file is left exactly as it was; release.sh reads the reason
     and keeps going rather than failing the release. Used by `tools_logo.py --promote`. Returns (ok, why)."""
     here = root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    cand_path = os.path.join(here, "art", "mark-candidate.svg")
+    cand_path = os.path.join(here, "brand", "art", "mark-candidate.svg")
     if not os.path.exists(cand_path):
-        return False, "no candidate to promote: put one at art/mark-candidate.svg"
+        return False, "no candidate to promote: put one at brand/art/mark-candidate.svg"
     with open(cand_path) as f:
         candidate = f.read()
-    mark_path = os.path.join(here, "art", "mark.svg")
+    mark_path = os.path.join(here, "brand", "art", "mark.svg")
     current = ""
     if os.path.exists(mark_path):
         with open(mark_path) as f:
@@ -512,9 +512,8 @@ def promote_mark(root=None):
     icon = _icon_svg_from(candidate)
     with open(mark_path, "w") as f:
         f.write(candidate)
-    for path in (os.path.join(here, "icon.svg"), os.path.join(here, "web", "icon.svg")):
-        with open(path, "w") as f:
-            f.write(icon)
+    with open(os.path.join(here, "web", "icon.svg"), "w") as f:
+        f.write(icon)
     tmp = tempfile.mkdtemp(prefix="samantha-mark-promote-")
     try:
         tmp_icon = os.path.join(tmp, "icon.svg")
@@ -538,7 +537,7 @@ def _contrast(a, b):
 
 
 def main():
-    """CLI: python3 app/tools_logo.py --promote ships art/mark-candidate.svg, only if mark_sanity passes. There is no
+    """CLI: python3 app/tools_logo.py --promote ships brand/art/mark-candidate.svg, only if mark_sanity passes. There is no
     --redraw: she never asks a website for a picture, so a new candidate is drawn by hand or by a local tool."""
     if "--promote" in sys.argv:
         ok, why = promote_mark()

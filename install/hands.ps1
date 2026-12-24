@@ -1,5 +1,5 @@
 # Her hands in one Windows app, through UI Automation, which every Windows has. app/app_hands.py is the only caller, and the
-# commands and answers are the same as swift/hands.swift on a Mac: list, press, focus, type, key, text.
+# commands and answers are the same as gui/helpers/hands.swift on a Mac: list, press, focus, type, key, text.
 param([string]$App, [string]$Do, [string]$A = "", [string]$B = "")
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8

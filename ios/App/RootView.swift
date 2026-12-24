@@ -41,11 +41,11 @@ struct RootView: View {
         } message: { Text(store.error ?? "") }
     }
 
-    private func close() { withAnimation(.snappy(duration: 0.22)) { drawer = false } }
+    private func close() { withAnimation(calm(.snappy(duration: 0.22))) { drawer = false } }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            Button { hideKeyboard(); withAnimation(.snappy(duration: 0.25)) { drawer = true } } label: { Image(systemName: "line.3.horizontal") }
+            Button { hideKeyboard(); withAnimation(calm(.snappy(duration: 0.25))) { drawer = true } } label: { Image(systemName: "line.3.horizontal") }
                 .accessibilityLabel("Chats")
         }
         ToolbarItem(placement: .principal) {
@@ -90,21 +90,22 @@ struct HomeView: View {
         GeometryReader { box in
             ScrollView {
                 VStack(spacing: 0) {
-                    Spacer(minLength: 24)
-                    Mark(size: 76)
-                    Text(greeting).font(Theme.greeting).foregroundStyle(Theme.ink).padding(.top, 18)
-                    Text(store.macPaired ? "Ask me anything. It stays between this iPhone and your Mac." : "Ask me anything. It stays on this iPhone.").font(Theme.body).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+                    Spacer(minLength: 16)
+                    Mark(size: 88).frame(maxWidth: .infinity, minHeight: 168)
+                        .background(OldScreen()).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    Text(greeting).font(Theme.greeting).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader).padding(.top, 24)
+                    Text(store.macPaired ? "Ask me anything. It stays between this iPhone and your Mac." : "Ask me anything. It stays on this iPhone.").font(Theme.body).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                     Spacer(minLength: 24)
                     if !store.model.isReady { ModelCard().padding(.bottom, 12) }
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                        ForEach(starters) { s in
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+                        ForEach(Array(starters.enumerated()), id: \.element.id) { n, s in
                             Button { store.send(s.ask) } label: {
-                                VStack(alignment: .leading, spacing: 14) {
-                                    Image(systemName: s.symbol).font(.system(.body, weight: .medium)).foregroundStyle(Theme.muted)
+                                VStack(alignment: .leading, spacing: 16) {
+                                    Image(systemName: s.symbol).font(.system(.body, weight: .medium)).foregroundStyle(Theme.cells[n % Theme.cells.count])
                                     Text(s.title).font(Typeface.sized(15, weight: .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             }
                             .buttonStyle(Press())
                         }
@@ -169,7 +170,7 @@ struct Composer: View {
 
     private func talk() {
         focused = false
-        withAnimation(.snappy(duration: 0.3)) { store.voiceOpen = true }
+        withAnimation(calm(.snappy(duration: 0.3))) { store.voiceOpen = true }
     }
 
     private func send() {

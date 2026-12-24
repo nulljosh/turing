@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 
+import tools_undo
 from tools_dev import _repo, _shell
 
 _CRED_PATTERN = re.compile(r"^\.(env|key|pem|p8)$|^(secret|password|api_?key|token)", re.I)
@@ -271,9 +272,18 @@ def route(query, log=None, confirm=None):
     # Step 6: Write the files
     changed = []
     for fname, full, content in full_edits:
+        fresh, old = not os.path.exists(full), None
+        try:
+            if not fresh:
+                with open(full) as f:
+                    old = f.read()
+        except UnicodeDecodeError:
+            pass  # not text: it cannot be put back word for word, so undo never offers to
         os.makedirs(os.path.dirname(full), exist_ok=True)
         with open(full, "w") as f:
             f.write(content)
+        if fresh or old is not None:
+            tools_undo.note("made" if fresh else "edited", full, old)
         changed.append(full)
 
     # Step 7: Run tests (optional, best-effort)

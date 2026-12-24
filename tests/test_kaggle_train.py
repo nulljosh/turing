@@ -1,6 +1,8 @@
 """Test the pure helpers in training/kaggle_train.py (no torch needed): prompt masking, padding, and bad-row handling."""
+import json
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "training"))
 import kaggle_train as k
@@ -43,6 +45,15 @@ assert k.family_first('{"tool": "new_one", "arg": ""}', {"battery": "mac_status"
 assert k.family_first('{"tool": null, "arg": ""}', {"battery": "mac_status"}) == '{"family": null, "tool": null, "arg": ""}'
 assert k.family_first('{"tool": "agent", "arg": ""}', {"battery": "mac_status"}).startswith('{"family": "agent", ')
 assert k.family_first('{"tool": "battery", "arg": ""}', {}) == '{"tool": "battery", "arg": ""}' and k.family_first("not a call", {"a": "b"}) == "not a call"
+
+# her ratings and misses keep their mark through encoding, a bad row is not counted, and the batch never sees the mark
+with tempfile.TemporaryDirectory() as d:
+    chat = [{"role": "user", "content": "u"}, {"role": "assistant", "content": "{}"}]
+    with open(os.path.join(d, "train.jsonl"), "w") as f:
+        f.writelines(json.dumps(r) + "\n" for r in ({"messages": chat, "from": "rating"}, {"messages": chat, "from": "miss"}, {"messages": chat}, {"from": "miss"}))
+    marked = k.load_rows(os.path.join(d, "train.jsonl"), Tok())
+assert len(marked) == 3 and k.learned_from(marked) == "learned from: 1 ratings, 1 misses", k.learned_from(marked)
+assert set(k.pad_batch(marked, 0)) == {"input_ids", "labels", "attention_mask"}
 
 # recorded behaviour: one row per step, each seeing only the steps before it; an empty demo gives none and the limit holds
 demo = {"confirmed_task": "Book a table", "action_reprs": ["[button]  Reserve -> CLICK", "[textbox]  Name -> TYPE: Ada"]}

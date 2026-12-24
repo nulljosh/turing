@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-24T07:44:06Z",
+  "command": "metadata plan",
+  "reviewDir": ".asc/metadata/review",
+  "planPath": ".asc/metadata/review/plan.json",
+  "approvalPath": ".asc/metadata/review/approved.json",
+  "planHash": "3899ec7ef88a35ccb36f30747f11a8706d25ba22e19255b069b3d683f7b3feea",
+  "options": {
+    "appId": "6851578518",
+    "appInfoId": "abf22e7c-292d-4d85-9aaf-cdcfa384891d",
+    "version": "10.25.1",
+    "platform": "IOS",
+    "dir": "ios/store",
+    "includes": [
+      "age-rating",
+      "categories",
+      "localizations"
+    ],
+    "allowDeletes": false
+  },
+  "plan": {
+    "appId": "6851578518",
+    "appInfoId": "abf22e7c-292d-4d85-9aaf-cdcfa384891d",
+    "version": "10.25.1",
+    "versionId": "c9c24358-41f6-44e4-a8cc-1f569cae88cd",
+    "dir": "ios/store",
+    "dryRun": true,
+    "includes": [
+      "age-rating",
+      "categories",
+      "localizations"
+    ],
+    "adds": [
+      {
+        "key": "age-rating:advertising",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "advertising",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:ageAssurance",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "ageAssurance",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:alcoholTobaccoOrDrugUseOrReferences",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "alcoholTobaccoOrDrugUseOrReferences",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:contests",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "contests",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:gambling",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "gambling",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:gamblingSimulated",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "gamblingSimulated",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:gunsOrOtherWeapons",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "gunsOrOtherWeapons",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:healthOrWellnessTopics",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "healthOrWellnessTopics",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:horrorOrFearThemes",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "horrorOrFearThemes",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:lootBox",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "lootBox",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:matureOrSuggestiveThemes",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "matureOrSuggestiveThemes",
+        "reason": "field exists locally but not remotely",
+        "to": "INFREQUENT_OR_MILD"
+      },
+      {
+        "key": "age-rating:medicalOrTreatmentInformation",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "medicalOrTreatmentInformation",
+        "reason": "field exists locally but not remotely",
+        "to": "INFREQUENT_OR_MILD"
+      },
+      {
+        "key": "age-rating:messagingAndChat",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "messagingAndChat",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:parentalControls",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "parentalControls",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:profanityOrCrudeHumor",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "profanityOrCrudeHumor",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:sexualContentGraphicAndNudity",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "sexualContentGraphicAndNudity",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:sexualContentOrNudity",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "sexualContentOrNudity",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:unrestrictedWebAccess",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "unrestrictedWebAccess",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:userGeneratedContent",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "userGeneratedContent",
+        "reason": "field exists locally but not remotely",
+        "to": "false"
+      },
+      {
+        "key": "age-rating:violenceCartoonOrFantasy",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "violenceCartoonOrFantasy",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:violenceRealistic",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "violenceRealistic",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "age-rating:violenceRealisticProlongedGraphicOrSadistic",
+        "scope": "age-rating",
+        "locale": "",
+        "field": "violenceRealisticProlongedGraphicOrSadistic",
+        "reason": "field exists locally but not remotely",
+        "to": "NONE"
+      },
+      {
+        "key": "app-info:en-US:privacyPolicyUrl",
+        "scope": "app-info",
+        "locale": "en-US",
+        "field": "privacyPolicyUrl",
+        "reason": "field exists locally but not remotely",
+        "to": "https://turing.jaybulb.com/privacy"
+      },
+      {
+        "key": "app-info:en-US:subtitle",
+        "scope": "app-info",
+        "locale": "en-US",
+        "field": "subtitle",
+        "reason": "field exists locally but not remotely",
+        "to": "Private AI, on your iPhone"
+      },
+      {
+        "key": "categories:primaryCategory",
+        "scope": "categories",
+        "locale": "",
+        "field": "primaryCategory",
+        "reason": "field exists locally but not remotely",
+        "to": "PRODUCTIVITY"
+      },
+      {
+        "key": "categories:secondaryCategory",
+        "scope": "categories",
+        "locale": "",
+        "field": "secondaryCategory",
+        "reason": "field exists locally but not remotely",
+        "to": "UTILITIES"
+      },
+      {
+        "key": "version:10.25.1:en-US:description",
+        "scope": "version",
+        "locale": "en-US",
+        "version": "10.25.1",
+        "field": "description",
+        "reason": "field exists locally but not remotely",
+        "to": "Samantha is a small AI that lives on your iPhone. Ask her the time in Tokyo, 15% of 240, five miles in kilometres or how many days until Christmas. She answers at once, with no account and no internet.\n\nON YOUR IPHONE\nDownload her models once, about 2 GB, and she can chat and write with the network off. What you type stays on this iPhone.\n\nOUT LOUD\nTalk to her instead of typing, and she talks back. Or say \"Ask Samantha\" and get an answer without opening the app.\n\nWITH YOUR MAC\nPair her with Samantha on your Mac and ask from anywhere in the house. She opens apps, finds files and writes code there. Anything that writes, sends or deletes shows you what it is about to do and waits for your yes.\n\nNOTHING TO SIGN UP FOR\nNo account, no ads, no tracking. She is free, and all of her code is open for you to read.\n\nHer models are small. They are quick and private, and they can get facts wrong, so check anything that matters."
+      },
+      {
+        "key": "version:10.25.1:en-US:keywords",
+        "scope": "version",
+        "locale": "en-US",
+        "version": "10.25.1",
+        "field": "keywords",
+        "reason": "field exists locally but not remotely",
+        "to": "assistant,offline,chat,voice,local,llm,calculator,converter,time zone,remote,code,open source"
+      },
+      {
+        "key": "version:10.25.1:en-US:marketingUrl",
+        "scope": "version",
+        "locale": "en-US",
+        "version": "10.25.1",
+        "field": "marketingUrl",
+        "reason": "field exists locally but not remotely",
+        "to": "https://turing.jaybulb.com"
+      },
+      {
+        "key": "version:10.25.1:en-US:promotionalText",
+        "scope": "version",
+        "locale": "en-US",
+        "version": "10.25.1",
+        "field": "promotionalText",
+        "reason": "field exists locally but not remotely",
+        "to": "A small AI that answers on your iPhone, with the network off. No account, no ads, no tracking."
+      },
+      {
+        "key": "version:10.25.1:en-US:supportUrl",
+        "scope": "version",
+        "locale": "en-US",
+        "version": "10.25.1",
+        "field": "supportUrl",
+        "reason": "field exists locally but not remotely",
+        "to": "https://github.com/nulljosh/turing/issues"
+      }
+    ],
+    "updates": [],
+    "deletes": [],
+    "apiCalls": [
+      {
+        "operation": "update_localization",
+        "scope": "app-info",
+        "count": 1
+      },
+      {
+        "operation": "update_localization",
+        "scope": "version",
+        "count": 1
+      },
+      {
+        "operation": "update",
+        "scope": "categories",
+        "count": 1
+      },
+      {
+        "operation": "update",
+        "scope": "age-rating",
+        "count": 1
+      }
+    ]
+  }
+}

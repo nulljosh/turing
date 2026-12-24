@@ -35,7 +35,8 @@ FRESH = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")  # no .pyc: a file rewritt
 TRIES = 6            # fixes sampled in scratch copies once she is stuck, each checked by the tests; the first to pass wins
 TRY_FILES, TRY_BYTES = 300, 5_000_000  # a project bigger than this is never copied for tries
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist", ".build", "models", "data"}
-SECRET = re.compile(r"(^|/)\.(env|netrc|npmrc|pypirc)|\.(pem|key|p8|p12)$|(^|/)(id_rsa|id_ed25519|credentials|secrets?)(\.|$)", re.I)
+SECRET = re.compile(r"(^|/)\.(env|netrc|npmrc|pypirc)|\.(pem|key|p8|p12|env|tfvars|keystore|jks)$|(^|/)(id_rsa|id_ed25519|credentials|secrets?)(/|\.|$)"
+                    r"|(^|/)env\.(local|dev|development|prod|production|staging)(\.|$)|service[-_]?account[^/]*\.json$", re.I)
 
 SYSTEM = """You are Samantha, a careful coding assistant working in the folder {root}. You run on the user's Mac.
 To see a file, write a line READ path. To run a command (tests, a build, a linter), write a line RUN command.

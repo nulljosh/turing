@@ -26,6 +26,13 @@ def post(body):
 said, asked = [], []
 s = c.Session(root, confirm=lambda q: asked.append(q) or True, say=said.append, post=post)
 assert ".env" not in s.files and "app.py" in s.files, s.files
+# secret names she never lists, reads or searches, in a folder or by their ending; plain code with a like name is not one
+for name in ("secrets/prod.json", "credentials/aws.json", "config/secrets/db.yml", "prod.env", "env.local", "conf/env.production",
+             "terraform.tfvars", "android/app.keystore", "release.jks", "service-account.json", "keys/serviceAccountKey.json",
+             ".env", "secrets.json", "config/secrets.yml", "id_rsa", "cert.pem"):
+    assert c.SECRET.search(name) and not c.safe(root, name), name
+for name in ("app.py", "migrations/env.py", "environment.py", "src/env.d.ts", "service_account.py", "docs/keystore.md", "secretary.py"):
+    assert not c.SECRET.search(name), name
 out = s.ask("say hello instead")
 assert out == "Changed the greeting to hello.", out
 results = sent[1]["messages"][-1]["content"]

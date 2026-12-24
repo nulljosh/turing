@@ -1,21 +1,21 @@
 #!/bin/sh
 # samantha: her terminal, all on this Mac.
 #   samantha                 chat with her (questions and tools), app/chat.py
-#   samantha code [folder]   code in a folder: she reads, proposes diffs, writes and runs only on your yes (app/code_cli.py)
+#   samantha code [folder]   code in a folder: she reads, proposes diffs, writes and runs only on your yes (app/code_tui.py)
 #   samantha serve           start her local model server, if none is running
 # The model is a local OpenAI-style server on :8000 (llama.cpp's llama_cpp.server over a GGUF in models/), never a website.
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 PY="$ROOT/.venv/bin/python"; [ -x "$PY" ] || PY=python3
 PORT="${SAMANTHA_PORT:-8000}"
 GGUF="${SAMANTHA_GGUF:-$ROOT/models/coder-3b-q4.gguf}"
-LOGS="$HOME/Library/Logs/Samantha"
+LOGS="$HOME/Library/Logs/Samantha"; [ "$(uname)" = Darwin ] || LOGS="$HOME/.samantha/logs"
 
 up() { curl -s -m 2 "http://127.0.0.1:$PORT/v1/models" >/dev/null 2>&1; }
 
 serve() {
   up && return 0
   [ -f "$GGUF" ] || { echo "No local model at $GGUF. Get one: curl -fL -o \"$GGUF\" https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/qwen2.5-coder-3b-instruct-q4_k_m.gguf"; return 1; }
-  # ram_guard decides whether a model may start at all: not in a test, not under 16 GB without SAMANTHA_ALLOW_LOCAL_MODEL=1,
+  # ram_guard decides whether a model may start at all: not in a test, not a big one under 16 GB without SAMANTHA_ALLOW_LOCAL_MODEL=1,
   # not beside another model, not without free memory. A no is one sentence, never a server (2026-12-08: an 8 GB Mac froze).
   python3 "$ROOT/app/ram_guard.py" --gate "$(wc -c < "$GGUF" | tr -d ' ')" "her local model" || return 1
   mkdir -p "$LOGS"
@@ -29,6 +29,9 @@ export SAMANTHA_LLM_URL="http://127.0.0.1:$PORT/v1/chat/completions"
 
 case "$1" in
   serve) serve ;;
-  code) shift; serve || exit 1; exec "$PY" "$ROOT/app/code_cli.py" "$@" ;;
-  *) serve; exec "$PY" "$ROOT/app/chat.py" "$@" ;;
+  code) shift   # her own model, unless ~/.samantha/cloud.json turns the hosted one on (app/code_cloud.py)
+    [ -f "${SAMANTHA_CLOUD_FILE:-$HOME/.samantha/cloud.json}" ] || serve || exit 1
+    exec "$PY" "$ROOT/app/code_tui.py" "$@" ;;
+  --version|-v) echo "samantha $(cat "$ROOT/VERSION")" ;;
+  *) [ -f "$GGUF" ] && serve; exec "$PY" "$ROOT/app/chat.py" "$@" ;;   # no bigger model here is fine: her tools and small models still chat
 esac

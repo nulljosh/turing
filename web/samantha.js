@@ -8,6 +8,7 @@
     "hacker news": "https://news.ycombinator.com", "hn": "https://news.ycombinator.com",
     "github": "https://github.com", "youtube": "https://youtube.com",
     "gmail": "https://mail.google.com", "reddit": "https://reddit.com",
+    "wikipedia": "https://www.wikipedia.org", "amazon": "https://www.amazon.com",
     "twitter": "https://x.com", "x": "https://x.com"
   };
   // the stand-in Mac's /Applications
@@ -35,6 +36,13 @@
   // same as tools.site_search: quote_plus spells a space "+"
   function siteSearch(site, query) {
     return SITE_SEARCH[site.toLowerCase()] + encodeURIComponent(query.trim()).replace(/%20/g, "+");
+  }
+
+  // same as tools.directions_url
+  function directionsUrl(to, start) {
+    var plus = function (s) { return encodeURIComponent(s.trim()).replace(/%20/g, "+"); };
+    var from = /^(?:here|my (?:current )?location)$/i.test(start.trim()) ? "" : start.trim();
+    return "https://www.google.com/maps/dir/?api=1&destination=" + plus(to) + (from ? "&origin=" + plus(from) : "");
   }
 
   function urlOf(target) {
@@ -93,6 +101,8 @@
     [new RegExp("^(?:search|look up|find) (?:on )?(" + SITE_NAMES + ") for (.+)$|^(?:search|look up) (.+) on (" + SITE_NAMES + ")$", "i"),
      function (m) { return ["open_url", siteSearch(m[1] || m[4], m[2] || m[3])]; }],
     [new RegExp("^(?:open |go to |pull up )?(" + SITE_NAMES + ") and search(?: it)?(?: for)? (.+)$", "i"), function (m) { return ["open_url", siteSearch(m[1], m[2])]; }],
+    [/^(?:(?:get|show|give|find|look up)(?: me)? )?(?:the )?(?:driving )?directions (?:from (.+?) to (.+)|to (.+?)(?: from (.+))?)$/i,
+     function (m) { return ["open_url", directionsUrl(m[2] || m[3], m[1] || m[4] || "")]; }],
     [/^(?!look up .+ in the dictionary$)(?:search|google|look up)(?: search)?(?: (?:the web|online|the internet|on google|google))?(?: for)? (.+)$/i, function (m) { return ["web_search", m[1]]; }],
     [/^(?:read|fetch) (?:me )?(?:the )?(?:page |site |website )?(?:at )?(https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)$|^what does (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?) say$/i,
      function (m) { return ["read_page", m[1] || m[2]]; }],
@@ -115,6 +125,7 @@
   // the catch-all routes whose argument is any text, same as tools._GREEDY
   var GREEDY = [ROUTES[ROUTES.length - 2][0], ROUTES[ROUTES.length - 1][0]];
   var MULTISTEP = /\b(?:and (?:then )?(?:tell|read|find|summar|poke|look|check|see|click)|poke around|then )/i;
+  var WHOLE = /^(?:when(?:ever)? i say|(?:every|each) (?:hour|day|morning|evening|night|week|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|daily|hourly)\b/i; // one command with others inside it: tools_more.WHOLE
   // "look at my screen and tell me what's wrong" is one question about one picture, not two steps, same as tools._EYES
   var EYES = /^(?:look at|describe|see|check out|what(?:'s| is) in) (?:(?:my |the )?screen|\S+\.(?:png|jpe?g|heic|gif|webp|tiff?|bmp))\b/i;
   // an explicit multi-step screen job, same as tools._SCREEN_JOB: her own screen agent plans it on the real Mac
@@ -135,7 +146,7 @@
   function route(query) {
     var q = bare(query);
     if (SCREEN_JOB.test(q)) return { agent: true };
-    if (MULTISTEP.test(q) && !EYES.test(q)) return { agent: true };
+    if (MULTISTEP.test(q) && !EYES.test(q) && !WHOLE.test(q)) return { agent: true };
     for (var i = 0; i < ROUTES.length; i++) {
       var m = ROUTES[i][0].exec(q);
       if (m) { var r = ROUTES[i][1](m); return { tool: r[0], arg: r[1] }; }
@@ -1076,6 +1087,75 @@
     [/^change your look(?::| to)? (.+)$|^make yourself (.+)$/i, function (m) { return ["restyle", m[1] || m[2]]; }],
     [/^keep (?:that|this|the new) look\.?$/i, function () { return ["keep_look", ""]; }]
   ].concat(ROUTES);
+
+  // the newer families, same tools and the same order as app/tools_more.py. Most work on files, and the stand-in Mac has none.
+  function onMac(names) { names.forEach(function (name) { U[name] = function () { return REAL_MAC; }; U.NEEDS_MAC.push(name); }); }
+  function to(name, pick) { return function (m) { return [name, pick ? pick(m) : ""]; }; }
+  function first(m) { for (var i = 1; i < m.length; i++) if (m[i]) return m[i]; return ""; }
+  function whole(m) { return m[0]; }
+  function both(m) { return m[1] + (m[2] ? "\t" + m[2] : ""); }
+  function unquote(s) { return s.replace(/^"|"$/g, ""); }
+  onMac(["undo_last", "can_undo", "convert_file", "make_slides", "join_pdfs", "pdf_pages", "count_pages", "make_chart", "table_answer",
+    "save_routine", "keep_steps", "list_routines", "forget_routine", "schedule_ask", "list_schedule", "cancel_schedule", "keep_chats", "temporary_chat", "delete_chats", "save_chat",
+    "search_chats", "chats_on", "add_instruction", "list_instructions", "forget_instructions", "list_memories", "forget_everything", "export_memories", "import_memories",
+    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz"]);
+  var KIND = "powerpoint presentation|excel spreadsheet|word document|slide deck|excel file|presentation|spreadsheet|plain text|powerpoint|slideshow|text file|html page|word file|markdown|web page|word doc|csv file|pdf file|webpage|slides|excel|docx|deck|pptx|xlsx|html|text|word|doc|pdf|csv|txt|md";
+  var DOC = "([^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive)|\"[^\"]+\\.\\w{2,10}\")";
+  var TABLE = "([^\\s\"']+\\.(?:csv|tsv|xlsx)|\"[^\"]+\\.(?:csv|tsv|xlsx)\")", PAGES = "(?:pdf|png|jpe?g|heic|tiff?|gif|bmp|webp)", ONE = "(?:\"[^\"]+\\." + PAGES + "\"|[^\\s\"',]+\\." + PAGES + ")";
+  var MORE = [
+    // undo, tools_undo.ROUTES
+    [/^undo(?: (?:it|that|this|the last (?:one|thing|step|move|rename|copy|edit|change|file)|what you (?:just )?did|your last (?:step|change|edit)))?$|^put (?:it|that) back(?: (?:where it was|how it was))?$/i, to("undo_last")],
+    [/^what can (?:you|i) undo$|^(?:show|list)(?: me)? (?:the )?undo (?:list|history)$/i, to("can_undo")],
+    // the ways you teach her, tools_routines.ROUTES and tools_schedule.ROUTES
+    [/^(?:when(?:ever)? i say|(?:make|create|add|save|teach (?:you|yourself)|learn) a (?:new )?(?:routine|skill|shortcut phrase) (?:called|named)) [\"']?([\w][\w' -]{1,40}?)[\"']?(?:,|:| do| then| that does)+ (?:do |run )?(.+)$/i, to("save_routine", both)],
+    [/^(?:save|keep|remember|turn) (?:that|this|it|what (?:you|we|i) just did|(?:the|those|these) last (\d{1,2}) (?:steps|things|commands)) (?:as|into) a (?:routine|skill)(?: called| named) [\"']?([\w][\w' -]{1,40}?)[\"']?$/i, to("keep_steps", function (m) { return (m[1] || 1) + "\t" + m[2]; })],
+    [/^(?:list|show(?: me)?|what are) (?:all )?(?:my |the )?(?:routines|skills)$|^what (?:routines|skills) (?:do i have|have i taught you|do you know)$/i, to("list_routines")],
+    [/^(?:forget|delete|remove) (?:the |my )?(?:routine|skill) (?:called |named )?[\"']?([\w][\w' -]{1,40}?)[\"']?$|^(?:forget|delete|remove) (?:the |my )?[\"']?([\w][\w' -]{1,40}?)[\"']? (?:routine|skill)$/i, to("forget_routine", first)],
+    [/^(?:every|each) (hour|day|morning|evening|night|weekday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?(?: at (?:(\d{1,2})(?::(\d\d))? ?(am|pm|a\.m\.|p\.m\.)?|(noon|midnight)))?(?:,|:)? (?:please |go |do )*(.+)$|^(?:daily|hourly)(?: at (?:(\d{1,2})(?::(\d\d))? ?(am|pm|a\.m\.|p\.m\.)?|(noon|midnight)))?(?:,|:)? (.+)$/i, to("schedule_ask", whole)],
+    [/^(?:what(?:'s| is)|show(?: me)?|list)(?: all)?(?: my| the)? (?:scheduled(?: (?:asks|tasks|things))?|schedules|scheduled tasks)$/i, to("list_schedule")],
+    [/^(?:cancel|delete|remove|stop) (?:the |my )?(?:scheduled (?:ask|task|thing)s? )(?:number |#)?(.+)$|^(?:cancel|delete|remove|stop) (all)(?: of)?(?: my| the)? scheduled (?:asks|tasks|things)$|^(?:cancel|delete|remove|stop) (?:the |my )?(\d{1,2}(?::\d\d)? ?(?:am|pm)) one$/i, to("cancel_schedule", first)],
+    // what is kept between chats, tools_chats.ROUTES and tools_about.ROUTES
+    [/^what did (?:we|i) (?:talk|chat) about ((?:last |on )?(?:yesterday|today|\w+day))$/i, to("chats_on", first)],
+    [/^(?:keep|remember|start (?:keeping|saving)|save all) (?:my |our |the |all )*(?:old |past |previous |kept )?(?:chats?|conversations?|chat history)(?: from now on)?$|^turn on (?:my )?chat history$/i, to("keep_chats", function () { return "on"; })],
+    [/^(?:stop|quit|don't|do not) (?:keep(?:ing)?|sav(?:e|ing)|remember(?:ing)?) (?:my |our |the |all )*(?:old |past |previous |kept )?(?:chats?|conversations?|chat history)$|^turn off (?:my )?chat history$/i, to("keep_chats", function () { return "off"; })],
+    [/^(?:start|open|begin|have) a (?:new )?(?:temporary|private|incognito|secret) chat$|^(?:go )?incognito$|^temporary chat$/i, to("temporary_chat", function () { return "on"; })],
+    [/^(?:end|stop|leave|close) (?:the |this )?(?:temporary|private|incognito|secret) chat$/i, to("temporary_chat", function () { return "off"; })],
+    [/^(?:delete|erase|clear|forget|remove) (?:my |our |the |all )*(?:old |past |previous |kept )?(?:chats?|conversations?|chat history)$/i, to("delete_chats")],
+    [/^(?:save|export|download) (?:this|our|the) (?:chat|conversation)(?: (?:as|to) (?:a )?(?:file|markdown|my desktop|the desktop))?$/i, to("save_chat")],
+    [/^(?:search|look (?:through|in)|find in) (?:my |our |the |all )*(?:old |past |previous |kept )?(?:chats?|conversations?|chat history) (?:for|about) (.+)$|^(?:find|search for) (.+) in (?:my |our |the |all )*(?:old |past |previous |kept )?(?:chats?|conversations?|chat history)$|^when did (?:we|i) (?:last )?talk about (.+)$|^what did (?:we|i|you) (?:say|talk) about (.+?)(?: last time| before)?$/i, to("search_chats", first)],
+    [/^from now on,? (?:please )?(.+)$|^always ((?:answer|reply|respond|write|speak|talk|use|keep|be|give|explain|call) .+)$|^((?:never|don't ever) (?:use|say|write|answer|reply|call) .+)$|^(call me (?!an? |at |on |in |when |back|later|tomorrow)[\w' -]{1,30})$/i, to("add_instruction", first)],
+    [/^(?:what are|list|show(?: me)?) (?:my |the |your )?(?:standing |custom )?instructions$/i, to("list_instructions")],
+    [/^(?:forget|delete|clear|remove) (?:all )?(?:my |the )?(?:standing |custom )?instructions?(?: (?:number |#)?(\d+))?$/i, to("forget_instructions", first)],
+    [/^what do you (?:remember|know)(?: about me)?$|^what have (?:i|you) (?:told you to remember|remembered)$|^(?:list|show(?: me)?|what's in) (?:all )?(?:my |your |the )?(?:memory|memories)$/i, to("list_memories")],
+    [/^forget (?:everything|all of it|it all)(?: (?:about me|you know(?: about me)?|you remember))?$|^(?:clear|erase|delete|wipe) (?:all )?(?:my |your |the )?(?:memory|memories)$/i, to("forget_everything")],
+    [/^(?:export|save|download|back ?up) (?:all )?(?:my |your |the )?(?:memory|memories)(?: to (?:a file|my desktop|the desktop))?$/i, to("export_memories")],
+    [/^(?:import|load|add) (?:all )?(?:my |your |the )?(?:memory|memories)(?: from)? (?:the file )?(\S+\.\w+|\"[^\"]+\")$/i, to("import_memories", first)],
+    // pages and studying, tools_watch.ROUTES and tools_study.ROUTES
+    [/^(?:watch|monitor|keep an eye on|track) (?:the page |the site |the website )?((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+(?:[\/?]\S*)?)(?: (?:for|and tell me (?:when|if)(?: it says)?) (?:any |new )?(?:changes?|updates?|it changes|something changes|(?:the words? )?\"?(.+?)\"?))?$/i, to("watch_page", both)],
+    [/^tell me (?:when|if) ((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+(?:[\/?]\S*)?) (?:changes|(?:says|has) \"?(.+?)\"?)$/i, to("watch_page", both)],
+    [/^check (?:on )?(?:my |the )?(?:watched )?(?:pages|sites|websites)(?: (?:i'm|you're|i am|you are) watching)?$|^(?:did|have) (?:my |the |any )(?:watched )?(?:pages|sites) changed?$/i, to("check_pages")],
+    [/^(?:what|which) (?:pages|sites) are you watching$|^(?:list|show)(?: me)? (?:my |the )?watched (?:pages|sites)$/i, to("list_watched")],
+    [/^stop (?:watching|monitoring|tracking) (?:the page |the site )?((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+(?:[\/?]\S*)?|all|everything|all pages)$/i, to("stop_watching", first)],
+    [/^(?:make|create|build|write) (?:me )?(?:some |a set of )?(?:flash ?cards|study cards) (?:from|out of|for|about|on|with) (?:my |the )?(?:file |notes (?:in|on) )?(.+)$|^(?:turn|make|convert) (\S+\.\w{2,10}) into (?:flash ?cards|study cards)$/i, to("make_flashcards", first)],
+    [/^(?:quiz|test) me (?:on|about|with|from) (?:my |the )?(?:file |notes (?:in|on) )?(.+)$|^(?:make|give|start) (?:me )?a (?:practice )?(?:quiz|test) (?:on|about|from) (?:my |the )?(?:file )?(.+)$/i, to("start_quiz", first)],
+    // PDFs, tools_pdf.ROUTES
+    [new RegExp("^(?:combine|merge|join|put together) (?:the )?(?:pdfs? |files? |pictures? |images? )?((?:" + ONE + "(?:,? and |,? with |, | \\+ | ))+" + ONE + ")(?: (?:in)?to (?:a|one)(?: single)? (?:pdf|file|document))?$", "i"), to("join_pdfs", function (m) { return m[1]; })],
+    [new RegExp("^(?:turn|convert|make|change|put) (?:the )?((?:" + ONE + "(?:,? and |, ))*" + ONE.replace(/pdf\|/g, "") + ") (?:in)?to (?:an? |one )(?:single )?pdf$", "i"), to("join_pdfs", function (m) { return m[1]; })],
+    [/^(?:combine|merge|join|turn|convert|put|make) ((?:all )?(?:the |my )?(?:pictures|images|photos|scans|pdfs|pdf files) (?:in|from) (?:the )?(?:folder )?(?:"[^"]+"|\S+))(?: (?:in)?to (?:an? |one )(?:single )?pdf)?$/i, to("join_pdfs", function (m) { return m[1]; })],
+    [/^(?:extract|take|get|save|pull|copy|split) (?:out )?(?:pages? )?((?:the )?(?:first|last)(?: \d+)?(?= pages?)|\d[\d ,\-\u2013toandhrug]*)(?: pages?)?(?: out)? (?:of|from) (?:the )?("[^"]+\.pdf"|[^\s"']+\.pdf)$/i, to("pdf_pages", function (m) { return unquote(m[2]) + "\t" + m[1]; })],
+    [/^how many pages (?:are |does |is )?(?:there )?(?:in |of |has )?(?:the )?("[^"]+\.pdf"|[^\s"']+\.pdf)(?: have| has)?$/i, to("count_pages", function (m) { return unquote(m[1]); })],
+    // finished files, tools_make.ROUTES
+    [new RegExp("^(?:convert|turn|change|export|save|make) (?:the )?(?:file |document )?" + DOC + " (?:in)?(?:to|as) (?:an? )?(" + KIND + ")$", "i"), to("convert_file", function (m) { return unquote(m[1]) + "\t" + m[2]; })],
+    [new RegExp("^(?:make|create|build) (?:me )?(?:an? |some )?(" + KIND + ") (?:from|out of|of) (?:the )?(?:file )?" + DOC + "$", "i"), to("convert_file", function (m) { return unquote(m[2]) + "\t" + m[1]; })],
+    [/^(?:make|create|build|write|draft) (?:me )?(?:an? |some )?(?:powerpoint presentation|powerpoint|presentation|slide ?deck|slideshow|slides|deck) (?:about|on) (.+)$/i, to("make_slides", function (m) { return m[1]; })],
+    // charts and tables, tools_chart.ROUTES and tools_table.ROUTES
+    [new RegExp("^(?:make |draw |create |show )?(?:me )?(?:an? )?(?:(?:bar|line|pie|column) )?(?:chart|graph|plot)(?: of)? .+ (?:by|per|over|against) .+ (?:in|from|of) " + TABLE + "(?: where .+)?$", "i"), to("make_chart", function (m) { return m[0]; })],
+    [/^(?:make |draw |create |show )?(?:me )?(?:an? )?(?:(?:bar|line|pie|column) )?(?:chart|graph|plot)(?: of|:)? (?:[^,:=]+?[ :=]+[$\u20ac\u00a3]?-?[\d.]+%?(?:, ?(?:and )?| and |$))+$/i, to("make_chart", function (m) { return m[0]; })],
+    [new RegExp("^(?:what|which|list|show(?: me)?)(?: are)?(?: the)? columns(?: (?:are|does))?(?: (?:there|in|of))* " + TABLE + "(?: have)?$", "i"), to("table_answer", function (m) { return m[0]; })],
+    [new RegExp("^(?:how many|count(?: the)?|show(?: me)?|list|find)?(?: the| all)? ?rows .*(?:in|of|from) " + TABLE + ".*$", "i"), to("table_answer", function (m) { return m[0]; })],
+    [new RegExp("^(?!(?:what(?:'s| is)(?: the)? )?average(?: of)? (?:the )?\\w+ column (?:in|of) \\S*\\.csv$)(?:(?:what(?:'s| is| are|'re)|show(?: me)?|tell me|find|get|give me|how much is) )?(?:the )?(?:sum|total|add up|average|avg|mean|median|top|bottom|min(?:imum)?|max(?:imum)?|lowest|smallest|highest|largest|biggest) .+ (?:in|of|from) (?:the )?(?:file )?" + TABLE + "(?: (?:by|per|for each|grouped by|where|when|with) .+)?$", "i"), to("table_answer", function (m) { return m[0]; })]
+  ];
+  ROUTES = MORE.concat(ROUTES);
 
   // every Apple app since 2001: what it is and which one does a job (web/macapps.js, from app/mac_apps.py)
   var A = root.SamanthaApps;

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Your Mac has no certificate, so the bridge is plain HTTP with every request signed. Mac.kt refuses any address that is
+     not on your own network, which this file has no way to say. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

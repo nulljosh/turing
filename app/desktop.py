@@ -23,7 +23,7 @@ SYSTEM = "Windows" if WINDOWS else "Linux"
 NOT_HERE = ("current_tab", "list_tabs", "switch_tab", "close_tab", "read_tab", "calendar_today", "calendar_tomorrow", "add_event", "free_when", "unread_mail",
             "needs_attention", "morning_brief", "send_email", "complete_reminder", "append_note", "dark_mode", "do_not_disturb", "set_bluetooth",
             "bluetooth_status", "set_brightness", "quit_app", "list_shortcuts", "run_shortcut", "make_shortcut", "read_screen", "ask_screen", "see_screen",
-            "see_camera", "click_text", "type_text", "press_key", "transcribe_video", "keep_memory")
+            "see_camera", "click_text", "type_text", "press_key", "transcribe_video", "keep_memory", "join_pdfs", "pdf_pages", "count_pages")
 
 
 def sh(argv, text=None, timeout=20):
@@ -355,6 +355,9 @@ def trash_file(path):
     ok = ps("Add-Type -AssemblyName Microsoft.VisualBasic;$p=$env:SAM_PATH;if(Test-Path -LiteralPath $p -PathType Container){[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($p,"
             "'OnlyErrorDialogs','SendToRecycleBin')}else{[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p,'OnlyErrorDialogs','SendToRecycleBin')}", path=full)[0] if WINDOWS else \
         first(["gio", "trash", full], ["trash-put", full])[0]
+    if ok and not os.path.exists(full):
+        import tools_undo
+        tools_undo.note("trashed", full)
     return f"Moved {_short(full)} to the bin." if ok and not os.path.exists(full) else f"I could not move {_short(full)} to the bin, so it is still there."
 
 

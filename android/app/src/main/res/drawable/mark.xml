@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- web/logo.svg: a tape of cells and the head that reads it -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <group>
+        <clip-path android:pathData="M14.4,0h35.2a14.4,14.4 0 0 1 14.4,14.4v35.2a14.4,14.4 0 0 1 -14.4,14.4h-35.2a14.4,14.4 0 0 1 -14.4,-14.4v-35.2a14.4,14.4 0 0 1 14.4,-14.4z" />
+        <path android:fillColor="#14508F" android:pathData="M0,0h64v64h-64z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M-1 11.5H22.5A4.5 4.5 0 0 1 27 8h10a4.5 4.5 0 0 1 4.5 3.5H65v18H44.5a2.5 2.5 0 0 0 -2.5 2.5v20a4.5 4.5 0 0 1 -4.5 4.5h-11A4.5 4.5 0 0 1 22 52V32a2.5 2.5 0 0 0 -2.5 -2.5H-1z" />
+        <path android:fillColor="#56A3E8" android:pathData="M11,14.5h6a3,3 0 0 1 3,3v6a3,3 0 0 1 -3,3h-6a3,3 0 0 1 -3,-3v-6a3,3 0 0 1 3,-3z" />
+        <path android:fillColor="#FF9A3D" android:pathData="M28.1,12h7.8a3.6,3.6 0 0 1 3.6,3.6v9.8a3.6,3.6 0 0 1 -3.6,3.6h-7.8a3.6,3.6 0 0 1 -3.6,-3.6v-9.8a3.6,3.6 0 0 1 3.6,-3.6z" />
+        <path android:fillColor="#F47A6A" android:pathData="M47,14.5h6a3,3 0 0 1 3,3v6a3,3 0 0 1 -3,3h-6a3,3 0 0 1 -3,-3v-6a3,3 0 0 1 3,-3z" />
+        <path android:fillColor="#35BFB8" android:pathData="M-3.5,14.5h6a3,3 0 0 1 3,3v6a3,3 0 0 1 -3,3h-6a3,3 0 0 1 -3,-3v-6a3,3 0 0 1 3,-3z" />
+        <path android:fillColor="#F8D03C" android:pathData="M61.5,14.5h6a3,3 0 0 1 3,3v6a3,3 0 0 1 -3,3h-6a3,3 0 0 1 -3,-3v-6a3,3 0 0 1 3,-3z" />
+    </group>
+</vector>

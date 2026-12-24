@@ -104,15 +104,23 @@ def score_slice(model, tok, rows, torch, n=SCORE_N):
 
 
 def load_rows(path, tok):
-    """Read a jsonl of {"messages": [...]} rows and encode them, skipping any row that is malformed instead of dying on it."""
+    """Read a jsonl of {"messages": [...]} rows and encode them, skipping any row that is malformed instead of dying on it.
+    Each keeps the row's "from" mark (refresh_data.py: a rating or a miss), which pad_batch leaves out of the batch."""
     rows = []
     for line in open(path):
         try:
-            messages = json.loads(line)["messages"]
-            rows.append(encode(tok, messages[:-1] + [{**messages[-1], "content": family_first(messages[-1]["content"], FAMILIES)}]))
+            row = json.loads(line)
+            messages = row["messages"]
+            rows.append({**encode(tok, messages[:-1] + [{**messages[-1], "content": family_first(messages[-1]["content"], FAMILIES)}]), "from": row.get("from")})
         except (ValueError, KeyError, TypeError):
             continue
     return rows
+
+
+def learned_from(rows):
+    """One line saying how many of the encoded rows came from her saved ratings and her labelled misses."""
+    marks = [r.get("from") for r in rows]
+    return f"learned from: {marks.count('rating')} ratings, {marks.count('miss')} misses"
 
 
 def behaviour_rows(demos, limit):
@@ -198,6 +206,7 @@ def main():
     if recorded:  # Helix 2.5's order: how people do things first, then her own task
         fit(recorded, 1, 5, "no")
     fit(train, EPOCHS, 30, "epoch")
+    print(learned_from(train), flush=True)  # after the training, so a round that stopped early never claims it; nightly.py logs both counts
     merged = model.merge_and_unload()
     pairs_path = os.path.join(DATA, "pairs.jsonl")
     held = [json.loads(line) for line in open(os.path.join(DATA, "test.jsonl" if os.path.exists(os.path.join(DATA, "test.jsonl")) else "valid.jsonl"))]

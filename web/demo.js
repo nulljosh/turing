@@ -8,7 +8,7 @@
   var transcript = $('chat-transcript'), input = $('chat-input'), space = $('desk-space'), statusEl = $('chat-status');
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var typing = reduceMotion ? 0 : 0.24;  // characters per millisecond, about 4 a frame at 60Hz
-  var isLive = false, busy = false, rush = false, queued = null, reel = false, idleTimer = 0, reelTimer = 0, lastUser = 0, pending = null, lastCommand = null;
+  var isLive = false, busy = false, rush = false, queued = null, lastUser = 0, pending = null, lastCommand = null;
   var LOCAL = 'http://localhost:8127/v1/chat/completions';
 
   function el(tag, cls, text) {
@@ -23,62 +23,16 @@
   var desk = { volume: 50, playing: false, track: 0, notes: load('notes'), reminders: load('reminders'), tab: null,
                clipboard: 'turing.jaybulb.com', timerEnd: 0 };
 
-  // ---- the stand-in Mac ----
+  // ---- the desktop ----
   // hosts that allow being framed, each tried in a real Chromium (curl headers missed Hacker News, which refuses). GitHub, YouTube, Reddit, HN and most others refuse.
   var FRAMEABLE = /^(?:www\.)?(?:(?:[a-z-]+\.)?wikipedia\.org|heyitsmejosh\.com|example\.com|lobste\.rs|text\.npr\.org|info\.cern\.ch|archive\.org|gutenberg\.org|openlibrary\.org|xkcd\.com|wiby\.me)$/i;
-  // which computer the stand-in is. The tools one of them lacks come from her real list for it (langs.js, from app/desktop.py)
-  var L = window.SamanthaLangs, N = window.SamanthaNavigate, os = 'mac';
-  var SYSTEMS = { mac: ['Mac', "Samantha's Mac"], windows: ['Windows', 'Samantha on Windows'], linux: ['Linux', 'Samantha on Linux'], jt: ['Joshua Tree', 'Samantha in Joshua Tree'] };
-  var HELLO = { mac: 'Everything I do, I do here: your apps, your files, your screen, your voice.',
-                windows: 'I open apps, use websites and apps for you, keep notes and reminders, and take screenshots here. Mail and calendar need a Mac for now.',
-                linux: 'I open apps, use websites for you, keep notes and reminders, and control your music here. Using other apps for you is not ready on Linux.',
-                jt: 'This OS was written from scratch, and I live in it. I open its apps, write notes and answer you.' };
-  var JT_CAN = /^(?:open_app|new_note|new_reminder|list_reminders|weather|web_search|timer|music|set_volume)$/;
-  function setSystem(next) {
-    os = next; closeWins();
-    $('desk').dataset.os = os; $('desk-name').textContent = SYSTEMS[os][1];
-    document.querySelectorAll('[data-system]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.system === os)); });
-    return "I'm on " + SYSTEMS[os][0] + ' now. ' + HELLO[os];
-  }
-  // what a tool this computer lacks says, or '' when she has it here
-  function missing(tool) {
-    var no = os === 'jt' ? !JT_CAN.test(tool) && !S.util[tool] && !PAGE[tool] : os !== 'mac' && L.notHere.indexOf(tool) >= 0;
-    return no ? "I can't do that on " + SYSTEMS[os][0] + ' yet, only on a Mac. I did nothing.' : '';
-  }
-  function closeWins() { var all = space.querySelectorAll('.win'); for (var k = 0; k < all.length; k++) all[k].remove(); }
-  function win(id, title, build) {
-    var w = $('win-' + id);
-    if (!w) {
-      w = el('div', 'win');
-      w.id = 'win-' + id;
-      var bar = el('div', 'win-bar'), dots = el('span', 'win-dots');
-      dots.appendChild(el('i')); dots.appendChild(el('i')); dots.appendChild(el('i'));
-      bar.appendChild(dots);
-      bar.appendChild(el('span', 'win-title'));
-      w.appendChild(bar);
-      w.appendChild(el('div', 'win-body'));
-      var open = space.querySelectorAll('.win');
-      for (var k = 0; k <= open.length - 2; k++) open[k].remove();  // at most two windows on the stand-in Mac, the oldest goes
-      var n = space.querySelectorAll('.win').length;
-      w.style.left = (2 + (n % 4) * 7) + '%';
-      w.style.top = (8 + (n % 4) * 18) + 'px';
-    }
-    w.querySelector('.win-title').textContent = title;
-    var body = w.querySelector('.win-body');
-    body.textContent = '';
-    build(body);
-    space.appendChild(w);  // last child sits on top
-    var all = space.querySelectorAll('.win');
-    if (all.length > 4) all[0].remove();
-    // a window is a glance, not furniture: it leaves after a few seconds so it never sits on the picture
-    clearTimeout(w._away);
-    w._away = setTimeout(function () { w.remove(); }, id === 'Browser' ? 30000 : id === 'Google Chrome' ? 14000 : 6000);
-  }
-
-  function list(body, items, empty) {
-    if (!items.length) { body.appendChild(el('div', 'win-empty', empty)); return; }
-    items.slice(-6).forEach(function (t) { body.appendChild(el('div', 'win-row', t)); });
-  }
+  // the display is display.js. It belongs to no system: on a real computer she runs on Mac, Windows, Linux and Joshua Tree,
+  // and this page only shows what she does
+  var L = window.SamanthaLangs, N = window.SamanthaNavigate;
+  var K = { el: el, desk: desk, space: space, shown: function () { Stage.shown(); } };
+  var Stage = window.SamanthaStage || { yours: function () {}, busy: function () {}, live: function () {}, shown: function () {} };   // hero.js: whose turn it is, yours or the film's
+  var D = null;
+  function art(name, svg) { D.show('art', name, function (b) { b.appendChild(svg.cloneNode(true)); }); }
 
   function paintBar() {
     $('desk-vol-fill').style.width = desk.volume + '%';
@@ -104,7 +58,7 @@
   }
   function sound(on) {
     clearInterval(beat);
-    if (!on || reel) return;  // the idle reel never makes noise
+    if (!on) return;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     if (!audio) { audio = new AC(); gain = audio.createGain(); gain.connect(audio.destination); }
@@ -235,7 +189,7 @@
   }
   function show(mark) {
     if (!mark.svg) return mark.text;
-    win('Logo', 'Logo', function (b) { b.appendChild(mark.svg.cloneNode(true)); });
+    art('Logo', mark.svg);
     return { text: mark.text, node: mark.svg };
   }
   function drawLogo(desc) {
@@ -306,25 +260,20 @@
   }
 
   // ---- her tools. Each returns the sentence she says, or a promise of it ----
-  // the stand-in computer's apps: Windows has its own beside the shared ones
-  var WINDOWS = { notepad: 'Notepad', paint: 'Paint', 'file explorer': 'File Explorer', explorer: 'File Explorer', edge: 'Microsoft Edge', 'microsoft edge': 'Microsoft Edge' };
-  function appOf(name) { return os === 'windows' && WINDOWS[name.trim().toLowerCase().replace(/^the |(?: app)$/g, '')] || S.appMatch(name); }
+  // Notepad and File Explorer open here as readily as TextEdit and Finder
+  var ALSO = { notepad: 'Notepad', paint: 'Paint', files: 'Finder', browser: 'Google Chrome', 'file explorer': 'File Explorer', explorer: 'File Explorer', edge: 'Microsoft Edge', 'microsoft edge': 'Microsoft Edge' };
+  function also(name) { return ALSO[name.trim().toLowerCase().replace(/^(?:the|my) |(?: app)$/g, '')]; }
+  function appOf(name) { return also(name) || S.appMatch(name); }
+  function link(b, url, text) { var a = el('a', 'win-link', text); a.href = url; a.target = '_blank'; a.rel = 'noopener'; b.appendChild(a); }
   var TOOLS = {
     open_app: function (name) {
       var app = appOf(name);
       var A = window.SamanthaApps, old = !app && A && A.find(name);
       var to = old && (old[4] || old[0]).split(',')[0];
       if (to && appOf(to)) return (A.became(name) + ' ' + TOOLS.open_app(to)).trim();   // iTunes is Music now
-      if (!app) return 'No app called "' + name + (os === 'mac' ? '" on this Mac.' : '" here.') + (old ? ' ' + A.about_app(name) : '');
-      var open = $('win-' + app);
-      if (open && !/^(?:Notes|Reminders|Music|Calendar)$/.test(app)) { space.appendChild(open); return 'Opened ' + app + '.'; }  // already showing her work: raise it, don't wipe it
-      win(app, app, function (b) {
-        if (app === 'Notes') list(b, desk.notes, 'No notes yet.');
-        else if (app === 'Reminders') list(b, desk.reminders, 'No reminders.');
-        else if (app === 'Music') b.appendChild(el('div', 'win-row', desk.playing ? 'Playing: ' + TRACKS[desk.track][0] : 'Paused'));
-        else if (app === 'Calendar') b.appendChild(el('div', 'win-row', new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })));
-        else b.appendChild(el('div', 'win-empty', app));
-      });
+      if (!app) return 'No app called "' + name + '" here.' + (old ? ' ' + A.about_app(name) : '');
+      if (!D.has(app)) return 'On your computer that opens ' + app + '. Here I only have a display, so ask me for a page, a picture or some music.';
+      D.open(app);
       return 'Opened ' + app + '.';
     },
     open_url: function (target) {
@@ -334,10 +283,9 @@
       try { host = new URL(url).hostname; } catch (e) {}
       var framed = FRAMEABLE.test(host);
       desk.tab = { title: url.replace(/^https?:\/\//, ''), url: url };
-      win('Google Chrome', 'Google Chrome', function (b) {
-        b.appendChild(el('div', 'win-url', url));
+      D.show('page', host.replace(/^www\./, ''), function (b) {
         if (framed) {
-          // the real page, live, inside the stand-in Mac. Sandboxed, and a different origin from this page, so it cannot reach it.
+          // the real page, live, on the display. Sandboxed, and a different origin from this page, so it cannot reach it.
           var f = el('iframe', 'win-frame');
           f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');  // same-origin here means the framed site's OWN origin, never ours
           f.setAttribute('referrerpolicy', 'no-referrer');
@@ -345,29 +293,20 @@
           f.src = url;  // last, so the rules above hold for the very first request
           b.appendChild(f);
         } else {
-          b.appendChild(el('div', 'win-note', host.replace(/^www\./, '') + ' does not allow itself to be shown inside another page.'));
+          b.appendChild(el('p', '', host.replace(/^www\./, '') + ' does not let itself be shown inside another page.'));
         }
-        var a = el('a', 'win-link', framed ? 'Open it in its own tab' : 'Open it for real');
-        a.href = url; a.target = '_blank'; a.rel = 'noopener';
-        b.appendChild(a);
+        link(b, url, framed ? 'Open it in its own tab' : 'Open it for real');
       });
-      var w = $('win-Google Chrome');
-      if (w) w.classList.toggle('browser', framed);
-      // a command you typed is a click, so the browser lets it open a real tab. The idle reel is not, and stays in the demo.
+      // a command you typed is a click, so the browser lets it open a real tab.
       var mine = Date.now() - lastUser < 4000;
       if (!framed && mine) { try { window.open(url, '_blank', 'noopener'); } catch (e) {} }
-      return framed ? 'Opened ' + url + ' in Chrome. That is the live page.' : mine ? 'Opened ' + url + ' in a new tab, because that site does not allow being shown here.' : 'Opened ' + url + ' in Chrome.';
+      return framed ? 'Opened ' + url + ' in the browser. That is the live page.' : mine ? 'Opened ' + url + ' in a new tab, because that site does not allow being shown here.' : 'Opened ' + url + ' in the browser.';
     },
     web_search: function (q) {
       var url = 'https://duckduckgo.com/?q=' + encodeURIComponent(q).replace(/%20/g, '+');
       desk.tab = { title: q + ' at DuckDuckGo', url: url };
-      win('Google Chrome', 'Google Chrome', function (b) {
-        b.appendChild(el('div', 'win-url', url));
-        var a = el('a', 'win-link', 'Run this search for real');
-        a.href = url; a.target = '_blank'; a.rel = 'noopener';
-        b.appendChild(a);
-      });
-      var opened = "Searching for '" + q + "' in Chrome.";
+      D.show('page', 'Search', function (b) { b.appendChild(el('p', '', q)); link(b, url, 'Run this search for real'); });
+      var opened = "Searching for '" + q + "' in the browser.";
       // same as tools.search_answer: a searched question is answered too, with its source. A list to browse is not.
       if (!/\?$/.test(q.trim()) && !/^(?:who|what|why|when|where|which|how|is|are|was|were|does|do|did)\b/i.test(q.trim())) return opened;
       return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q }) })
@@ -375,10 +314,9 @@
         .then(function (d) { return d && d.answer && d.source ? d.answer + ' (Source: ' + d.source + '.)\n' + opened : opened; })
         .catch(function () { return opened; });
     },
-    current_tab: function () { return desk.tab ? desk.tab.title + '\n' + desk.tab.url : 'Chrome has no window open.'; },
+    current_tab: function () { return desk.tab ? desk.tab.title + '\n' + desk.tab.url : 'The browser has no window open.'; },
     screenshot: function () {
       if (!reduceMotion) { space.classList.remove('flash'); void space.offsetWidth; space.classList.add('flash'); }
-      $('desk-file').textContent = 'samantha-shot.png';
       return 'Saved ~/Desktop/samantha-shot.png.';
     },
     clipboard: function () { return desk.clipboard || 'The clipboard is empty.'; },
@@ -389,13 +327,13 @@
       return 'Volume at ' + desk.volume + '.';
     },
     battery: function () {
-      if (!navigator.getBattery) return 'The stand-in Mac is plugged in. Your own battery is hidden by this browser.';
+      if (!navigator.getBattery) return 'This desktop is plugged in. Your own battery is hidden by this browser.';
       return navigator.getBattery().then(function (b) {
         return 'Your battery: ' + Math.round(b.level * 100) + '%, ' + (b.charging ? 'charging' : 'on battery') + '. Read from your own device, not the stand-in.';
       });
     },
     say: function (text) {
-      if (!reel && window.speechSynthesis) {
+      if (window.speechSynthesis) {
         var u = new SpeechSynthesisUtterance(text.slice(0, 500));
         u.volume = desk.volume / 100;
         speechSynthesis.speak(u);
@@ -405,19 +343,19 @@
     list_dir: function (p) {
       var full = path(p);
       if (full.indexOf('~') !== 0 || full.indexOf('..') >= 0 || !DIRS[full]) return 'No folder at "' + p + '" inside your home folder.';
-      win('Finder', 'Finder: ' + full, function (b) { list(b, DIRS[full], 'Empty folder.'); });
+      D.open('Files', full);
       return DIRS[full].join(', ') || 'Empty folder.';
     },
     read_file: function (p) {
       var full = path(p);
       if (full.split('/').some(function (part) { return part[0] === '.' && part !== '..'; })) return "I don't read hidden files.";
       if (full.indexOf('~') !== 0 || full.indexOf('..') >= 0 || FILES[full] == null) return 'No file at "' + p + '" inside your home folder.';
-      win('TextEdit', full.split('/').pop(), function (b) { b.appendChild(el('div', 'win-row', FILES[full])); });
+      D.card(full.split('/').pop(), FILES[full]);
       return FILES[full];
     },
     make_logo: function (desc) {
       var logo = drawLogo(desc);
-      win('Logo', 'Logo', function (b) { b.appendChild(logo.svg.cloneNode(true)); });
+      art('Logo', logo.svg);
       return { text: logo.text, node: logo.svg };
     },
     make_symbol: function (desc) { return show(drawSymbol(desc)); },
@@ -430,7 +368,7 @@
       if (c === 'pause') desk.playing = false;
       if (c === 'next') { desk.track = (desk.track + 1) % TRACKS.length; desk.playing = true; }
       if (c === 'previous') { desk.track = (desk.track + TRACKS.length - 1) % TRACKS.length; desk.playing = true; }
-      sound(desk.playing);
+      sound(desk.playing); D.open('Music');
       return { play: 'Playing.', pause: 'Paused.', next: 'Skipped.', previous: 'Went back one.' }[c];
     },
     weather: function (place) {
@@ -452,13 +390,13 @@
     },
     new_note: function (text) {
       desk.notes.push(text);
-      if (!reel) save('notes', desk.notes);
+      save('notes', desk.notes);
       TOOLS.open_app('Notes');
       return 'Noted: ' + text.slice(0, 80);
     },
     new_reminder: function (text) {
       desk.reminders.push(text);
-      if (!reel) save('reminders', desk.reminders);
+      save('reminders', desk.reminders);
       TOOLS.open_app('Reminders');
       return "I'll remind you: " + text.slice(0, 80);
     },
@@ -498,7 +436,7 @@
     if (!dith && bay) bay.remove();
     document.documentElement.setAttribute('data-fx', fx.join(' '));
   }
-  var narr = document.querySelector('.try-line') || tagline;   // her running commentary sits by the demo, not in the hero
+  var narr = statusEl;   // her running commentary sits under the chat
   var original = { h1: h1.textContent, tagline: tagline.textContent, narr: narr.textContent };
   var paintNames = ['Mona Lisa', 'Chess on her Mac', 'The ENIAC'];
   function sections() { return Array.prototype.slice.call(document.querySelectorAll('section')).filter(function (x) { return x.querySelector('h2'); }); }
@@ -507,17 +445,19 @@
     var name = S.section(arg, names());
     if (name === 'top') return document.querySelector('header');
     if (name === 'bottom') return document.querySelector('footer') || sections().pop();
-    return sections().filter(function (x) { return x.querySelector('h2').textContent === name; })[0] || null;
+    if (name) return sections().filter(function (x) { return x.querySelector('h2').textContent === name; })[0];
+    var plain = S.section(arg, sections().map(function (x) { return x.dataset.name; }));   // "install" still finds a section whose heading says it another way
+    return sections().filter(function (x) { return x.dataset.name === plain; })[0] || null;
   }
   function label(node) { var h = node.querySelector('h2'); return h ? h.textContent : node.tagName === 'HEADER' ? 'the top' : 'the bottom'; }
   function go(node) { node.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
+  function title() { go($('try')); }
   var zoom = 1;
   var lastPaintIndex = 0;
   var PAGE = {
     paint: function (cmd) {
-      closeWins();  // the picture is the show: nothing sits on top of it
       var text = (cmd || '').toLowerCase().trim();
-      // "as a mosaic", "in pencil style", "like stained glass": the same six styles as pixelmator/styles.py
+      // "as a mosaic", "in pencil style", "like stained glass": the same six styles as scripts/pixelmator/styles.py
       var STYLE_WORDS = { mosaic: 'mosaic', tiles: 'mosaic', dots: 'dots', dot: 'dots', pointillism: 'dots', poster: 'poster', 'pop art': 'poster', sketch: 'sketch', pencil: 'sketch', drawing: 'sketch', 'stained glass': 'glass', glass: 'glass', squares: 'squares' };
       var how = 'squares', styleMatch = /\s+(?:as|in|like)\s+(?:a |an )?(stained glass|pop art|pointillism|mosaic|tiles|dots?|poster|sketch|pencil|drawing|glass|squares)(?:\s+(?:style|painting))?[.!?]*$/.exec(text);
       if (styleMatch) { how = STYLE_WORDS[styleMatch[1]]; text = text.slice(0, styleMatch.index); }
@@ -526,16 +466,17 @@
       if (/mona|lisa/.test(text)) index = 0;
       else if (/chess|screenshot/.test(text)) index = 1;
       else if (/eniac/.test(text)) index = 2;
-      if (index < 0 && subject.length > 1 && !/^(?:it|that|this|again|another|something|anything)$/.test(subject)) return PAGE.draw(subject);
+      if (index < 0 && subject.length > 1 && !/^(?:it|that|this|again|another|something|anything)$/.test(subject)) return PAGE.draw(String(cmd).trim());
       if (index < 0) index = (lastPaintIndex + 1) % paintNames.length;
       lastPaintIndex = index;
       if (typeof window.samanthaPaint === 'function') window.samanthaPaint(index, how);
+      D.painting();
       var named = paintNames[index].replace(/^The /, 'the ').replace(/^Mona/, 'the Mona');
       return how === 'squares' ? 'Painting ' + named + ' from 30,000 squares.' : 'Painting ' + named + (how === 'glass' ? ' as stained glass.' : how === 'dots' ? ' in dots, like pointillism.' : ' as a ' + how + '.');
     },
     // Anything at all. An image model on Cloudflare imagines it, then she rebuilds the picture from 30,000 squares in front of you.
     draw: function (what) {
-      var subject = String(what).trim().slice(0, 120);
+      var subject = String(what).trim().replace(/^(?:an? |the |some )?(?:picture|image|pic) of /i, '').replace(/[.!?]+$/, '').slice(0, 200);
       if (!subject) return 'Draw what? Try "draw a lighthouse at dusk".';
       narrate('draw', subject);
       var was = statusEl.textContent;
@@ -556,7 +497,7 @@
         .then(function (x) {
           statusEl.textContent = was;
           if (!x.ok || !x.d.image) return x.d.fallback ? fromMemory(x.d.answer) : x.d.answer || 'I could not draw that one.';
-          window.samanthaPaintSrc(x.d.image, subject);
+          D.painting(); window.samanthaPaintSrc(x.d.image, subject);
           return 'Here it is: ' + subject + '.';
         })
         .catch(function () { statusEl.textContent = was; return fromMemory("I couldn't reach my image model, so here's one I know by heart."); });
@@ -564,11 +505,12 @@
       function fromMemory(why) {
         lastPaintIndex = (lastPaintIndex + 1) % paintNames.length;
         if (typeof window.samanthaPaint === 'function') window.samanthaPaint(lastPaintIndex, 'squares');
+        D.painting();
         return why + ' ' + paintNames[lastPaintIndex].replace(/^The /, 'The ') + ', from 30,000 squares.';
       }
     },
-    set_heading: function (text) { h1.textContent = text.slice(0, 60); go(document.querySelector('header')); return 'The title now says "' + h1.textContent + '". Only on your screen.'; },
-    set_tagline: function (text) { userTagline = true; clearTimeout(heroTyping); clearTimeout(backTimer); tagline.textContent = text.slice(0, 120); go(document.querySelector('header')); return 'Tagline changed.'; },
+    set_heading: function (text) { h1.textContent = text.slice(0, 60); title(); return 'The title now says "' + h1.textContent + '". Only on your screen.'; },
+    set_tagline: function (text) { userTagline = true; clearTimeout(heroTyping); clearTimeout(backTimer); tagline.textContent = text.slice(0, 120); title(); return 'Tagline changed.'; },
     scroll_to: function (where) {
       var w = where.toLowerCase().trim();
       if (w === 'down' || w === 'up') { window.scrollBy({ top: (w === 'down' ? 1 : -1) * window.innerHeight * 0.8, behavior: reduceMotion ? 'auto' : 'smooth' }); return 'Scrolled ' + w + '.'; }
@@ -583,7 +525,7 @@
       wrap.style.zoom = zoom;
       return 'Text is ' + (dir === 'bigger' ? 'bigger.' : 'smaller.');
     },
-    set_color: function (name) { h1.style.color = S.COLORS[name.toLowerCase()]; go(document.querySelector('header')); return 'The title is ' + name.toLowerCase() + ' now.'; },
+    set_color: function (name) { h1.style.color = S.COLORS[name.toLowerCase()]; title(); return 'The title is ' + name.toLowerCase() + ' now.'; },
     hide: function (what) { var n = find(what); if (!n || n === sections()[0]) return "I'll keep that one where it is."; n.style.display = 'none'; return 'Hid ' + label(n) + '. Say "show ' + label(n).toLowerCase() + '" to bring it back.'; },
     show: function (what) { var n = find(what); if (!n) return "I don't see that part."; n.style.display = ''; go(n); return label(n) + ' is back.'; },
     highlight: function (what) {
@@ -597,7 +539,7 @@
       if (!n) return "I don't see that part.";
       go(n);
       var text = n.innerText.replace(/\s+/g, ' ').slice(0, 600);
-      if (!reel && window.speechSynthesis) { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.volume = desk.volume / 100; speechSynthesis.speak(u); }
+      if (window.speechSynthesis) { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.volume = desk.volume / 100; speechSynthesis.speak(u); }
       return 'Reading ' + label(n) + ' out loud. Say "pause" style commands won\'t stop me, "reset the page" will.';
     },
     // effects stack: each adds a CSS or SVG filter on the page and maybe an overlay (scanlines, grain, vignette)
@@ -635,7 +577,7 @@
   Object.keys(PAGE).forEach(function (k) { TOOLS[k] = PAGE[k]; });
   // the utility tools run for real here, the same code as tools_util.py (eval/util_diff.py keeps the two honest)
   Object.keys(S.util).forEach(function (k) { if (typeof S.util[k] === 'function') TOOLS[k] = S.util[k]; });
-  // the stand-in Mac has no real disk or network, but a demo that answers "that one reads your real Mac" shows nothing. These return what a Mac mini would
+  // the demo's desktop has no real disk or network, but a demo that answers "that one reads your real Mac" shows nothing. These return what a Mac mini would
   // say, labelled as the stand-in's own numbers. The real tools answer on a real Mac, and samantha.js keeps its honest answer for anything not listed here.
   var STANDIN = {
     disk_space: function () { return '412 GB free of 994 GB.'; }, uptime: function () { return 'Up 3 days, 4 hours.'; },
@@ -657,13 +599,13 @@
     jt_screenshot: function () { return "Saved Joshua Tree's screen to ~/Pictures/jt-screen.png. Say \"what's in ~/Pictures/jt-screen.png\" and she looks at it."; },
     jt_look: function () { return 'A desktop with a dock along the bottom: Apps, Files, Mail, Calendar, Notes, Reminders. A terminal window is open with a prompt. On a real Mac this asks first and her own eyes answer.'; }
   };
-  Object.keys(STANDIN).forEach(function (k) { var f = STANDIN[k]; TOOLS[k] = function () { var r = f.apply(null, arguments); return k === 'list_reminders' || k === 'add_event' ? r : r + ' (stand-in Mac)'; }; });
+  Object.keys(STANDIN).forEach(function (k) { var f = STANDIN[k]; TOOLS[k] = function () { var r = f.apply(null, arguments); return k === 'list_reminders' || k === 'add_event' ? r : r + ' (made up for this page)'; }; });
 
   setInterval(function () {
     if (desk.timerEnd && Date.now() >= desk.timerEnd) {
       desk.timerEnd = 0;
       say(null, [], 'Time is up.');
-      if (!reel) TOOLS.say('Time is up');
+      TOOLS.say('Time is up');
     }
     paintBar();
   }, 500);
@@ -720,7 +662,7 @@
   }
 
   var SMALLTALK = [
-    [/^(?:hi|hello|hey|yo|good (?:morning|evening|afternoon))\b/i, "Hi. Ask me something, or tell me to do something on the Mac up there."],
+    [/^(?:hi|hello|hey|yo|good (?:morning|evening|afternoon))\b/i, "Hi. Ask me something, or tell me to do something and watch the display."],
     [/^(?:thanks|thank you|cheers|nice|cool)\b/i, 'Any time.'],
     [/^(?:who are you|what are you)\b/i, "I'm Samantha, a 0.5B model fine-tuned on one Mac Mini. I look facts up instead of guessing, and I have hands for the Mac I live on."],
     [/^(?:what can you do|help|what do you do)\b/i, 'Open apps and sites, search, set the volume, play and skip music, timers, notes, reminders, weather, screenshots, logos, arithmetic, and look things up. Try "set a timer for 1 minute" or "who painted the mona lisa".']
@@ -750,12 +692,12 @@
     paint: function () { return 'Rebuilding a painting from 30,000 squares.'; },
     draw: function (a) { return 'Imagining ' + (a.length > 50 ? a.slice(0, 50).replace(/\s+\S*$/, '') : a) + ', then rebuilding it square by square.'; },
     make_logo: function () { return 'Designing a logo dial by dial. Her model picks, the code draws.'; },
-    set_volume: function () { return 'Turning the volume on a stand-in Mac.'; },
-    open_app: function () { return 'Opening an app on a stand-in Mac.'; },
-    open_url: function () { return 'Opening a site on a stand-in Mac.'; },
+    set_volume: function () { return 'Turning the volume.'; },
+    open_app: function () { return 'Opening an app.'; },
+    open_url: function () { return 'Opening a site.'; },
     web_search: function () { return 'Searching the web for you.'; },
     weather: function () { return 'Checking the weather live.'; },
-    timer: function () { return 'Starting a timer on the stand-in Mac.'; },
+    timer: function () { return 'Starting a timer.'; },
     jt_status: function () { return 'Looking at Joshua Tree: version, open pull requests, whether its test machine is up.'; },
     jt_boot: function () { return 'Booting Joshua Tree in qemu, no window. On a real Mac it asks first.'; },
     jt_stop: function () { return 'Stopping Joshua Tree. On a real Mac it asks first.'; },
@@ -780,11 +722,10 @@
     backTimer = setTimeout(function () { say_hero(original.narr); }, 7000);
   }
 
-  // ---- computer use: her browser window on the stand-in, walking the live Wikipedia, or one of its apps ----
+  // ---- computer use: the display, walking the live Wikipedia ----
   function drawPage(p) {
     return function (page, at, mark) {
-      win('Browser', 'Browser', function (b) {
-        b.appendChild(el('div', 'win-url', page ? page.url : 'wikipedia.org'));
+      D.show('walk', page ? page.url : 'wikipedia.org', function (b) {
         var steps = el('ol', 'nav-steps');
         p.steps.forEach(function (s, i) { steps.appendChild(el('li', i < at ? 'done' : i === at ? 'now' : '', N.words(s))); });
         b.appendChild(steps);
@@ -797,31 +738,26 @@
         else if (mark && mark.para) row.appendChild(el('mark', '', text)); else row.textContent = text;
         b.appendChild(row);
       });
-      var w = $('win-Browser'); if (w) w.classList.add('browser');
     };
   }
   function pause() { return new Promise(function (go) { setTimeout(go, reduceMotion || rush ? 0 : 1100); }); }
   function navigate(p, lang) {
     var call = 'navigate(' + p.target + ': ' + p.steps.map(N.words).join(' \u2192 ') + ')';
     narrate('navigate', p.target);
-    if (os === 'jt' || p.kind === 'app' && os === 'linux') return Promise.resolve({ calls: [], text: "I can't use " + (p.kind === 'app' ? 'other apps' : 'websites') + ' for you on ' + SYSTEMS[os][0] + ' yet. I did nothing.' });
     if (p.kind === 'site') {
       if (!/^(?:[a-z]{2}\.)?wikipedia(?:\.org)?$/.test(p.target)) return Promise.resolve({ calls: [call], text: 'A web page may not steer other sites, so here I can only walk Wikipedia. On your computer I do this on any site: I show you those steps, you say yes once, and I stop if anything is not where you said.' });
       return N.walk(p, lang, drawPage(p), pause).then(function (o) { return { calls: [call], text: o.text, source: o.source && 'Read live on ' + o.source }; });
     }
     var typed = '';
     p.steps.forEach(function (s) {
-      if (s[0] === 'type') { typed = s[1]; if (p.target === 'Notes') { desk.notes.push(typed); if (!reel) save('notes', desk.notes); } }
+      if (s[0] === 'type') { typed = s[1]; if (p.target === 'Notes') { desk.notes.push(typed); save('notes', desk.notes); } }
     });
     var shown = p.target === 'Calculator' && typed ? S.util.calculate(typed) : typed;
-    if (p.target === 'Notes') TOOLS.open_app('Notes');
-    else win(p.target, p.target, function (b) { b.appendChild(el('div', 'win-row', shown || p.target)); });
+    if (p.target === 'Notes') D.open('Notes'); else D.card(p.target, shown || 'Done.');
     return pause().then(function () { return { calls: [call], text: (shown ? (p.target === 'Calculator' ? shown : 'Typed "' + shown + '" into ' + p.target + '.') : 'Done in ' + p.target + '.') + ' On your computer I show the steps first and wait for your yes.' }; });
   }
 
   function runTool(tool, arg) {
-    var no = missing(tool);
-    if (no) return Promise.resolve({ call: tool, text: no });
     narrate(tool, arg);
     var call = tool + '(' + String(arg == null ? '' : arg).trim() + ')';  // as her apps show it
     return Promise.resolve(TOOLS[tool](arg)).then(function (out) {
@@ -845,7 +781,7 @@
       return S.route(p.replace(/^(?:tell me|show me|give me|read me)\s+(?:my |the )?/i, ''));
     });
     if (parts.length < 2 || !parts.every(function (r) { return r && r.tool; }))
-      return Promise.resolve({ calls: [], text: 'That one takes my multi-step head, a 1.7B model that only runs on the Mac. One step at a time works here.' });
+      return lookup(q);   // not steps after all ("play it cool", "make the dog bigger"): she answers it like anything else
     var calls = [], last = '';
     return parts.reduce(function (chain, r) {
       return chain.then(function () { return runTool(r.tool, r.arg); }).then(function (o) { calls.push(o.call); last = o.text; });
@@ -862,6 +798,12 @@
   // history to rebuild "again for X" from, so it only repeats the last real demo command outright.
   var AGAIN = /^(?:again|do (?:that|it) again|one more time|repeat that|same again|once more)$/i;
 
+  // said to her, not to the desktop: "start over" opens no app and "say something nice" is not read out word for word
+  var HERS = /^(?:say something(?: \w+)?|make me (?:laugh|smile)|cheer me up|open up(?: to me)?|start over)$/i;
+  // "take a photo of a fox", "make me a wide picture of the sea", "draw a fox as a sketch": what to picture, in the person's own words, or ''
+  var PICTURE = /^(?:(?:paint|repaint|draw|imagine|sketch|illustrate)(?: me| us)? |(?:generate|make|create|take|show|give|get|do)(?: me| us)? (?=(?:an? |the |some |another )?(?:[\w-]+ ){0,3}(?:image|picture|painting|drawing|photo|photograph|pic|portrait|illustration)s? of ))(.+)$/i;
+  function picture(plain) { var m = PICTURE.exec(plain); return m ? m[1].trim() : ''; }
+
   function answer(q) {
     var bareQ = S.bare(q);
     if (AGAIN.test(bareQ))
@@ -869,8 +811,9 @@
     if (FEEDBACK_UP.test(bareQ) || FEEDBACK_DOWN.test(bareQ) || FEEDBACK_CORRECTION.test(bareQ) || FEEDBACK_SUMMARY.test(bareQ))
       return Promise.resolve({ text: "On her real Mac that rating is saved locally so she learns from it." });
     lastCommand = q;
-    var sys = /^(?:show me|switch to|try|be on|go to)(?: you on| yourself on| the)? (mac|windows|linux|joshua tree)$/i.exec(bareQ);
-    if (sys) return Promise.resolve({ calls: [], text: setSystem(sys[1].toLowerCase() === 'joshua tree' ? 'jt' : sys[1].toLowerCase()) });
+    if (HERS.test(bareQ)) return lookup(q);
+    if (/^(?:show me|switch to|try|be on)(?: you on| yourself on| the)? (?:mac|windows|linux|joshua tree)$/i.test(bareQ))
+      return Promise.resolve({ calls: [], text: 'This page is no system in particular. On your own computer I run on Mac, Windows, Linux and Joshua Tree.' });
     // Spanish, French, German, Portuguese, Italian: the English command it means, then the same road, and a reply in that language
     var spoken = !S.route(q) && !S.exact(q) && L.english(q);
     if (spoken) {
@@ -883,15 +826,17 @@
     var p1 = N.plan(q, appOf);
     if (p1) return navigate(p1);
     var exact = S.exact(q);
-    if (exact) return Promise.resolve({ text: exact });
+    if (exact) return Promise.resolve({ text: exact, big: true });
     // bare() strips "can you", "please" and the rest, the same as every other command
-    var plain = S.bare(q), paintMatch = /^(?:paint|repaint|draw|imagine|sketch|illustrate|(?:generate|make|create)(?: me)?(?: an?)?(?: image| picture| painting| drawing| photo) of)\b/i.exec(plain);
-    if (paintMatch) return runTool('paint', plain.slice(paintMatch[0].length)).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
+    var pic = picture(S.bare(q));
+    if (pic) return runTool('paint', pic).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
     var steps = S.chain(q);
     if (steps) return steps.reduce(function (chain, r) {
       return chain.then(function (acc) { return runTool(r.tool, r.arg).then(function (o) { acc.calls.push(o.call); acc.text.push(o.text); return acc; }); });
     }, Promise.resolve({ calls: [], text: [] })).then(function (a) { return { calls: a.calls, text: a.text.join('\n') }; });
     var r = S.pageRoute(q, names()) || S.route(q);
+    if (r && r.tool === 'edit_last_draft') return lookup(q);   // "make it night time", "make it shorter": she knows what it is, from the turns before
+    if (r && r.tool === 'open_url' && also(r.arg)) r = { tool: 'open_app', arg: r.arg };   // "open file explorer" is an app, not a site
     if (r && r.tool) return runTool(r.tool, r.arg).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
     if (r && r.agent) return agent(q);
     for (var i = 0; i < SMALLTALK.length; i++) if (SMALLTALK[i][0].test(q.trim())) return Promise.resolve({ text: SMALLTALK[i][1] });
@@ -899,25 +844,37 @@
       var known = fromFaq(q);
       if (known) return Promise.resolve({ text: known, source: 'From the project FAQ' });
     }
-    // No rule matched. If it does not read like a question, a model gets to pick a tool, and the pick has to pass the guard.
-    var plain = S.bare(q);
-    var asking = /\?$/.test(q.trim()) || /^(?:who|what|why|when|where|which|how|is|are|was|were|does|do|did|tell me about|explain|describe|define)\b/i.test(plain);
-    if (!asking) {
-      return fetch('/api/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, sections: names() }) })
-        .then(function (res) { return res.json(); })
-        .then(function (p) {
-          if (p && p.tool && TOOLS[p.tool] && S.sound(p.tool, p.arg, q, names()))
-            return runTool(p.tool, String(p.arg || '')).then(function (o) { return { calls: ['no rule for that, so a model picked:', o.call], text: o.text, node: o.node }; });
-          return lookup(q);
-        }).catch(function () { return lookup(q); });
-    }
+    // No rule matched: talk. She answers, looks it up, or names something to do, and only then does a model pick a tool.
     return lookup(q);
   }
 
-  function lookup(q) {
-    return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q }) })
+  // "make it night time" comes back as "draw a red fox in the snow at night": the rules get it first, then the picker, whose pick has to pass the guard.
+  function act(cmd, q) {
+    var r = S.pageRoute(cmd, names()) || S.route(cmd), pic = picture(S.bare(cmd));
+    if (pic) return runTool('paint', pic).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
+    if (r && r.tool) return runTool(r.tool, r.arg).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
+    return fetch('/api/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: cmd, sections: names() }) })
       .then(function (res) { return res.json(); })
-      .then(function (d) { return { text: d.answer, source: d.source ? d.source + (d.read ? ', read by the 70B stand-in' : '') : '' }; })
+      .then(function (p) {
+        if (p && p.tool && TOOLS[p.tool] && S.sound(p.tool, p.arg, cmd, names()))
+          return runTool(p.tool, String(p.arg || '')).then(function (o) { return { calls: ['no rule for that, so a model picked:', o.call], text: o.text, node: o.node }; });
+        return { text: "I can't do that one on this page. On your own computer I might." };
+      }).catch(function () { return { text: "I couldn't reach my tools just now." }; });
+  }
+
+  // What was said on this page, so "how old is he" has a he. It lives here, goes with the next message, and is gone when the page closes.
+  var turns = [];
+  function said(q, text) {
+    turns.push({ role: 'user', content: q }, { role: 'assistant', content: String(text || '').slice(0, 600) });
+    turns = turns.slice(-12);
+  }
+  function lookup(q, handsUsed) {
+    return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, turns: turns, hands: !handsUsed }) })
+      .then(function (res) { return res.json(); })
+      .then(function (d) {
+        if (d.do && !handsUsed) return act(d.do, q);
+        return { text: d.answer, source: d.source ? d.source + (d.read ? ', read by the 70B stand-in' : '') : '' };
+      })
       .catch(function () { return { text: "I couldn't reach my lookup just now." }; });
   }
 
@@ -937,18 +894,35 @@
     if (pending) queued.firstChild.textContent = 'Queued: ' + pending.q;
   }
 
+  // what goes on the display when a tool has no picture of its own: the code she wrote, or what she found, big.
+  // Talk stays in the chat, and so does anything about the page, the sound or the display itself
+  var QUIET = /^(?:set_volume|music|say|screenshot|current_tab|clipboard|open_app|open_url|paint|draw)$/;
+  function screen(q, a) {
+    var text = a.text || '', call = (a.calls || []).slice(-1)[0] || '', tool = call.split('(')[0], fence = /```([\w+-]*)\n([\s\S]*?)(?:```|$)/.exec(text);
+    if (fence) return D.code(fence[2].replace(/\n$/, ''), fence[1]);
+    if (/^\s*(?:def|function|class|import|from|const|let|var|func|#include|public|int main)\b.*[({:;]/.test(text) || /^#include/.test(text)) return D.code(text);   // code sent without a fence
+    if (!text || PAGE[tool] || QUIET.test(tool) || !(call || a.source || a.big)) return;
+    D.card(q, text, a.source);
+  }
+
   function send(question, done) {
     var q = (question || input.value).trim().slice(0, 200);
     if (!q) return;
     // She is still answering: don't drop what was typed, hold it and send it the moment she's free.
     if (busy) { pending = { q: q, done: done }; input.value = ''; showQueued(); return; }
-    busy = true;
+    busy = true; Stage.yours(); Stage.busy(true);
     input.value = '';
     addUser(q);
     var finish = function () {
-      busy = false; rush = false; paintBar(); if (done) done();
+      busy = false; Stage.busy(false); rush = false; paintBar(); if (done) done();
       if (pending) { var p = pending; pending = null; showQueued(); send(p.q, p.done); }
     };
+    var built = !isLive && BUILT.filter(function (b) { return b[0].test(q); })[0];
+    if (built) {   // one of the programs in the film: show the recording, and say plainly what it is
+      D.film('reel/code/' + built[1] + '.mp4', built[2], 'A recording from samantha code. A big hosted model wrote this one.');
+      said(q, built[3]);
+      return say(null, ['samantha code'], built[3], null, finish);
+    }
     if (isLive) {
       fetch(LOCAL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'samantha', messages: [{ role: 'user', content: q }] }) })
         .then(function (r) { return r.json(); })
@@ -956,72 +930,55 @@
         .catch(function (e) { say(null, [], 'Error: ' + e, null, finish); });
       return;
     }
-    answer(q).then(function (a) { say(null, a.calls, a.text || '', { node: a.node, source: a.source }, finish); });
+    var seen = D.views();
+    answer(q).then(function (a) { said(q, a.text); if (D.views() === seen) screen(q, a); say(null, a.calls, a.text || '', { node: a.node, source: a.source }, finish); });
   }
 
-  // No theme commands and no barrel roll in the reel: moving a visitor's whole page unasked reads as a bug.
-  // ---- idle reel: if nobody types, she shows what she does. Silent, and it stops the moment you touch anything ----
-  var REEL = [
-    // one of each thing she does, in the order that shows most first: a website, a language, a picture, a system, then the rest
+  // The programs in the hero film (web/reel/code, recorded with trailer/film/terminal.py): asked for here, the recording
+  // plays on her display. [what the request looks like, the clip, the window's title, what she says]. docs/BUILT.md has each
+  // request word for word, how long it took and the code she wrote.
+  var BUILT = [
+    [/firework/i, '1-go', 'Fireworks, in Go', 'Fireworks over a city, written in Go. Two requests, two and a half minutes.'],
+    [/mountain.*\bin c\b|\bin c\b.*mountain/i, '2-c', 'Sunrise flight, in C', 'A flight over mountains at sunrise, in one file of C. Two requests, six and a half minutes.'],
+    [/dungeon.*\bawk\b|\bawk\b.*dungeon/i, '3-awk', 'A dungeon, in awk', 'A dungeon to walk through, in awk, a tool made for text files. Two requests, five and a half minutes.'],
+    [/\bglim\b|(invent|make up|your own) .*language/i, '4-glim', 'Glim, a new language', 'A language called Glim, its compiler in Rust, and this ray tracer written in Glim. Two requests, eleven minutes.'],
+    [/nand/i, '5-nand', 'A computer from NAND gates', 'A small computer made of 2,734 NAND gates. Its own program paints the picture on the left. Four requests, thirteen minutes.']
+  ];
+
+  // what the box offers as you type, the things that show most first. Nothing here moves the visitor's page
+  var OFFER = [
     'open wikipedia, search for alan turing and tell me when he was born',
-    'abre la calculadora', 'draw a lighthouse at dusk',
-    'show me windows', 'in notes, type buy milk', 'take a screenshot', 'quelle heure est-il à Londres',
-    'show me linux', 'play some music', 'open wikipedia, search for enigma machine, click rotor and read it', 'wie ist das Wetter in Berlin',
-    'show me joshua tree', 'open weather', 'what is 17*23',
-    'show me mac', 'remind me to call mom tomorrow at 9', 'show me the files in ~/Documents', 'set a timer for 1 minute', 'set the volume to 40',
+    'abre es.wikipedia.org', 'draw a lighthouse at dusk',
+    'in notes, type buy milk', 'take a screenshot', 'quelle heure est-il à Londres',
+    'play some music', 'open wikipedia, search for enigma machine, click rotor and read it', 'wie ist das Wetter in Berlin',
+    'what is 17*23',
+    'remind me to call mom tomorrow at 9', 'show me the files in ~/Documents', 'set a timer for 1 minute', 'set the volume to 40',
     'make me a logo for a surf school', 'paint the mona lisa', 'write a python function that reverses a string',
     'abre wikipedia.org, busca Ada Lovelace y lee la página', 'who painted the mona lisa', 'translate hello to french', "what's the weather in tokyo",
     'convert 72 f to c', 'is 91 prime', 'make a password', 'morse code sos', 'boot joshua tree', 'draw a fox in the snow', 'que horas são em Tóquio',
-    'write a JavaScript function that debounces another function', 'paint the eniac', 'grayscale cat.png'];  // no scrolling or page resets in the reel: it yanked the page out from under a visitor
-  // more phrasings for the input's autocomplete only. The reel stays short.
+    'write a JavaScript function that debounces another function', 'paint the eniac', 'grayscale cat.png'];
   var MORE = ['open textedit and type hello from Samantha', 'in calculator, type 17*23', 'convert 5 miles to km', 'what is on my clipboard', 'define serendipity', 'uptime', 'what apps are running', 'word count of the quick brown fox', 'scroll to the questions', 'reset the page', 'boot joshua tree', 'what did joshua tree say', 'type ls into joshua tree and press enter', 'screenshot joshua tree', 'what is joshua tree showing', 'stop joshua tree', 'what are my reminders', 'search notes for eggs', 'what apps are running', 'turn on dark mode', 'git status', 'recent commits', 'take a note pick up milk', 'set a timer for 1 minute', 'open chrome and go to github.com', 'change the title to Hello there', 'draw a robot reading a book', 'draw a sailboat on a calm lake', 'imagine a city on the moon', 'do a barrel roll', 'tip on 45', 'roman numerals for 2026', 'sha256 of turing', 'base64 encode hello', 'morse sos', 'flip a coin', 'generate a strong password',
               'make a uuid', 'random number between 1 and 100', 'count words in the quick brown fox', 'reverse the text hello', 'what day is it',
               'convert 5 km to miles', 'calculate 15% of 80', 'factor 84', 'time in london', 'days until halloween', 'how much disk space do i have', 'edit notes.md: make it shorter', 'write a python script that prints the date to today.py'];
-  var reelAt = 0;
-  function stopReel() { reel = false; clearTimeout(reelTimer); clearTimeout(idleTimer); }
-  function nextReel() {
-    if (!reel) return;
-    var q = REEL[reelAt++ % REEL.length], i = 0;
-    (function typeIn() {
-      if (!reel) { input.value = ''; return; }
-      input.value = q.slice(0, ++i);
-      if (i < q.length) return void (reelTimer = setTimeout(typeIn, 40));
-      reelTimer = setTimeout(function () { if (reel) send(q, function () { reelTimer = setTimeout(nextReel, 2600); }); }, 400);
-    })();
-  }
-  function idle() {
-    stopReel();
-    if (reduceMotion || isLive || document.hidden) return;
-    idleTimer = setTimeout(function () { if (busy) return idle(); reel = true; desk.playing = false; nextReel(); }, Date.now() - lastUser < 90000 ? 30000 : reelAt ? 6000 : 500);  // a visitor's own drawing stays 30 seconds
-  }
 
   function startDemo() {
-    statusEl.textContent = 'Live demo. Bigger models on Cloudflare stand in for the small ones that run on your computer.';
-    say(null, [], "I'm Samantha. Ask me something, or tell me to use the computer up there. Any of six languages works.");
-    // No buttons. The reel shows what she does, and the same lines feed the input's native autocomplete.
+    statusEl.textContent = 'Live demo. Bigger models on Cloudflare stand in for the small ones that run on your computer.'; original.narr = statusEl.textContent;
+    say(null, [], "Ask me anything, in any of six languages. What I do shows on the display.");
     var suggest = $('chat-suggest');
-    REEL.concat(MORE).forEach(function (q) { var o = document.createElement('option'); o.value = q; suggest.appendChild(o); });
+    OFFER.concat(MORE).forEach(function (q) { var o = document.createElement('option'); o.value = q; suggest.appendChild(o); });
     fetch('faq.json').then(function (r) { return r.json(); }).then(function (f) { faq = f; }).catch(function () {});
-    idle();
   }
 
-  $('chat-send').addEventListener('click', function () { lastUser = Date.now(); stopReel(); send(null, idle); });
-  input.addEventListener('keydown', function (e) {
-    stopReel();
-    if (e.key === 'Enter') { e.preventDefault(); lastUser = Date.now(); send(null, idle); }
-  });
-  // Only a tap inside the demo takes over, never a scroll: on iPhone a thumb scrolling the page lands on the demo,
-  // and touchstart/pointerdown fired on that and killed the reel. A click only fires on a real tap. Scrolling never pauses it.
-  document.querySelectorAll('[data-system]').forEach(function (b) { b.addEventListener('click', function () { lastUser = Date.now(); stopReel(); send('show me ' + SYSTEMS[b.dataset.system][0].toLowerCase(), idle); }); });
-  // the examples further down the page: a tap says one to her, in the demo
+  $('chat-send').addEventListener('click', function () { lastUser = Date.now(); send(); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); lastUser = Date.now(); send(); } });
+  // the examples further down the page: a tap says one to her, up in the hero
   document.querySelectorAll('[data-say]').forEach(function (b) {
-    b.addEventListener('click', function () { lastUser = Date.now(); stopReel(); go($('try')); if (os !== 'mac') setSystem('mac'); send(b.dataset.say, idle); });
+    b.addEventListener('click', function () { lastUser = Date.now(); go($('try')); send(b.dataset.say); });
   });
-  var demoBox = $('demo');
-  function takeOver() { if (reel) { stopReel(); input.value = ''; } idle(); }
-  demoBox.addEventListener('click', takeOver);
-  input.addEventListener('focus', takeOver);
-  document.addEventListener('visibilitychange', idle);
+  // you clicked the film itself: something to do is waiting, and the cursor is in her box
+  $('try').addEventListener('samantha:hello', function (e) {
+    if (e.detail.focus) input.focus({ preventScroll: true });
+  });
 
   // ---- borrowed from Joshua Tree's landing: sections ease in on scroll, and the demo can fill the screen ----
   (function () {
@@ -1033,7 +990,7 @@
       }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
       secs.forEach(function (s) { s.classList.add('reveal'); io.observe(s); });
     }
-    var btn = $('demo-full'), card = btn && btn.closest('.card');
+    var btn = $('demo-full'), card = btn && btn.closest('.hero');
     function setFull(on) {
       card.classList.toggle('full', on); document.documentElement.classList.toggle('noscroll', on);
       btn.textContent = on ? 'Exit full screen' : 'Full screen'; btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1045,6 +1002,8 @@
     }
   })();
 
+  K.tracks = TRACKS; K.dirs = DIRS;
+  D = window.SamanthaDisplay(K);
   paintBar();
   // Joshua's own Mac runs the real thing on a local port. Only look for it when asked (?local) or when the page itself is
   // local: probing localhost from a public page shows every visitor a connection error, or a permission prompt in newer Chrome.
@@ -1053,7 +1012,7 @@
     .then(function (r) {
       if (!r.ok) return startDemo();
       isLive = true;
-      $('desk').style.display = 'none';
+      document.querySelector('.computer').classList.add('live'); Stage.live();
       statusEl.textContent = 'Live, talking to Samantha on this Mac';
       say(null, [], "I'm Samantha. Live on this Mac. Ask me anything.");
     }).catch(startDemo);

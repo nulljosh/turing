@@ -1,5 +1,5 @@
 """Modernizes web/badge.svg a little at every minor version, without ever redrawing her: same woman, same oval
-frame, same SAMANTHA/TURING ribbons, one small motif richer each time. art/badge-source.svg is the frozen original
+frame, same SAMANTHA/TURING ribbons, one small motif richer each time. brand/art/badge-source.svg is the frozen original
 (an AI-drawn copperplate engraving, hand-traced to one potrace path); modernize(step) always rebuilds from that
 source, never the previous output, so nothing compounds. It rasterizes the source high-resolution, applies a
 draws every motif up to the step (MOTIFS: each minor adds a little more sky around her, constellations and
@@ -15,10 +15,10 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCE_SVG = os.path.join(HERE, "art", "badge-source.svg")
+SOURCE_SVG = os.path.join(HERE, "brand", "art", "badge-source.svg")
 OUTPUT_SVG = os.path.join(HERE, "web", "badge.svg")
 OUTPUT_PNG = os.path.join(HERE, "web", "badge-preview.png")
-OCR_SCRIPT = os.path.join(HERE, "swift", "ocr.swift")
+OCR_SCRIPT = os.path.join(HERE, "gui", "helpers", "ocr.swift")
 ARIA_LABEL = "Samantha’s mark, drawn by her"  # matches the original file byte for byte, curly apostrophe
 RES = 2048  # rasterize-and-retrace resolution; at 1024 Vision OCR misses SAMANTHA and the gate fails
 PREVIEW_SIZE = 512
@@ -35,7 +35,7 @@ def _run(argv, timeout=90):
 
 
 def freeze_source():
-    """Copy the current web/badge.svg to art/badge-source.svg once, if it is not there yet. The source is never
+    """Copy the current web/badge.svg to brand/art/badge-source.svg once, if it is not there yet. The source is never
     touched again after this: every modernize() call rebuilds from it fresh, so nothing ever compounds."""
     if os.path.exists(SOURCE_SVG):
         return False
@@ -226,12 +226,12 @@ def _edit1(a, b):
 
 
 def words_read(png):
-    """The OCR gate: read the preview with swift/ocr.swift and check SAMANTHA and TURING both come back
+    """The OCR gate: read the preview with gui/helpers/ocr.swift and check SAMANTHA and TURING both come back
     (case-insensitive, as separate tokens, one OCR edit off still counts, see _edit1). Skips clean, rather than
     failing, when swift or the ocr script are missing (CI's ubuntu box). Reads a temporary copy upscaled and
     flattened onto white at tracing resolution, where Vision does best; never replaces the shipped preview."""
     if not shutil.which("swift") or not os.path.exists(OCR_SCRIPT):
-        return True, "OCR unavailable here (no swift/ocr.swift); skipped, not a failure"
+        return True, "OCR unavailable here (no gui/helpers/ocr.swift); skipped, not a failure"
     if not shutil.which("magick"):
         return True, "magick unavailable here; skipped, not a failure"
     fd, big = tempfile.mkstemp(suffix=".png")
@@ -269,12 +269,12 @@ def _ink_sane(preview_png, source_share):
 
 
 def modernize(step):
-    """Rebuild web/badge.svg and web/badge-preview.png from art/badge-source.svg at the given step, always from
+    """Rebuild web/badge.svg and web/badge-preview.png from brand/art/badge-source.svg at the given step, always from
     the frozen source, never from a previous output. Returns (ok, message): ok is False only when a build step
     itself failed (missing magick/potrace, a bad trace); it does not run the gate, callers do that separately."""
     freeze_source()
     if not os.path.exists(SOURCE_SVG):
-        return False, "no art/badge-source.svg and no web/badge.svg to freeze from"
+        return False, "no brand/art/badge-source.svg and no web/badge.svg to freeze from"
     if not shutil.which("magick") or not shutil.which("potrace"):
         return False, "magick or potrace not on PATH"
 
@@ -353,7 +353,7 @@ def build_and_gate(version):
 
 
 def _source_preview():
-    """A throwaway 512px render of art/badge-source.svg, just to measure its ink share for the gate's sanity
+    """A throwaway 512px render of brand/art/badge-source.svg, just to measure its ink share for the gate's sanity
     check. Returns a temp file path that may not exist if the render failed; caller removes it either way."""
     fd, png = tempfile.mkstemp(suffix=".png")
     os.close(fd)

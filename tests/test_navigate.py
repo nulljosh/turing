@@ -30,6 +30,7 @@ SAYS = [
     ("open example.com and search for salt and pepper", ("web", "https://example.com"), [("search", "salt and pepper")]),
     ("open textedit, click File then click New and type hello, world", ("app", "TextEdit"), [("click", "File"), ("click", "New"), ("type", "hello, world", "")]),
     ('open example.com and type "hi, there and then" in message', ("web", "https://example.com"), [("type", "hi, there and then", "message")]),
+    ("open wikipedia, search for Alan Turing and tell me when he was born", ("web", "https://www.wikipedia.org"), [("search", "Alan Turing"), ("find", "when he was born")]),
     ("open hacker news, click the first link, scroll down and go back", ("web", "https://news.ycombinator.com"), [("click", "first link"), ("scroll", "down"), ("back",)]),
     ("open chrome, go to example.com and click Learn more", ("web", "https://example.com"), [("click", "Learn more")]),
     ("find the opening hours on moa.ubc.ca", ("web", "https://moa.ubc.ca"), [("find", "the opening hours")]),
@@ -125,7 +126,7 @@ class Apps(unittest.TestCase):
         ran, asked = [], []
 
         def helper(*args):
-            """Answer like swift/hands.swift."""
+            """Answer like gui/helpers/hands.swift."""
             if args[0] == "list":
                 return self.LIST
             ran.append(args)

@@ -110,7 +110,7 @@ def main(force=None, again=False):
     want = force or planned
     done = pushed_on(lines, date.isoformat())
     print(f"{date} is {planned}'s day" + (f" (swapped with {today_track(date)})" if planned != today_track(date) else "") + (f", {force} forced" if force else "") + (f"; pushed today: {', '.join(sorted(done))}" if done else ""))
-    for name in ("picker", "practice", "coder", "agent"):
+    for name in ("picker", "practice", "coder", "agent", "talk"):
         if run(name, may_push(name, want, done, again), again and name == force):
             lines.append(f"{date.isoformat()} {name}")
             if name == "picker":
