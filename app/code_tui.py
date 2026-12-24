@@ -24,7 +24,7 @@ import code_agent  # noqa: E402
 import code_cli  # noqa: E402
 import code_cloud  # noqa: E402
 
-TEAL, PINK, GREEN, RED, DIM, BOLD = "38;5;37", "38;5;168", "38;5;71", "38;5;167", "2", "1"
+BLUE, ORANGE, GREEN, RED, DIM, BOLD = "38;5;75", "38;5;208", "38;5;71", "38;5;167", "2", "1"  # the site's blue and orange, bright enough for a dark terminal
 SHOW_ROWS = 14  # lines of a program's output shown
 DOING = {"list_files": "List", "search": "Search", "read_file": "Read", "edit_file": "Edit", "write_file": "Write", "run": "Run"}
 HELP = """Ask for anything in plain words. She reads, changes and runs things here, and asks before each change or command.
@@ -69,7 +69,7 @@ class Screen:
             """Redraw the line a few times a second until told to stop."""
             began = time.time()
             for frame in itertools.cycle("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"):
-                self.out.write(f"\r{self.paint(frame, TEAL)} {self.paint(f'{label} {int(time.time() - began)}s', DIM)}")
+                self.out.write(f"\r{self.paint(frame, BLUE)} {self.paint(f'{label} {int(time.time() - began)}s', DIM)}")
                 self.out.flush()
                 if stop.wait(0.1):
                     break
@@ -96,10 +96,10 @@ class Screen:
             return  # no blank lines before her first word
         self.spoke = True
         if self.code:
-            return self.w(self.paint("  " + text, TEAL) + "\n")
+            return self.w(self.paint("  " + text, BLUE) + "\n")
         text = re.sub(r"^#{1,6} +(.*)$", lambda m: self.paint(m[1], BOLD), text)
         text = re.sub(r"\*\*([^*\n]+)\*\*", lambda m: self.paint(m[1], BOLD), text)
-        self.w(re.sub(r"`([^`\n]+)`", lambda m: self.paint(m[1], TEAL), text) + "\n")
+        self.w(re.sub(r"`([^`\n]+)`", lambda m: self.paint(m[1], BLUE), text) + "\n")
 
     def feed(self, piece):
         """A piece of her answer as it arrives; whole lines are drawn at once."""
@@ -120,7 +120,7 @@ class Screen:
         self.done()
         if text.startswith("--- a/") or text.startswith("--- /dev/null"):
             for row in text.rstrip("\n").split("\n"):
-                style = (BOLD,) if row.startswith(("---", "+++")) else (TEAL,) if row.startswith("@@") else (GREEN,) if row.startswith("+") else (RED,) if row.startswith("-") else (DIM,)
+                style = (BOLD,) if row.startswith(("---", "+++")) else (BLUE,) if row.startswith("@@") else (GREEN,) if row.startswith("+") else (RED,) if row.startswith("-") else (DIM,)
                 self.w("  " + self.paint(row, *style) + "\n")
         else:
             self.feed(text + "\n")
@@ -134,7 +134,7 @@ class Screen:
             rows = body.rstrip("\n").split("\n") if body.strip() else []
             rows = ([f"({len(rows) - SHOW_ROWS} lines above)"] if len(rows) > SHOW_ROWS else []) + rows[-SHOW_ROWS:]
             return self.w("".join(self.paint("  " + row[:300], DIM) + "\n" for row in rows + [head]))
-        self.w(f"{self.paint('●', TEAL)} {self.paint(DOING.get(name, name), BOLD)} {detail}\n")
+        self.w(f"{self.paint('●', BLUE)} {self.paint(DOING.get(name, name), BOLD)} {detail}\n")
 
     def read_key(self):
         """One key from the keyboard, or a whole line where there is no terminal."""
@@ -158,7 +158,7 @@ class Screen:
         if self.yes or (write and self.every_write) or (run in self.every_run):
             return True
         more = "  a yes to every change this session" if write else "  a always for this command" if run else ""
-        self.w(f"  {self.paint(question, PINK)}  {self.paint('y yes  n no' + more, DIM)} ")
+        self.w(f"  {self.paint(question, ORANGE)}  {self.paint('y yes  n no' + more, DIM)} ")
         key = self.key()
         self.w({"y": "yes", "a": "always"}.get(key, "no") + "\n")
         if key == "a" and write:
@@ -269,7 +269,7 @@ class Desk:
             s.w(s.paint("Stopped. The conversation is kept.", DIM) + "\n")
         except code_cloud.CloudError as e:
             s.done()
-            s.w(s.paint(str(e), PINK) + "\n")
+            s.w(s.paint(str(e), ORANGE) + "\n")
 
     def paint_cost(self):
         """The dim line under a finished turn."""
@@ -335,10 +335,10 @@ def main(argv=None):
             version = " " + f.read().strip()
     except OSError:
         pass
-    bar = screen.paint("▌", TEAL)
+    bar = screen.paint("▌", BLUE)
     screen.w(f"\n{bar} {screen.paint('Samantha code', BOLD)}{screen.paint(version, DIM)}\n{bar} {root.replace(home, '~', 1)}, {len(desk.session.files)} files\n"
              f"{bar} {desk.who()}\n{bar} {screen.paint('/help for commands. Ctrl-C stops her, Ctrl-D leaves.', DIM)}\n")
-    prompt = "\n\001\033[38;5;168m\002>\001\033[0m\002 " if screen.color else "\n> "
+    prompt = "\n\001\033[38;5;208m\002>\001\033[0m\002 " if screen.color else "\n> "
     while True:
         try:
             line = read_request(prompt)
