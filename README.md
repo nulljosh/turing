@@ -33,7 +33,7 @@ A small, private AI that lives on your computer and does things for you. You cal
 
 **Android:** [download the app](https://github.com/nulljosh/turing/releases/download/android-app/Samantha.apk), open it on your phone and allow the install.
 
-**iPhone:** build it from `ios/` with Xcode. Not on the App Store yet.
+**iPhone:** waiting for Apple's review. Until then, build it from `ios/` with Xcode.
 
 **From source:** `python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt && ./.venv/bin/python app/chat.py`
 
