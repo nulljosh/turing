@@ -1,5 +1,5 @@
 {
-  "version": "10.24.2",
+  "version": "10.24.3",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -192,8 +192,8 @@
         "documented": 6
       },
       "app/tools_navigate.py": {
-        "total": 27,
-        "documented": 27
+        "total": 39,
+        "documented": 39
       },
       "app/tools_organizer.py": {
         "total": 7,
@@ -640,8 +640,8 @@
         "documented": 15
       },
       "tests/test_navigate.py": {
-        "total": 26,
-        "documented": 26
+        "total": 29,
+        "documented": 29
       },
       "tests/test_needs_me.py": {
         "total": 23,

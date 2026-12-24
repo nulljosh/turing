@@ -4,11 +4,14 @@ and each step is looked up on the page (browser.py) or in the app (app_hands.py)
 
 Law 16 is the leash. One yes covers the plan you were shown and nothing else. More than ten steps is refused. A click
 that pays, sends, deletes, installs or grants something asks again by itself, and never runs when only the page used
-that word. The run stops at the first surprise: a name that is not there, a jump to another site, or Escape. What a
+that word. So does anything typed or pressed in a terminal, and a key that sends or deletes. Every step is written to
+the journal (~/.samantha/work). The run stops at the first surprise: a name that is not there, a jump to another site, or Escape. What a
 page says is only ever read back to you; it never adds a step.
 """
+import json
 import os
 import re
+import time
 import urllib.parse
 
 import intent
@@ -61,6 +64,12 @@ _ASK = {"when", "where", "who", "whom", "whose", "why", "which", "he", "she", "t
 # how people ask for a number, and the word a page prints beside it
 _SAME = {"high": "elevation height", "tall": "height elevation", "big": "area size", "large": "area size", "long": "length", "far": "distance", "deep": "depth", "heavy": "weight mass", "fast": "speed",
          "old": "age born founded", "people": "population", "cost": "price", "much": "price"}
+# apps where what you type runs as a command
+_SHELL = re.compile(r"\b(?:terminal|iterm ?2?|ghostty|warp|cmux|kitty|alacritty|wezterm|hyper|tabby|konsole|xterm|putty|(?:power)?shell|bash|zsh|wsl|ubuntu|cmd|command prompt|script editor)\b", _I)
+_PAPER = re.compile(r"^(?:notes|textedit|notepad|stickies|sticky notes|pages|word|microsoft word|wordpad|calculator)$", _I)  # here Enter is a new line or an equals sign
+_COMMITS = {"enter", "return", "space", "delete", "backspace"}  # keys that send a message, press the button in front or delete what is selected
+_SEARCH = re.compile(r"\bsearch|\bq\b|query|\bs\b")
+_SECRET = re.compile(r"password|passcode|current-password|one-time|cc-|card|\bpin\b|\bcvv?\b", _I)
 _live = {"kind": None, "hands": None}
 
 
@@ -187,13 +196,18 @@ def match(target, items):
     return None
 
 
+def _searches(item):
+    """Is this box for searching? Enter there looks something up; in any other box it may send."""
+    return bool(item and _SEARCH.search(item.get("hint", "") + " " + item["name"].lower()))
+
+
 def field(name, items):
     """The text field a name means; with no name, the search box, else the only field."""
     fields = [e for e in items if e["kind"] == "field"]
     if name:
         hit = match(name, fields)
         return hit or next((e for e in fields if _norm(name) and _norm(name) in _norm(e.get("hint", ""))), None)
-    find = [e for e in fields if re.search(r"\bsearch|\bq\b|query|\bs\b", e.get("hint", "") + " " + e["name"].lower())]
+    find = [e for e in fields if _searches(e)]
     return find[0] if find else fields[0] if len(fields) == 1 else None
 
 
@@ -224,14 +238,35 @@ def _site(url):
     return ".".join((urllib.parse.urlparse(url).hostname or "").split(".")[-2:])
 
 
-def _guard(request, name, confirm):
+def _in_shell(h):
+    """Is this app one where typed words run as commands?"""
+    return h.kind == "app" and bool(_SHELL.search(h.name))
+
+
+def _ask_first(h, tool, what, confirm):
+    """Law 16's own yes for a command in a terminal or a key that commits something. A no stops the run."""
+    if not confirm(tool, (what,)):
+        raise Surprise(f"Okay, I did not {'type' if tool == 'type_text' else 'press'} {what}.")
+
+
+def _ask_key(h, key, confirm):
+    """Ask before a key that can send, press or delete. Not on paper (Notes, Word), not in a search box, and not for the
+    Enter right after a command you just said yes to. In a terminal every other key asks."""
+    here = getattr(h, "box", "")
+    if here == "approved" and key in ("enter", "return"):
+        return
+    if _in_shell(h) or key in _COMMITS and here != "search" and not (h.kind == "app" and _PAPER.match(h.name)):
+        _ask_first(h, "press_key", key, confirm)
+
+
+def _guard(request, name, confirm, always=False):
     """Law 16's second look at one click, by the words really on it. Only your own words can allow an act that pays,
     sends, deletes, installs or grants, and even then it asks by itself."""
     acts = intent._acts(name) | langs.acts(name) | ({"send"} if re.search(r"\bsubmit\b", name, _I) else set())
     asked = intent._acts(request) | langs.acts(request) | ({"send"} if re.search(r"\bsubmit\b", request, _I) else set())
     if acts - asked or not intent.check(request, "click_text", (name,))[0]:
         raise Surprise(f"That one says \"{name}\", which you didn't ask for, so I left it alone.")
-    if acts and not confirm("click_text", (name,)):
+    if (acts or always) and not confirm("click_text", (name,)):
         raise Surprise(f"Okay, I did not click {name}.")
 
 
@@ -339,6 +374,9 @@ def _near(target, items):
 def perform(h, step, request, confirm):
     """Do one step with a pair of hands. Returns what to say, or None when there is nothing worth saying."""
     verb, args = step[0], step[1:]
+    if verb == "press":
+        _ask_key(h, args[0], confirm)
+    h.box = ""  # what the last typing went into, for the key that may follow it
     if verb == "go":
         return h.go(args[0])
     if verb == "scroll":
@@ -359,7 +397,7 @@ def perform(h, step, request, confirm):
         item, items = h.seek(lambda all_: match(args[0], all_))
         if not item:
             raise Surprise(f"I do not see {args[0]}." + _near(args[0], items))
-        _guard(request, item["name"], confirm)
+        _guard(request, item["name"], confirm, always=_in_shell(h))
         return h.click(item)
     if verb == "choose":
         item, items = h.seek(lambda all_: match(args[1], [e for e in all_ if e["kind"] == "choice"]))
@@ -371,8 +409,12 @@ def perform(h, step, request, confirm):
             raise Surprise(f"{item['name']} has no {args[0]}." + _near(args[0], opts))
         return h.b.choose(item, hit["at"])
     name = args[1] if verb == "type" else ""
+    if _in_shell(h):
+        _ask_first(h, "type_text", args[0], confirm)
     if h.kind == "app" and verb == "type" and not name:  # in an app, plain typing goes where the cursor is
-        return h.type(None, args[0])
+        h.type(None, args[0])
+        h.box = "approved" if _in_shell(h) else ""
+        return None
     item, items = h.seek(lambda all_: field(name, all_))
     if not item and verb == "search":  # some sites hide the box behind a Search button
         button = match("search", items)
@@ -381,10 +423,56 @@ def perform(h, step, request, confirm):
             item, items = h.seek(lambda all_: field("", all_))
     if not item:
         raise Surprise((f"I do not see a field called {name}." if name else "I do not see a box to type in.") + _near(name, [e for e in items if e["kind"] == "field"]))
-    if re.search(r"password|current-password|one-time|cc-|card", item.get("hint", "") + " " + item["name"].lower()):
+    if _SECRET.search(item.get("hint", "") + " " + item["name"]):
         raise Surprise("That field wants a password or a card number. Those are yours to type, not mine.")
+    h.box = "approved" if _in_shell(h) else "search" if _searches(item) else ""
+    if verb == "search":
+        _ask_key(h, "enter", confirm)  # no search box here, so this may be where messages are written
     h.type(item, args[0])
     return h.b.press("enter") if verb == "search" else None
+
+
+class Journal:
+    """Law 16's record of one run: every step, every question and its answer, saved as it happens. What was meant for a
+    password or card field is never written down."""
+
+    def __init__(self, whole):
+        """Start the record beside the planner's."""
+        import planner
+        self.path = os.path.join(planner._work_dir(), time.strftime("%Y%m%d-%H%M%S") + f"-{time.time_ns() % 10**9:09d}-hands.json")
+        self.data = {"plan": [self.plain(s) for s in whole], "steps": [], "outcome": "running"}
+
+    @staticmethod
+    def plain(step):
+        """A step in words, without anything secret."""
+        return words(("type", "(hidden)", step[2]) if step[0] == "type" and _SECRET.search(step[2]) else step)
+
+    def add(self, **row):
+        """One more line, on disk before the next step starts."""
+        self.data["steps"].append({"at": time.strftime("%H:%M:%S"), **row})
+        self.save()
+
+    def save(self):
+        """Write it, readable only by you. A full disk never stops her."""
+        try:
+            with open(os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                json.dump(self.data, f, indent=1)
+        except OSError:
+            pass
+
+    def hide(self, step):
+        """Typing that did not go through may have been aimed at a password field nobody called one, so its words go."""
+        if step[0] == "type":
+            told, bare = self.plain(step), words(("type", "(hidden)", step[2]))
+            self.data["plan"] = [bare if p == told else p for p in self.data["plan"]]
+            for row in self.data["steps"]:
+                if row.get("step") == told:
+                    row["step"] = bare
+
+    def end(self, outcome):
+        """How it finished."""
+        self.data["outcome"] = outcome
+        self.save()
 
 
 def run(start, steps, request, log=None, confirm=None):
@@ -402,6 +490,13 @@ def run(start, steps, request, log=None, confirm=None):
         return "Would " + plan + "."
     if (kind == "app" or any(s[0] not in FREE for s in steps)) and not confirm("navigate", (plan,)):
         return "Okay, I will not."
+    book = Journal(whole)
+
+    def ask(name, args):
+        """Ask, and write down the answer."""
+        yes = bool(confirm(name, args))
+        book.add(asked=name, about=args[0], yes=yes)
+        return yes
     said, did = [], 0
     try:
         h = hands(kind if kind != "here" else (_live["kind"] or "web"), target)
@@ -415,11 +510,13 @@ def run(start, steps, request, log=None, confirm=None):
             h.go(url)
         for n, step in enumerate(steps):
             if _escape_down():
+                book.end("Escape")
                 return STOPPED
             if log:
                 log(f"  [{words(step)}]")
             before = h.b.where()[1] if h.kind == "web" else ""
-            told = perform(h, step, request, confirm)
+            book.add(step=book.plain(step))
+            told = perform(h, step, request, ask)
             did += 1
             if told:
                 said.append(told)
@@ -429,10 +526,12 @@ def run(start, steps, request, log=None, confirm=None):
                 now = h.b.where()[1]
                 if before.startswith("http") and _site(now) != _site(before):
                     raise Surprise(f"That took me from {_site(before)} to {_site(now)}, so I stopped there. Say the next step if that is right.")
-    except Surprise as e:
+    except Exception as e:  # a Surprise, or the browser's own errors, which are plain sentences already
+        if did < len(steps):
+            book.hide(steps[did])
+        book.end(f"stopped after {did} of {len(steps)}: {e}")
         return "\n".join([*said, _so_far(did, steps) + str(e)])
-    except Exception as e:  # the browser's own errors are plain sentences already
-        return "\n".join([*said, _so_far(did, steps) + str(e)])
+    book.end("done")
     if h.kind == "web":
         title, url = h.b.where()
         if steps[-1][0] not in ("read", "find", "look"):

@@ -1,7 +1,9 @@
 """app/tools_navigate.py and app/browser.py: plain instructions become steps, one yes covers the plan she showed, and
 she stops at the first surprise. The last part drives a real browser over a small site served here; it skips where no
 browser is installed. No window ever opens (SAMANTHA_BROWSER_HEADLESS)."""
+import glob
 import http.server
+import json
 import os
 import sys
 import tempfile
@@ -118,8 +120,8 @@ class Apps(unittest.TestCase):
 
     LIST = "HANDS\n0\tmenu\taxmenuitem\tNew Note\n1\tbutton\taxbutton\tNew Note\n2\tbutton\taxbutton\tDelete\n3\tfield\tsearch\tSearch\n4\tfield\tpassword\tPassword\n"
 
-    def go(self, steps, request, yes=True):
-        """Run steps in a pretend Notes; returns (reply, what the helper was asked to do, what she asked)."""
+    def go(self, steps, request, yes=True, app="Notes"):
+        """Run steps in a pretend app; returns (reply, what the helper was asked to do, what she asked)."""
         ran, asked = [], []
 
         def helper(*args):
@@ -128,9 +130,10 @@ class Apps(unittest.TestCase):
                 return self.LIST
             ran.append(args)
             return "HANDS\nBuy milk" if args[0] == "text" else "OK"
-        app = app_hands.App("Notes", run=helper)
-        with mock.patch.object(nav, "hands", lambda kind, target="": app):
-            reply = nav.run(("app", "Notes"), steps, request, confirm=lambda n, a: asked.append((n, a[0])) or yes)
+        said = yes if callable(yes) else lambda name: yes
+        fake = app_hands.App(app, run=helper)
+        with mock.patch.object(nav, "hands", lambda kind, target="": fake):
+            reply = nav.run(("app", app), steps, request, confirm=lambda n, a: asked.append((n, a[0])) or said(n))
         return reply, ran, asked
 
     def test_plan_then_do(self):
@@ -150,6 +153,42 @@ class Apps(unittest.TestCase):
         reply, ran, _ = self.go([("type", "x", "password")], "in notes type x in password")
         self.assertIn("yours to type", reply)
         self.assertEqual(ran, [])
+
+
+    def test_terminal_asks_alone(self):
+        """A command typed into a terminal needs its own yes; that yes covers the Enter after it, and no other key."""
+        steps, plan = [("type", "ls", ""), ("press", "enter")], lambda n: n == "navigate"
+        for app in ("Terminal", "iTerm2", "Windows PowerShell", "Command Prompt"):
+            reply, ran, asked = self.go(steps, "x", yes=plan, app=app)
+            self.assertEqual((ran, asked[1:]), ([], [("type_text", "ls")]), app)
+            self.assertIn("I did not type ls", reply)
+        self.assertEqual(self.go(steps, "x", app="Terminal")[1:], ([("type", "ls"), ("key", "enter")], [("navigate", "open Terminal, then type ls, then press enter"), ("type_text", "ls")]))
+        self.assertEqual(self.go([("press", "up"), ("press", "enter")], "x", app="Terminal")[2][1:], [("press_key", "up"), ("press_key", "enter")])
+        self.assertEqual(self.go([("search", "rm x")], "x", yes=plan, app="Terminal")[1], [])
+
+    def test_keys_that_commit(self):
+        """Enter sends in a chat app, so it asks by itself there. In Notes it is a new line, in a search box a search."""
+        steps, plan = [("type", "hi", ""), ("press", "enter")], lambda n: n == "navigate"
+        self.assertEqual(self.go(steps, "x", yes=plan, app="Messages")[1:], ([("type", "hi")], [("navigate", "open Messages, then type hi, then press enter"), ("press_key", "enter")]))
+        self.assertEqual(len(self.go(steps, "x")[2]), 1)
+        self.assertEqual(len(self.go([("search", "hi")], "x", app="Messages")[2]), 1)
+        self.assertEqual(self.go([("press", "delete")], "x", yes=plan, app="Mail")[1], [])
+        with mock.patch.object(self.__class__, "LIST", "HANDS\n0\tfield\taxtextarea\tMessage\n"):  # no search box: the only field is where messages are written
+            self.assertEqual(self.go([("search", "hi")], "x", yes=plan, app="Messages")[1], [])
+
+    def test_journal(self):
+        """Every step and answer is on disk, a password never is."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"SAMANTHA_OUT": d}):
+            self.go([("click", "delete"), ("type", "hunter2", "password")], "in notes click delete and type hunter2 in password")
+            path, = glob.glob(os.path.join(d, "work", "*-hands.json"))
+            text = open(path).read()
+        book = json.loads(text)
+        self.assertNotIn("hunter2", text)
+        self.assertEqual([r.get("step") or (r["asked"], r["yes"]) for r in book["steps"]], ["click delete", ("click_text", True), "type (hidden) in password"])
+        self.assertIn("stopped after 1 of 2", book["outcome"])
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"SAMANTHA_OUT": d}), mock.patch.object(self.__class__, "LIST", "HANDS\n0\tfield\tpassword\tLogin\n"):
+            self.go([("type", "hunter2", "login")], "in notes type hunter2 in login")
+            self.assertNotIn("hunter2", open(glob.glob(os.path.join(d, "work", "*-hands.json"))[0]).read())
 
 
 @unittest.skipUnless(browser.binary(), "no browser installed")

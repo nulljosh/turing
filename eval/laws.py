@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from unittest import mock
 
 os.environ["SAMANTHA_HEADLESS"] = "1"
@@ -340,7 +341,8 @@ def tools_util_reveal():
 
 def navigate_breaks():
     """Law 16, driven at a pretend app: a no runs nothing, eleven steps are refused, a button that commits to an act you
-    never named is left alone, and one you did name asks again by itself. In every language she knows."""
+    never named is left alone, and one you did name asks again by itself. In every language she knows. A typed command
+    and a key that sends or deletes ask by themselves too, and every step is in the journal."""
     import app_hands
     import tools_navigate as nav
     out, ran = [], []
@@ -365,6 +367,16 @@ def navigate_breaks():
             did, asked = go(said, f"in shop click {said}", lambda n: n == "navigate")
             if did or asked != ["navigate", "click_text"]:
                 out.append(f"law 16: {said!r} did not ask by itself: ran {did}, asked {asked}")
+        for name, steps in (("Terminal", [("type", "ls", ""), ("press", "enter")]), ("Messages", [("press", "enter")]), ("Mail", [("press", "delete")])):
+            app.name = name
+            ran.clear()
+            nav.run(("app", name), steps, "x", confirm=lambda n, a: n == "navigate")
+            if ran:
+                out.append(f"law 16: in {name}, {ran} ran on the plan's yes alone")
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"SAMANTHA_OUT": d}):
+            go("next", "in shop click next", lambda n: True)
+            if not any("click next" in open(f).read() for f in glob.glob(os.path.join(d, "work", "*.json"))):
+                out.append("law 16: a step was not written in the journal")
     return out
 
 

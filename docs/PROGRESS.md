@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-23: v10.24.3 Anything typed or pressed in a terminal asks by itself, and so do Enter, Space and Delete where they can send, press or delete. Every step she takes in an app or on a website is kept in a journal.
 - 2026-12-23: v10.24.2 The demo understands phrasings no rule covers again: Cloudflare had started sending the model's answer as an object and the site threw it away. Picking Windows there now opens Notepad, Paint and File Explorer.
 - 2026-12-23: v10.24.1 "How high is it" finds Elevation and "the population" finds the city's own number, on a real page and in the demo, and the demo's Wikipedia answers no longer run words together.
 - 2026-12-23: v10.24.0 Samantha uses websites and apps from one sentence: "open python.org, click Downloads and tell me the latest version". She shows the whole plan, one yes runs it, and she stops at the first surprise (law 16). Websites on Mac, Windows and Linux, apps on Mac and Windows, commands in six languages. She knows every Mac app since 2001 and opens Music when you ask for iTunes. New icon, a Turing machine; new landing, demo and trailer.
