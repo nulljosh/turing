@@ -68,6 +68,10 @@ jobs:
       - run: python3 tests/test_phone_bridge.py
       - run: python3 tests/test_gui.py
       - run: python3 tests/test_langs.py
+      # finished files, charts and tables, routines, schedules, saved chats and undo
+      - run: python3 tests/test_make.py
+      - run: python3 tests/test_table.py
+      - run: python3 tests/test_teach.py
       - run: python3 tests/test_screen_agent.py
       - run: python3 tests/test_hands_data.py
       # the Kaggle nightly: log parsing, rotation, and a refused push never logged twice
