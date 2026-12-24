@@ -1,45 +1,80 @@
-// Hero: one scene. Her real screen (reel/hero-loop.mp4, cut from the trailer by trailer/film/render.py --loop, with no
-// words on it) is the picture, and the title lies over it. The readout follows the video: the command she was given and
-// what she said back, typed out. Anything marked data-trailer plays the whole trailer in the same place, with sound,
-// then the loop comes back. The corner button closes the trailer and only shows while it plays; a click on the loop itself pauses it. Reduced motion: a still picture.
+// The top of the page is her desktop, in one of three states:
+//   auto     the film runs behind the headline (reel/hero-loop.mp4, cut from the trailer by trailer/film/render.py --loop) and
+//            her chat shows what she was asked in it
+//   yours    you clicked or typed: the film gives way to the working desktop (desktop.js, demo.js)
+//   playing  the whole trailer, with sound, in the same place
+// After a quiet while the film takes over again. Your windows and your chat are kept, and the next click brings them back.
 (function () {
-  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var hero = document.querySelector('.hero'), v = document.querySelector('.hero-video'), stop = document.querySelector('.hero-stop');
-  var cmd = document.getElementById('rCmd'), said = document.getElementById('rSaid');
-  if (!hero || !v || !stop || !cmd || !said) return;
+  var QUIET = 20000, WRITING = 45000;   // how long nothing has to happen before the film returns; longer in the middle of a sentence
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
+  var hero = document.querySelector('.hero'), v = document.querySelector('.hero-video'), stop = document.querySelector('.hero-stop'), chat = document.getElementById('film-chat');
+  if (!hero || !v || !stop || !chat) return;
 
   // what happens in the loop, by second (LOOP in trailer/film/render.py, from the shots in film.js)
   var CUES = [
-    [0, 'open wikipedia and search for Alan Turing', 'She shows her plan first. One yes, and she goes'],
-    [7, 'tell me when he was born', '23 June 1912, in Maida Vale, London'],
-    [11, 'open python.org, click Downloads and tell me the latest version', 'Python 3.15.3, out 8 December 2026'],
-    [17, 'in notepad, type "Hello from Samantha"', 'Typed it on Windows, and read it back'],
-    [20, 'draw a fox in the snow', 'Here it is'],
-    [21, 'a coral reef full of bright fish', 'And this one'],
-    [22.5, 'a lighthouse at dusk', 'Last one, at dusk']
+    [0, 'open wikipedia and search for Alan Turing', 'I show the steps first. One yes, and I go.'],
+    [7, 'tell me when he was born', '23 June 1912, in Maida Vale, London.'],
+    [11, 'open python.org, click Downloads and tell me the latest version', 'Python 3.15.3, out 8 December 2026.'],
+    [17, 'in notepad, type "Hello from Samantha"', 'Typed it on Windows, and read it back.'],
+    [20, 'draw a fox in the snow', 'Here it is.'],
+    [21, 'a coral reef full of bright fish', 'And this one.'],
+    [22.5, 'a lighthouse at dusk', 'Last one, at dusk.']
   ];
-  var shown = -1, typing = 0, loop = v.getAttribute('src');
+  var shown = -1, typing = 0, loop = v.getAttribute('src'), last = Date.now(), busy = false, live = false, seen = true;
+  function has(c) { return hero.classList.contains(c); }
   function cueAt(t) { var i = 0; while (i + 1 < CUES.length && CUES[i + 1][0] <= t) i++; return i; }
+  function line(cls, text) { var p = document.createElement('p'); p.className = cls; p.textContent = text; chat.appendChild(p); return p; }
   function show(i) {
     if (i === shown) return;
-    shown = i; cmd.textContent = CUES[i][1]; clearInterval(typing);
-    var text = CUES[i][2], n = 0;
-    if (still) { said.textContent = text; return; }
-    said.textContent = '';
-    typing = setInterval(function () { said.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(typing); }, 22);
+    if (i < shown) chat.textContent = '';
+    shown = i; clearInterval(typing);
+    line('film-you', CUES[i][1]);
+    var said = line('film-she', still ? CUES[i][2] : ''), text = CUES[i][2], n = 0;
+    while (chat.children.length > 8) chat.removeChild(chat.firstChild);
+    if (!still) typing = setInterval(function () { said.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(typing); }, 22);
   }
-  function play() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-  function playing() { return hero.classList.contains('playing'); }
+  function play() { if (!seen && !has('playing')) return; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
 
+  // ---- whose turn it is ----
+  function touch() { last = Date.now(); }
+  function yours() { touch(); if (!has('auto')) return false; hero.classList.remove('auto'); v.pause(); return true; }
+  function auto() {
+    if (live || has('playing')) return;
+    var a = document.activeElement; if (a && hero.contains(a) && a.id !== 'demo-full') a.blur();   // or a phone would keep its keyboard up over the film
+    hero.classList.add('auto'); if (!still) play();
+  }
+  function writing() { var a = document.activeElement; return !!a && hero.contains(a) && (a.isContentEditable ? !!a.textContent : a.tagName === 'INPUT' && !!a.value); }
+  setInterval(function () {
+    if (still || busy || document.hidden || has('auto') || has('playing')) return;
+    if (Date.now() - last > (writing() ? WRITING : QUIET)) auto();
+  }, 1000);
+  // a tap takes over, a scroll never does: on a phone a thumb scrolling the page lands here all the time, and only a real tap is a click
+  hero.addEventListener('click', function (e) {
+    if (has('playing') || e.target.closest('.hero-copy a, .hero-copy button, .hero-stop')) return;
+    var bare = !e.target.closest('button, input, .sam');
+    if (yours() && bare) hero.dispatchEvent(new CustomEvent('samantha:hello', { detail: { focus: fine } }));
+  });
+  hero.addEventListener('input', yours);
+  ['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach(function (n) { hero.addEventListener(n, touch, { passive: true }); });
+  document.addEventListener('visibilitychange', touch);
+  // demo.js: she is answering, or she is the real one on this Mac
+  window.SamanthaStage = { yours: yours, busy: function (on) { busy = on; touch(); }, live: function () { live = true; hero.classList.remove('auto'); v.pause(); } };
+
+  // ---- the film ----
   if (still) { v.removeAttribute('autoplay'); v.pause(); show(1); } else { play(); show(0); }
-  v.addEventListener('timeupdate', function () { if (!playing()) show(cueAt(v.currentTime)); });
+  v.addEventListener('timeupdate', function () { if (has('auto') && !has('playing')) show(cueAt(v.currentTime)); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
+    seen = e[0].isIntersecting;
+    if (has('playing') || still || !has('auto')) return;
+    if (seen) play(); else v.pause();
+  }).observe(hero);
 
-  // with no JavaScript the link opens the file
+  // ---- the trailer: anything marked data-trailer. With no JavaScript the link opens the file ----
   function trailer(on) {
     hero.classList.toggle('playing', on); v.controls = on; v.loop = !on; v.muted = !on;
     stop.hidden = !on;
     v.src = on ? 'reel/trailer.mp4' : loop;
-    if (on || !still) play();
+    if (on) play(); else { shown = -1; chat.textContent = ''; show(0); auto(); }
   }
   document.querySelectorAll('[data-trailer]').forEach(function (a) {
     a.addEventListener('click', function (e) {
@@ -48,10 +83,6 @@
     });
   });
   stop.addEventListener('click', function () { trailer(false); });
-  hero.addEventListener('click', function (e) {
-    if (playing() || still || e.target.closest('a, button')) return;
-    if (v.paused) play(); else v.pause();
-  });
-  v.addEventListener('ended', function () { if (playing()) trailer(false); });
-  addEventListener('keydown', function (e) { if (e.key === 'Escape' && playing() && !document.fullscreenElement) trailer(false); });
+  v.addEventListener('ended', function () { if (has('playing')) trailer(false); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && has('playing') && !document.fullscreenElement) trailer(false); });
 })();

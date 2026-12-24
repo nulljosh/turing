@@ -12,19 +12,18 @@
   var INKS = ['#0d1230', '#3352ff', '#7a3ff2', '#cf1f68', '#ffc21a', '#087a6d', '#ffffff'];
 
   window.SamanthaDesktop = function (K) {
-    var el = K.el, desk = K.desk, space = K.space, top = 1, APPS = {}, yours = false;   // yours: what is happening right now came from your own hand
+    var el = K.el, desk = K.desk, space = K.space, top = 1, APPS = {};
     var paint = document.getElementById('win-Paint'), canvas = document.getElementById('paint-c');
 
     function button(cls, text, label, run) {
       var b = el('button', cls, text); b.type = 'button';
       if (label) b.setAttribute('aria-label', label);
-      b.addEventListener('click', function (e) { mine(run, e); });
+      b.addEventListener('click', run);
       return b;
     }
-    function mine(run, a, b) { yours = true; try { run(a, b); } finally { yours = false; } }
     function field(label, value, run) {   // one line you type in, sent with Return
       var i = el('input', 'win-field'); i.type = 'text'; i.value = value || ''; i.setAttribute('aria-label', label); i.placeholder = label; i.autocomplete = 'off'; i.spellcheck = false;
-      i.addEventListener('keydown', function (e) { if (e.key === 'Enter' && i.value.trim()) { e.preventDefault(); mine(run, i.value.trim(), i); } });
+      i.addEventListener('keydown', function (e) { if (e.key === 'Enter' && i.value.trim()) { e.preventDefault(); run(i.value.trim(), i); } });
       return i;
     }
     // a page you write on. A plain element, so her notes and yours read the same way back
@@ -43,7 +42,7 @@
     function frame(w) {
       var bar = w.querySelector('.win-bar'), from = null;
       bar.insertBefore(button('win-x', '', 'Close', function (e) { e.stopPropagation(); shut(w); }), bar.firstChild);
-      w.addEventListener('pointerdown', function () { raise(w); keep(w); });
+      w.addEventListener('pointerdown', function () { raise(w); });
       bar.addEventListener('pointerdown', function (e) {
         if (e.target.closest('button')) return;
         from = { x: e.clientX - w.offsetLeft, y: e.clientY - w.offsetTop }; bar.setPointerCapture(e.pointerId);
@@ -55,7 +54,6 @@
       });
       ['pointerup', 'pointercancel'].forEach(function (n) { bar.addEventListener(n, function () { from = null; }); });
     }
-    function keep(w) { clearTimeout(w._away); }
     function win(id, title, build) {
       var name = SAME[id] || id, w = document.getElementById('win-' + name);
       if (!w) {
@@ -64,7 +62,7 @@
         var open = Array.prototype.slice.call(space.querySelectorAll('.win:not(.win-paint)'));
         while (open.length > 3) open.shift().remove();   // four at most, the oldest goes
         var n = open.length, step = Math.min(56, space.clientWidth / 14);
-        w.style.left = 16 + ((n * 2 + Object.keys(CELL).indexOf(name) + 1) % 4) * step + 'px'; w.style.top = 14 + (n % 4) * 34 + 'px';
+        w.style.left = space.clientWidth * .1 + ((n * 2 + Object.keys(CELL).indexOf(name) + 1) % 4) * step + 'px'; w.style.top = space.clientHeight * .06 + (n % 4) * 38 + 'px';
       }
       w.classList.remove('browser');
       w.querySelector('.win-title').textContent = SAME[title] || title; w.setAttribute('aria-label', SAME[title] || title);
@@ -73,12 +71,8 @@
         space.appendChild(w); w.style.left = Math.max(6, Math.min(parseFloat(w.style.left), space.clientWidth - w.offsetWidth - 6)) + 'px';
         w.style.top = Math.max(6, Math.min(parseFloat(w.style.top), space.clientHeight - w.offsetHeight - 6)) + 'px';
       }
-      keep(w); lights();
-      // the tour was mid-step when you took over: its last window stays under yours and goes
-      if (K.late() && !yours) { w.style.zIndex = 0; w._away = setTimeout(function () { shut(w); }, 4000); return w; }
+      lights();
       raise(w);
-      // on her own tour a window is a glance; one that you opened stays until you close it
-      if (K.touring()) w._away = setTimeout(function () { shut(w); }, name === 'Browser' ? 30000 : 9000);
       return w;
     }
     function rows(body, items, empty) {
@@ -174,11 +168,12 @@
 
     // ---- Paint: her pictures land here, and it's yours to draw on ----
     var ink = INKS[1], last = null;
-    function easel() {
+    function easel(hers) {   // hers: she is about to paint, and the count of squares is hers too
       if (!space.classList.contains('painting')) {
-        if (!canvas.dataset.used) { canvas.width = 640; canvas.height = 400; var c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 640, 400); document.getElementById('paint-title').textContent = 'yours to draw on'; document.getElementById('paint-n').textContent = '0'; }
+        if (!canvas.dataset.used) { canvas.width = 640; canvas.height = 400; var c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 640, 400); paint.classList.add('blank'); document.getElementById('paint-title').textContent = 'yours to draw on'; document.getElementById('paint-n').textContent = '0'; }
         space.classList.add('painting');
       }
+      if (hers) paint.classList.remove('blank');
       raise(paint); lights();
     }
     function at(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height]; }

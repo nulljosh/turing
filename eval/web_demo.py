@@ -86,7 +86,7 @@ STEPS = [
 
 # Everything the page itself offers a visitor has to work: the autocomplete lines and the idle reel.
 import os, re
-REEL = re.findall(r"""['"]([^'"]+)['"]""", re.search(r"var REEL = \[(.*?)\];", open(os.path.join(os.path.dirname(__file__), "..", "web", "demo.js")).read().replace("what's", "what is"), re.S).group(1))
+REEL = re.findall(r"""['"]([^'"]+)['"]""", re.search(r"var OFFER = \[(.*?)\];", open(os.path.join(os.path.dirname(__file__), "..", "web", "demo.js")).read().replace("what's", "what is"), re.S).group(1))
 DUD = ("couldn't", "no weather", "i don't see", "multi-step head", "make something up", "no app called", "error")
 
 
@@ -221,7 +221,7 @@ def main():
             print(f"[{'FAIL' if wide else 'PASS'}] {name}: no sideways scroll")
             failed += wide
             if SHOTS:
-                page.locator("section").first.screenshot(path=f"{SHOTS}/demo-{name}.png")
+                page.locator(".hero").screenshot(path=f"{SHOTS}/demo-{name}.png")
             page.close()
         browser.close()
         failed += api_checks()

@@ -1,6 +1,6 @@
 // Computer use on the landing page, the small copy of app/tools_navigate.py: a sentence becomes steps, the steps run one
 // by one, and she stops at the first thing that is not there. A web page may not drive other sites, so here she walks the
-// real, live Wikipedia through its public API, and the stand-in computer's own apps. On your computer it is any site.
+// real, live Wikipedia through its public API, and the apps on the demo desktop. On your computer it is any site.
 (function (root) {
   var VERB = /^(?:(click|press|tap|choose|pick|open)(?: on)?|(search|look)(?: for| up)?|(type|write|enter|put)|(scroll)|(go back|back)|(read|look around|tell me|find|show me))\b\s*/i;
   var CUT = /\s*(?:,\s*(?:and\s+)?(?:then\s+)?|\s+and\s+then\s+|\s+then\s+|\s+and\s+)(?=(?:click|press|tap|choose|pick|open|search|look|type|write|enter|put|scroll|go back|read|tell me|find|show me)\b)/i;

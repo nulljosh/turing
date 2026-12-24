@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="Free and private. Watch her use websites and apps, keep your notes, find your files and paint.">
     <meta name="twitter:image" content="https://turing.jaybulb.com/samantha-logo.png?v=2">
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="landing.css?v=8">
+    <link rel="stylesheet" href="landing.css?v=9">
   </head>
   <body id="top">
     <a class="skip" href="#content">Skip to content</a>
@@ -59,7 +59,6 @@
     <div class="wrap">
     <nav class="nav" aria-label="Site">
       <div class="nav-links">
-        <a href="#try">Try her</a>
         <a href="reel/trailer.mp4" data-trailer>Trailer</a>
         <a href="#can">What she does</a>
         <a href="#run">Install</a>
@@ -75,72 +74,58 @@
       </div>
     </nav>
 
-    <header class="hero">
+    <header class="hero auto computer" id="try">
+      <div class="stage-art" aria-hidden="true"></div>
       <div class="hero-film">
         <video class="hero-video" src="reel/hero-loop.mp4?v=2" poster="reel/hero-loop.jpg?v=2" autoplay muted loop playsinline preload="auto" aria-label="Samantha using real websites and apps" aria-describedby="hero-desc"></video>
         <p class="sr" id="hero-desc">The video shows Samantha using real websites and apps. She searches Wikipedia for Alan Turing and finds when he was born, opens python.org and finds the latest version, types into Notepad on Windows, and draws a fox, a coral reef and a lighthouse.</p>
       </div>
-      <div class="hero-copy">
-        <p class="label">Turing <a href="https://github.com/nulljosh/turing/releases" id="herover">v8</a></p>
-        <h1>Meet Samantha<span class="dot">.</span></h1>
-        <p class="sub">A small AI that lives on your computer and does things for you. Free, private, and she asks first.</p>
-        <div class="cta">
-          <a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a>
-          <a class="btn btn-ghost" href="reel/trailer.mp4" data-trailer>Watch the trailer</a>
-          <button type="button" class="btn btn-ghost install-app" hidden>Install app</button>
+      <div id="desk" class="desk" role="group" aria-label="A small desktop that you and Samantha can both use">
+        <div id="desk-space" class="desk-space">
+          <div class="hero-copy">
+            <p class="label">Turing <a href="https://github.com/nulljosh/turing/releases" id="herover">v8</a></p>
+            <h1>Meet Samantha<span class="dot">.</span></h1>
+            <p class="sub">A small AI that lives on your computer and does things for you. Free, private, and she asks first.</p>
+            <div class="cta">
+              <a class="btn btn-solid dl-main" href="https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip" download>Download for Mac</a>
+              <a class="btn btn-ghost" href="reel/trailer.mp4" data-trailer>Watch the trailer</a>
+              <button type="button" class="btn btn-ghost install-app" hidden>Install app</button>
+            </div>
+          </div>
+          <div class="desk-now"><span id="desk-music"></span><span id="desk-timer"></span></div>
+          <div id="desk-icons" class="desk-icons"></div>
+          <div id="win-Paint" class="win win-paint" role="group" aria-label="Paint">
+            <div class="win-bar"><span class="win-title">Paint: <span id="paint-title"></span></span></div>
+            <canvas id="paint-c" aria-label="A picture she paints from squares, and you can draw on"></canvas>
+            <div class="inks"><span class="desk-paint-info"><b id="paint-n">0</b> squares</span></div>
+          </div>
+          <span id="desk-file" class="desk-file"></span>
         </div>
-        <p class="readout" aria-hidden="true"><span class="cmd" id="rCmd">open calculator</span><span class="said" id="rSaid"></span></p>
+        <div id="dock" class="dock" role="group" aria-label="Apps"></div>
+        <div class="sam" role="region" aria-label="Samantha">
+          <div class="sam-bar"><img src="logo.svg?v=2" alt="" width="22" height="22"><b id="desk-name">Samantha</b>
+            <span class="desk-right"><span id="desk-vol">Vol 50</span><span class="desk-vol-track"><span id="desk-vol-fill"></span></span><span id="desk-clock"></span></span></div>
+          <div class="tries"><b>Try one</b>
+            <button type="button" class="say" data-say="draw a fox in the snow">draw a fox in the snow</button>
+            <button type="button" class="say" data-say="open wikipedia, search for alan turing and tell me when he was born">open wikipedia and find when Alan Turing was born</button>
+            <button type="button" class="say" data-say="make me a logo for a surf school">make me a logo for a surf school</button>
+            <button type="button" class="say" data-say="play some music">play some music</button></div>
+          <div id="film-chat" aria-hidden="true"></div>
+          <div id="chat-transcript" aria-live="polite" aria-label="Conversation with Samantha" tabindex="0"></div>
+          <div class="composer">
+            <label for="chat-input" class="sr">Ask Samantha</label>
+            <input type="text" id="chat-input" list="chat-suggest" maxlength="200" autocomplete="off" placeholder="Ask her anything">
+            <button id="chat-send" type="button">Send</button>
+          </div>
+          <datalist id="chat-suggest"></datalist>
+          <div class="desk-foot"><p class="film-note">This is a film of her. Click anywhere to try it yourself.</p><p id="chat-status"></p><button type="button" id="demo-full" aria-pressed="false">Full screen</button></div>
+        </div>
       </div>
       <button type="button" class="hero-stop" hidden>Close</button>
     </header>
 
     <main id="content">
       <div class="tape" aria-hidden="true"><i></i></div>
-      <section id="try" class="try" aria-labelledby="try-h">
-        <div class="inner center">
-          <p class="label">Live, in this page</p>
-          <h2 id="try-h">Ask her anything</h2>
-          <p class="try-line">She runs through what she can do while you watch. Type to take over.</p>
-        </div>
-        <div class="stage">
-          <div class="stage-art" aria-hidden="true"></div>
-          <div class="try-media" id="demo">
-            <div class="card computer">
-              <div id="desk" class="desk" role="group" aria-label="A small desktop that you and Samantha can both use">
-                <div class="desk-bar">
-                  <b id="desk-name">Turing</b>
-                  <span id="desk-music"></span>
-                  <span id="desk-timer"></span>
-                  <span class="desk-right"><span id="desk-vol">Vol 50</span><span class="desk-vol-track"><span id="desk-vol-fill"></span></span><span id="desk-clock"></span></span>
-                </div>
-                <div class="desk-main">
-                  <div id="desk-space" class="desk-space">
-                    <div id="desk-icons" class="desk-icons"></div>
-                    <div id="win-Paint" class="win win-paint" role="group" aria-label="Paint">
-                      <div class="win-bar"><span class="win-title">Paint: <span id="paint-title"></span></span></div>
-                      <canvas id="paint-c" aria-label="A picture she paints from squares, and you can draw on"></canvas>
-                      <div class="inks"><span class="desk-paint-info"><b id="paint-n">0</b> squares</span></div>
-                    </div>
-                    <span id="desk-file" class="desk-file"></span>
-                  </div>
-                  <section class="sam" aria-label="Samantha">
-                    <div class="sam-bar"><img src="logo.svg?v=2" alt="" width="22" height="22"><b>Samantha</b></div>
-                    <div id="chat-transcript" aria-live="polite" aria-label="Conversation with Samantha" tabindex="0"></div>
-                    <div class="composer">
-                      <label for="chat-input" class="sr">Ask Samantha</label>
-                      <input type="text" id="chat-input" list="chat-suggest" maxlength="200" autocomplete="off" placeholder="Ask her anything">
-                      <button id="chat-send" type="button">Send</button>
-                    </div>
-                    <datalist id="chat-suggest"></datalist>
-                  </section>
-                </div>
-                <div id="dock" class="dock" role="group" aria-label="Apps"></div>
-              </div>
-              <div class="desk-foot"><div id="chat-status"></div><button type="button" id="demo-full" aria-pressed="false">Full screen</button></div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <section id="can" class="sec" aria-labelledby="can-h">
         <div class="inner center">
@@ -265,9 +250,9 @@
     <script src="glyphs.js"></script>
     <script src="langs.js"></script>
     <script src="navigate.js?v=2"></script>
-    <script src="desktop.js?v=1"></script>
-    <script src="demo.js?v=11"></script>
-    <script src="hero.js?v=8"></script>
+    <script src="hero.js?v=9"></script>
+    <script src="desktop.js?v=2"></script>
+    <script src="demo.js?v=12"></script>
     <script src="paint.js" defer></script>
     <script src="footer.js?v=3"></script>
   </body>
