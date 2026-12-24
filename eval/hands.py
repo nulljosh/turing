@@ -212,7 +212,7 @@ def main():
             import math
             import tools_agent
             from mlx_lm import stream_generate
-            pieces = [(r.text, math.exp(float(r.logprobs[r.token]))) for r in stream_generate(model, tok, prompt=prompt, max_tokens=48)]
+            pieces = [(r.text, math.exp(float(r.logprobs[r.token]))) for r in stream_generate(model, tok, prompt=prompt, max_tokens=tools_agent.HANDS_MAX)]
             raw, sure = "".join(p for p, _ in pieces), tools_agent._tool_confidence(pieces)
         found = re.search(r"\{.*?\}", re.sub(r"(?s)<think>.*?</think>", "", raw), re.S)
         try:

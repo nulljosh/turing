@@ -17,6 +17,7 @@ HANDS_REPO = "trommatic/samantha-hands-1.5b-mlx"  # the 1.5B on Hugging Face; Hu
 HANDS_RUN = "29"  # the training run this version ships; a cached folder with an older RUN file gets refetched in the background
 HANDS_GGUF = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "samantha-hands.gguf")
 HANDS_SYSTEM = 'You are Samantha\'s hands. Reply with one JSON tool call. If this is not a command, reply {"tool": null, "arg": ""}.'
+HANDS_MAX = 64  # tokens in one reply: room for the family a two-step picker names before the tool, as in training/kaggle_train.py's score_slice
 _hands = None
 _hands_backend = None  # "mlx" or "llama_cpp", set once _hands loads
 UNSURE = 0.6  # the 1.5B's lowest tool-name token probability under this asks first: on standard, heldout2 and heldout4 it turned 9 of 26 confident-looking wrong picks into questions for about 1 in 100 right ones (round 24)
@@ -134,17 +135,17 @@ def _tool_confidence(pieces):
 
 
 def _generate_hands(backend, model, tok, query):
-    """Same system prompt, temperature 0, max_tokens 48, stop at <|im_end|> on both backends.
-    Returns (text, confidence): MLX measures how sure the tool name was (_tool_confidence); llama.cpp reports 1.0."""
+    """Same system prompt, temperature 0, at most HANDS_MAX tokens, stop at <|im_end|> on both backends. Thinking is off, as in
+    training: a newer base's template would otherwise build a prompt she never learned. Returns (text, confidence): MLX measures how sure the tool name was (_tool_confidence); llama.cpp reports 1.0."""
     if backend == "mlx":
         import math
         from mlx_lm import stream_generate
         prompt = tok.apply_chat_template([{"role": "system", "content": HANDS_SYSTEM}, {"role": "user", "content": query}],
-                                         add_generation_prompt=True, tokenize=False)
-        pieces = [(r.text, math.exp(float(r.logprobs[r.token]))) for r in stream_generate(model, tok, prompt=prompt, max_tokens=48)]
+                                         add_generation_prompt=True, tokenize=False, enable_thinking=False)
+        pieces = [(r.text, math.exp(float(r.logprobs[r.token]))) for r in stream_generate(model, tok, prompt=prompt, max_tokens=HANDS_MAX)]
         return "".join(p for p, _ in pieces), _tool_confidence(pieces)
     prompt = f"<|im_start|>system\n{HANDS_SYSTEM}<|im_end|>\n<|im_start|>user\n{query}<|im_end|>\n<|im_start|>assistant\n"
-    out = model.create_completion(prompt=prompt, max_tokens=48, temperature=0.0, stop=["<|im_end|>"])
+    out = model.create_completion(prompt=prompt, max_tokens=HANDS_MAX, temperature=0.0, stop=["<|im_end|>"])
     return out["choices"][0]["text"], 1.0
 
 
