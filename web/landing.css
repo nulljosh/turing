@@ -343,16 +343,18 @@ canvas { display: block; }
 }
 @media (max-width: 900px) {   /* narrow: Samantha sits under the desktop */
   .hero { height: auto; }
-  .desk { grid-template: "space" clamp(480px, 62svh, 600px) "sam" 330px / minmax(0, 1fr); }
-  .hero-copy { padding: 24px 12px 0; }
-  .hero-film { width: 100%; height: auto; margin-top: 20px; }
-  .showing:not(.auto):not(.playing) .hero-film { flex: 1; aspect-ratio: auto; margin-bottom: 12px; }
+  .desk { grid-template: "space" auto "sam" 292px / minmax(0, 1fr); }
+  .hero-copy { position: static; padding: 28px 12px 12px; }
+  .hero-film { flex: none; width: 100%; height: auto; margin-top: 20px; aspect-ratio: 16 / 11; }   /* the same size for the film and for what she shows, so nothing jumps */
+  .hero.full .hero-copy { height: 100%; padding-top: 12px; }
+  .hero.full .hero-copy > :not(.hero-film) { display: none; }
+  .hero.full .hero-film { flex: 1; margin: 0; aspect-ratio: auto; }
   .hero h1 { font-size: clamp(36px, 11.4vw, 88px); }
   .tries, .auto .sam .tries { display: none; }
   .hero .cta { gap: 8px; }
   .hero .cta .btn { padding: 0 15px; font-size: 15px; }
   .hero .install-app { display: none; }
-  .sam { margin: 0 8px 12px; }
+  .sam { margin: 0 12px 16px; border-radius: 14px; }
   .hero.playing { aspect-ratio: 16 / 9; }
   .hero.playing .hero-film { height: 100%; }
   .hero.playing .desk { display: block; height: 0; }
