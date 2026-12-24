@@ -7,6 +7,7 @@ name still lives on the tools module and eval/actions.py can keep patching it th
 import os
 import re
 
+import mac_apps
 import tools_character
 import tools_dev
 import tools_organizer
@@ -15,7 +16,7 @@ import tools_shortcut
 import tools_system
 from tools_apps import _MUSIC, duration
 
-FAMILIES = (tools_organizer, tools_system, tools_dev, tools_character, tools_shortcut, tools_profile)
+FAMILIES = (tools_organizer, tools_system, tools_dev, tools_character, tools_shortcut, tools_profile, mac_apps)
 
 
 def register_families(tools_dict, tools_globals):
@@ -42,6 +43,7 @@ WRITES = {"ask_llm", "see_screen", "see_image", "see_camera", "click_text", "typ
 # A pick with no argument to check (disk_space, uptime...) or a loose one needs evidence in the sentence: some word that
 # is really about that tool. Round four confused ip_address with wifi_name and let "let me know in 10 minutes" write a note.
 _EVIDENCE = {
+    "about_app": r"\bapp\b|application|program|\bmac\b|what|happened|replaced|instead of|used to|tell me about|explain", "app_to_use": r"\bapps?\b|application|program|\bmac\b|software|how (?:do|can|to)|\buse\b",
     "disk_space": r"disk|storage|space|drive|room|full", "uptime": r"\bup\b|uptime|restart|reboot|been on|running|booted|since boot",
     "current_tab": r"\btab\b|page|site|browser|chrome|safari|article|reading|looking at", "list_tabs": r"\btabs\b|open in (?:the |my )?browser",
     "memory_usage": r"memory|\bram\b", "cpu_load": r"cpu|processor|load|busy|maxed|working|doing", "ip_address": r"\bip\b|address",
@@ -112,7 +114,7 @@ _EVIDENCE = {
     "new_reminder": r"remind|reminder|forget|remember|nudge|ping me|\btodo\b|to-do|\bdue\b|tell me to",
     "paint_image": r"paint|mosaic|sketch|poster|dots|glass|squares|style|\bart\b|rebuild|pixelmator|recreate|redraw|artif|artistic|\bdrawn\b",
     # Round sixteen: "traveling really opens your mind", "i love collecting vinyl records" fired open_app/music.
-    "open_app": r"\bopen\b|launch|start|fire up|boot|bring up|pull up|switch to|\buse\b|\brun\b|\bload\b|\bpop\b|\bapp\b",  # not "get": "when you get a sec" is filler
+    "open_app": r"\bopen\b|launch|start|\bbring\b.*\bup\b|\bget\b.*\b(?:running|going|up)\b|fire up|boot|bring up|pull up|switch to|\buse\b|\brun\b|\bload\b|\bpop\b|\bapp\b",  # not "get": "when you get a sec" is filler
     "music": r"play|pause|resume|skip|next|previous|prev\b|song|track|music|album|artist|playing|listen|tune|\bback\b|stop|shuffle|spotify|sings?\b|singer|who is this|band",
     "set_volume": r"volume|loud|quiet|sound|mute|audio|crank|softer|turn (?:it|the sound|the music)\b|\bup\b|\bdown\b|silen",
     "make_logo": r"logo|icon|\bmark\b|emblem|badge|wordmark",

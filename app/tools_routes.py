@@ -13,6 +13,7 @@ tool) still catches it, exactly as it did when this table lived inside tools.py 
 import re
 import unicodedata
 
+import mac_apps
 import tools_blender
 import tools_mark
 import tools_video
@@ -58,7 +59,7 @@ def install(t):
          lambda m: t.weather(m.group(1) or "")),
         (re.compile(r"^(?:set |start )?(?:a |an )?(?:timer (?:for )?(\d+(?:\.\d+)?) ?(s|m|h)\w*|(\d+(?:\.\d+)?)[ -]?(s|m|h)\w* timer)$", re.I),
          lambda m: t.timer(float(m.group(1) or m.group(3)) * _UNIT[(m.group(2) or m.group(4)).lower()])),
-        (re.compile(r"^remind me (?:to |that |about )?(.+)$|^(?:add|create|make|set|new) (?:a |me a )?(?:new )?reminder(?: to| that says| saying|:)? (.+)$", re.I),
+        (re.compile(r"^remind me (?!(?:what|who|where|how|why) )(?:to |that |about )?(.+)$|^(?:add|create|make|set|new) (?:a |me a )?(?:new )?reminder(?: to| that says| saying|:)? (.+)$", re.I),
          lambda m: t.new_reminder(m.group(1) or m.group(2))),
         (re.compile(r"^(?:(?:make|create|take|write|add|new) (?:a |me a )?(?:new )?note|note)(?: that says| saying| that|:)? (.+)$", re.I), lambda m: t.new_note(m.group(1))),
         (re.compile(r"^what(?:'s| is) on (?:my |the )?(?:calendar|schedule|agenda)\b|^(?:my )?(?:calendar|schedule|agenda)(?: for)?(?: today)?$|^what do i have (?:on )?today", re.I),
@@ -98,6 +99,7 @@ def install(t):
         (re.compile(rf"^translate (?:the page |the site )?(.+?) (?:to|into) ({t.LANGUAGES})$|^how do you say (.+?) in ({t.LANGUAGES})$", re.I),
          lambda m: t.translate((m.group(1) or m.group(3)) + "\t" + (m.group(2) or m.group(4)))),
         (re.compile(r"^(?:open|launch|start) (?:up )?(?:chrome|the browser) (?:and |then )?(?:go to|open|visit|load) (.+)$", re.I), lambda m: t.open_url(m.group(1))),
+        (re.compile(r"^(?:pull|bring) up (?:the |my )?(.+) app$", re.I), lambda m: t.open_app(m.group(1))),
         (re.compile(r"^(?:go to|visit|browse to|pull up) (.+)$", re.I), lambda m: t.open_url(m.group(1))),
         (re.compile(r"^(?:open|launch|start) (?:up )?(.+)$", re.I),
          # one unknown word is a mistyped app, say so. A phrase that is no app
@@ -118,7 +120,7 @@ def install(t):
     _ROUTES = _ROUTES + tuple((pat, _util_route(name, arg)) for pat, name, arg in tools_util.ROUTES)  # 31 utility tools: math, text, dice, this Mac's vitals
     # organizer's, system's and dev's own phrasings go in FRONT of everything above: "search notes for X" would
     # otherwise be swallowed by the "search ... for" catch-all, and "quit spotify"/"run the tests" by nothing today either
-    _ROUTES = tuple((pat, _util_route(name, arg)) for _mod in (tools_learn, tools_mail_send, tools_organizer, tools_system, tools_dev, tools_character, tools_shortcut, tools_profile) for pat, name, arg in _mod.ROUTES) + _ROUTES
+    _ROUTES = tuple((pat, _util_route(name, arg)) for _mod in (tools_learn, tools_mail_send, tools_organizer, tools_system, tools_dev, tools_character, tools_shortcut, tools_profile, mac_apps) for pat, name, arg in _mod.ROUTES) + _ROUTES
 
     def _schema(fn):
         """Build OpenAI tool schema from function signature and docstring."""

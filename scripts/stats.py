@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 # Fixed measured results from eval runs, each with its date. Update these, and README's table, when re-running evals.
 MEASURED = {
     "tools": {"before": 0, "after": 30},
-    "actions_eval": "295/295",  # eval/actions.py, model-free, re-run 2026-12-18 (the set grew from 77)
+    "actions_eval": "307/307",  # eval/actions.py, model-free, re-run 2026-12-23 (the set grew from 77)
     "knowledge_sweep": {"before": "47/65", "after": "62/65"},  # eval/basic_questions.py 2026-09-21
     "confidently_wrong": {"before": 18, "after": 0},
     "picker_unseen_percent": {"before": 6, "after": 94},  # regex router 30/463 in September; run 29 (8.0) 395/420 on sealed heldout15, 2026-11-18: not the same set

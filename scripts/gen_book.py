@@ -285,7 +285,7 @@ def build():
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Samantha, the Tiny Helper: The Turing Book</title>
 <meta name="description" content="A picture book about Samantha, the helper who lives in your computer.">
-<link rel="icon" href="../icon.svg" type="image/svg+xml"><style>{CSS}</style></head>
+<link rel="icon" href="../logo.svg" type="image/svg+xml"><style>{CSS}</style></head>
 <body><main>
 <div class="stage"><div class="book">{''.join(sheets)}</div></div>
 <nav class="controls" aria-label="Turn the pages"><button id="prev" type="button" aria-label="Previous page">&#8249; Back</button>

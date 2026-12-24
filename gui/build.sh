@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 APP=build/Samantha.app
 rm -rf "$APP" && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-# her glasses on brushed aluminum as an Icon Composer icon (Samantha.icon); actool also writes the .icns older macOS reads
+# the Turing machine as an Icon Composer icon (Samantha.icon); actool also writes the .icns older macOS reads
 # actool wants absolute output paths: with relative ones it writes nothing and says nothing (the dist app shipped without an icon until 2026-10-11)
 xcrun actool "$PWD/Samantha.icon" --compile "$PWD/$APP/Contents/Resources" --app-icon Samantha --platform macosx --target-device mac \
   --minimum-deployment-target 13.0 --output-partial-info-plist "$PWD/$APP/Contents/Resources/icon.plist" >/dev/null 2>&1 || true
@@ -32,7 +32,7 @@ done
 lipo -create $BINS -output "$APP/Contents/MacOS/SamanthaGUI" && rm -f $BINS
 # Her screen, button and PDF readers, compiled: the download has no scripts, and most Macs have no swift (app/mac_helper.py)
 mkdir -p "$APP/Contents/Helpers"
-for H in ocr ax pdf; do
+for H in ocr ax pdf hands; do
   BINS=""
   for A in ${ARCHS:-$(uname -m)}; do swiftc -O -target "$A-apple-macos13.0" "../swift/$H.swift" -o "build/$H-$A"; BINS="$BINS build/$H-$A"; done
   lipo -create $BINS -output "$APP/Contents/Helpers/$H" && rm -f $BINS

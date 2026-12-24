@@ -6,7 +6,7 @@
 commands into the page and checks what she says and what the stand-in Mac
 shows. Fails on any console error. Never opens a visible browser.
 
-Run: eval/web_demo.py [url=http://localhost:8799] [--shots DIR]
+Run: eval/web_demo.py [url=http://localhost:8799] [--shots DIR]      (PW_CHANNEL=chrome uses the Chrome already here)
 """
 import sys
 from playwright.sync_api import sync_playwright
@@ -35,7 +35,7 @@ STEPS = [
     ("weather in zzzzqqqxx", "No weather for", None),
     ("make me a logo for turing", "no text", lambda p: p.locator("#chat-transcript svg").count() == 1),
     ("make me a complex logo for a surf school", "no text", lambda p: "letters" not in p.locator("#chat-transcript").inner_text()),
-    ("open pixelmator then tell me my battery status", "", lambda p: "[open_app(pixelmator)]" in p.inner_text("#chat-transcript")),
+    ("open pixelmator then tell me my battery status", "", lambda p: "open_app(pixelmator)" in p.inner_text("#chat-transcript")),
     ("read the file ~/.ssh/id_rsa", "I don't read hidden files.", None),
     ("open definitelynotanapp", "No app called", None),
     ("what is turing", "Turing is the project", None),
@@ -62,6 +62,12 @@ STEPS = [
     ("scroll to the questions", "Scrolled to Questions.", lambda p: p.evaluate("window.scrollY") > 200),
     ("go to github", "Opened https://github.com", None),
     ("hide the questions", "Hid Questions", lambda p: p.evaluate("[...document.querySelectorAll('section')].filter(s => s.style.display === 'none').length") == 1),
+    # a website or an app from plain words, one plan and one yes; every Mac app since 2001; five more languages
+    ("what is itunes", "Use Music now.", None),
+    ("which app do i use to combine pdfs", "Preview.", None),
+    ("open itunes", "Opened Music", None),
+    ("pon el volumen al 40", "40", lambda p: p.inner_text("#desk-vol") == "Vol 40"),
+    ("wie viel ist 12 mal 12", "144", None),
     # nobody gets to inject markup through her, by rule or by model
     ("change the title to <img src=x onerror=alert(1)><script>alert(2)</script>", "", lambda p: p.locator("h1 img, h1 script").count() == 0 and "<img" in p.inner_text("h1")),
     ("take a note <svg onload=alert(3)>", "Noted", lambda p: p.locator("#desk-space svg[onload]").count() == 0),
@@ -69,7 +75,7 @@ STEPS = [
     # page effects stack, and "remove the effects" clears them
     ("dither the page", "Dithered", lambda p: p.locator(".wrap.fx-dither > .fx-bayer").count() == 1 and "contrast(40)" in p.evaluate("document.querySelector('.wrap').style.filter")),
     ("add scanlines", "Stacked on dither", lambda p: p.evaluate("document.documentElement.dataset.fx") == "dither scanlines" and p.locator(".fx-layer.fx-scan").count() == 1),
-    ("make it look like an old tv", "tube monitor", lambda p: "crt" in p.evaluate("document.documentElement.dataset.fx")),
+    ("make it look like an old tv", "less motion", lambda p: "crt" not in p.evaluate("document.documentElement.dataset.fx")),  # this browser asks for reduced motion
     ("turn off scanlines", "Scanlines off", lambda p: "scanlines" not in p.evaluate("document.documentElement.dataset.fx")),
     ("remove the effects", "Effects off", lambda p: p.evaluate("document.documentElement.dataset.fx") == "" and p.locator(".fx-bayer").count() == 0 and p.evaluate("document.querySelector('.wrap').style.filter") == ""),
     ("reset the page", "back to how Joshua left it", lambda p: p.inner_text("h1") == H1 and p.evaluate("document.documentElement.dataset.theme") == p.evaluate("(localStorage.getItem('turing-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'))")),  # reset goes back to the saved or system theme, not to no theme
@@ -136,7 +142,7 @@ def main():
     """Test the landing page demo with Chromium, checking commands and security."""
     errors, failed = [], 0
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"))
         for name, size in (("desktop", {"width": 1200, "height": 900}), ("phone", {"width": 390, "height": 844})):
             page = browser.new_page(viewport=size, reduced_motion="reduce")
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" and not any(x in m.text for x in ("8127", "ERR_CONNECTION_REFUSED", "wttr.in", "net::ERR_FAILED")) else None)  # wttr.in answers an unknown place with a 500 and no CORS header, she says "No weather for"

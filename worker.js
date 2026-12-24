@@ -3,6 +3,7 @@
 // right topic but not an answer, a small model reads it and may only answer
 // from the text. On the Mac that reader is a 1.7B under Ollama. Here Llama 3.3 70B on
 // Workers AI stands in, held to the same grounding check.
+import "./web/macapps.js";
 import "./web/samantha.js";
 import { JT_DOCS } from "./web/jt_docs.js";
 import { appRules, withKit, withoutKit } from "./web/plank_kit.js";

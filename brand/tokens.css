@@ -1,12 +1,16 @@
 /* The landing's design tokens, copied from the top of web/landing.css. Dark is the default; light under data-theme. */
 :root {
   color-scheme: dark;
-  --bg: #000; --bg2: #0e0e0e; --fg: #f2f2f2; --muted: #9a9a9a; --line: #262626;
-  --accent: #d3d6db; --on-accent: #111; --ember: #c4c8cf; --ember-ink: #d3d6db; --btn: #d3d6db;
-  --card-bg: #0d0d0d; --tk-k: #f0f1f3; --tk-s: #b8bdc6; --tk-n: #9097a3; --tk-c: #a0a0a0;
-  --band: #2a2c31; --band-sub: #d9dce1; --band-art: #a9aeb6; --band-line: rgba(255, 255, 255, .22);
-  --ring: color-mix(in srgb, var(--accent) 45%, transparent);
-  --r-sm: 6px; --r-md: 10px; --r-pill: 999px; --r-sq: 4px;
+  /* five colours, one job each, white text on every one (4.5 to 1 or better): c1 cobalt, c2 violet, c3 teal, c4 pink, c5 sky */
+  --c1: #3352ff; --c2: #7a3ff2; --c3: #087a6d; --c4: #cf1f68; --c5: #0b6cbd;
+  --c1-lit: #8fa4ff; --c2-lit: #b99bff; --c3-lit: #3fdcc6; --c4-lit: #ff7fb2; --c5-lit: #6cc3ff;
+  --bg: #070a1c; --bg2: #10153a; --fg: #f4f6ff; --muted: #a9b1d6; --line: #272e5c;
+  --accent: #8fa4ff; --on-accent: #fff; --ember: #ff7fb2; --ember-ink: #ff9cc4; --btn: var(--c1);
+  --card-bg: #0d1230; --tk-k: #ff9cc4; --tk-s: #3fdcc6; --tk-n: #6cc3ff; --tk-c: #a9b1d6;
+  --band: var(--c1); --band-sub: #eef1ff; --band-art: #93a6ff; --band-line: rgba(255, 255, 255, .28);
+  --ink: #f4f6ff; --drop: var(--c1);
+  --ring: color-mix(in srgb, var(--accent) 60%, transparent);
+  --r-sm: 6px; --r-md: 10px; --r-pill: 999px; --r-sq: 12px;
   --s-1: 8px; --s-2: 16px; --s-3: 24px; --s-4: 40px; --s-5: 64px; --s-6: 96px;
   --wrapw: 1120px;
   --font: "Samantha Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif;
@@ -14,8 +18,9 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #fff; --bg2: #f4f5f6; --fg: #151515; --muted: #5f6368; --line: #e3e5e8;
-  --accent: #3a3d44; --on-accent: #fff; --ember: #6b7079; --ember-ink: #3a3d44; --btn: #2a2c31;
-  --card-bg: #fafafa; --tk-k: #1c1d20; --tk-s: #4a4f58; --tk-n: #6b7079; --tk-c: #6b6b6b;
-  --band: #5b5f67; --band-sub: #eceef0; --band-art: #c4c8cf;
+  --c1-lit: #3352ff; --c2-lit: #7a3ff2; --c3-lit: #087a6d; --c4-lit: #cf1f68; --c5-lit: #0b6cbd;
+  --bg: #fff; --bg2: #f1f4ff; --fg: #0d1230; --muted: #525a80; --line: #d9dff7;
+  --accent: #3352ff; --ember: #cf1f68; --ember-ink: #cf1f68;
+  --card-bg: #f7f9ff; --tk-k: #cf1f68; --tk-s: #087a6d; --tk-n: #0b6cbd; --tk-c: #525a80;
+  --ink: #0d1230; --drop: var(--c1);
 }

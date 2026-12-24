@@ -2,9 +2,22 @@
 templates fill in, plus the not-a-command sentences (PLAIN, TRICKY, TASKS). Each pool is (training fillers, held-out fillers). Split out of gen_hands_data.py (658 lines) in
 4.17.6 so each file does one thing; gen_hands_data re-exports every name, so nothing that imports it breaks."""
 
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
+import mac_apps  # noqa: E402
+
 APPS = (["safari", "chrome", "notes", "mail", "calendar", "music", "spotify", "pixelmator", "xcode", "terminal", "finder",
          "messages", "photos", "preview", "maps", "facetime", "reminders", "system settings", "calculator", "textedit",
          "slack", "discord"], ["podcasts", "books", "activity monitor", "stocks", "the weather app"])
+# every Apple app on a Mac since 2001 (app/mac_apps.py); one in seven is kept for the held-out phrasings
+_EVERY = sorted({*mac_apps.APPS, *mac_apps.OLD} - set(APPS[0]) - set(APPS[1]) - {"ie", ".mac", "tips", "apps", "classic", "software update"})
+MAC_APPS = ([a for i, a in enumerate(_EVERY) if i % 7], _EVERY[::7])
+MAC_JOBS = (["combine two pdfs", "sign a pdf", "record my screen", "scan a document", "graph an equation", "erase a usb drive", "zip a folder", "make a slide show", "edit a video", "record a song",
+             "trim a clip", "see what is slowing it down", "find a saved password", "install a font", "back up my files", "move everything to a new computer", "read an ebook", "make a budget",
+             "resize a photo", "convert a heic to jpg", "pick a colour off the screen", "check a disk for errors", "write a letter", "record a voice memo", "burn a cd"],
+            ["merge some pdfs", "shrink a picture", "plot a function", "wipe a memory stick", "film myself", "make a spreadsheet"])
 SITES = (["github.com", "youtube", "reddit", "hacker news", "twitter", "x.com", "gmail", "news.ycombinator.com", "apple.com",
           "wikipedia.org", "heyitsmejosh.com", "nytimes.com", "amazon.ca", "google.com", "craigslist.org", "stackoverflow.com",
           "netflix.com", "twitch.tv"], ["bbc.com", "espn.com", "letterboxd.com", "cloudflare.com", "arxiv.org"])

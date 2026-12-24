@@ -67,6 +67,7 @@ jobs:
       # her phone's door: signed requests, the event stream and the confirm round trip over real sockets
       - run: python3 tests/test_phone_bridge.py
       - run: python3 tests/test_gui.py
+      - run: python3 tests/test_langs.py
       - run: python3 tests/test_screen_agent.py
       - run: python3 tests/test_hands_data.py
       # the Kaggle nightly: log parsing, rotation, and a refused push never logged twice

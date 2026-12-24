@@ -299,8 +299,8 @@ final class Samantha: ObservableObject {
 /// The window's colors, the same tokens as the top of web/landing.css.
 private enum Look {
     static let muted = Color(light: 0x5F6368, dark: 0x9A9A9A)
-    static let accent = Color(light: 0x2A2C31, dark: 0xD3D6DB)
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x111111)
+    static let accent = Color(light: 0x3352FF, dark: 0x4560FF)
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
     static let card = Color.primary.opacity(0.06)
     static let column: CGFloat = 720   // her text never runs wider than you can read
 }

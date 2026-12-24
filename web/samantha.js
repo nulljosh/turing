@@ -65,7 +65,7 @@
      function (m) { return ["weather", m[1] || ""]; }],
     [/^(?:set |start )?(?:a |an )?(?:timer (?:for )?(\d+(?:\.\d+)?) ?(s|m|h)\w*|(\d+(?:\.\d+)?)[ -]?(s|m|h)\w* timer)$/i,
      function (m) { return ["timer", String(parseFloat(m[1] || m[3]) * UNIT[(m[2] || m[4]).toLowerCase()])]; }],
-    [/^remind me (?:to |that |about )?(.+)$|^(?:add|create|make|set|new) (?:a |me a )?(?:new )?reminder(?: to| that says| saying|:)? (.+)$/i,
+    [/^remind me (?!(?:what|who|where|how|why) )(?:to |that |about )?(.+)$|^(?:add|create|make|set|new) (?:a |me a )?(?:new )?reminder(?: to| that says| saying|:)? (.+)$/i,
      function (m) { return ["new_reminder", m[1] || m[2]]; }],
     [/^(?:(?:make|create|take|write|add|new) (?:a |me a )?(?:new )?note|note)(?: that says| saying| that|:)? (.+)$/i,
      function (m) { return ["new_note", m[1]]; }],
@@ -105,6 +105,7 @@
     [new RegExp("^translate (?:the page |the site )?(.+?) (?:to|into) (" + LANGUAGES + ")$|^how do you say (.+?) in (" + LANGUAGES + ")$", "i"),
      function (m) { return ["translate", (m[1] || m[3]) + "\t" + (m[2] || m[4])]; }],
     [/^(?:open|launch|start) (?:up )?(?:chrome|the browser) (?:and |then )?(?:go to|open|visit|load) (.+)$/i, function (m) { return ["open_url", m[1]]; }],
+    [/^(?:pull|bring) up (?:the |my )?(.+) app$/i, function (m) { return ["open_app", m[1]]; }],
     [/^(?:go to|visit|browse to|pull up) (.+)$/i, function (m) { return ["open_url", m[1]]; }],
     [/^(?:open|launch|start) (?:up )?(.+)$/i, function (m) {
       var g = m[1];
@@ -1075,6 +1076,13 @@
     [/^change your look(?::| to)? (.+)$|^make yourself (.+)$/i, function (m) { return ["restyle", m[1] || m[2]]; }],
     [/^keep (?:that|this|the new) look\.?$/i, function () { return ["keep_look", ""]; }]
   ].concat(ROUTES);
+
+  // every Apple app since 2001: what it is and which one does a job (web/macapps.js, from app/mac_apps.py)
+  var A = root.SamanthaApps;
+  if (A) {
+    ROUTES = [[{ exec: function (q) { return A.route(q); }, test: function (q) { return !!A.route(q); } }, function (m) { return m; }]].concat(ROUTES);
+    U.about_app = A.about_app; U.app_to_use = A.app_to_use;
+  }
 
   root.Samantha = { route: route, chain: chain, exact: exact, bare: bare, urlOf: urlOf, appMatch: appMatch, APPS: APPS, SITES: SITES,
                     stem: stem, keywords: keywords, isProject: isProject, memoryContext: memoryContext,

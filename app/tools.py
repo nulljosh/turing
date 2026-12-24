@@ -20,6 +20,7 @@ import sys
 import unicodedata
 import urllib.parse
 import urllib.request
+import mac_apps
 import untrusted
 import tools_util
 import tools_image  # noqa: E402
@@ -34,7 +35,7 @@ AGENT_MODEL = "qwen3:1.7b"  # 8B was right but 7.6GB and minutes per run; 1.7B i
 OLLAMA_CHAT = "http://localhost:11434/api/chat"
 BROWSER = "Google Chrome"
 APP_DIRS = ("/Applications", "/System/Applications", "/System/Applications/Utilities",
-            os.path.expanduser("~/Applications"))
+            "/System/Library/CoreServices/Applications", os.path.expanduser("~/Applications"))
 SITES = {
     "hacker news": "https://news.ycombinator.com", "hn": "https://news.ycombinator.com",
     "github": "https://github.com", "youtube": "https://youtube.com",
@@ -79,6 +80,10 @@ def _app_match(name):
     # "photoshop" is what people call any photo editor: without Photoshop, it means the one this Mac has
     if not found and key in ("photoshop", "adobe photoshop"):
         return _app_match("pixelmator")
+    if not found:  # an old name opens what it became: iTunes is Music, System Preferences is System Settings
+        found = next((apps[n.lower()] for n in mac_apps.today(name) if n.lower() in apps), None)
+    if not found and key == "finder":
+        return "Finder"
     if not found and key.startswith("app "):  # "open app notes"; "app store" was already found by its own name
         return _app_match(key[4:])
     return found
@@ -88,9 +93,12 @@ def open_app(name):
     """Open an installed macOS app by name."""
     match = _app_match(name)
     if not match:
-        return f"No app called {name!r} on this Mac."
+        known = mac_apps.about(name)
+        return f"No app called {name!r} on this Mac." + (f" {known}" if known else "")
     _run(["open", "-a", match])
-    return f"Opened {match}."
+    found, asked = mac_apps.find(name), mac_apps._key(name)
+    why = mac_apps.became(name) + " " if found and (found["now"] and match != found["name"] or asked in mac_apps.OLD and match.lower() != asked) else ""
+    return f"{why}Opened {match}."
 
 
 def _url(target):
@@ -349,6 +357,7 @@ for f in tools_mail_send.TOOLS:
     TOOLS[f.__name__] = f
     globals()[f.__name__] = f
 
+import tools_navigate  # noqa: E402  (computer use from plain instructions: a site or an app, one shown plan, one yes)
 import tools_routes  # noqa: E402  (the regex router: phrase table + text normalization, split for size)
 tools_routes.install(sys.modules[__name__])  # builds _ROUTES etc against this module, never `import tools` inside
 _ROUTES = tools_routes._ROUTES
@@ -470,6 +479,9 @@ def do(query, log=None, confirm=None):
     ask_back = missing(query)
     if ask_back:
         return ask_back
+    navigated = tools_navigate.route(_bare(query), log=log, confirm=confirm)  # "open python.org, click Downloads and read it"
+    if navigated:
+        return navigated
     # "open app and handle task": open the app, then drive it with the screen agent
     open_and_goal = tools_routes._OPEN_APP_AND_GOAL.match(tools_routes._bare(query))
     if open_and_goal and confirm is not None:  # never without confirmation available

@@ -1,26 +1,22 @@
 ---
 name: trailer
-description: Record and cut the Turing trailer (Samantha doing real things on this Mac) and leave no test files behind. Use when the user asks to make, re-record or update the trailer or the landing's hero loop.
+description: Cut the Turing trailer and the landing's hero loop from trailer/film, or record Samantha doing real things on a Mac. Use when the user asks to make, re-record or update the trailer or the hero loop.
 ---
 
 # trailer
 
-A short film of real things she did on this Mac, narrated by her. Nothing staged, nothing faked.
+The trailer on turing.jaybulb.com is code: `trailer/film/film.js` draws every frame from real captures, and nothing in it is staged.
 
-## Take
+## Cut it
 
-1. In a terminal at the repo root, run `bash trailer/take.sh`. It makes `~/dogfood` and waits.
-2. Record her. Every file a shot creates goes in `~/dogfood`: say the full path (`~/dogfood/today.py`), never the Desktop or Documents. Save the footage and the finished trailer somewhere else.
-3. Cut the trailer and watch it through.
-4. Press Return. `~/dogfood` and everything in it is deleted.
+1. **Real screens** live in `trailer/film/shots/`. Film her on a website with `python3 trailer/film/record.py OUT NAME "open python.org, click Downloads and tell me the latest version"`. Windows and Linux come from everywhere.yml, the Mac and iPhone apps from apps.yml (`mac-shots`, `ios-shots`). Look at every picture before it goes in: no banners, no old dates, no personal files.
+2. **Shots** are the `SHOTS` list in `film.js`, in beats of half a second. Change a length and `score.py` (`BEATS`, `VOICE`, the last hit) has to follow.
+3. **Look first:** `trailer/film/render.py --stills folder 13 14.7 20.5` draws single frames in seconds.
+4. **Render:** `trailer/film/score.py music.m4a`, then `trailer/film/render.py web/reel/trailer.mp4 music.m4a` (a minute and a half), then the poster `web/reel/trailer.jpg`.
+5. **Hero loop:** `trailer/film/render.py --loop web/reel/hero-loop.mp4 music.m4a`, its poster `hero-loop.jpg`, and the by-second `CUES` in `web/hero.js`.
 
-Never put anything you want to keep in `~/dogfood`.
+Type is Samantha Sans, her voice is the ElevenLabs one in `film/voice/`, the art is CC0.
 
-## Check the footage
+## Recording on a Mac instead
 
-- No test files on the desktop.
-- No error replies on screen, such as a missing model.
-
-## Hero loop
-
-`web/reel/hero-loop.mp4` and its poster `hero-loop.jpg` are the trailer with the title cards and captions cut and only her screen kept. After a new cut, update the by-second timings in `web/hero.js`.
+`bash trailer/take.sh` makes `~/dogfood` and waits. Every file a shot creates goes in there, by its full path. Press Return at the end and the folder is deleted, so never put anything you want to keep in it.

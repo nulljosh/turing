@@ -1,0 +1,61 @@
+name: everywhere
+
+# Computer use and her tools on all three systems, side by side: a real browser, a real app, real pictures.
+# On its own, not in test.yml: deploy.yml and release.yml wait for that whole workflow, and GitHub's Macs can queue for hours.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "install/**"
+      - "swift/**"
+      - "tests/live_apps.py"
+      - "tests/test_desktop.py"
+      - "tests/test_navigate.py"
+      - ".github/workflows/everywhere.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "install/**"
+      - "swift/**"
+      - "tests/live_apps.py"
+      - "tests/test_desktop.py"
+      - "tests/test_navigate.py"
+      - ".github/workflows/everywhere.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  everywhere:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y -q xvfb xclip scrot >/dev/null
+      - run: python tests/test_desktop.py
+      - name: A real app or window (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -s "-screen 0 1280x860x24" python tests/live_apps.py
+      - name: A real app
+        if: runner.os != 'Linux'
+        run: python tests/live_apps.py
+      - run: python tests/test_navigate.py   # after the picture: its little web server makes macOS ask about the local network
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: everywhere-${{ runner.os }}
+          path: shots

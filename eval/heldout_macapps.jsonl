@@ -1,0 +1,34 @@
+{"text": "whats that old itunes thing called these days", "tool": "about_app", "arg": "itunes"}
+{"text": "i cant find iphoto anywhere, where did apple put it", "tool": "about_app", "arg": "iphoto"}
+{"text": "is grapher a real app and what's it good for", "tool": "about_app", "arg": "grapher"}
+{"text": "remind me what the console app shows", "tool": "about_app", "arg": "console"}
+{"text": "what's the deal with the automator app", "tool": "about_app", "arg": "automator"}
+{"text": "should i be using keychain access or something newer", "tool": "about_app", "arg": "keychain access"}
+{"text": "does anyone still have dashboard on their mac", "tool": "about_app", "arg": "dashboard"}
+{"text": "whats audio midi setup even for", "tool": "about_app", "arg": "audio midi setup"}
+{"text": "my mac has a thing called stickies, what is it", "tool": "about_app", "arg": "stickies"}
+{"text": "i miss front row, what took its place", "tool": "about_app", "arg": "front row"}
+{"text": "which one of these apps would let me stick two pdfs together", "tool": "app_to_use", "arg": "stick two pdfs together"}
+{"text": "got a paper form to scan in, what do i open", "tool": "app_to_use", "arg": "scan in a paper form"}
+{"text": "is there something built in for recording the screen", "tool": "app_to_use", "arg": "recording the screen"}
+{"text": "what on here can draw a parabola", "tool": "app_to_use", "arg": "draw a parabola"}
+{"text": "whats the mac way to clean a usb stick", "tool": "app_to_use", "arg": "clean a usb stick"}
+{"text": "need to put my signature on a pdf, which app", "tool": "app_to_use", "arg": "put my signature on a pdf"}
+{"text": "how would a person make slides on this mac", "tool": "app_to_use", "arg": "make slides"}
+{"text": "what do mac people use for cutting video", "tool": "app_to_use", "arg": "cutting video"}
+{"text": "my mac is crawling, what app shows me why", "tool": "app_to_use", "arg": "shows me why my mac is crawling"}
+{"text": "get system preferences up for me", "tool": "open_app", "arg": "system preferences"}
+{"text": "i want to use ical", "tool": "open_app", "arg": "ical"}
+{"text": "throw open disk utility", "tool": "open_app", "arg": "disk utility"}
+{"text": "font book please", "tool": "open_app", "arg": "font book"}
+{"text": "could you get garageband going", "tool": "open_app", "arg": "garageband"}
+{"text": "pull up the terminal app", "tool": "open_app", "arg": "terminal"}
+{"text": "address book, open it", "tool": "open_app", "arg": "address book"}
+{"text": "my sister loves garageband", "tool": null, "arg": ""}
+{"text": "apple should never have killed aperture", "tool": null, "arg": ""}
+{"text": "which app should i build next", "tool": null, "arg": ""}
+{"text": "how do i get better at chess", "tool": null, "arg": ""}
+{"text": "what makes a good preview for a movie", "tool": null, "arg": ""}
+{"text": "how do i record a debt in my books", "tool": null, "arg": ""}
+{"text": "who runs the mac app store", "tool": null, "arg": ""}
+{"text": "i spent all day in numbers", "tool": null, "arg": ""}
