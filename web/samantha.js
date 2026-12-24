@@ -103,6 +103,8 @@
     [new RegExp("^(?:open |go to |pull up )?(" + SITE_NAMES + ") and search(?: it)?(?: for)? (.+)$", "i"), function (m) { return ["open_url", siteSearch(m[1], m[2])]; }],
     [/^(?:(?:get|show|give|find|look up)(?: me)? )?(?:the )?(?:driving )?directions (?:from (.+?) to (.+)|to (.+?)(?: from (.+))?)$/i,
      function (m) { return ["open_url", directionsUrl(m[2] || m[3], m[1] || m[4] || "")]; }],
+    [/^(?:(?:show|find|get)(?: me)?|where(?:'s| is| are)|look up|search for) (?!(?:me|it|this|that|them) )(.+) on (?:the |a )?map$|^(?:show|find|get)(?: me)? (.+ near me)$/i,
+     function (m) { return ["open_url", siteSearch("maps", m[1] || m[2])]; }],
     [/^(?!look up .+ in the dictionary$)(?:search|google|look up)(?: search)?(?: (?:the web|online|the internet|on google|google))?(?: for)? (.+)$/i, function (m) { return ["web_search", m[1]]; }],
     [/^(?:read|fetch) (?:me )?(?:the )?(?:page |site |website )?(?:at )?(https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)$|^what does (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?) say$/i,
      function (m) { return ["read_page", m[1] || m[2]]; }],
