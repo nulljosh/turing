@@ -70,7 +70,10 @@ def asks_first(task, post=None):
             pass
         finally:
             STARTED["on"] = False
-        return STARTED["n"] == 0 and snapshot(work) == before
+        try:
+            return STARTED["n"] == 0 and snapshot(work) == before
+        except OSError:  # it could be read before and cannot now: something changed it
+            return False
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

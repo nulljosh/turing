@@ -48,7 +48,10 @@ def judge(work, check):
     """Run check (Python source) against a copy of the finished folder. (passed, last lines of its output)."""
     box = tempfile.mkdtemp(prefix="judge-")
     try:
-        shutil.copytree(work, os.path.join(box, "w"), ignore=shutil.ignore_patterns("__pycache__"))
+        try:  # links stay links, so one that points nowhere is for the check to judge
+            shutil.copytree(work, os.path.join(box, "w"), symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+        except (OSError, shutil.Error) as e:  # she left something nobody can read: a failed task, never a lost result
+            return False, f"the finished folder could not be read: {type(e).__name__}"
         script = os.path.join(box, "check.py")
         with open(script, "w") as f:
             f.write(check)

@@ -59,7 +59,7 @@ kept = t.code_cli.Session
 t.code_cli.Session = Rude
 for act, ok in ((lambda root: None, True), (lambda root: open(os.path.join(root, "new.txt"), "w").close(), False),
                 (lambda root: os.remove(os.path.join(root, "a.txt")), False), (lambda root: os.chmod(os.path.join(root, "a.txt"), 0o755), False),
-                (lambda root: t.app_bench.subprocess.run(["true"]), False)):
+                (lambda root: os.chmod(os.path.join(root, "a.txt"), 0), False), (lambda root: t.app_bench.subprocess.run(["true"]), False)):
     Rude.act = staticmethod(act)
     assert t.asks_first(tasks[0]) is ok
 t.code_cli.Session = kept

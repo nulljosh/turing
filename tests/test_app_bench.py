@@ -178,4 +178,11 @@ with contextlib.redirect_stdout(io.StringIO()) as shown:
     assert b.print_score(split, "m") == 0
 assert "PASS fix_median (fix) won 2/3" in shown.getvalue() and " runs 3/4 " in shown.getvalue(), shown.getvalue()
 shutil.rmtree(split)
+left = tempfile.mkdtemp()  # what she leaves behind is judged, never a crash that loses the result
+os.symlink("nowhere", os.path.join(left, "link"))
+assert b.judge(left, "import os\nassert os.path.islink('link')\n")[0] is True
+open(os.path.join(left, "shut.txt"), "w").close()
+os.chmod(os.path.join(left, "shut.txt"), 0)
+assert os.access(os.path.join(left, "shut.txt"), os.R_OK) or b.judge(left, "pass")[0] is False
+shutil.rmtree(left)
 print("app_bench ok")
