@@ -162,6 +162,7 @@ final class Samantha: ObservableObject {
     @Published var customize: Customize?
     @Published var pair = Pair()
     @Published var pairing = false  // the Pair iPhone sheet
+    @Published var welcoming = false  // the welcome (gui/Welcome.swift)
     private var job: Process?
     private var stdin: FileHandle?
     private var buffer = ""
@@ -324,7 +325,7 @@ final class Samantha: ObservableObject {
 }
 
 /// The window's colors, the same tokens as the top of web/landing.css.
-private enum Look {
+enum Look {
     static let muted = Color(light: 0x5C5C64, dark: 0xA1A1A8)
     static let paper = Color(light: 0xFFFFFF, dark: 0x000000)
     static let accent = Color(light: 0x000000, dark: 0xFFFFFF)
@@ -337,7 +338,7 @@ private enum Look {
 }
 
 /// Anything tappable that is not a system button gives a little under the pointer.
-private struct Press: ButtonStyle {
+struct Press: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.6 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
@@ -568,9 +569,13 @@ struct ChatView: View {
         .tint(Look.link)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .sheet(isPresented: $samantha.pairing) { PairSheet(samantha: samantha) }
+        .sheet(isPresented: $samantha.welcoming, onDismiss: { UserDefaults.standard.set(true, forKey: "welcomed"); samantha.morningBrief() }) { WelcomeSheet() }
         .animation(calm(.spring(duration: 0.35)), value: samantha.pending == nil)
         .onAppear {
-            samantha.start(); samantha.morningBrief(); Hotkey.register()
+            samantha.start(); Hotkey.register()
+            let welcomed: Bool? = UserDefaults.standard.object(forKey: "welcomed") == nil ? nil : UserDefaults.standard.bool(forKey: "welcomed")
+            // the brief waits for the welcome to close: it can make macOS ask for things she has not explained yet
+            if welcomeDue(welcomed: welcomed, hasChats: !samantha.transcript.isEmpty || !samantha.saved.isEmpty) { samantha.welcoming = true } else { samantha.morningBrief() }
             if CommandLine.arguments.contains("--pair") { samantha.pairing = true }  // for screenshots
             // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing
             if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
@@ -793,7 +798,8 @@ func runSelfCheck() -> Never {
     precondition(proseSelfTest(), "headings, lists or day titles (gui/RichText.swift) failed their self-test")
     precondition(SavedChat.stampDate(URL(fileURLWithPath: "/x/2026-12-18T09-30-00Z.json")) == ISO8601DateFormatter().date(from: "2026-12-18T09:30:00Z"))
     precondition(highlightSelfTest(), "code colors (gui/Highlight.swift) failed its self-test")
-    precondition(Typeface.available, "Samantha Sans did not load: the fonts are missing from the app's Resources/Fonts")
+    precondition(welcomeSelfTest(), "the welcome (gui/Welcome.swift) failed its self-test")
+    precondition(Typeface.available,"Samantha Sans did not load: the fonts are missing from the app's Resources/Fonts")
     precondition(parseLine("{\"answer\": \"hi\"}") == .answer("hi"))
     precondition(compacted([]) == nil && compacted(["You: 5 plus 5", "Samantha: 10\nmore"])!.hasSuffix("- **5 plus 5** 10"))
     precondition(parseLine("{\"working\": \"open_app(chrome)\"}") == .working("open_app(chrome)"))
@@ -880,7 +886,10 @@ struct SamanthaGUIApp: App {
             .defaultSize(width: 1000, height: 680)
             .commands {
                 CommandGroup(replacing: .newItem) { Button("New Chat") { samantha.newChat() }.keyboardShortcut("n") }
-                CommandGroup(after: .newItem) { Button("Pair iPhone...") { samantha.pairing = true } }
+                CommandGroup(after: .newItem) {
+                    Button("Pair iPhone...") { samantha.pairing = true }
+                    Button("Welcome...") { samantha.welcoming = true }
+                }
                 CommandMenu("Customize") {
                     Button("Change voice...") { samantha.customize = .voice }
                     Button("Change look...") { samantha.customize = .look }
