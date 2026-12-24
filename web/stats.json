@@ -32,8 +32,8 @@
         "documented": 19
       },
       "app/chat_pipe.py": {
-        "total": 18,
-        "documented": 18
+        "total": 19,
+        "documented": 19
       },
       "app/code_agent.py": {
         "total": 24,
@@ -148,8 +148,8 @@
         "documented": 9
       },
       "app/tools.py": {
-        "total": 33,
-        "documented": 33
+        "total": 34,
+        "documented": 34
       },
       "app/tools_about.py": {
         "total": 11,
@@ -527,6 +527,10 @@
         "total": 6,
         "documented": 6
       },
+      "eval/terminal30.py": {
+        "total": 6,
+        "documented": 6
+      },
       "eval/terminal_tasks.py": {
         "total": 1,
         "documented": 1
@@ -676,8 +680,8 @@
         "documented": 36
       },
       "tests/test_intent.py": {
-        "total": 49,
-        "documented": 49
+        "total": 51,
+        "documented": 51
       },
       "tests/test_kaggle_agent.py": {
         "total": 7,
@@ -744,8 +748,8 @@
         "documented": 29
       },
       "tests/test_needs_me.py": {
-        "total": 23,
-        "documented": 23
+        "total": 25,
+        "documented": 25
       },
       "tests/test_nimble.py": {
         "total": 4,
@@ -827,6 +831,10 @@
         "total": 39,
         "documented": 39
       },
+      "tests/test_terminal30.py": {
+        "total": 3,
+        "documented": 3
+      },
       "tests/test_terminal_tasks.py": {
         "total": 1,
         "documented": 1
@@ -836,8 +844,8 @@
         "documented": 27
       },
       "tests/test_unsure.py": {
-        "total": 14,
-        "documented": 14
+        "total": 15,
+        "documented": 15
       },
       "tests/test_untrusted.py": {
         "total": 25,
@@ -916,8 +924,8 @@
         "documented": 6
       },
       "training/kaggle_train.py": {
-        "total": 17,
-        "documented": 17
+        "total": 18,
+        "documented": 18
       },
       "training/lang_rows.py": {
         "total": 8,
