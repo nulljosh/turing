@@ -17,19 +17,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** White or navy, soft cards, cobalt for what you press and what you said: the same look as the site and the other apps. */
-class Look(val paper: Color, val ink: Color, val muted: Color, val line: Color, val card: Color, val link: Color, val cells: List<Color>)
+/** Pale or deep blue, soft cards, raspberry for what you press and what you said: the same look as the site and the other apps. */
+class Look(val paper: Color, val ink: Color, val muted: Color, val line: Color, val card: Color, val link: Color, val field: Color, val cells: List<Color>)
 
 private val light = Look(
-    Color.White, Color(0xFF0D1230), Color(0xFF525A80), Color(0xFFD9DFF7), Color(0xFFF1F4FF), Color(0xFF3352FF),
-    listOf(Color(0xFF3352FF), Color(0xFF7A3FF2), Color(0xFFCF1F68), Color(0xFF087A6D)),
+    Color(0xFFF6FBFD), Color(0xFF00233D), Color(0xFF3F5D70), Color(0xFFC8E2EA), Color.White, Color(0xFFB4244E), Color(0xFF84D9D8),
+    listOf(Color(0xFF1F6FB2), Color(0xFF007779), Color(0xFF8A6A00), Color(0xFFB4540A)),
 )
 private val dark = Look(
-    Color(0xFF070A1C), Color(0xFFF4F6FF), Color(0xFFA9B1D6), Color(0xFF272E5C), Color(0xFF0D1230), Color(0xFF8FA4FF),
-    listOf(Color(0xFF8FA4FF), Color(0xFFB99BFF), Color(0xFFFF7FB2), Color(0xFF3FDCC6)),
+    Color(0xFF001F38), Color(0xFFEEF6FB), Color(0xFFA7C4D6), Color(0xFF1C4A67), Color(0xFF052B47), Color(0xFFFD9EB1), Color(0xFF007779),
+    listOf(Color(0xFF56A3E8), Color(0xFF35BFB8), Color(0xFFF8D03C), Color(0xFFF99A4B)),
 )
 
-val Cobalt = Color(0xFF3352FF)
+val Raspberry = Color(0xFFCE325D)
 
 /** Samantha Sans, the face of the icon's wordmark and every other place she lives. */
 val Sans = FontFamily(Font(R.font.samantha_regular), Font(R.font.samantha_medium, FontWeight.Medium), Font(R.font.samantha_semibold, FontWeight.SemiBold))
@@ -43,7 +43,7 @@ fun look() = if (isSystemInDarkTheme()) dark else light
 fun SamanthaTheme(content: @Composable () -> Unit) {
     val l = look()
     val scheme = (if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()).copy(
-        primary = Cobalt, onPrimary = Color.White, background = l.paper, onBackground = l.ink, surface = l.paper, onSurface = l.ink,
+        primary = Raspberry, onPrimary = Color.White, background = l.paper, onBackground = l.ink, surface = l.paper, onSurface = l.ink,
         onSurfaceVariant = l.muted, outline = l.line, outlineVariant = l.line, surfaceContainerHigh = l.paper, surfaceContainerLow = l.paper,
         surfaceContainer = l.paper, surfaceTint = Color.Transparent,
     )
@@ -60,10 +60,10 @@ fun SamanthaTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** The old screen look from the landing page, the twin of gui/OldScreen.swift: flat violet, dots that swell toward the bottom, and scanlines. Only ever behind her icon, never behind words. */
-fun Modifier.oldScreen() = drawBehind {
-    val ink = Color(0xFF070A1C)
-    drawRect(Color(0xFF7A3FF2))
+/** The old screen look from the landing page, the twin of gui/OldScreen.swift: flat teal, dots that swell toward the bottom, and scanlines. Only ever behind her icon, never behind words. */
+fun Modifier.oldScreen(field: Color) = drawBehind {
+    val ink = Color(0xFF001F38)
+    drawRect(field)
     val step = 6.dp.toPx()
     var y = step / 2
     while (y < size.height + step) {

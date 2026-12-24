@@ -1,16 +1,16 @@
-// The old screen look from the top of the landing page: flat violet, dots that swell toward the bottom, and scanlines. Drawn,
+// The old screen look from the top of the landing page: flat teal, dots that swell toward the bottom, and scanlines. Drawn,
 // never a picture, and one file for the Mac app and the iPhone app. It sits behind her icon and never behind words, so nothing
 // gets harder to read.
 import SwiftUI
 
 struct OldScreen: View {
-    static let violet = Color(light: 0x7A3FF2, dark: 0x7A3FF2)
-    static let ink = Color(light: 0x070A1C, dark: 0x070A1C)
+    static let field = Color(light: 0x84D9D8, dark: 0x007779)
+    static let ink = Color(light: 0x001F38, dark: 0x001F38)
 
     var body: some View {
         Canvas { context, size in
             guard size.height > 0 else { return }
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Self.violet))
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Self.field))
             var dots = Path(), lines = Path()
             for y in stride(from: CGFloat(3), to: size.height + 3, by: 6) {
                 let r = 0.6 + 1.8 * min(1, y / size.height)

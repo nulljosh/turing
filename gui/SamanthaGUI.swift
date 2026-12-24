@@ -298,13 +298,13 @@ final class Samantha: ObservableObject {
 
 /// The window's colors, the same tokens as the top of web/landing.css.
 private enum Look {
-    static let muted = Color(light: 0x525A80, dark: 0xA9B1D6)
-    static let paper = Color(light: 0xFFFFFF, dark: 0x070A1C)
-    static let accent = Color(light: 0x3352FF, dark: 0x3352FF)
-    /// The cells of the tape in her icon: cobalt, violet, pink, teal.
-    static let cells = [Color(light: 0x3352FF, dark: 0x8FA4FF), Color(light: 0x7A3FF2, dark: 0xB99BFF), Color(light: 0xCF1F68, dark: 0xFF7FB2), Color(light: 0x087A6D, dark: 0x3FDCC6)]
+    static let muted = Color(light: 0x3F5D70, dark: 0xA7C4D6)
+    static let paper = Color(light: 0xF6FBFD, dark: 0x001F38)
+    static let accent = Color(light: 0xCE325D, dark: 0xCE325D)
+    /// Small marks only: blue, teal, yellow, orange.
+    static let cells = [Color(light: 0x1F6FB2, dark: 0x56A3E8), Color(light: 0x007779, dark: 0x35BFB8), Color(light: 0x8A6A00, dark: 0xF8D03C), Color(light: 0xB4540A, dark: 0xF99A4B)]
     static let onAccent = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
-    static let card = Color(light: 0xF1F4FF, dark: 0x141A3A)
+    static let card = Color(light: 0xFFFFFF, dark: 0x052B47)
     static let column: CGFloat = 720   // her text never runs wider than you can read
 }
 

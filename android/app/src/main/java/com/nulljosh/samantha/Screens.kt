@@ -151,7 +151,7 @@ private fun Home(store: Store) {
     val l = look()
     val hello = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; else -> "Good evening" }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.fillMaxWidth().widthIn(max = 560.dp).height(168.dp).clip(RoundedCornerShape(24.dp)).oldScreen(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().widthIn(max = 560.dp).height(168.dp).clip(RoundedCornerShape(24.dp)).oldScreen(l.field), contentAlignment = Alignment.Center) {
             Image(painterResource(R.drawable.mark), null, Modifier.size(88.dp))
         }
         Text(hello, Modifier.padding(top = 24.dp).semantics { heading() }, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, letterSpacing = (-0.5).sp, color = l.ink)
@@ -194,7 +194,7 @@ private fun Composer(store: Store) {
             }
             val on = store.busy || text.isNotBlank()
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(if (on) Cobalt else l.line).clickable(enabled = on, role = Role.Button) { if (store.busy) store.stop() else send() },
+                Modifier.size(48.dp).clip(CircleShape).background(if (on) Raspberry else l.line).clickable(enabled = on, role = Role.Button) { if (store.busy) store.stop() else send() },
                 contentAlignment = Alignment.Center,
             ) { Icon(if (store.busy) Icons.Default.Close else Icons.AutoMirrored.Filled.Send, if (store.busy) "Stop" else "Send", Modifier.size(20.dp), tint = if (on) Color.White else l.muted) }
         }
@@ -206,7 +206,7 @@ private fun Composer(store: Store) {
 fun Wide(label: String, filled: Boolean, on: Boolean = true, press: () -> Unit) {
     val l = look()
     Box(
-        Modifier.fillMaxWidth().height(50.dp).clip(CircleShape).background(if (!filled) l.card else if (on) Cobalt else l.line).clickable(enabled = on, onClick = press),
+        Modifier.fillMaxWidth().height(50.dp).clip(CircleShape).background(if (!filled) l.card else if (on) Raspberry else l.line).clickable(enabled = on, onClick = press),
         contentAlignment = Alignment.Center,
     ) { Text(label, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = if (filled && on) Color.White else if (filled) l.muted else l.ink) }
 }
