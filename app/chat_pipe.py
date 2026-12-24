@@ -242,6 +242,8 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         _check()
     else:
+        import desktop
         import phone_bridge
+        desktop.install()
         ask = OneAtATime(_real_ask)
         run(*_stdio(), ask, phone_bridge.Door(ask))

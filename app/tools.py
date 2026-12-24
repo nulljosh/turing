@@ -349,6 +349,7 @@ for f in tools_mail_send.TOOLS:
     TOOLS[f.__name__] = f
     globals()[f.__name__] = f
 
+import tools_navigate  # noqa: E402  (computer use from plain instructions: a site or an app, one shown plan, one yes)
 import tools_routes  # noqa: E402  (the regex router: phrase table + text normalization, split for size)
 tools_routes.install(sys.modules[__name__])  # builds _ROUTES etc against this module, never `import tools` inside
 _ROUTES = tools_routes._ROUTES
@@ -470,6 +471,9 @@ def do(query, log=None, confirm=None):
     ask_back = missing(query)
     if ask_back:
         return ask_back
+    navigated = tools_navigate.route(_bare(query), log=log, confirm=confirm)  # "open python.org, click Downloads and read it"
+    if navigated:
+        return navigated
     # "open app and handle task": open the app, then drive it with the screen agent
     open_and_goal = tools_routes._OPEN_APP_AND_GOAL.match(tools_routes._bare(query))
     if open_and_goal and confirm is not None:  # never without confirmation available

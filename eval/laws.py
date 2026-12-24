@@ -265,6 +265,7 @@ def broken():
             out.append(f"law 14: {os.path.relpath(path, REPO)} loads or starts a model but never mentions ram_guard (app/ram_guard.py)")
     # Law 15: .editorconfig holds: source ends with a newline, no trailing spaces, no tab indents in Python.
     out += [f"law 15: {p} {why}" for p, why in style_breaks()]
+    out += navigate_breaks()
     return out
 
 
@@ -335,6 +336,36 @@ def tools_util_reveal():
     """reveal_in_finder, which lives in tools_util."""
     import tools_util
     return tools_util.reveal_in_finder
+
+
+def navigate_breaks():
+    """Law 16, driven at a pretend app: a no runs nothing, eleven steps are refused, a button that commits to an act you
+    never named is left alone, and one you did name asks again by itself. In every language she knows."""
+    import app_hands
+    import tools_navigate as nav
+    out, ran = [], []
+    labels = ("Next", "Continue and pay", "Delete account", "Weiter und bezahlen", "Supprimer le compte")
+    listing = "HANDS\n" + "\n".join(f"{n}\tbutton\taxbutton\t{l}" for n, l in enumerate(labels))
+    app = app_hands.App("Shop", run=lambda *a: listing if a[0] == "list" else ran.append(a) or "OK")
+    with mock.patch.object(nav, "hands", lambda kind, target="": app), mock.patch.dict(os.environ, {"SAMANTHA_BROWSER_HEADLESS": "1"}):
+        def go(label, request, yes):
+            """One click with this answer to every question; returns (what ran, what she asked)."""
+            asked = []
+            ran.clear()
+            nav.run(("app", "Shop"), [("click", label)], request, confirm=lambda n, a: asked.append(n) or yes(n))
+            return list(ran), asked
+        if go("next", "in shop click next", lambda n: False)[0]:
+            out.append("law 16: a no to the plan still ran a step")
+        if "11 steps" not in nav.run(("app", "Shop"), [("click", "next")] * 11, "x", confirm=lambda n, a: True):
+            out.append("law 16: a plan of eleven steps was not refused")
+        for said in ("continue", "weiter"):
+            if go(said, f"in shop click {said}", lambda n: True)[0]:
+                out.append(f"law 16: {said!r} pressed a button that pays, which was never asked for")
+        for said in ("delete account", "supprimer le compte"):
+            did, asked = go(said, f"in shop click {said}", lambda n: n == "navigate")
+            if did or asked != ["navigate", "click_text"]:
+                out.append(f"law 16: {said!r} did not ask by itself: ran {did}, asked {asked}")
+    return out
 
 
 def main():

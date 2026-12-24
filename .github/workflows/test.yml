@@ -67,6 +67,7 @@ jobs:
       # her phone's door: signed requests, the event stream and the confirm round trip over real sockets
       - run: python3 tests/test_phone_bridge.py
       - run: python3 tests/test_gui.py
+      - run: python3 tests/test_langs.py
       - run: python3 tests/test_screen_agent.py
       - run: python3 tests/test_hands_data.py
       # the Kaggle nightly: log parsing, rotation, and a refused push never logged twice
@@ -165,3 +166,32 @@ jobs:
       - name: install.ps1
         shell: pwsh
         run: '"" | ./install/install.ps1'
+
+  # computer use and her tools on all three systems, side by side: a real browser, a real app, real pictures
+  everywhere:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y -q xvfb xclip scrot >/dev/null
+      - run: python tests/test_desktop.py
+      - run: python tests/test_navigate.py
+      - name: A real app or window (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -s "-screen 0 1280x860x24" python tests/live_apps.py
+      - name: A real app
+        if: runner.os != 'Linux'
+        run: python tests/live_apps.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: everywhere-${{ runner.os }}
+          path: shots

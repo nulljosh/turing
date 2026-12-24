@@ -96,6 +96,9 @@ def main():
             if not re.fullmatch(shape, text or ""):
                 fails += 1
                 print(f"SHAPE {side} {q!r}: {text!r}")
+    # only the route is checked here. "run the tests" really ran the whole suite again, one file at a time, on any Mac
+    # whose projects folder holds this repo; test.yml and gate.sh already run every one of those files themselves
+    tools.run_tests = lambda *a: "routed"
     for q in MAC_ONLY:
         if not theirs[q]["tool"] or "real Mac" not in (theirs[q]["text"] or ""):
             fails += 1

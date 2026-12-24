@@ -32,7 +32,7 @@ done
 lipo -create $BINS -output "$APP/Contents/MacOS/SamanthaGUI" && rm -f $BINS
 # Her screen, button and PDF readers, compiled: the download has no scripts, and most Macs have no swift (app/mac_helper.py)
 mkdir -p "$APP/Contents/Helpers"
-for H in ocr ax pdf; do
+for H in ocr ax pdf hands; do
   BINS=""
   for A in ${ARCHS:-$(uname -m)}; do swiftc -O -target "$A-apple-macos13.0" "../swift/$H.swift" -o "build/$H-$A"; BINS="$BINS build/$H-$A"; done
   lipo -create $BINS -output "$APP/Contents/Helpers/$H" && rm -f $BINS

@@ -20,6 +20,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import feedback
 import followup
+import langs
+
 import tools
 import tools_util
 import untrusted
@@ -47,6 +49,10 @@ class Session:
         q = query.strip()
         if not q:
             return None if or_none else "Say something, or tell me what to do."
+        spoken = None if tools.plan(q) else langs.english(q)  # Spanish, French, German, Portuguese, Italian: the same command, the same road
+        if spoken:
+            result = self.ask(spoken[0], or_none)
+            return result and langs.reply(result, spoken[1])
         bare = tools._bare(q)
         # a rating verdict is caught here, before anything below ever sees the sentence, so "good" or "wrong"
         # never route to a tool, and answering a real command never eats the last one's rating
@@ -206,6 +212,8 @@ def main():
 
 
 if __name__ == "__main__":
+    import desktop
+    desktop.install()
     try:
         _sub() if "--sub" in sys.argv else main()
     except (EOFError, KeyboardInterrupt):

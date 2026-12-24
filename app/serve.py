@@ -175,4 +175,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import desktop
+    desktop.install()
     main()

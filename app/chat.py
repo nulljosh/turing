@@ -478,6 +478,8 @@ def tui():
 
 
 if __name__ == "__main__":
+    import desktop
+    desktop.install()  # Windows and Linux get their own versions of her Mac tools
     if "--character" in sys.argv:  # before voice and face are imported: both read the character folder once, at import
         import tools_character
         i = sys.argv.index("--character") + 1
