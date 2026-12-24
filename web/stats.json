@@ -531,6 +531,10 @@
         "total": 6,
         "documented": 6
       },
+      "eval/terminal30.py": {
+        "total": 6,
+        "documented": 6
+      },
       "eval/terminal_tasks.py": {
         "total": 1,
         "documented": 1
@@ -834,6 +838,10 @@
       "tests/test_teach.py": {
         "total": 39,
         "documented": 39
+      },
+      "tests/test_terminal30.py": {
+        "total": 3,
+        "documented": 3
       },
       "tests/test_terminal_tasks.py": {
         "total": 1,
