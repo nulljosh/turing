@@ -40,7 +40,7 @@ permissions:
 
 env:
   LLAMA_TAG: b13107
-  BOX: ghcr.io/nuprl/multipl-e-evaluation:latest
+  BOX: ghcr.io/nuprl/multipl-e-evaluation:latest  # not checked: whether it has bc, which Bash answers with fractions need. It runs with no network, so adding one means building an image on top
 
 jobs:
   smoke:
@@ -110,7 +110,7 @@ jobs:
           case "$PER" in ''|*[!0-9]*) echo "per must be a number"; exit 1 ;; esac
           python3 eval/lang_bench.py --ask "$LANG_CODE" --url http://127.0.0.1:8000/v1/chat/completions --model coder --out out --per "$PER" $NO_CARD
       - name: The compilers the container lacks
-        if: contains('plank adb clj dart elixir', matrix.lang)
+        if: contains(fromJSON('["plank","adb","clj","dart","elixir"]'), matrix.lang)
         run: sudo env CI=1 PATH="$PATH" python3 -u training/lang_rows.py --live ${{ matrix.lang }}
       - name: Run the answers, with no network
         run: |

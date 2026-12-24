@@ -82,6 +82,8 @@ def join(task, reply):
     """One program: her answer without a main of its own, minus the closing brackets the tests bring, then the tests."""
     code, tests = with_header(code_in(reply), task["prompt"]).rstrip(), task["tests"]
     lang = task["language"]
+    if lang == "php":  # a closing tag would turn the tests into page text that never runs, and nothing would fail
+        code = re.sub(r"\?>\s*\Z", "", code).rstrip()
     own = MAIN.search(code) if lang in ("rs", "cpp", "java", "cs", "scala", "swift", "dart", "d", "plank") else None
     in_class = lang in ("java", "cs", "scala")
     if own and own.start() > 0:
@@ -93,8 +95,12 @@ def join(task, reply):
             if code.lower().endswith(end.lower()):
                 code = code[:-len(end)].rstrip()
     elif tests.lstrip().startswith("}"):
+        end = r"\}\s*;?\s*((//|#)[^\n]*\s*)*\Z"
+        closes = [m.end() for m in re.finditer(r"^\}", code, re.M)]
+        if closes and not re.search(end, code):  # an example call after the function: the tests' bracket would be a second one
+            code = code[:closes[-1]]
         for _ in range(2 if in_class else 1):
-            code = re.sub(r"\}\s*;?\s*((//|#)[^\n]*\s*)*\Z", "", code).rstrip()
+            code = re.sub(end, "", code).rstrip()
     return code + "\n" + tests
 
 
@@ -171,14 +177,16 @@ def results(folder):
 
 
 def score_lines(found, model, missing=5):
-    """The LANGBENCH line, then a line per language, weakest first, with a few of its misses."""
-    share = {k: sum(bool(v and v[0]) for v in d.values()) / len(d) for k, d in found.items()}
-    lines = [f"LANGBENCH model={model} languages {len(found)}/{len(LANGS)} mean {100 * sum(share.values()) / max(1, len(share)):.1f}%"]
-    for lang in sorted(found, key=share.get):
+    """The LANGBENCH line, then a line per language, weakest first, with a few of its misses. Each share is over the
+    answers that were run; a language with none run has no share and is left out of the mean and the count."""
+    ran = {k: [v for v in d.values() if v is not None] for k, d in found.items()}
+    share = {k: sum(v[0] for v in r) / len(r) for k, r in ran.items() if r}
+    lines = [f"LANGBENCH model={model} languages {len(share)}/{len(LANGS)} mean {100 * sum(share.values()) / max(1, len(share)):.1f}%"]
+    for lang in sorted(found, key=lambda k: share.get(k, -1)):
         d = found[lang]
-        unread = sum(v is None for v in d.values())
-        lines.append(f"LANG {lang} {LANGS[lang][0]} {sum(bool(v and v[0]) for v in d.values())}/{len(d)} {100 * share[lang]:.0f}%"
-                     + (f" NOT RUN {unread}" if unread else ""))
+        unread = len(d) - len(ran[lang])
+        lines.append(f"LANG {lang} {LANGS[lang][0]} {sum(v[0] for v in ran[lang])}/{len(ran[lang])}"
+                     + (f" {100 * share[lang]:.0f}%" if lang in share else "") + (f" NOT RUN {unread}" if unread else ""))
         lines += [f"    {i}: {v[1]}" for i, v in sorted(d.items()) if v and not v[0]][:missing]
     return lines
 
@@ -234,6 +242,13 @@ def check():
     go = {"id": "c", "language": "go_test.go", "prompt": "package f_test\n\nimport (\n    \"testing\"\n    \"fmt\"\n)\n\nfunc f() int {\n", "tests": "func TestF(t *testing.T) {}\n"}
     made = join(go, "```go\npackage main\n\nimport \"sort\"\n\nfunc f() int {\n\treturn 1\n}\n```")
     assert made.startswith('package f_test\n\nimport (\n    "fmt"\n    "sort"\n    "testing"\n)') and made.count("import") == 1, made
+    php = {"id": "d", "language": "php", "prompt": "<?php\nfunction add($x) {\n", "tests": "function candidate(...$args) {\n    return add(...$args);\n}\n"}
+    made = join(php, "```php\n<?php\nfunction add($x) {\n    return $x;\n}\n?>\n```")  # tests after a closing tag never run
+    assert "?>" not in made and made == "<?php\nfunction add($x) {\n    return $x;\n}\n" + php["tests"], made
+    bash = {"id": "e", "language": "sh", "prompt": "#!/bin/bash\nadd() {\n", "tests": "}\n\ncandidate() {\n    add \"$@\"\n}\n"}
+    for after in ("", "\n\nadd \"$@\"", "\n\nadd 1 2\necho done", "\n# done"):  # an example call must not leave a second bracket
+        made = join(bash, "```bash\nadd() {\n    echo $(($1 + $2))\n}" + after + "\n```")
+        assert made == "add() {\n    echo $(($1 + $2))\n" + bash["tests"], made
     assert len(spread(list(range(161)), 80)) == 80 and spread([1, 2], 5) == [1, 2] and set(ADD) == set(LANGS)
     with tempfile.TemporaryDirectory() as d:
         for i, status in (("x", "OK"), ("y", "SyntaxError"), ("z", None)):
@@ -242,7 +257,10 @@ def check():
                 with open(os.path.join(d, "rs", i + ".results.json"), "w") as f:
                     json.dump({"results": [{"status": status, "exit_code": 0 if status == "OK" else 1, "stdout": "", "stderr": "note\nerror: no"}]}, f)
         lines = score_lines(results(d), "m")
-        assert lines == ["LANGBENCH model=m languages 1/25 mean 33.3%", "LANG rs Rust 1/3 33% NOT RUN 1", "    y: error: no"], lines
+        assert lines == ["LANGBENCH model=m languages 1/25 mean 50.0%", "LANG rs Rust 1/2 50% NOT RUN 1", "    y: error: no"], lines
+        write_answer(d, "php", dict(php, id="x"), "```\n<?php\n```")  # asked, never run: no share, and not in the mean
+        lines = score_lines(results(d), "m")
+        assert lines[:2] == ["LANGBENCH model=m languages 1/25 mean 50.0%", "LANG php PHP 0/0 NOT RUN 1"], lines
     print("lang_bench ok")
 
 

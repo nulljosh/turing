@@ -37,6 +37,24 @@ HELP = """Ask for anything in plain words. She reads, changes and runs things he
   /cost      what today has cost               /clear    start the conversation again
   !command   run a program yourself            /exit     leave (or Ctrl-D)
 A line ending in \\ goes on to the next. Ctrl-C stops her part way."""
+STOPPED = "Stopped. The conversation is kept."
+
+
+def one_key(got):
+    """The answer in what one read of the keyboard gave: the key when exactly one byte came, else nothing, which is a
+    no. An arrow key or a paste comes as several bytes at once, and none of them may answer this question or the next."""
+    return got.decode("ascii", "replace").lower() if len(got) == 1 else ""
+
+
+def start_own(show):
+    """Start her own server when none is up. ram_guard (inside start_local) decides whether a model may start at all;
+    its no is one plain sentence through show, and the session still opens."""
+    try:
+        import tools_llm
+        if not tools_llm.start_local() and tools_llm.REFUSED:
+            show(tools_llm.REFUSED[0] + "\n")
+    except ImportError:
+        pass
 
 
 class Screen:
@@ -150,8 +168,9 @@ class Screen:
         before = termios.tcgetattr(fd)
         try:
             tty.setcbreak(fd)
-            return sys.stdin.read(1).lower()
+            return one_key(os.read(fd, 32))  # straight from the terminal: nothing is left in a buffer for the next question
         finally:
+            termios.tcflush(fd, termios.TCIFLUSH)   # the rest of a long paste answers nothing either
             termios.tcsetattr(fd, termios.TCSADRAIN, before)
 
     def confirm(self, question):
@@ -189,9 +208,10 @@ def local_post(screen):
 class Desk:
     """The session behind the screen: which engine answers, and the commands that start with a slash."""
 
-    def __init__(self, root, screen, local=False, where=None, chat=None):
-        """Open root. The hosted model when the cloud is on (where) and local was not asked for; else her own."""
-        self.root, self.screen, self.model, self.chat = root, screen, "big", chat or code_cloud.chat
+    def __init__(self, root, screen, local=False, where=None, chat=None, start=None):
+        """Open root. The hosted model when the cloud is on (where) and local was not asked for; else her own. start
+        brings up her own server when /model local asks for it."""
+        self.root, self.screen, self.model, self.chat, self.start = root, screen, "big", chat or code_cloud.chat, start or start_own
         self.where, self.effort, self.ultra = None if local else where, EFFORTS[0], False
         self.open()
 
@@ -217,7 +237,8 @@ class Desk:
     def who(self):
         """Who is answering, in a line that never lets a hosted model pass for hers."""
         if self.where:
-            return f"{code_cloud.NAMES[self.model]} on Cloudflare: a hosted model, not her own. What you type and the files she reads here go to it."
+            return (f"{code_cloud.NAMES[self.model]} on Cloudflare: a hosted model, not her own. What you type, this folder's path and file names, "
+                    "the files she reads and the output of commands she runs go to it.")
         return f"Her own model, on this computer ({code_cli.MODEL}). Nothing leaves it."
 
     def cost(self):
@@ -229,7 +250,15 @@ class Desk:
         return (f"today ${used[0]:.2f} of ${used[1]:.0f}, " if used else "") + f"this conversation {u['prompt_tokens'] / 1000:.1f}k tokens in, {u['completion_tokens'] / 1000:.1f}k out"
 
     def command(self, line):
-        """A line that starts with / or !. Returns "exit" to leave."""
+        """A line that starts with / or !. Returns "exit" to leave. Ctrl-C part way is a line on the screen, like in ask."""
+        try:
+            return self.obey(line)
+        except KeyboardInterrupt:
+            self.screen.done()
+            self.screen.w("\n" + self.screen.paint(STOPPED, DIM) + "\n")
+
+    def obey(self, line):
+        """Do what the line asks."""
         s, word, _, rest = self.screen, *line.partition(" ")
         if word in ("/exit", "/quit"):
             return "exit"
@@ -262,6 +291,7 @@ class Desk:
                     self.open()
             elif rest.strip() == "local" and self.where:
                 self.where = None
+                self.start(s.w)
                 self.open()
             elif rest.strip():
                 s.w("big, quick or local. The hosted ones need ~/.samantha/cloud.json (app/code_cloud.py --setup).\n")
@@ -280,10 +310,15 @@ class Desk:
                 s.w(self.paint_cost() + "\n")
         except KeyboardInterrupt:
             s.done()
-            s.w(s.paint("Stopped. The conversation is kept.", DIM) + "\n")
+            s.w(s.paint(STOPPED, DIM) + "\n")
         except code_cloud.CloudError as e:
             s.done()
             s.w(s.paint(str(e), ORANGE) + "\n")
+
+    def once(self, request):
+        """One request and no more (-p). Who answers is on the screen before anything is sent."""
+        self.screen.w(self.who() + "\n")
+        self.ask(request)
 
     def paint_cost(self):
         """The dim line under a finished turn."""
@@ -323,17 +358,10 @@ def main(argv=None):
     screen = Screen(yes="--yes" in flags)
     where = None if "--local" in flags else code_cloud.settings()
     if not where:
-        try:
-            import tools_llm
-            # her own server when none is up. ram_guard (inside start_local) decides whether a model may start at all;
-            # its no is one plain sentence here, and the session still opens.
-            if not tools_llm.start_local() and tools_llm.REFUSED:
-                print(tools_llm.REFUSED[0])
-        except ImportError:
-            pass
+        start_own(screen.w)
     desk = Desk(root, screen, where=where)
     if once is not None:
-        desk.ask(once)
+        desk.once(once)
         return 0
     try:
         import readline
@@ -377,7 +405,7 @@ def check():
     import io
     import shutil
     import tempfile
-    root = tempfile.mkdtemp(dir=os.path.expanduser("~"), prefix="tui-check-")
+    root, keep = tempfile.mkdtemp(dir=os.path.expanduser("~"), prefix="tui-check-"), code_cloud.spent
     try:
         with open(os.path.join(root, "app.py"), "w") as f:
             f.write("print('hi')\n")
@@ -396,12 +424,10 @@ def check():
                 for piece in ("Now it says **hel", "lo**.\n```python\nprint('hello')\n", "```\nRun `app.py`."):
                     on_text(piece)
             return reply
-        desk = Desk(root, screen, where={"url": "https://x.example", "key": "k"}, chat=chat)
-        code_cloud_spent, code_cloud.spent = code_cloud.spent, lambda where: (0.25, 3.0)
-        try:
-            desk.ask("say hello")
-        finally:
-            code_cloud.spent = code_cloud_spent
+        started = []
+        desk = Desk(root, screen, where={"url": "https://x.example", "key": "k"}, chat=chat, start=lambda show: started.append(1) or show("No room for a model.\n"))
+        keep, code_cloud.spent = code_cloud.spent, lambda where: (0.25, 3.0)  # for the whole check: nothing here asks the network
+        desk.ask("say hello")
         shown = out.getvalue()
         assert "● Edit app.py" in shown and "  -print('hi')" in shown and "  +print('hello')" in shown, shown
         assert "Write app.py?  y yes  n no  a yes to every change this session yes" in shown, shown
@@ -422,8 +448,32 @@ def check():
         desk.ask("four")
         desk.ask_cloud([], [], effort="low")
         assert asked == ["low", "high", "high", "low", "low"] and "Effort: high.\n" in out.getvalue() and "Pick one of low, medium, high." in out.getvalue(), asked
+        # an ending the engine says itself (out of room, out of steps) is on the screen, not only returned
+        desk.chat = lambda where, model, messages, tools, on_text, on_think, effort=None: {"content": ""}
+        desk.ask("nothing comes")
+        assert "(She ran out of room before she answered. Ask for a smaller piece first.)\n" in out.getvalue(), out.getvalue()
+        # Ctrl-C in a !command, at its question or in /cost is the Stopped line, and the session goes on
+
+        def stop(*a):
+            """Ctrl-C."""
+            raise KeyboardInterrupt
+        screen.key, code_cloud.spent = stop, stop
+        assert desk.command("!python3 -V") is None and desk.command("/cost") is None and out.getvalue().count(STOPPED) == 2, out.getvalue()
+        assert desk.command("/files") is None and out.getvalue().endswith("app.py\n")
+        # one key is one byte: an arrow key or a paste answers nothing, so it is a no and never an always
+        assert [one_key(b) for b in (b"Y", b"a", b"\x1b[A", b"yes", b"", b"\xc3")] == ["y", "a", "", "", "", "\ufffd"]
+        # the hosted line says everything that leaves the computer
+        assert all(w in desk.who() for w in ("What you type", "path and file names", "files she reads", "output of commands she runs"))
+        # /model local brings up her own server the way opening without the cloud does, and shows a refusal
         desk.command("/model local")
-        assert "Her own model" in desk.who() and isinstance(desk.engine, code_cli.Session)
+        assert "Her own model" in desk.who() and isinstance(desk.engine, code_cli.Session) and started == [1] and "No room for a model.\n" in out.getvalue()
+        # with -p the line that names the hosted model is on the screen before anything is sent
+        out3, before = io.StringIO(), []
+        first = Desk(root, Screen(out3, key=lambda: "n", color=False), where={"url": "https://x.example", "key": "k"},
+                     chat=lambda where, model, messages, tools, on_text, on_think, effort=None: before.append(out3.getvalue()) or {"content": "ok"})
+        code_cloud.spent = lambda where: None
+        first.once("hello")
+        assert before == [first.who() + "\n"] and "GLM 5.3 on Cloudflare" in before[0], before
 
         def fails(where, model, messages, tools, on_text, on_think, effort=None):
             """A model that is out for the day."""
@@ -437,6 +487,7 @@ def check():
         assert Screen(io.StringIO(), key=lambda: "n", yes=True).confirm("Run: rm x?") is True
         assert main([os.path.expanduser("~")]) == 1
     finally:
+        code_cloud.spent = keep
         shutil.rmtree(root, ignore_errors=True)
     print("code_tui ok")
 

@@ -3,12 +3,13 @@
 Her own models run on this computer (app/tools_llm.py). One too small for them (app/ram_guard.py says no under 16 GB) can
 use a big hosted model instead: cloud/worker.js, a Worker on your own Cloudflare account. It is off until the file
 ~/.samantha/cloud.json names its address and key, and that file is the only thing that turns it on. With it on, what you
-type and the files she reads in the folder go to that Worker; the first screen says so and names the model, which is not
-her own.
+type, the folder's path and file names, the files she reads and the output of the commands she runs go to that Worker;
+the first screen says so and names the model, which is not her own.
 
     python3 app/code_cloud.py --setup URL    # the key comes on standard input; both are kept in ~/.samantha/cloud.json
     python3 app/code_cloud.py                # self-check, no network
 """
+import http.client
 import json
 import os
 import sys
@@ -104,7 +105,7 @@ def chat(where, model, messages, tools=None, on_text=None, on_think=None, opener
         except (ValueError, KeyError, TypeError):
             said = f"The model's server answered {e.code}."
         raise CloudError(said) from None
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, http.client.HTTPException) as e:  # the last is a stream cut part way (IncompleteRead)
         raise CloudError(f"The model did not answer ({e}). Check the network and try again.") from None
 
 
@@ -162,6 +163,27 @@ def check():
     except CloudError as e:
         assert "did not answer" in str(e)
     assert spent({"url": "https://x.example", "key": "k"}, opener=down) is None
+
+    class Halved:
+        """An answer whose stream is cut in the middle of a piece."""
+
+        def __enter__(self):
+            """Open, as urlopen's answer does."""
+            return self
+
+        def __exit__(self, *args):
+            """Close, and let the error through."""
+            return False
+
+        def __iter__(self):
+            """One good line, then the cut."""
+            yield b'data: {"choices":[{"delta":{"content":"On "}}]}\n'
+            raise http.client.IncompleteRead(b"da")
+    try:
+        chat({"url": "https://x.example", "key": "k"}, "big", [], opener=lambda request: Halved())
+        raise AssertionError("no error")
+    except CloudError as e:
+        assert "did not answer" in str(e)
     print("code_cloud ok")
 
 

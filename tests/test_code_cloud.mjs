@@ -52,4 +52,23 @@ store.set(new Date().toISOString().slice(0, 10), DAY_DOLLARS);
 const full = await post({ messages: [{ role: "user", content: "hi" }] });
 assert.strictEqual(full.status, 429);
 assert.ok((await full.json()).error.message.includes("spent") && ran.length === 3);
+// the cap again, for requests sent at the same moment: the most each could cost is held before the model runs, so they
+// cannot all get in on one look at the meter. Five are sent with room for two and a half: three run, two are told no.
+const today = new Date().toISOString().slice(0, 10), held = dollars(MODELS.big.price, null, JSON.stringify({ messages: [{ role: "user", content: "hi" }] }).length, 32000 * 3);
+store.set(today, DAY_DOLLARS - 2.5 * held);
+const five = await Promise.all([1, 2, 3, 4, 5].map(() => post({ messages: [{ role: "user", content: "hi" }] })));
+assert.deepStrictEqual(five.map(r => r.status).sort(), [200, 200, 200, 429, 429]);
+assert.strictEqual(ran.length, 6);
+assert.ok(await sum() <= DAY_DOLLARS + held && Math.abs(await sum() - DAY_DOLLARS - 0.5 * held) < 1e-12);   // held while they run
+// when they end or are stopped, what was held becomes what was used, once each
+const cost = dollars(MODELS.big.price, { prompt_tokens: 1000, completion_tokens: 50 });
+for (const r of five.filter(r => r.status === 200)) { const s = r.body.getReader(); await s.read(); await s.cancel(); await s.cancel(); }
+await Promise.all(waits);
+assert.ok(Math.abs(await sum() - (DAY_DOLLARS - 2.5 * held) - 3 * cost) < 1e-12, String(await sum()));
+// a model that fails to start gives back what was held, as a sentence, and the day never goes under zero
+store.set(today, 1);
+env.AI.run = async () => { throw new Error("model is down"); };
+const down = await post({ messages: [{ role: "user", content: "hi" }] });
+assert.ok(down.status === 502 && (await down.json()).error.message.includes("model is down") && Math.abs(await sum() - 1) < 1e-12);
+assert.strictEqual((await (await spent.fetch(new Request("https://spent/", { method: "POST", body: "-5" }))).json()).used, 0);
 console.log("code_cloud worker ok");

@@ -12,6 +12,8 @@ training/kaggle/track.py puts this file above practice.py in the practice kernel
     python3 training/lang_rows.py --check            # no network, no compilers
     python3 training/lang_rows.py --live [rs hs]     # CI only: install the compilers, one right and one wrong program each
 """
+import contextlib
+import io
 import os
 import random
 import re
@@ -94,29 +96,54 @@ def lang_env():
     return {"PATH": ":".join(paths), "LANG": "C.UTF-8", "GOCACHE": "/tmp/go-cache", "GOFLAGS": "-mod=mod", "GO111MODULE": "off"}
 
 
+def lang_step(args, **kw):
+    """'' when this install step ran and ended well, else why not in a line. It never raises: a mirror that is down or
+    slow costs one language, not the whole round."""
+    try:
+        p = subprocess.run(args, **kw)
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"{args[0]} did not run: {e}"[:300]
+    return f"{args[0]} ended with {p.returncode}" if p.returncode else ""
+
+
 def lang_install(codes):
-    """Install the compilers of these languages; returns those whose own right answer passes and whose wrong one does not."""
+    """Install the compilers of these languages; returns those whose own right answer passes and whose wrong one does not.
+    A download, unpack, make or npm step that fails or runs out of time is noted and the language is dropped by its proof."""
     apt = sorted({p for c in codes for p in (TOOLS[c][1] + " " + EXTRA_APT.get(c, "")).split()})
     quiet = dict(stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
-    subprocess.run(["apt-get", "update", "-qq"], env=env, timeout=300, **quiet)
-    if subprocess.run(["apt-get", "install", "-qq", "-y", "--no-install-recommends", "curl", "ca-certificates", *apt], env=env, timeout=1500, **quiet).returncode:
+    lang_step(["apt-get", "update", "-qq"], env=env, timeout=300, **quiet)
+    if lang_step(["apt-get", "install", "-qq", "-y", "--no-install-recommends", "curl", "ca-certificates", *apt], env=env, timeout=1500, **quiet):
         for p in apt:  # one missing package must not cost the others
-            subprocess.run(["apt-get", "install", "-qq", "-y", "--no-install-recommends", p], env=env, timeout=600, **quiet)
-    os.makedirs(BIG, exist_ok=True)
-    for code in [c for c in codes if c in ARCHIVES]:
+            lang_step(["apt-get", "install", "-qq", "-y", "--no-install-recommends", p], env=env, timeout=600, **quiet)
+    failed = {}  # code: the install step that went wrong, said beside its failed proof
+    try:
+        os.makedirs(BIG, exist_ok=True)
+    except OSError as e:
+        failed = {c: f"no folder for it: {e}" for c in codes if c in ARCHIVES}
+    for code in [c for c in codes if c in ARCHIVES and c not in failed]:
         url = ARCHIVES[code][0]
         packed = os.path.join(BIG, "packed")
-        subprocess.run(["curl", "-fsSL", "-o", packed, url], timeout=900)
-        subprocess.run(["unzip", "-q", "-o", packed, "-d", BIG] if url.endswith(".zip") else ["tar", "-xzf", packed, "-C", BIG], timeout=900)
-        os.remove(packed)
-    if "plank" in codes:
+        unpack = ["unzip", "-q", "-o", packed, "-d", BIG] if url.endswith(".zip") else ["tar", "-xzf", packed, "-C", BIG]
+        why = lang_step(["curl", "-fsSL", "-o", packed, url], timeout=900) or lang_step(unpack, timeout=900)
+        if why:
+            failed[code] = why
+        if os.path.exists(packed):  # a download that failed wrote nothing
+            os.remove(packed)
+    if "plank" in codes and "plank" not in failed:
         home = os.path.join(BIG, ARCHIVES["plank"][1])  # first on PATH, so this clang is the one Plank finds: Ubuntu 22.04's own is too old
-        if shutil.which("clang-15") and not os.path.lexists(os.path.join(home, "clang")):
-            os.symlink(shutil.which("clang-15"), os.path.join(home, "clang"))
-        subprocess.run(["make"], cwd=home, env=lang_env(), timeout=300, **quiet)
+        try:
+            if shutil.which("clang-15") and not os.path.lexists(os.path.join(home, "clang")):
+                os.symlink(shutil.which("clang-15"), os.path.join(home, "clang"))
+        except OSError as e:
+            failed["plank"] = f"no clang beside it: {e}"
+        why = lang_step(["make"], cwd=home, env=lang_env(), timeout=300, **quiet)
+        if why:
+            failed["plank"] = why
     if "ts" in codes:
-        subprocess.run(["npm", "install", "-g", "--silent", "typescript@4.9.5"], timeout=300, **quiet)
+        why = lang_step(["npm", "install", "-g", "--silent", "typescript@4.9.5"], timeout=300, **quiet)
+        if why:
+            failed["ts"] = why
     good = []
     for code in codes:
         case = [["19 23\n", "42\n"]]
@@ -124,7 +151,8 @@ def lang_install(codes):
         if said == "" and lang_run(code, re.sub(r"\+(?=[ )]|$| *b| *\$b)", "-", SUM[code]), case) != "":
             good.append(code)
         else:
-            print(f"LANGS {code} does not work here: {said[:300] or 'a wrong answer passed'}", flush=True)
+            why = f" (install: {failed[code]})" if code in failed else ""
+            print(f"LANGS {code} does not work here: {said[:300] or 'a wrong answer passed'}{why}", flush=True)
     return good
 
 
@@ -145,7 +173,7 @@ def lang_run(code, program, cases):
         try:
             for step in build or []:
                 p = subprocess.run(step.split(), cwd=d, env=env, capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=BUILD_SECONDS)
-                if p.returncode and not os.path.exists(os.path.join(d, BUILT_IF.get(code, "/"))):
+                if p.returncode and not (code in BUILT_IF and os.path.exists(os.path.join(d, BUILT_IF[code]))):
                     return "does not build: " + (p.stderr + p.stdout).strip()[:600]
             for given, wanted in cases:
                 p = subprocess.run(run.split(), cwd=d, env=env, capture_output=True, text=True, errors="replace", input=given, timeout=PROGRAM_SECONDS)
@@ -196,6 +224,24 @@ def lang_check():
     if shutil.which("bash") and shutil.which("perl"):
         assert lang_run("sh", SUM["sh"], [["1 2\n", "3\n"], ["5 5\n", "10"]]) == "" and lang_run("pl", SUM["pl"], [["1 2\n", "3\n"]]) == ""
         assert lang_run("sh", "echo 4", [["1 2\n", "3\n"]]) == "printed '4', not '3'" and lang_run("sh", "exit 3", [["", ""]]).startswith("stopped")
+    g = globals()
+    kept = {k: g[k] for k in ("BIG", "lang_step", "lang_run")}
+    try:  # a build that fails says so, and a mirror that is down drops the language without stopping the round
+        TOOLS["no"] = ("No", "", "main.no", [sys.executable + " -c raise(SystemExit('bad-line'))"], sys.executable + " -c pass")
+        assert lang_run("no", "x", [["", ""]]) == "does not build: bad-line", lang_run("no", "x", [["", ""]])
+        assert lang_step([sys.executable, "-c", "pass"]) == "" and "ended with 3" in lang_step([sys.executable, "-c", "raise SystemExit(3)"])
+        assert "did not run" in lang_step(["no-such-program-here"]) and "did not run" in lang_step([sys.executable, "-c", "import time; time.sleep(9)"], timeout=0.2)
+        with tempfile.TemporaryDirectory() as d:
+            steps = []
+            g.update(BIG=os.path.join(d, "langs"), lang_run=lambda code, program, cases: "could not start: none here",
+                     lang_step=lambda args, **kw: steps.append(args[0]) or ("mirror down" if args[0] == "curl" else ""))
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                assert lang_install(["dart", "rb"]) == [] and steps.count("curl") == 1 and "unzip" not in steps, steps
+            assert "LANGS dart does not work here" in said.getvalue() and "(install: mirror down)" in said.getvalue(), said.getvalue()
+    finally:
+        g.update(kept)
+        del TOOLS["no"]
     print("lang_rows ok")
 
 

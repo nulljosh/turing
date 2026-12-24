@@ -3,7 +3,7 @@ export const MODELS = {   // dollars per million tokens: in, cached in, out (Clo
   big: { id: "@cf/zai-org/glm-5.3", price: [1.4, 0.26, 4.4] },
   quick: { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", price: [0.3, 0.006, 1.2] },
 };
-export const DAY_DOLLARS = 3, MAX_BODY = 4_000_000, MAX_OUT = 32000;
+export const DAY_DOLLARS = 10, MAX_BODY = 4_000_000, MAX_OUT = 32000;
 
 // what a run cost, from the usage the model reports; without one, a guess from the characters that is never too low
 export function dollars(price, usage, sent, got) {
