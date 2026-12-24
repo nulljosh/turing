@@ -269,6 +269,22 @@ def _download_name(url):
     return base[:120] or "download"
 
 
+def public_opener():
+    """A web opener that follows a redirect only to another public http or https host, never into the home network."""
+    import urllib.request
+    from urllib.parse import urlparse
+
+    class _Hop(urllib.request.HTTPRedirectHandler):
+        """Every redirect hop has to be a public https or http host too."""
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            """Refuse a redirect to a private host or another scheme."""
+            n = urlparse(newurl)
+            if n.scheme not in ("http", "https") or not n.hostname or not _public_host(n.hostname):
+                raise OSError("redirected somewhere I will not go")
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+    return urllib.request.build_opener(_Hop)
+
+
 def download_file(url):
     """Download a web address, named in your own words, into ~/Downloads. https or http only, public hosts only, 200 MB at most, never over an existing file. Asks first."""
     import urllib.request
@@ -285,20 +301,11 @@ def download_file(url):
     if HEADLESS:
         return f"Downloaded to {_short(out)}."
 
-    class _Hop(urllib.request.HTTPRedirectHandler):
-        """Every redirect hop has to be a public https or http host too."""
-        def redirect_request(self, req, fp, code, msg, headers, newurl):
-            """Refuse a redirect to a private host or another scheme."""
-            n = urlparse(newurl)
-            if n.scheme not in ("http", "https") or not n.hostname or not _public_host(n.hostname):
-                raise OSError("redirected somewhere I will not go")
-            return super().redirect_request(req, fp, code, msg, headers, newurl)
-
     os.makedirs(os.path.dirname(out), exist_ok=True)
     part = out + ".part"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Samantha"})
-        with urllib.request.build_opener(_Hop).open(req, timeout=30) as r, open(part, "wb") as f:
+        with public_opener().open(req, timeout=30) as r, open(part, "wb") as f:
             if int(r.headers.get("Content-Length") or 0) > _MAX_DOWNLOAD:
                 raise OSError("too big")
             got = 0

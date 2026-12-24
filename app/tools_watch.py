@@ -20,11 +20,11 @@ _BLOCK = re.compile(r"(?i)</?(?:p|div|li|ul|ol|h\d|tr|td|th|table|br|section|art
 
 def _get(url):
     """The raw page, or None. The tests put their own page here."""
-    from tools_files import _public_host
-    if not _public_host(urllib.parse.urlparse(url).hostname or ""):
+    from tools_files import _public_host, public_opener
+    if urllib.parse.urlparse(url).scheme not in ("http", "https") or not _public_host(urllib.parse.urlparse(url).hostname or ""):
         return None
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) Samantha"}), timeout=15) as r:
+        with public_opener().open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) Samantha"}), timeout=15) as r:
             return r.read(2_000_000).decode("utf-8", "ignore")
     except Exception:
         return None
