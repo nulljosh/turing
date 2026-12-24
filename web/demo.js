@@ -306,13 +306,16 @@
   }
 
   // ---- her tools. Each returns the sentence she says, or a promise of it ----
+  // the stand-in computer's apps: Windows has its own beside the shared ones
+  var WINDOWS = { notepad: 'Notepad', paint: 'Paint', 'file explorer': 'File Explorer', explorer: 'File Explorer', edge: 'Microsoft Edge', 'microsoft edge': 'Microsoft Edge' };
+  function appOf(name) { return os === 'windows' && WINDOWS[name.trim().toLowerCase().replace(/^the |(?: app)$/g, '')] || S.appMatch(name); }
   var TOOLS = {
     open_app: function (name) {
-      var app = S.appMatch(name);
+      var app = appOf(name);
       var A = window.SamanthaApps, old = !app && A && A.find(name);
       var to = old && (old[4] || old[0]).split(',')[0];
-      if (to && S.appMatch(to)) return (A.became(name) + ' ' + TOOLS.open_app(to)).trim();   // iTunes is Music now
-      if (!app) return 'No app called "' + name + '" on this Mac.' + (old ? ' ' + A.about_app(name) : '');
+      if (to && appOf(to)) return (A.became(name) + ' ' + TOOLS.open_app(to)).trim();   // iTunes is Music now
+      if (!app) return 'No app called "' + name + (os === 'mac' ? '" on this Mac.' : '" here.') + (old ? ' ' + A.about_app(name) : '');
       var open = $('win-' + app);
       if (open && !/^(?:Notes|Reminders|Music|Calendar)$/.test(app)) { space.appendChild(open); return 'Opened ' + app + '.'; }  // already showing her work: raise it, don't wipe it
       win(app, app, function (b) {
@@ -871,13 +874,13 @@
     // Spanish, French, German, Portuguese, Italian: the English command it means, then the same road, and a reply in that language
     var spoken = !S.route(q) && !S.exact(q) && L.english(q);
     if (spoken) {
-      var p2 = N.plan(spoken[0], S.appMatch);
+      var p2 = N.plan(spoken[0], appOf);
       return (p2 ? navigate(p2, spoken[1]) : answer(spoken[0])).then(function (a) {
         lastCommand = q;
         return { calls: [L.names[spoken[1]] + ': ' + spoken[0]].concat(a.calls || []), text: L.reply(a.text || '', spoken[1]), node: a.node, source: a.source };
       });
     }
-    var p1 = N.plan(q, S.appMatch);
+    var p1 = N.plan(q, appOf);
     if (p1) return navigate(p1);
     var exact = S.exact(q);
     if (exact) return Promise.resolve({ text: exact });

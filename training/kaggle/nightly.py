@@ -39,8 +39,10 @@ BASES = ["google/gemma-4-E2B-it", "ibm-granite/granite-4.2-3b", "LiquidAI/LFM3-1
 
 
 def kaggle(*args):
-    """Run the kaggle CLI, return its stdout ('' on failure)."""
+    """Run the kaggle CLI, return its stdout ('' on failure, after printing what Kaggle said)."""
     done = subprocess.run(["kaggle", *args], capture_output=True, text=True, timeout=600)
+    if done.returncode:
+        print("kaggle", args[0], args[1], "failed:", (done.stdout + done.stderr).strip()[-400:])
     return done.stdout if done.returncode == 0 else ""
 
 

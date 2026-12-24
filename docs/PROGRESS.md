@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-23: v10.24.2 The demo understands phrasings no rule covers again: Cloudflare had started sending the model's answer as an object and the site threw it away. Picking Windows there now opens Notepad, Paint and File Explorer.
 - 2026-12-23: v10.24.1 "How high is it" finds Elevation and "the population" finds the city's own number, on a real page and in the demo, and the demo's Wikipedia answers no longer run words together.
 - 2026-12-23: v10.24.0 Samantha uses websites and apps from one sentence: "open python.org, click Downloads and tell me the latest version". She shows the whole plan, one yes runs it, and she stops at the first surprise (law 16). Websites on Mac, Windows and Linux, apps on Mac and Windows, commands in six languages. She knows every Mac app since 2001 and opens Music when you ask for iTunes. New icon, a Turing machine; new landing, demo and trailer.
 - 2026-12-21: v10.23.0 Her voice comes whole to a Joshua Tree Pi. `/api/speak` has a `pcm16` format, the clip as ElevenLabs made it; the 8-bit one the Pi asked for until now crackled under her, and Joshua heard it in the first film of her talking.

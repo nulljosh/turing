@@ -130,6 +130,11 @@ def api_checks():
     return bad
 
 
+# each system's own apps, and what she says when a system can't do it yet
+SYSTEM_STEPS = [("windows", "in notepad, type hello", 'Typed "hello" into Notepad'), ("windows", "open paint", "Opened Paint"), ("linux", "in notes, type hello", "I can't use other apps"),
+                ("jt", "open notes", "Notes"), ("mac", "open notepad", "No app called")]
+
+
 def ask(page, text):
     """Type a command into the demo's input and wait for her reply to land. A walk through a website shows each step first."""
     page.fill("#chat-input", text)
@@ -164,6 +169,13 @@ def main():
                     ok = sane(said) and not any(d in said.lower() for d in DUD)
                     failed += not ok
                     print(f"[{'PASS' if ok else 'FAIL'}] offered: {text!r} -> {said[:90]!r}")
+                for system, text, want in SYSTEM_STEPS:
+                    page.click(f'[data-system="{system}"]')
+                    page.wait_for_timeout(400)
+                    said = ask(page, text)
+                    ok = want.lower() in said.lower() and sane(said)
+                    failed += not ok
+                    print(f"[{'PASS' if ok else 'FAIL'}] {system}: {text!r} -> {said[:90]!r}")
             wide = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
             print(f"[{'FAIL' if wide else 'PASS'}] {name}: no sideways scroll")
             failed += wide
