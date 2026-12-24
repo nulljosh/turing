@@ -1,0 +1,6 @@
+name = "talk-teacher"
+main = "worker.js"
+compatibility_date = "2025-07-01"
+compatibility_flags = ["nodejs_compat"]
+[ai]
+binding = "AI"
