@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # to publish the winner
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,7 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:   # commonest word pieces kept besides her own, then how the numbers are squeezed: everything, and the word table
-        kind: ["20000 q4_k_m q8_0", "20000 q5_k_m q8_0", "32000 q4_k_m q8_0", "32000 q5_k_m q8_0", "32000 q5_k_m q4_0", "none q4_k_m q8_0"]
+        # a push to small-publish makes only the winner, and publishes it once every step has passed
+        kind: ${{ fromJSON(github.ref == 'refs/heads/small-publish' && '["20000 q4_k_m q8_0"]' || '["20000 q4_k_m q8_0", "20000 q5_k_m q8_0", "32000 q4_k_m q8_0", "32000 q5_k_m q8_0", "32000 q5_k_m q4_0", "none q4_k_m q8_0"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -41,7 +42,7 @@ jobs:
       - name: With hard limits
         if: always()
         run: |
-          for limit in 500M 400M 350M 300M; do
+          for limit in 500M 350M; do
             echo "== $limit, no swap"
             sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null   # pages already read would be charged to the runner, not to her
             sudo systemd-run --quiet --scope --uid="$(id -u)" -p MemoryMax=$limit -p MemorySwapMax=0 env GITHUB_ACTIONS=1 PATH="$PATH" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" python eval/small.py small.gguf --cases 30 > out.txt 2>&1 && r=0 || r=$?
@@ -49,7 +50,7 @@ jobs:
           done
       - name: The whole app, on a 500 MB computer whose system already uses 100 MB
         run: |
-          mkdir -p models; mv small.gguf models/samantha-hands.gguf
+          mkdir -p models; cp small.gguf models/samantha-hands.gguf
           printf '%s\n' "what time is it in tokyo" "what's 15% of 240" "newest stuff in my downloads folder" "exit" > said.txt
           cat > pick.py <<'P'
           import sys
@@ -68,3 +69,19 @@ jobs:
           sed -i 's/^os.environ\["SAMANTHA_HEADLESS"\] = "1"$/os.environ.setdefault("SAMANTHA_HEADLESS", "")/' eval/small.py   # the real app, not a test run
           sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
           sudo systemd-run --quiet --scope --uid="$(id -u)" -p MemoryMax=400M -p MemorySwapMax=0 env PATH="$PATH" HOME="$HOME" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" bash inside.sh
+      - name: Make it the download
+        if: github.ref == 'refs/heads/small-publish'
+        run: |
+          mv small.gguf samantha-hands-small.gguf; sha256sum samantha-hands-small.gguf
+          gh release upload portable samantha-hands-small.gguf --clobber -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: The one-line install, inside 500 MB
+        if: github.ref == 'refs/heads/small-publish'
+        run: |
+          git clone -q --depth 1 -b small-publish "https://github.com/$GITHUB_REPOSITORY" "$HOME/samantha"
+          git -C "$HOME/samantha" branch -q --set-upstream-to=origin/small-publish
+          printf '%s\n' "what time is it in tokyo" "exit" > said.txt
+          sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
+          sudo systemd-run --quiet --scope --uid="$(id -u)" -p MemoryMax=500M -p MemorySwapMax=0 env PATH="$PATH" HOME="$HOME" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" SAMANTHA_MEMORY_MB=500 sh install/install.sh < said.txt | tee said.out
+          grep -q "in Tokyo" said.out; [ "$(stat -c %s "$HOME/samantha/models/samantha-hands.gguf")" -lt 400000000 ]

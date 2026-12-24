@@ -25,6 +25,8 @@ A small, private AI that lives on your computer and does things for you. You cal
 
 **Mac:** [download the app](https://github.com/nulljosh/turing/releases/download/mac-app/SamanthaGUI.zip), unzip, open. macOS 13 or newer.
 
+**Homebrew, on a Mac or Linux:** `brew install nulljosh/tap/turing`, then `samantha`.
+
 **Linux:** `curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh`
 
 **Windows:** `irm https://raw.githubusercontent.com/nulljosh/turing/main/install/install.ps1 | iex`
@@ -35,7 +37,7 @@ A small, private AI that lives on your computer and does things for you. You cal
 
 **From source:** `python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt && ./.venv/bin/python app/chat.py`
 
-Small computer? Put `SAMANTHA_NO_LLM=1` in front and she runs her built-in tools with no model, in about 35 MB of memory.
+Small computer? With less than 2 GB of memory, the Linux install picks a small copy of her model that runs on 500 MB. With `SAMANTHA_NO_LLM=1` in front she runs her built-in tools and no model, in about 35 MB.
 
 ## How good she is
 

@@ -1,17 +1,17 @@
-// Samantha for iPhone: the look, the same tokens as the top of web/landing.css. White or navy, soft cards, one accent:
-// cobalt, from the icon, for what you press and what you said. The tape's other colours stay as small as its cells. Liquid glass on iOS 26, plain outlines before it. No gradients, no shadows, no emojis.
+// Samantha for iPhone: the look, the same tokens as the top of web/landing.css. Pale or deep blue, soft cards, one accent:
+// raspberry, for what you press and what you said. The other colours stay as small as the cells of her tape. No purple. Liquid glass on iOS 26, plain outlines before it. No gradients, no shadows, no emojis.
 import SwiftUI
 
 enum Theme {
-    static let paper = Color(light: 0xFFFFFF, dark: 0x070A1C)
-    static let ink = Color(light: 0x0D1230, dark: 0xF4F6FF)
-    static let muted = Color(light: 0x525A80, dark: 0xA9B1D6)
-    static let line = Color(light: 0xD9DFF7, dark: 0x272E5C)
-    static let bubble = Color(light: 0xE8EDFF, dark: 0x272E5C)
-    static let card = Color(light: 0xF7F9FF, dark: 0x0D1230)
-    static let accent = Color(light: 0x3352FF, dark: 0x3352FF)
-    /// The cells of the tape in her icon, in order: cobalt, violet, pink, teal.
-    static let cells = [Color(light: 0x3352FF, dark: 0x8FA4FF), Color(light: 0x7A3FF2, dark: 0xB99BFF), Color(light: 0xCF1F68, dark: 0xFF7FB2), Color(light: 0x087A6D, dark: 0x3FDCC6)]
+    static let paper = Color(light: 0xF6FBFD, dark: 0x001F38)
+    static let ink = Color(light: 0x00233D, dark: 0xEEF6FB)
+    static let muted = Color(light: 0x3F5D70, dark: 0xA7C4D6)
+    static let line = Color(light: 0xC8E2EA, dark: 0x1C4A67)
+    static let bubble = Color(light: 0xDDEFF4, dark: 0x1C4A67)
+    static let card = Color(light: 0xFFFFFF, dark: 0x052B47)
+    static let accent = Color(light: 0xCE325D, dark: 0xCE325D)
+    /// Small marks only, in order: blue, teal, yellow, orange.
+    static let cells = [Color(light: 0x1F6FB2, dark: 0x56A3E8), Color(light: 0x007779, dark: 0x35BFB8), Color(light: 0x8A6A00, dark: 0xF8D03C), Color(light: 0xB4540A, dark: 0xF99A4B)]
     static let onAccent = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
 
     static let body = Typeface.sized(17)

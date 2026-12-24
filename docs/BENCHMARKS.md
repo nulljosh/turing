@@ -31,6 +31,19 @@ Both setups failed the word counter, which must count blank lines too, all three
 
 Windows and Linux still use the smaller 0.5B picker from 2026-10-03. It got 395 of 484 unseen phrasings right (82%) and hasn't been run on the sealed requests.
 
+## On 500 MB of memory
+
+A Linux computer with less than 2 GB gets a smaller copy of that picker. Both were given the same 900 unseen phrasings on 2026-12-24, with no rules in front to help, which is why these are lower than the 82% above.
+
+| Picker | File | Right | Most memory it held, with no limit |
+| --- | --- | --- | --- |
+| Full | 531 MB | 591 of 900 (66%) | 766 MB |
+| Small | 283 MB | 563 of 900 (63%) | 419 MB |
+
+With a hard limit of 350 MB the small one is still as fast, a quarter of a second a request. At 300 MB it takes six seconds.
+
+The small one uses fewer bits per number and keeps 36,192 of the model's 151,936 word pieces: the commonest 20,000 and every one in her tools, code, docs and training phrasings. Keeping the commonest 32,000 alone got 411 right, so her own words matter. `eval/small.py` makes it, `.github/workflows/small.yml` measures it with a hard limit and no swap.
+
 ## Training, not shipped yet
 
 | Bar | Needs | Best so far | Met |

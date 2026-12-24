@@ -22,6 +22,7 @@ Both install llama-cpp-python, download this file and start her chat.
 
 - Right tool on 395 of 484 unseen test phrasings (82%).
 - Agrees with the original adapter it was made from on 16 of 20 fixed prompts; the misses are ambiguous wordings.
+- A 283 MB copy for computers with under 2 GB of memory is in the [portable release](https://github.com/nulljosh/turing/releases/tag/portable). It runs on 500 MB and picks right 563 times in 900 where this file gets 591.
 - Not yet run on the sealed requests. The 94% quoted for Turing belongs to the 1.5B picker.
 
 The file is from 2026-10-03 and is the same one the installers download. Every score is in [Benchmarks](https://github.com/nulljosh/turing/blob/main/docs/BENCHMARKS.md).

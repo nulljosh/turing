@@ -7,7 +7,7 @@
     <title>Turing: Samantha, a small AI that lives on your computer</title>
     <meta name="description" content="Samantha is a small, free, private AI for Mac, iPhone, Windows, Linux and Joshua Tree. She uses websites and apps for you, in six languages, and asks first. Try her right on the page.">
     <link rel="canonical" href="https://turing.jaybulb.com/">
-    <meta name="theme-color" content="#070a1c">
+    <meta name="theme-color" content="#001f38">
     <link rel="icon" type="image/svg+xml" href="logo.svg?v=2">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="Free and private. Watch her use websites and apps, keep your notes, find your files and paint.">
     <meta name="twitter:image" content="https://turing.jaybulb.com/samantha-logo.png?v=2">
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="landing.css?v=11">
+    <link rel="stylesheet" href="landing.css?v=12">
   </head>
   <body id="top">
     <a class="skip" href="#content">Skip to content</a>
@@ -139,10 +139,11 @@
             <article class="tile c1"><h3>Uses websites for you</h3><p>She opens the page, clicks, types and reads. You see the steps first and say yes once.</p><div class="says"><button type="button" class="say" data-say="open wikipedia, search for alan turing and tell me when he was born">open wikipedia, search for alan turing and tell me when he was born</button></div></article>
             <article class="tile c4"><h3>Uses your apps</h3><p>She presses the buttons and fills the boxes, on Mac and Windows. She knows every Mac app since 2001.</p><div class="says"><button type="button" class="say" data-say="in notes, type buy milk">in notes, type buy milk</button><button type="button" class="say" data-say="which app do i use to combine pdfs">which app combines pdfs</button></div></article>
             <article class="tile c3"><h3>Runs your computer</h3><p>Volume, screenshots, music, timers, files, reminders. You just say it.</p><div class="says"><button type="button" class="say" data-say="set the volume to 40">set the volume to 40</button><button type="button" class="say" data-say="remind me to call mom tomorrow at 9">remind me to call mom tomorrow at 9</button></div></article>
-            <article class="tile c2"><h3>Paints and designs</h3><p>Pictures, logos, wordmarks and avatars, from one line.</p><div class="says"><button type="button" class="say" data-say="draw a lighthouse at dusk">draw a lighthouse at dusk</button><button type="button" class="say" data-say="make me a logo for a surf school">make me a logo for a surf school</button></div></article>
+            <article class="tile c2"><h3>Makes pictures</h3><p>Photos, paintings and logos, from one line. Then say "make it night time" and she changes the last one.</p><div class="says"><button type="button" class="say" data-say="draw four puppies in a basket">draw four puppies in a basket</button><button type="button" class="say" data-say="make me a logo for a surf school">make me a logo for a surf school</button></div></article>
             <article class="tile c5"><h3>Writes code</h3><p>Python, Swift, C, JavaScript. In a terminal, <code>samantha code</code> works on a whole folder.</p><div class="says"><button type="button" class="say" data-say="write a python function that reverses a string">write a python function that reverses a string</button></div></article>
-            <article class="tile c1"><h3>Knows and works out</h3><p>Facts with a source, weather, sums, units, dates and time zones.</p><div class="says"><button type="button" class="say" data-say="who painted the mona lisa">who painted the mona lisa</button><button type="button" class="say" data-say="convert 72 f to c">convert 72 f to c</button></div></article>
+            <article class="tile c1"><h3>Talks with you</h3><p>Tell her about your day or ask her anything. She remembers what you just said, and looks up facts, weather and sums.</p><div class="says"><button type="button" class="say" data-say="i had a long day">i had a long day</button><button type="button" class="say" data-say="who painted the mona lisa">who painted the mona lisa</button><button type="button" class="say" data-say="convert 72 f to c">convert 72 f to c</button></div></article>
           </div>
+          <p class="body">On this page, conversation and pictures run on bigger models in the cloud. Her own small ones come with the app.</p>
         </div>
       </section>
 
@@ -214,7 +215,7 @@
             <div class="plat c3"><span class="shot"><video class="loop" src="reel/on-linux.mp4" poster="shots/on-linux.webp?v=2" width="1000" height="680" muted loop playsinline preload="none" tabindex="0" aria-label="A recording of Linux: she opens Wikipedia, finds Alan Turing and marks when he was born. Press to pause or play."></video></span><b>Linux</b><p>In any shell. Uses websites, runs your music, notes and reminders. Not other apps yet.</p><pre>curl -fsSL https://raw.githubusercontent.com/nulljosh/turing/main/install/install.sh | sh</pre></div>
             <div class="plat c2"><span class="shot"><video class="loop" src="reel/on-joshuatree.mp4" poster="shots/on-joshuatree.webp?v=2" width="1000" height="680" muted loop playsinline preload="none" tabindex="0" aria-label="A recording of Joshua Tree: she answers 17*24 and the time in its terminal. Press to pause or play."></video></span><b>Joshua Tree</b><p>An OS written from scratch, with her built in. She opens its apps, takes notes and answers, and a small copy of her runs inside the kernel with the network off.</p><a class="btn btn-ghost" href="https://joshuatree.jaybulb.com">Try Joshua Tree</a></div>
           </div>
-          <p class="body">In a terminal, from the source: <code>install/samantha</code> chats, and <code>samantha code</code> writes code in a folder, asking before every change.</p>
+          <p class="body">In a terminal, on a Mac or Linux: <code>brew install nulljosh/tap/turing</code>. Then <code>samantha</code> chats, and <code>samantha code</code> writes code in a folder, asking before every change.</p>
           <p class="body"><button type="button" class="btn btn-ghost copy-install" aria-label="Copy the install command for this computer">Copy install command</button></p>
         </div>
       </section>
@@ -228,7 +229,7 @@
             <details class="more"><summary>Can she break my stuff?</summary><p>Not without asking. Anything that writes, sends or deletes waits for your yes. <a href="https://github.com/nulljosh/turing/blob/main/docs/SAFETY.md">The rules</a>.</p></details>
             <details class="more"><summary>Can she use a website for me?</summary><p>Yes. Say "open python.org, click Downloads and tell me the latest version". She shows you the steps, you say yes once, and she does them in a browser window of her own. She stops the moment something is not where you said, never types a password or a card number, and asks again before anything that pays, sends or deletes.</p></details>
             <details class="more"><summary>Is she as smart as ChatGPT or Claude?</summary><p>No. She is small, free and private, and says "I don't know" instead of guessing.</p></details>
-            <details class="more"><summary>What does she run on?</summary><p>A Mac with Apple silicon and 16 GB of memory runs all of her. Any other Mac on macOS 13 or later runs the app and her exact tools, without her models. Windows and Linux run her picker, her tools and chat. There are iPhone and Android apps as well. She also answers inside <a href="https://joshuatree.jaybulb.com">Joshua Tree</a>, an OS built from scratch.</p></details>
+            <details class="more"><summary>What does she run on?</summary><p>Almost anything. A Mac with Apple silicon and 16 GB of memory runs all of her. Any other Mac on macOS 13 or later runs the app and her exact tools. Windows and Linux run her tools, her chat and the small model that picks a tool, and on Linux that works on a computer with only 500 MB of memory. There are iPhone and Android apps as well. She also answers inside <a href="https://joshuatree.jaybulb.com">Joshua Tree</a>, an OS built from scratch.</p></details>
           </div>
         </div>
       </section>
@@ -257,7 +258,7 @@
     <script src="langs.js"></script>
     <script src="navigate.js?v=2"></script>
     <script src="hero.js?v=10"></script>
-    <script src="desktop.js?v=2"></script>
+    <script src="desktop.js?v=3"></script>
     <script src="demo.js?v=12"></script>
     <script src="paint.js" defer></script>
     <script src="footer.js?v=3"></script>

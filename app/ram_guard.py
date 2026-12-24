@@ -9,7 +9,9 @@ spare, and once a test run started it. So the rules are blunt, and a failure to 
   4. Under 16 GB of RAM only her small models (up to 1 GB) load on their own. A bigger one needs SAMANTHA_ALLOW_LOCAL_MODEL=1,
      set on purpose. Train on Kaggle, test locally only if you must.
   5. Always, it has to fit: the free memory must cover the model times 1.3 plus some left over for everything else, 1.5 GB on
-     a 16 GB computer and a tenth of the memory on a small one.
+     a 16 GB computer and a tenth of the memory on a small one. On a computer under 2 GB her smallest model (under 400 MB)
+     needs only the 1.3: it is read in place from its file, the system may take those pages back at any moment, and
+     eval/small.py measured it at full speed with nothing more.
 
     room_for(bytes, "her coder")   -> (ok, a sentence a person can read)
     require(bytes, "her eyes")     -> raises NoRoom with that sentence
@@ -32,6 +34,7 @@ OPT_IN = "SAMANTHA_ALLOW_LOCAL_MODEL"
 HERE = "this Mac" if sys.platform == "darwin" else "this computer"
 # Conservative sizes for a load whose file or folder cannot be measured.
 EST_SMALL = 1 * GB     # a 0.5B to 1.5B 4-bit model (her picker, her answer model)
+TINY = 0.4 * GB        # her smallest picker, for a computer with 500 MB: what it holds for good is about 100 MB, the rest is its file
 EST_3B = 3 * GB        # a 3B 4-bit model (her coder, the coder GGUF)
 EST_WHISPER = 2 * GB   # Whisper large-v3-turbo
 EST_TRAIN = 4 * GB     # a LoRA run: the hard ceiling run_lora_capped.py sets for MLX
@@ -252,7 +255,7 @@ def room_for(model_bytes, what="a model", *, memsize=None, available=None, runni
         return False, f"Not loading {label}: {busy[0]} is already running, and only one model runs at a time. Quit it first."
     if free is None:
         return False, f"Not loading {label}: I could not read how much memory is free, so I am not risking it."
-    need = size * FACTOR + headroom(total)
+    need = size * FACTOR + (0 if size < TINY and total < 2 * GB else headroom(total))
     if free < need:
         return False, f"Not loading {label}: it needs about {gb(need)} free and {have}. Close something heavy and try again."
     return True, f"Room for {label}: {gb(free)} free, about {gb(need)} needed."
@@ -283,7 +286,8 @@ def _check():
     assert not go(8 * GB, 2 * GB, env={OPT_IN: "1"})[0]
     small = int(0.3 * GB)  # her picker, shrunk
     assert go(8 * GB, 3 * GB, size=small)[0] and go(GB, int(0.7 * GB), size=small)[0]
-    assert not go(8 * GB, int(0.9 * GB), size=small)[0] and not go(GB, int(0.4 * GB), size=small)[0]
+    assert not go(8 * GB, int(0.9 * GB), size=small)[0] and not go(GB, int(0.38 * GB), size=small)[0]
+    assert go(GB, int(0.4 * GB), size=small)[0] and not go(2 * GB, int(0.5 * GB), size=small)[0], "the small reserve is for small computers"
     ok, why = go(32 * GB, 20 * GB, size=small, env={OPT_IN: "1"}, off=lambda: True)
     assert not ok and "no-models" in why, why
     assert go(32 * GB, 20 * GB)[0] and not go(32 * GB, 1 * GB)[0]
