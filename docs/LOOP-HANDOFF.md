@@ -40,7 +40,7 @@ Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-tal
 ## Colours (2026-12-24)
 
 Black and white since v10.27.2, colour only in her tape and icon: tokens in `web/landing.css` and `brand/tokens.css`, same values in the iPhone, Mac and Android code.
-Still in the old colours: the trailer, `docs/trailer.gif`, the icon and the book. Render the trailer again in the new ones, then cut the gif from it.
+The trailer, its gif and the demo are black and white since 2026-12-24. Still in the old colours: the icon and the book.
 
 ## Running now (2026-12-24)
 

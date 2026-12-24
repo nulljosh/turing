@@ -26,7 +26,8 @@ from playwright.sync_api import sync_playwright
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FPS, WORKERS = 30, 2
-LOOP = ((10, 30), (34, 38))  # the seconds of the film where her screen fills the frame; web/hero.js CUES follow this cut
+LOOP = ((10, 30), (34, 44), (53, 59))  # the seconds of the film where her screen fills the frame; web/hero.js CUES follow this cut
+OPEN = 5  # seconds of each program at the start of the loop: her session, then the program running
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -62,6 +63,16 @@ def part(port, n, path, loop=False):
     ff.wait()
 
 
+def programs():
+    """A second of each program she built, as fifteen small frames for film.js (frames/, kept out of git). Four film
+    pixels to one of the program's, so they stay sharp. It starts two seconds in, after her session."""
+    box = os.path.join(REPO, "trailer", "film", "frames")
+    os.makedirs(box, exist_ok=True)
+    for clip in sorted(glob.glob(os.path.join(REPO, "web", "reel", "code", "*.mp4"))):
+        name = os.path.splitext(os.path.basename(clip))[0]
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", "2.5", "-i", clip, "-vf", "fps=15,scale=640:360:flags=area", "-frames:v", "15", "-start_number", "0", "-q:v", "2", os.path.join(box, name + "-%d.jpg")], check=True)
+
+
 def with_code(loop):
     """Put the recordings of programs she built in front of the trailer's cut, in place. The cut is the loop's last
     sum(LOOP) seconds, so doing this twice changes nothing."""
@@ -71,10 +82,10 @@ def with_code(loop):
     with tempfile.TemporaryDirectory() as tmp:
         tail = os.path.join(tmp, "tail.mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-sseof", f"-{cut}", "-i", loop, "-c", "copy", tail], check=True)
-        ins = [x for c in clips + [tail] for x in ("-i", c)]
+        ins = [x for c in clips for x in ("-t", str(OPEN), "-i", c)] + ["-i", tail]
         n = len(clips) + 1
         video = "".join(f"[{i}:v]scale=1280:720,fps={FPS},setsar=1[v{i}];" for i in range(n)) + "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]"
-        quiet = sum(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", c], capture_output=True, text=True, check=True).stdout) for c in clips)
+        quiet = OPEN * len(clips)
         sound = f"anullsrc=r=48000:cl=stereo,atrim=0:{quiet}[q];[{n - 1}:a]aresample=48000[t];[q][t]concat=n=2:v=0:a=1[a]"
         out = os.path.join(tmp, "out.mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", f"{video};{sound}", "-map", "[v]", "-map", "[a]", "-c:a", "aac", "-b:a", "96k", "-c:v", "libx264", "-preset", "medium",
@@ -87,6 +98,7 @@ def main():
     """Serve the repo and render."""
     if sys.argv[1] == "--code":
         return with_code(sys.argv[2])
+    programs()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=REPO))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     if sys.argv[1] == "--stills":

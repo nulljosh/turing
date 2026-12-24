@@ -297,7 +297,7 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `web/footer.js` | The footer's Turing machine, one WebGL shader in one ink: the tape steps through the head, written cells turn solid, arcs reach back to what it pays attention to, dots lean from the pointer. Draws only on screen; one still picture with reduced motion. |
 | `web/display.js` | Her display: the one window under the headline. It runs the film of her until she does something, then shows that: a live page, a picture, a logo, a list, code or an answer. Nothing on it opens or drags. `web/demo.js` decides what goes on it. Checked by `on_display` in `eval/web_demo.py`. |
 | `docs/BENCHMARKS.md` | Every measured score, with its date, and the bars not met yet. The README links here instead of carrying a table. |
-| `docs/trailer.gif` | The README's moving picture: 24 seconds cut from `web/reel/trailer.mp4`. |
+| `docs/trailer.gif` | The README's moving picture: 26 seconds cut from `web/reel/trailer.mp4`. |
 | `docs/architecture.svg` | The one picture of how a request travels, at the top of this file and in the README. |
 | `web/reel/` | hero-loop.mp4 and its poster: the trailer with the title cards and captions cut and only her screen kept, so no video text sits under the headline, which lies over it. trailer.mp4 is the whole film, played in the same place. |
 | `trailer/film/` | The trailer as code: `film.js` draws every frame, `record.py` films her using real websites, `score.py` makes the music and lays in her voice, `render.py` renders it. `shots/` are real captures; `art/` is CC0 museum art and pictures she drew. |
