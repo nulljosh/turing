@@ -18,7 +18,7 @@ PROJECT_KEYWORDS = {
 # for these even with the right source in context (see docs/TRAINING.md, the RAG round 2 section),
 # so pull the answer straight from the retrieved text instead of trusting the model
 EXTRACTORS = [
-    (re.compile(r"\blicen[cs]e\b", re.I), re.compile(r"\b(MIT|Apache-2\.0|GPL-?v?\d|BSD-\d-Clause)\b")),
+    (re.compile(r"\blicen[cs]e\b", re.I), re.compile(r"\b(MIT|Apache(?: License)?,?(?:-| )2\.0|GPL-?v?\d|BSD-\d-Clause)\b")),
     # Same order-dependency bug as the FIXED_FACTS fixes: the old ".*" forms
     # required "train" to appear after "what tool" / "stand" after "LoRA",
     # so natural rephrasings ("The training uses what tool?", "What does
@@ -65,9 +65,7 @@ FIXED_FACTS = [
         # the real blocker changes. Hardcoded because brain has no delete
         # endpoint (see roadmap.md), so a stale pre-fix roadmap.md chunk
         # keeps outranking the current text no matter how retrieval is tuned.
-        "The Qwen3.5-0.8B base comparison is blocked, it doesn't fit this "
-        "machine's training memory budget even with the Metal cache-limit "
-        "fix applied. Confirmed final after multiple retries, see roadmap.md.",
+        "Nothing is broken. The next training rounds wait for the free weekly GPU hours on Kaggle, see docs/LOOP-HANDOFF.md.",
     ),
     (
         # Third instance of the exact same order bug as the who-wrote and
@@ -77,8 +75,7 @@ FIXED_FACTS = [
         # matched. Confirmed before the fix. Lookahead makes order
         # irrelevant, same fix shape as the other two.
         re.compile(r"(?=.*\bloss chart\b)(?=.*\bdata\b)", re.I),
-        "parse_log.py parses the training log into web/status.json, which "
-        "the landing page fetches and renders on a canvas.",
+        "There is no loss chart on the page any more. training/parse_log.py turns a training log into web/status.json for anyone who wants to draw one.",
     ),
 ]
 

@@ -18,9 +18,10 @@ SOURCE = os.path.join(ROOT, "docs", "BOOK.md")
 OUT = os.path.join(ROOT, "web", "book", "index.html")
 DOCS = "https://github.com/nulljosh/turing/tree/main/docs"
 MAX_WORDS = 80
-# the brand kit (brand/tokens.css): graphite and silver, one accent, no hues. Names say the role each plays in the drawings.
-INK, COBALT, TEAL, MINT, LILAC, SKY = "#111", "#2a2c31", "#6b7079", "#d3d6db", "#a9aeb6", "#c4c8cf"
-PANELS = ["#f4f5f6", "#eceef0", "#e3e5e8"]  # light tints behind each drawing, in turn, so its colored fills stand out
+# the brand kit (brand/tokens.css) made soft for a picture book: pastel fills, a gentle navy line, nothing harsh
+INK, NAVY, SKY, BLUE, ORANGE = "#1c3d66", "#2a5a92", "#cfe4f8", "#8cc0f0", "#ffb877"
+TEAL, YELLOW, CORAL, WHITE = "#86d8d1", "#ffe48a", "#f8a99d", "#fff"
+PANELS = ["#e6f1fc", "#fff2b3", "#dcf4f1", "#ffe3de", "#eef5fd"]  # a light tint behind each drawing, in turn
 
 
 def star(cx, cy, r):
@@ -33,32 +34,59 @@ def star(cx, cy, r):
     return f'<polygon points="{" ".join(pts)}"'
 
 
-ART = {  # 120 x 120 drawings with thick ink outlines; fills from the brand kit's greys
-    "robot": f'<line x1="60" y1="35" x2="60" y2="18"/><circle cx="60" cy="13" r="6" fill="{MINT}"/>'
-             f'<rect x="12" y="55" width="12" height="22" rx="4" fill="{SKY}"/><rect x="96" y="55" width="12" height="22" rx="4" fill="{SKY}"/>'
-             f'<rect x="24" y="35" width="72" height="62" rx="16" fill="{LILAC}"/><circle cx="45" cy="60" r="7" fill="{INK}"/>'
-             f'<circle cx="75" cy="60" r="7" fill="{INK}"/><path d="M44 78 Q60 91 76 78" fill="none"/>',
-    "stars": f'{star(36, 44, 24)} fill="{LILAC}"/>{star(84, 40, 18)} fill="{MINT}"/>{star(66, 86, 22)} fill="{SKY}"/>',
-    "toolbox": f'<path d="M30 50 L37 18 L44 50" fill="{LILAC}"/><path d="M78 50 L84 26 L90 50" fill="{MINT}"/>'
-               f'<path d="M46 50 V38 H74 V50" fill="none"/><rect x="16" y="50" width="88" height="50" rx="7" fill="{TEAL}"/>'
-               f'<rect x="53" y="64" width="14" height="11" rx="2" fill="#fff"/>',
-    "stairs": f'<path d="M12 104 H38 V84 H60 V64 H82 V44 H108 V104 Z" fill="{SKY}"/><line x1="96" y1="44" x2="96" y2="14"/>'
-              f'<path d="M96 14 L114 21 L96 28 Z" fill="{MINT}"/>',
-    "cloud": f'<path d="M30 70 C12 70 12 46 31 46 C33 26 64 22 72 39 C89 32 106 47 97 61 C106 70 98 70 92 70 Z" fill="{SKY}"/>'
-             f'<line x1="60" y1="72" x2="60" y2="84" stroke-dasharray="3 5"/><rect x="42" y="84" width="36" height="24" rx="4" fill="#fff"/>',
-    "lock": f'<path d="M42 56 V42 a18 18 0 0 1 36 0 V56" fill="none"/><rect x="28" y="56" width="64" height="46" rx="9" fill="{TEAL}"/>'
+def cells(y, size, fills, step, x=-8):
+    """Squares of her tape side by side."""
+    return "".join(f'<rect x="{x + k * step}" y="{y}" width="{size}" height="{size}" rx="5" fill="{f}"/>' for k, f in enumerate(fills))
+
+
+ART = {  # 120 x 120 drawings with thick ink outlines, like an old computer manual printed in colour
+    "robot": f'<line x1="60" y1="35" x2="60" y2="18"/><circle cx="60" cy="13" r="6" fill="{ORANGE}"/>'
+             f'<rect x="12" y="55" width="12" height="22" rx="4" fill="{ORANGE}"/><rect x="96" y="55" width="12" height="22" rx="4" fill="{ORANGE}"/>'
+             f'<rect x="24" y="35" width="72" height="62" rx="16" fill="{BLUE}"/><circle cx="45" cy="60" r="7" fill="{INK}"/>'
+             f'<circle cx="75" cy="60" r="7" fill="{INK}"/><path d="M44 78 Q60 91 76 78"/>',
+    "stars": f'{star(36, 44, 24)} fill="{ORANGE}"/>{star(84, 40, 18)} fill="{TEAL}"/>{star(66, 86, 22)} fill="{YELLOW}"/>',
+    "cursor": f'<rect x="10" y="20" width="92" height="70" rx="8" fill="{WHITE}"/><path d="M10 38 V28 a8 8 0 0 1 8 -8 H94 a8 8 0 0 1 8 8 V38 Z" fill="{BLUE}"/>'
+              f'<circle cx="21" cy="29" r="3" fill="{WHITE}" stroke="none"/><circle cx="31" cy="29" r="3" fill="{WHITE}" stroke="none"/>'
+              f'<rect x="22" y="50" width="46" height="13" rx="6.5" fill="{SKY}"/><rect x="22" y="71" width="28" height="9" rx="4.5" fill="{TEAL}"/>'
+              f'<path d="M66 56 L66 103 L78 92 L86 110 L95 106 L87 89 L103 88 Z" fill="{ORANGE}"/>',
+    "paint": f'<path d="M58 18 C28 18 10 40 12 64 C14 90 36 106 58 104 C70 103 66 92 62 86 C57 78 64 70 74 72 C92 76 106 68 106 54 C106 32 84 18 58 18 Z" fill="{WHITE}"/>'
+             f'<circle cx="36" cy="46" r="8" fill="{CORAL}"/><circle cx="60" cy="36" r="8" fill="{ORANGE}"/><circle cx="84" cy="48" r="8" fill="{TEAL}"/>'
+             f'<circle cx="34" cy="72" r="8" fill="{BLUE}"/><path d="M112 70 L80 104" stroke-width="10"/><path d="M112 70 L82 102" stroke="{ORANGE}" stroke-width="4"/>'
+             f'<path d="M84 96 C74 96 72 106 66 112 C78 116 90 110 90 102 Z" fill="{NAVY}"/>',
+    "globe": f'<circle cx="50" cy="66" r="40" fill="{BLUE}"/><path d="M50 26 C30 44 30 88 50 106 M50 26 C70 44 70 88 50 106 M11 58 H89 M14 82 H86"/>'
+             f'<path d="M70 10 H104 a8 8 0 0 1 8 8 V36 a8 8 0 0 1 -8 8 H92 L82 56 V44 H70 a8 8 0 0 1 -8 -8 V18 a8 8 0 0 1 8 -8 Z" fill="{ORANGE}"/>'
+             f'<path d="M74 22 H100 M74 32 H92"/>',
+    "toolbox": f'<path d="M30 50 L37 18 L44 50" fill="{YELLOW}"/><path d="M78 50 L84 26 L90 50" fill="{TEAL}"/>'
+               f'<path d="M46 50 V38 H74 V50"/><rect x="16" y="50" width="88" height="50" rx="7" fill="{ORANGE}"/><path d="M16 68 H104"/>'
+               f'<rect x="52" y="60" width="16" height="16" rx="3" fill="{WHITE}"/>',
+    "lock": f'<path d="M42 56 V42 a18 18 0 0 1 36 0 V56"/><rect x="28" y="56" width="64" height="46" rx="9" fill="{ORANGE}"/>'
             f'<circle cx="60" cy="75" r="6" fill="{INK}"/><rect x="57" y="77" width="6" height="13" fill="{INK}"/>',
-    "hand": f'<path d="M20 22 H100 a8 8 0 0 1 8 8 V74 a8 8 0 0 1 -8 8 H52 L32 102 V82 H20 a8 8 0 0 1 -8 -8 V30 a8 8 0 0 1 8 -8 Z" fill="{MINT}"/>'
+    "hand": f'<path d="M20 22 H100 a8 8 0 0 1 8 8 V74 a8 8 0 0 1 -8 8 H52 L32 102 V82 H20 a8 8 0 0 1 -8 -8 V30 a8 8 0 0 1 8 -8 Z" fill="{YELLOW}"/>'
             f'<text x="60" y="62" text-anchor="middle" font-size="28" font-weight="700" fill="{INK}" stroke="none">OK?</text>',
-    "question": f'<circle cx="60" cy="60" r="46" fill="{LILAC}"/>'
+    "question": f'<circle cx="60" cy="60" r="46" fill="{TEAL}"/>'
                 f'<text x="60" y="83" text-anchor="middle" font-size="66" font-weight="700" fill="{INK}" stroke="none">?</text>',
+    "devices": f'<rect x="10" y="22" width="78" height="54" rx="6" fill="{NAVY}"/><rect x="18" y="30" width="62" height="38" rx="2" fill="{SKY}"/>'
+               f'<path d="M4 76 H94 L100 88 H-2 Z" transform="translate(4 0)" fill="{WHITE}"/><rect x="76" y="46" width="34" height="62" rx="7" fill="{ORANGE}"/>'
+               f'<rect x="82" y="54" width="22" height="40" rx="2" fill="{WHITE}"/><path d="M90 101 H96"/><path d="M30 42 H54 M30 54 H46"/>',
+    "sizes": f'<rect x="8" y="72" width="22" height="22" rx="5" fill="{TEAL}"/><rect x="38" y="58" width="30" height="36" rx="6" fill="{YELLOW}"/>'
+             f'<rect x="76" y="34" width="38" height="60" rx="8" fill="{ORANGE}"/>'
+             + "".join(f'<circle cx="{x - d}" cy="{y}" r="2.6" fill="{INK}" stroke="none"/><circle cx="{x + d}" cy="{y}" r="2.6" fill="{INK}" stroke="none"/><path stroke-width="3" d="M{x - d} {y + d + 1} Q{x} {y + 2 * d} {x + d} {y + d + 1}"/>'
+                       for x, y, d in ((19, 80, 4), (53, 72, 5), (95, 56, 7))) + '<path d="M2 102 H118"/>',
+    "rocket": f'<path d="M44 78 L24 88 L30 62 Z" fill="{CORAL}"/><path d="M76 78 L96 88 L90 62 Z" fill="{CORAL}"/>'
+              f'<path d="M60 8 C82 26 86 56 76 84 H44 C34 56 38 26 60 8 Z" fill="{WHITE}"/><path d="M46 28 C50 19 55 12 60 8 C65 12 70 19 74 28 Z" fill="{BLUE}"/>'
+              f'<circle cx="60" cy="48" r="10" fill="{SKY}"/><path d="M50 86 C48 98 56 102 60 114 C64 102 72 98 70 86 Z" fill="{ORANGE}"/>',
+    "chat": f'<path d="M16 14 H74 a8 8 0 0 1 8 8 V44 a8 8 0 0 1 -8 8 H38 L24 66 V52 H16 a8 8 0 0 1 -8 -8 V22 a8 8 0 0 1 8 -8 Z" fill="{WHITE}"/><path d="M22 28 H68 M22 39 H52"/>'
+            f'<path d="M48 62 H104 a8 8 0 0 1 8 8 V90 a8 8 0 0 1 -8 8 H98 V112 L84 98 H48 a8 8 0 0 1 -8 -8 V70 a8 8 0 0 1 8 -8 Z" fill="{ORANGE}"/><path d="M54 76 H98 M54 86 H82"/>',
+    "stairs": f'<path d="M12 104 H38 V84 H60 V64 H82 V44 H108 V104 Z" fill="{BLUE}"/><line x1="96" y1="44" x2="96" y2="14"/>'
+              f'<path d="M96 14 L114 21 L96 28 Z" fill="{ORANGE}"/>',
     "ladder": f'<circle cx="60" cy="62" r="48" fill="{SKY}" stroke="none"/><line x1="40" y1="14" x2="40" y2="112"/>'
               f'<line x1="80" y1="14" x2="80" y2="112"/>' + "".join(f'<line x1="40" y1="{y}" x2="80" y2="{y}"/>' for y in (30, 50, 70, 90))
-              + f'{star(60, 12, 10)} fill="{MINT}"/>',
-    "bulb": f'<path d="M60 14 C36 14 24 34 30 52 C34 64 44 68 44 82 H76 C76 68 86 64 90 52 C96 34 84 14 60 14 Z" fill="{MINT}"/>'
-            f'<rect x="44" y="82" width="32" height="10" rx="2" fill="{SKY}"/><rect x="47" y="92" width="26" height="10" rx="2" fill="{SKY}"/>'
-            f'<path d="M52 104 H68" /><path d="M50 60 Q55 50 60 60 Q65 70 70 60" fill="none"/>',
-    "heart": f'<path d="M60 102 C18 74 12 50 25 35 C38 21 56 27 60 42 C64 27 82 21 95 35 C108 50 102 74 60 102 Z" fill="{LILAC}"/>',
+              + f'{star(60, 12, 10)} fill="{ORANGE}"/>',
+    "tape": f'<rect x="-10" y="28" width="140" height="40" fill="{WHITE}"/>' + cells(36, 24, (TEAL, BLUE, ORANGE, CORAL, YELLOW), 32, -16)
+            + f'<path fill-rule="evenodd" d="M36 18 H84 a7 7 0 0 1 7 7 V72 a7 7 0 0 1 -7 7 H76 V104 a7 7 0 0 1 -7 7 H51 a7 7 0 0 1 -7 -7 V79 H36 a7 7 0 0 1 -7 -7 V25 a7 7 0 0 1 7 -7 Z M44 32 V64 H76 V32 Z" fill="{NAVY}"/>',
+    "wave": f'<path d="M42 104 C26 92 20 74 14 58 C10 48 22 42 27 52 L34 66 L24 32 C21 21 34 17 38 28 L47 56 L44 22 C43 11 57 10 59 21 L62 54 L68 26 C70 15 83 18 81 29 L76 64 '
+            f'C82 56 88 52 96 52 C104 53 103 61 97 64 C88 70 86 82 80 94 C76 104 70 110 60 110 C53 110 47 108 42 104 Z" fill="{ORANGE}"/><path d="M92 14 C100 18 105 25 107 33 M99 4 C108 9 115 18 117 28"/>',
+    "heart": f'<path d="M60 102 C18 74 12 50 25 35 C38 21 56 27 60 42 C64 27 82 21 95 35 C108 50 102 74 60 102 Z" fill="{CORAL}"/>',
 }
 
 
@@ -70,7 +98,7 @@ def svg(name, size=""):
     if os.path.exists(os.path.join(PAINTED, name + ".webp")):
         return f'<img class="art{size} painted" src="../book-art/{name}.webp" alt="" loading="lazy" decoding="async">'
     return (f'<svg class="art{size}" viewBox="0 0 120 120" aria-hidden="true" focusable="false" fill="none" stroke="{INK}" '
-            f'stroke-width="4" stroke-linejoin="round" stroke-linecap="round">{ART[name]}</svg>')
+            f'stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">{ART[name]}</svg>')
 
 
 def pages(text):
@@ -99,8 +127,8 @@ def leaf(inner, cls="", back=""):
 CSS = f"""
 @font-face {{ font-family: "Samantha Sans"; src: url(../fonts/SamanthaSans-Medium.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }}
 @font-face {{ font-family: "Samantha Sans"; src: url(../fonts/SamanthaSans-Semibold.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }}
-:root {{ --desk: #e3e5e8; --ink: {INK}; --paper: #fff; --muted: #5f6368; --cobalt: {COBALT}; color-scheme: light dark; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --desk: #000; }} body {{ color: #e8eaee; }} .controls button {{ background: #23272e; color: #e8eaee; }} }}
+:root {{ --desk: {SKY}; --ink: {INK}; --paper: #fff; --muted: #5a7391; --soft: 0 10px 28px rgba(28, 61, 102, .13); --cover: {NAVY}; color-scheme: light dark; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --desk: #14294a; }} body {{ color: #f0f6fc; }} }}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; height: 100%; }}
 body {{ background: var(--desk); font-family: "Samantha Sans", system-ui, sans-serif; overflow: hidden; }}
@@ -113,54 +141,55 @@ main {{ min-height: 100%; display: flex; flex-direction: column; align-items: ce
 /* never trust backface-visibility alone (WebKit can flatten 3D): each side is hidden outright, swapped at the half-way point of the turn */
 .face, .back {{ transition: visibility 0s .42s; }}
 .leaf:not(.turned) .back, .leaf.turned .face {{ visibility: hidden; }}
-.face, .back {{ position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 3px solid var(--ink);
-  border-radius: 4px 14px 14px 4px; background: var(--paper); color: var(--ink); overflow: hidden; }}
-.face {{ box-shadow: 6px 8px 0 var(--ink); display: flex; flex-direction: column; padding: 7% 8% 5%; font-size: clamp(14px, calc(var(--w) * .043), 22px); line-height: 1.45; }}
-.back {{ transform: rotateY(180deg); border-radius: 14px 4px 4px 14px;
-  background: radial-gradient(circle, #d3d6db 1.5px, transparent 1.6px) 0 0 / 22px 22px, var(--paper); }}
-.back .spread {{ position: absolute; inset: 7%; border: 3px solid var(--ink); border-radius: 12px; display: grid; place-items: center; overflow: hidden; }}
+.face, .back {{ position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 2.5px solid var(--ink);
+  border-radius: 8px 26px 26px 8px; background: var(--paper); color: var(--ink); overflow: hidden; }}
+.face {{ box-shadow: var(--soft); display: flex; flex-direction: column; padding: 7% 8% 5%; font-size: clamp(14px, calc(var(--w) * .043), 22px); line-height: 1.45; }}
+.back {{ transform: rotateY(180deg); border-radius: 26px 8px 8px 26px;
+  background: radial-gradient(circle, {SKY} 1.5px, transparent 1.6px) 0 0 / 22px 22px, var(--paper); }}
+.back .spread {{ position: absolute; inset: 7%; border: 2.5px solid var(--ink); border-radius: 24px; display: grid; place-items: center; overflow: hidden; }}
 .back .spread .art {{ width: 72%; }}
-.back .spread::after {{ content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
-  background: repeating-linear-gradient(0deg, rgba(17, 17, 17, .16) 0 1px, transparent 1px 3px),
-    conic-gradient(rgba(17, 17, 17, .11) 25%, transparent 0 50%, rgba(17, 17, 17, .11) 0 75%, transparent 0) 0 0 / 4px 4px; }}
-.panel {{ border: 3px solid var(--ink); border-radius: 12px; display: grid; place-items: center; padding: 6%; margin-bottom: 6%; flex: 0 0 auto; }}
-.art {{ width: 44%; height: auto; position: relative; }}
+.back .spread::after {{ content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .3) 0 1px, transparent 1px 3px),
+    conic-gradient(rgba(255, 255, 255, .42) 25%, transparent 0 50%, rgba(255, 255, 255, .42) 0 75%, transparent 0) 0 0 / 4px 4px; }}
+.panel {{ border: 2.5px solid var(--ink); border-radius: 22px; display: grid; place-items: center; padding: 6%; margin-bottom: 6%; flex: 0 0 auto; }}
+.art {{ width: 44%; height: auto; position: relative; z-index: 1; }}  /* above the dither, so the lines stay whole */
 .art.painted {{ width: 64%; }} .back .spread .art.painted {{ width: 84%; }}
-/* every picture looks like it is on Samantha's little screen: a 2x2 ordered dither, scanlines, and a slow rolling bar */
+/* every picture looks like it is on Samantha's little screen, softly: a 2x2 dither and scanlines in white, and a slow rolling bar */
 .panel, .cover .hero span {{ position: relative; overflow: hidden; }}
-.panel::after, .cover .hero span::after {{ content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
-  background: repeating-linear-gradient(0deg, rgba(17, 17, 17, .16) 0 1px, transparent 1px 3px),
-    conic-gradient(rgba(17, 17, 17, .11) 25%, transparent 0 50%, rgba(17, 17, 17, .11) 0 75%, transparent 0) 0 0 / 4px 4px; }}
-.panel::before, .cover .hero span::before {{ content: ""; position: absolute; left: 0; right: 0; height: 30%; top: -30%; z-index: 1; pointer-events: none;
+.panel::after, .cover .hero span::after {{ content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .3) 0 1px, transparent 1px 3px),
+    conic-gradient(rgba(255, 255, 255, .42) 25%, transparent 0 50%, rgba(255, 255, 255, .42) 0 75%, transparent 0) 0 0 / 4px 4px; }}
+.panel::before, .cover .hero span::before {{ content: ""; position: absolute; left: 0; right: 0; height: 30%; top: -30%; z-index: 2; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .28), transparent); animation: roll 5s linear infinite; }}
 @keyframes roll {{ to {{ top: 100%; }} }}
 h1, h2 {{ margin: 0 0 .45em; line-height: 1.1; font-weight: 800; letter-spacing: -.01em; }}
 h2 {{ font-size: 1.45em; }}
 p {{ margin: 0 0 .7em; }}
 .num {{ margin-top: auto; align-self: flex-end; font-weight: 700; font-size: .8em; border: 2.5px solid var(--ink); border-radius: 999px; padding: .1em .7em; }}
-.cover .face {{ background: var(--cobalt); color: #fff; padding: 0; }}
-.cover .band {{ background: #fff; color: var(--ink); border-bottom: 3px solid var(--ink); padding: 8% 8% 6%; }}
+.cover .face {{ background: var(--cover); color: #fff; padding: 0; }}
+.cover .band {{ background: #fff; color: var(--ink); border-bottom: 2.5px solid var(--ink); padding: 8% 8% 6%; }}
 .cover .tag {{ display: inline-block; font-size: .7em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   border: 2.5px solid var(--ink); border-radius: 6px; padding: .15em .5em; margin-bottom: .8em; }}
 .cover h1 {{ font-size: 2.1em; margin: 0 0 .3em; }}
 .cover .sub {{ margin: 0; color: var(--muted); }}
 .cover .hero {{ flex: 1; display: grid; place-items: center; }}
-.cover .hero span {{ width: 62%; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 3px solid var(--ink); display: grid; place-items: center; }}
+.cover .hero span {{ width: 62%; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); display: grid; place-items: center; }}
 .cover .hero .art {{ width: 78%; }}
 .cover .foot {{ display: flex; justify-content: space-between; padding: 0 8% 7%; font-weight: 700; font-size: .85em; }}
-.end .face {{ background: {MINT}; }}
+.end .face {{ background: {SKY}; }}
 .epigraph .face {{ justify-content: center; padding: 10% 11%; background: {SKY}; }}
 .epigraph .mark {{ font-size: 5em; line-height: .6; font-weight: 800; }}
 .epigraph blockquote {{ margin: 0; }}
 .epigraph blockquote p {{ font-size: 1.35em; font-weight: 700; line-height: 1.3; margin: .2em 0 1em; }}
-.epigraph footer {{ font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .08em; border-top: 3px solid var(--ink); padding-top: .6em; display: inline-block; }}
+.epigraph footer {{ font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .08em; border-top: 2.5px solid var(--ink); padding-top: .6em; display: inline-block; }}
 a {{ color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px; }}
 .controls {{ display: flex; align-items: center; gap: 14px; }}
-.controls button {{ font: 700 17px/1 "Samantha Sans", system-ui, sans-serif; color: var(--ink); background: #fff; border: 3px solid var(--ink);
-  border-radius: 12px; padding: 10px 18px; box-shadow: 3px 4px 0 var(--ink); cursor: pointer; white-space: nowrap; }}
-.controls button:active {{ transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }}
+.controls button {{ font: 700 17px/20px "Samantha Sans", system-ui, sans-serif; color: var(--ink); background: #fff; border: 2.5px solid var(--ink);
+  border-radius: 999px; padding: 10px 20px; box-shadow: 0 5px 14px rgba(28, 61, 102, .18); cursor: pointer; white-space: nowrap; }}
+#next {{ background: {ORANGE}; }}
+.controls button:active {{ transform: translateY(2px); box-shadow: 0 2px 6px rgba(28, 61, 102, .18); }}
 .controls button:disabled {{ opacity: .35; cursor: default; }}
-.controls button:focus-visible, a:focus-visible {{ outline: 3px solid #d3d6db; box-shadow: 0 0 0 6px #3a3d44; outline-offset: 3px; }}
+.controls button:focus-visible, a:focus-visible {{ outline: 3px solid #fff; box-shadow: 0 0 0 6px {NAVY}; outline-offset: 3px; }}
 :fullscreen .stage, :-webkit-full-screen .stage {{ --w: min(92vw, calc(86vh * 0.72)); }}
 .count {{ font-weight: 700; min-width: 4.5em; text-align: center; }}
 .sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
@@ -191,9 +220,9 @@ a {{ color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px;
   86% {{ transform: rotateY(6deg) translateZ(4px); animation-timing-function: ease-in-out; }}
   100% {{ transform: rotateY(0); }} }}
 .leaf.fwd .face::before, .leaf.rev .back::before {{ content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: linear-gradient(90deg, rgba(17, 17, 17, .32), rgba(17, 17, 17, .08)); animation: shade .9s both; }}
+  background: linear-gradient(90deg, rgba(0, 32, 63, .32), rgba(0, 32, 63, .08)); animation: shade .9s both; }}
 @keyframes shade {{ 0%, 100% {{ opacity: 0; }} 46% {{ opacity: 1; }} }}
-@media (prefers-reduced-motion: reduce) {{ .leaf, .stage {{ transition: none !important; }} .leaf.fwd, .leaf.rev, .leaf .face::before, .leaf .back::before {{ animation: none !important; }} .panel::before, .cover .hero span::before {{ animation: none; display: none; }} }}
+@media (prefers-reduced-motion: reduce) {{ .leaf, .stage, .face, .back {{ transition: none !important; }} .leaf.fwd, .leaf.rev, .leaf .face::before, .leaf .back::before {{ animation: none !important; }} .panel::before, .cover .hero span::before {{ animation: none; display: none; }} }}
 """
 
 JS = """
@@ -299,7 +328,7 @@ def build():
 def demo():
     """Self-check: every page has words, a known drawing and few enough words; the page builds small."""
     book = pages(open(SOURCE, encoding="utf-8").read())
-    assert 6 <= len(book) <= 16, len(book)
+    assert 6 <= len(book) <= 18, len(book)
     for page in book:
         assert page[2], f"{page[0]}: no words"
         assert page[1] in ART or page[1] == "quote", f"{page[0]}: unknown art {page[1]}"

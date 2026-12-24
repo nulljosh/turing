@@ -80,7 +80,7 @@
   function trailer(on) {
     hero.classList.toggle('playing', on); v.controls = on; v.loop = !on; v.muted = !on;
     stop.hidden = !on;
-    v.src = on ? 'reel/trailer.mp4' : loop;
+    v.src = on ? 'reel/trailer.mp4?v=2' : loop;
     if (on) play(); else { shown = -1; chat.textContent = ''; show(0); auto(); }
   }
   document.querySelectorAll('[data-trailer]').forEach(function (a) {

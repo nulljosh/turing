@@ -27,10 +27,13 @@ keys() {
   cp /bin/ls "$WORK/try"; codesign --force -s "$WHO" "$WORK/try" 2> /dev/null && echo "keychain ready after $n"
 }
 for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign can't use the certificate"; exit 1; }; sleep 15; done   # macOS 13 needs a pause between tries
+# Apple wants its own signed copies of the Swift libraries beside the app too, taken before ours replace the signature (90426)
+mkdir -p "$WORK/SwiftSupport/iphoneos"; find "$APP/Frameworks" -name "libswift*.dylib" -exec cp {} "$WORK/SwiftSupport/iphoneos/" \; 2> /dev/null || true
+SUPPORT=SwiftSupport; [ -n "$(ls "$WORK/SwiftSupport/iphoneos")" ] || SUPPORT=
 cp "$PROFILE" "$APP/embedded.mobileprovision"; xattr -cr "$APP"; chmod -R a+rX "$APP"   # the store refuses files only we can read
 security cms -D -i "$PROFILE" > "$WORK/p.plist"; plutil -extract Entitlements xml1 -o "$WORK/e.plist" "$WORK/p.plist"
 find "$APP" \( -name "*.framework" -o -name "*.dylib" \) -prune -exec codesign --force --timestamp -s "$WHO" {} \;
 codesign --force --timestamp --entitlements "$WORK/e.plist" -s "$WHO" "$APP"
 codesign --verify --strict "$APP"
-(cd "$WORK" && rm -f "$OUT/Samantha-$VERSION.ipa" && zip -qry "$OUT/Samantha-$VERSION.ipa" Payload)
+(cd "$WORK" && rm -f "$OUT/Samantha-$VERSION.ipa" && zip -qry "$OUT/Samantha-$VERSION.ipa" Payload $SUPPORT)
 echo "ready: $OUT/Samantha-$VERSION.ipa"
