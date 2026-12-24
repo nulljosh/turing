@@ -520,7 +520,7 @@ Both keys live in `~/.config/fish/secrets.fish`, never in the repo. Keep that fi
 
 ## Samantha brand kit
 
-One page for the look. The visual version is `web/brand.html`, live at /brand.html on the site. The source of truth stays where it lives (tokens in `web/index.html`, rules in `CLAUDE.md`); this points at all of it.
+One page for the look. The visual version is `web/brand.html`, live at /brand.html on the site. The source of truth stays where it lives (tokens in `web/landing.css`, rules in `CLAUDE.md`); this points at all of it.
 
 ### Files
 `brand/` holds the kit's assets: `tokens.css` (the landing's tokens), `mark.svg` (the flat logo) and `icon-1024.png` (the app icon master, opaque, no alpha, the same picture as `gui/Samantha.icon`). Web sizes are `web/icon-192.png`, `icon-512.png`, `favicon-32.png` and `apple-touch-icon.png`, all cut from that master. The words stay here in `docs/ARCHITECTURE.md`.
@@ -539,13 +539,17 @@ Every app icon goes through the icon composer skill. Never put text in an icon.
 ### Color
 | Token | Dark | Light |
 |-------|------|-------|
-| `--bg` | #070a1c | #ffffff |
-| `--fg` | #f4f6ff | #0d1230 |
-| `--muted` | #a9b1d6 | #525a80 |
-| `--line` | #272e5c | #d9dff7 |
-| `--accent` | #8fa4ff | #3352ff |
+| `--bg` | #001a35 | #f7fafe |
+| `--card-bg` | #06264a | #ffffff |
+| `--field` (hero, bands) | #0f3f73 | #b5d7f6 |
+| `--fg` | #f0f6fc | #00254a |
+| `--muted` | #a9c1da | #46617c |
+| `--line` | #1d4570 | #cfe1f0 |
+| `--btn` (press, what you said) | #ff9a3d | #ff9a3d |
+| `--on-accent` (text on it) | #00203f | #00203f |
+| `--accent` (links, focus) | #ffb878 | #1d5fa8 |
 
-Five flat colours, taken from the cells of the icon: cobalt #3352ff, violet #7a3ff2, teal #087a6d, pink #cf1f68 and sky #0b6cbd, one per section, each dark enough for white text (past 4.5:1). Cobalt is also the accent: Send, links, focus rings, the main button, and Send and Yes in the apps. The page is deep navy #070a1c in dark and white in light. The tape from the icon runs between sections with the head in the middle. The landing footer carries one engraved plate, a language model writing, in pink. Banned: beige, brown, gradients in the interface. Joshua asked for colour on 2026-12-23; before that the one accent was silver.
+Navy does the big areas and one orange does the pressing, always with navy text on it, the same in dark and light. The tape's other colours, blue #56a3e8, teal #35bfb8, yellow #f8d03c and coral #f47a6a, stay as small as the cells in the icon and carry navy, never white. The icon's ground is #14508f. Built from clrs.cc and toned down. Banned: purple, teal over a big area, beige, brown, gradients in the interface. Joshua turned down violet and then teal, and approved navy and orange, on 2026-12-24.
 
 ### Type
 Samantha Sans, three weights (Regular 400, Medium 500, Semibold 600), built by `scripts/gen_font.py` into `web/fonts`. Since 2026-10-18 it is Inter, the open face drawn in the spirit of SF and Helvetica, renamed for her under its SIL Open Font License; the hand-drawn monoline cut before it read too technical. Letters and figures are proportional. Sans-serif only in the UI, no monospace UI; code blocks stay monospace. The apps register it through `gui/Typeface.swift` and fall back to the system font. Samantha Sans is the one custom typeface in the house: Joshua rejected Talli Sans and wants system type elsewhere, but chose to keep hers (2026-10-17). It is hers alone; no other app copies it.
