@@ -2,9 +2,10 @@
 
 Inter was drawn for screens in the spirit of SF and Helvetica, which is the look Joshua asked for (2026-10-18); the hand
 drawn monoline face it replaces read too technical. Three weights, Latin only, pinned to one release so every build
-is the same bytes. The OFL travels with the fonts in web/fonts/OFL.txt and the copyright stays in the name table.
+is the same bytes. A fourth file, Display, is Inter's own cut for big type (optical size 32, semibold): tighter, with shapes
+drawn for headlines, so nothing over about 24 px has to squeeze the text cut together. The OFL travels with the fonts in web/fonts/OFL.txt and the copyright stays in the name table.
 
-    python3 scripts/gen_font.py            # downloads Inter once, writes web/fonts/SamanthaSans-{Regular,Medium,Semibold}.{ttf,woff2}
+    python3 scripts/gen_font.py            # downloads Inter once, writes web/fonts/SamanthaSans-{Regular,Medium,Semibold,Display}.{ttf,woff2}
     python3 scripts/gen_font.py --check    # the shipped fonts: named Samantha Sans, OFL present, proportional, I l 1 O 0 all different
 Needs fonttools and brotli, none of which the apps themselves need.
 """
@@ -19,11 +20,13 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(HERE, "web", "fonts")
 SOURCE = "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.2.8/"
 WEIGHTS = {"Regular": 400, "Medium": 500, "Semibold": 600}
+DISPLAY = "https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.2.8/files/inter-latin-opsz-normal.woff2"
+STYLES = [*WEIGHTS, "Display"]
 
 
 def fetch(path):
     """Bytes of one file from the pinned Inter release."""
-    with urllib.request.urlopen(SOURCE + path, timeout=60) as r:
+    with urllib.request.urlopen(path if path.startswith("https:") else SOURCE + path, timeout=60) as r:
         return r.read()
 
 
@@ -51,7 +54,7 @@ def to_bytes(font, flavor):
 def check():
     """Self-check of the shipped files: her name, the license beside them, proportional figures, no look-alikes."""
     assert os.path.exists(os.path.join(OUT, "OFL.txt")), "the OFL must ship with the fonts"
-    for style in WEIGHTS:
+    for style in STYLES:
         for ext in ("ttf", "woff2"):
             f = TTFont(os.path.join(OUT, f"SamanthaSans-{style}.{ext}"))
             assert f["name"].getDebugName(1) == "Samantha Sans" and f["name"].getDebugName(6) == f"SamanthaSans-{style}"
@@ -61,7 +64,8 @@ def check():
             assert hmtx[cmap[ord("1")]][0] < hmtx[cmap[ord("0")]][0], "figures are not proportional"
             shapes = {glyf[cmap[ord(c)]].coordinates.array.tobytes() for c in "Il1O0"}
             assert len(shapes) == 5, "two of I l 1 O 0 are drawn the same"
-    print("font ok: Samantha Sans (Inter, OFL), 3 weights")
+    assert any(r.FeatureTag == "kern" for r in TTFont(os.path.join(OUT, "SamanthaSans-Display.woff2"))["GPOS"].table.FeatureList.FeatureRecord), "the headline cut lost its kerning"
+    print("font ok: Samantha Sans (Inter, OFL), 3 weights and the headline cut")
 
 
 def main():
@@ -71,13 +75,17 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "OFL.txt"), "wb") as f:
         f.write(fetch("LICENSE"))
-    for style, weight in WEIGHTS.items():
-        font = TTFont(io.BytesIO(fetch(f"files/inter-latin-{weight}-normal.woff2")))
+    for style in STYLES:
+        if style == "Display":
+            from fontTools.varLib import instancer
+            font = instancer.instantiateVariableFont(TTFont(io.BytesIO(fetch(DISPLAY))), {"opsz": 32, "wght": 600})
+        else:
+            font = TTFont(io.BytesIO(fetch(f"files/inter-latin-{WEIGHTS[style]}-normal.woff2")))
         rename(font, style)
         for ext, flavor in (("ttf", None), ("woff2", "woff2")):
             with open(os.path.join(OUT, f"SamanthaSans-{style}.{ext}"), "wb") as f:
                 f.write(to_bytes(font, flavor))
-        print(f"SamanthaSans-{style}: Inter {weight}")
+        print(f"SamanthaSans-{style}")
 
 
 if __name__ == "__main__":
