@@ -16,12 +16,9 @@ else if(/Linux|X11/i.test(p+navigator.userAgent)&&!/Mac/i.test(p))c="curl -fsSL 
 else c="git clone https://github.com/nulljosh/turing && cd turing && python3 -m venv .venv && ./.venv/bin/pip install mlx-lm && ./.venv/bin/python app/chat.py";
 function done(){b.textContent="Copied";setTimeout(function(){b.textContent=t},1800)}
 if(navigator.clipboard)navigator.clipboard.writeText(c).then(done,done);else done()})});
-// The recordings of her apps play only while you can see them, never under reduced motion, and stop or start when you press one.
-(function(){var still=matchMedia("(prefers-reduced-motion: reduce)").matches,all=document.querySelectorAll("video.loop");if(!all.length)return;
-function play(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}
-function flip(v){if(v.paused){v.dataset.held="";play(v)}else{v.dataset.held="1";v.pause()}}
-all.forEach(function(v){if(still)v.dataset.held="1";v.addEventListener("click",function(){flip(v)});
-v.addEventListener("keydown",function(e){if(e.key===" "||e.key==="Enter"){e.preventDefault();flip(v)}})});
-if(!("IntersectionObserver"in window))return;
-var eye=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)e.target.pause();else if(!e.target.dataset.held)play(e.target)})},{threshold:.35});
-all.forEach(function(v){eye.observe(v)})})();
+// The moving pictures of her apps are GIFs: a press swaps one for its still, and another press starts it again. Reduced motion gets the still from the page itself.
+document.querySelectorAll("picture.gif").forEach(function(p){var img=p.querySelector("img"),src=p.querySelector("source"),gif=img.getAttribute("src"),still=src.getAttribute("srcset");
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){p.removeAttribute("role");p.removeAttribute("tabindex");p.setAttribute("role","img");return}
+p.setAttribute("aria-pressed","false");
+function flip(){var held=img.getAttribute("src")===gif;img.src=held?still:gif;p.setAttribute("aria-pressed",held?"true":"false")}
+p.addEventListener("click",flip);p.addEventListener("keydown",function(e){if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}})});

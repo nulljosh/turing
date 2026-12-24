@@ -27,4 +27,4 @@ Docstring, route, its JavaScript twin in `web/samantha.js`, a case in `eval/util
 - Training: `train.yml` runs one Kaggle round a day. By hand: `gh workflow run train.yml --ref main -f track=coder|practice|picker|agent`. Details in `docs/TRAINING.md`.
 
 ## Look
-The site and the apps: clrs.cc navy or white, soft cards, navy blue for the big fields, orange with navy text for what you press or said. No purple and no teal fields (Joshua, 2026-12-24). The tape's other colours stay as small as the cells in the icon. No beige, no gradients. Tokens: `web/landing.css`, `ios/App/Theme.swift`, `Look` in `gui/SamanthaGUI.swift`.
+Black and white everywhere, light and dark (Joshua, 2026-12-24). The only colour is the small tape cells and the icon. No beige, no gradients, no coloured buttons or bubbles. Pictures of the apps on the site are real recordings, as GIFs. Tokens: `web/landing.css`, `ios/App/Theme.swift`, `Look` in `gui/SamanthaGUI.swift`.

@@ -127,7 +127,7 @@ section.lit { animation: lit 1.6s ease-out; }
 .band .label { color: var(--band-sub); }
 .band-art { display: flex; justify-content: center; gap: var(--s-3); padding: var(--s-5) var(--s-3) 0; border-bottom: 1px solid var(--band-line); }
 .band-art .shot { flex: 0 1 340px; min-width: 0; }
-.band-art .shot img, .band-art .shot video { display: block; width: 100%; height: auto; }
+.band-art .shot picture, .band-art .shot img { display: block; width: 100%; height: auto; }
 .band-art { position: relative; overflow: hidden; }
 .band-art .stage-art { --band: var(--field); }
 .band-art .shot { border-radius: 24px 24px 0 0; }
@@ -154,13 +154,13 @@ section.lit { animation: lit 1.6s ease-out; }
 .plats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-5); text-align: left; }
 .plat { display: flex; flex-direction: column; gap: 10px; padding: var(--s-3); border: 1px solid var(--line); border-radius: 24px; background: var(--card-bg); min-width: 0; }
 .plat .shot { border-radius: 14px; margin-bottom: 8px; background: var(--bg2); }
-.plat .shot img, .plat .shot video { display: block; width: 100%; height: auto; }
+.plat .shot picture, .plat .shot img { display: block; width: 100%; height: auto; }
 /* a phone stands on the old screen, cut off by the card's edge */
 .plat .phone { aspect-ratio: 1000 / 680; }
 .plat .phone .stage-art { --band: var(--field); }
-.plat .phone video { position: relative; width: 46%; margin: 8% auto 0; border-radius: 18px 18px 0 0; }
-.loop { cursor: pointer; }
-.loop:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.plat .phone picture { position: relative; overflow: hidden; width: 46%; margin: 8% auto 0; border-radius: 18px 18px 0 0; }
+.gif { cursor: pointer; }
+.gif:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .plat b { font-family: var(--display); font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.008em; }
 .plat p { font-size: 16px; line-height: 24px; color: var(--muted); }
 .plat pre { margin: auto 0 0; padding: 12px; border-radius: 12px; background: var(--bg2); color: var(--fg); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -381,7 +381,7 @@ canvas { display: block; }
   .plats { margin-top: var(--s-4); }
   .plat { padding: var(--s-2); }
   .plat b { font-size: 28px; }
-  .plat .phone video { width: 60%; }
+  .plat .phone picture { width: 60%; }
   .tile { min-height: 0; }
   .band-art { gap: 12px; padding: var(--s-4) var(--s-2) 0; }
   .band-art .shot:last-child { display: none; }
