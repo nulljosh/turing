@@ -40,6 +40,7 @@ SITES = {
     "hacker news": "https://news.ycombinator.com", "hn": "https://news.ycombinator.com",
     "github": "https://github.com", "youtube": "https://youtube.com",
     "gmail": "https://mail.google.com", "reddit": "https://reddit.com",
+    "wikipedia": "https://www.wikipedia.org", "amazon": "https://www.amazon.com",
     "twitter": "https://x.com", "x": "https://x.com", "bbc": "https://www.bbc.com",
 }
 
@@ -625,12 +626,12 @@ def demo():
     print("tools ok")
 
 
+from tools_agent import agent, pick, _faq_knows, HANDS_ADAPTER, HANDS_SYSTEM  # noqa: E402,F401  (her hands' choices, split out for size; re-exported)
+import feedback  # noqa: E402,F401  (splices feedback_summary into TOOLS/_ROUTES/NOT_FOR_MODELS; private, never a model's pick or MCP)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         print(do(" ".join(sys.argv[1:]), log=print) or "Not an action.")
     else:
         demo()
-
-
-from tools_agent import agent, pick, _faq_knows, HANDS_ADAPTER, HANDS_SYSTEM  # noqa: E402,F401  (her hands' choices, split out for size; re-exported)
-import feedback  # noqa: E402,F401  (splices feedback_summary into TOOLS/_ROUTES/NOT_FOR_MODELS; private, never a model's pick or MCP)

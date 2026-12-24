@@ -8,6 +8,7 @@
     "hacker news": "https://news.ycombinator.com", "hn": "https://news.ycombinator.com",
     "github": "https://github.com", "youtube": "https://youtube.com",
     "gmail": "https://mail.google.com", "reddit": "https://reddit.com",
+    "wikipedia": "https://www.wikipedia.org", "amazon": "https://www.amazon.com",
     "twitter": "https://x.com", "x": "https://x.com"
   };
   // the stand-in Mac's /Applications

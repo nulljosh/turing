@@ -61,8 +61,9 @@ if sys.platform == "linux":
     shot("linux-browser")
     assert "I can open or press" in got, got
     cut = film("film-linux")
-    say("open wikipedia, search for Alan Turing and tell me when he was born")
+    got = say("open wikipedia, search for Alan Turing and tell me when he was born")
     cut()
+    assert "1912" in got, got
     nav._live["hands"].b.quit()
 else:
     if sys.platform == "win32":  # an empty desktop at a normal size, for the picture
