@@ -23,7 +23,7 @@ import time
 
 BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
-PRACTICE_MIN = float(os.environ.get("PRACTICE_MIN", "75"))
+PRACTICE_MIN = float(os.environ.get("PRACTICE_MIN", "150"))
 TASKS = int(os.environ.get("TASKS", "5000"))  # more than the clock allows; a round stops at PRACTICE_MIN
 TRIES = int(os.environ.get("TRIES", "4"))
 WORK = "/kaggle/working"
@@ -125,7 +125,9 @@ def main():
         sys.exit("No GPU. On Kaggle: Accelerator: GPU T4 x2.")
     python = install()
     print(f"vLLM in after {(time.time() - began) / 60:.1f} min, {gpus} GPUs", flush=True)
-    tasks = load_tasks(SEED, TASKS)  # noqa: F821, training/practice.py
+    langs = lang_install(list(LANG_WEIGHTS))  # noqa: F821, training/lang_rows.py: only what builds here is practised
+    print(f"PRACTICE self languages {len(langs)}: {' '.join(langs)}, ready after {(time.time() - began) / 60:.1f} min", flush=True)
+    tasks = load_tasks(SEED, TASKS, langs=langs)  # noqa: F821, training/practice.py
     from huggingface_hub import snapshot_download
     snapshot_download(BASE)
     print(f"tasks and model in after {(time.time() - began) / 60:.1f} min", flush=True)

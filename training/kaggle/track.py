@@ -21,8 +21,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 TRACKS = {"coder": "CODER", "practice": "PRACTICE", "agent": "AGENT", "talk": "TALK"}
 PARTS = {  # files from training/ put above a track's kernel, in this order: each uses names from the ones before it
-    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py", "heldout.py"),
-    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "practice.py"),
+    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "heldout.py"),
+    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py"),
     "agent": ("../eval/bfcl.py", "shell_rows.py"),
     "talk": ("talk_rows.py",),
 }
@@ -73,7 +73,8 @@ def bundle(track, seed):
         sys.path.insert(0, os.path.join(ROOT, "app"))
         os.environ.setdefault("SAMANTHA_HEADLESS", "1")
         import code_cli
-        text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\n"
+        import plank_card
+        text += f"CODE_SYSTEM = {code_cli.SYSTEM!r}\nPLANK_CARD = {plank_card.CARD!r}\n"
         for part in PARTS[track]:
             text += open(os.path.join(ROOT, "training", part)).read().split('\nif __name__ == "__main__":')[0] + "\n\n"
     return text + open(os.path.join(HERE, track, "kernel.py")).read()

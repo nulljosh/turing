@@ -4,7 +4,7 @@ Every coder round until now learned Python and a little JavaScript. A contest pr
 CC BY 4.0, read by training/practice.py) reads standard input and prints, so its own tests judge a program in any language
 and nothing has to be translated. She answers, the compiler and the tests decide, and only right answers are learned: no
 teacher's words. Plank is the one language no base model has seen, so she is asked with its card (app/plank_card.py) in
-front, and half of what she keeps is learned without it, until she knows it by heart.
+front and learns her right answers without it, until she knows it by heart.
 
 TOOLS says how each language is installed (Ubuntu 22.04, what Kaggle runs), built and run. Standard library only at import;
 training/kaggle/track.py puts this file above practice.py in the practice kernel.
@@ -29,7 +29,7 @@ ARCHIVES = {  # code: (address, the folder its programs are in)
     "dart": ("https://storage.googleapis.com/dart-archive/channels/stable/release/3.5.4/sdk/dartsdk-linux-x64-release.zip", "dart-sdk/bin"),
     "plank": ("https://github.com/nulljosh/plank/releases/download/v70.0.0/plank-70.0.0.tar.gz", "plank-70.0.0")}
 TOOLS = {  # code: (name, apt packages, file name, build command or None, run command). {d} is the scratch folder
-    "adb": ("Ada", "gnat", "main.adb", "gnatmake -q -gnat2022 main.adb -o prog", "./prog"),
+    "adb": ("Ada", "gnat", "main.adb", "gnatmake -q -gnat2012 main.adb -o prog", "./prog"),
     "c": ("C", "gcc", "main.c", "gcc -O1 -w main.c -o prog -lm", "./prog"),
     "clj": ("Clojure", "clojure", "main.clj", None, "clojure main.clj"),
     "cpp": ("C++", "g++", "main.cpp", "g++ -O1 -w -std=c++17 main.cpp -o prog", "./prog"),
@@ -47,7 +47,7 @@ TOOLS = {  # code: (name, apt packages, file name, build command or None, run co
     "ml": ("OCaml", "ocaml-nox", "main.ml", "ocamlfind ocamlopt -w -a -package str -linkpkg main.ml -o prog", "./prog"),
     "php": ("PHP", "php-cli", "main.php", None, "php main.php"),
     "pl": ("Perl", "perl", "main.pl", None, "perl main.pl"),
-    "plank": ("Plank", "clang make", "main.pk", "plank build main.pk", "./main"),
+    "plank": ("Plank", "clang-15 make", "main.pk", "plank build main.pk", "./main"),
     "r": ("R", "r-base-core", "main.R", None, "Rscript main.R"),
     "rb": ("Ruby", "ruby", "main.rb", None, "ruby main.rb"),
     "rkt": ("Racket", "racket", "main.rkt", None, "racket main.rkt"),
@@ -58,6 +58,7 @@ TOOLS = {  # code: (name, apt packages, file name, build command or None, run co
               "main.swift", "swiftc -O -suppress-warnings main.swift -o prog", "./prog"),
     "ts": ("TypeScript", "nodejs npm", "main.ts", "tsc --target es2020 --module commonjs --skipLibCheck main.ts || test -f main.js", "node main.js")}
 EXTRA_APT = {"ml": "ocaml-findlib"}
+LANG_WEIGHTS = {c: 1 for c in TOOLS if c != "js"} | {"plank": 4}  # how often each is practised; JavaScript has a kind of its own
 LANG_ASKS = ("{task}\n\nWrite a whole {name} program for this: it reads standard input and prints the answer.",
              "Solve this in {name}. Read from standard input, print to standard output.\n\n{task}",
              "Write this program in {name}.\n\n{task}")
@@ -88,7 +89,7 @@ SUM = {  # "add up the whole numbers on the input", a right answer in each: does
 
 def lang_env():
     """The environment programs are built and run in: the archives' folders on PATH, a home of their own, no secrets."""
-    paths = [os.path.join(BIG, p) for _, p in ARCHIVES.values()] + [os.environ.get("PATH", "/usr/bin:/bin")]
+    paths = [os.path.join(BIG, ARCHIVES[c][1]) for c in ("plank", "dart", "jl", "swift")] + [os.environ.get("PATH", "/usr/bin:/bin")]
     return {"PATH": ":".join(paths), "LANG": "C.UTF-8", "GOCACHE": "/tmp/go-cache", "GOFLAGS": "-mod=mod", "GO111MODULE": "off"}
 
 
@@ -107,9 +108,12 @@ def lang_install(codes):
         unpack = "f=$(mktemp) && curl -fsSL -o $f '%s' && unzip -q $f -d %s; rm -f $f" if url.endswith(".zip") else "curl -fsSL '%s' | tar -xz -C %s"
         subprocess.run(["bash", "-c", unpack % (url, BIG)], timeout=900)
     if "plank" in codes:
-        subprocess.run(["make"], cwd=os.path.join(BIG, ARCHIVES["plank"][1]), timeout=300, **quiet)
+        home = os.path.join(BIG, ARCHIVES["plank"][1])  # first on PATH, so this clang is the one Plank finds: Ubuntu 22.04's own is too old
+        if shutil.which("clang-15") and not os.path.lexists(os.path.join(home, "clang")):
+            os.symlink(shutil.which("clang-15"), os.path.join(home, "clang"))
+        subprocess.run(["make"], cwd=home, env=lang_env(), timeout=300, **quiet)
     if "ts" in codes:
-        subprocess.run(["npm", "install", "-g", "--silent", "typescript@5.4.5"], timeout=300, **quiet)
+        subprocess.run(["npm", "install", "-g", "--silent", "typescript@4.9.5"], timeout=300, **quiet)
     good = []
     for code in codes:
         case = [["19 23\n", "42\n"]]
@@ -156,15 +160,23 @@ def lang_task(task, code):
     return dict(task, id=f"{code}/{task['id']}", kind="lang", lang=code)
 
 
+def lang_deal(codes, n, rng):
+    """n languages from codes, shuffled, each as often as its weight says. Empty when no compiler works."""
+    codes = [c for c in codes if c in LANG_WEIGHTS]
+    total = sum(LANG_WEIGHTS[c] for c in codes)
+    turns = [c for c in codes for _ in range(round(n * LANG_WEIGHTS[c] / total))]
+    rng.shuffle(turns)
+    return turns
+
+
 def lang_dress(task, i, card):
-    """Task i with the chat she is asked and the chat she learns from. Only Plank's differ: its card is always there when
-    she is asked and every other time when she learns."""
+    """Task i with the chat she is asked and the chat she learns from. Only Plank's differ: its card is there when she is
+    asked and gone when she learns, so the language ends up in her and not in the question."""
     text = random.Random(i).choice(LANG_ASKS).format(name=TOOLS[task["lang"]][0], task=task["task"])
     user = [{"role": "user", "content": text}]
     if task["lang"] != "plank":
         return dict(task, plan=False, ask=user, learn=user)
-    known = [{"role": "system", "content": card}]
-    return dict(task, plan=False, ask=known + user, learn=known + user if i % 2 else user)
+    return dict(task, plan=False, ask=[{"role": "system", "content": card}] + user, learn=user)
 
 
 def lang_check():
@@ -173,7 +185,9 @@ def lang_check():
     task = {"id": "contest/A", "kind": "contest", "task": "Add them.", "cases": [["1 2", "3"]]}
     rust, plank = lang_dress(lang_task(task, "rs"), 0, "CARD"), lang_dress(lang_task(task, "plank"), 0, "CARD")
     assert "Rust" in rust["ask"][0]["content"] and rust["ask"] == rust["learn"] and rust["id"] == "rs/contest/A"
-    assert plank["ask"][0]["content"] == "CARD" and len(plank["learn"]) == 1 and len(lang_dress(lang_task(task, "plank"), 1, "CARD")["learn"]) == 2
+    assert plank["ask"][0]["content"] == "CARD" and len(plank["learn"]) == 1
+    turns = lang_deal(["rs", "plank", "js"], 100, random.Random(0))
+    assert (turns.count("plank"), turns.count("rs"), turns.count("js")) == (80, 20, 0) and lang_deal([], 5, random.Random(0)) == []
     if shutil.which("bash") and shutil.which("perl"):
         assert lang_run("sh", SUM["sh"], [["1 2\n", "3\n"], ["5 5\n", "10"]]) == "" and lang_run("pl", SUM["pl"], [["1 2\n", "3\n"]]) == ""
         assert lang_run("sh", "echo 4", [["1 2\n", "3\n"]]) == "printed '4', not '3'" and lang_run("sh", "exit 3", [["", ""]]).startswith("stopped")

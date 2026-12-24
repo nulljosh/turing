@@ -16,6 +16,7 @@ Tasks, all with tests, none from a benchmark or a dev set:
   eval/program_bench.py's dev set; their names are dropped here too.
 - class and python: nvidia/OpenCodeInstruct (CC BY 4.0), rows whose ten tests all passed. Its answers are never learned.
   A class that shares its name or ten words in a row with ClassEval (the same dev set) is dropped.
+- lang: easier contest problems (up to LANG_RATING) in 24 other languages and Plank (training/lang_rows.py).
 - js: the python kind's tasks, asked for in JavaScript, their asserts turned into node ones (training/js_rows.py). Round 6
   had none and lost 18 of the 409 eval/js_bench.py problems the untrained coder passes, so a quarter of the tasks are these.
 
@@ -42,12 +43,14 @@ if "as_chat" not in globals():  # run or imported on its own, not bundled above 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from fix_rows import fix_row, may_run
     from js_rows import js_assert, js_passes, js_task
+    from lang_rows import LANG_WEIGHTS, SUM, lang_deal, lang_dress, lang_run, lang_task
     from self_rows import as_chat
 
-SHARES = {"contest": 0.26, "class": 0.22, "python": 0.32, "js": 0.20}  # of the tasks asked
-KEEP = {"contest": 500, "class": 450, "python": 500, "js": 450}        # at most this many rows of a kind
+SHARES = {"contest": 0.09, "class": 0.09, "python": 0.13, "js": 0.09, "lang": 0.60}  # of the tasks asked
+KEEP = {"contest": 250, "class": 250, "python": 300, "js": 250, "lang": 2000}  # at most this many rows of a kind
 FIXES, FIXES_A_TASK = 1500, 4                                          # fix rows made from her right python answers
 MAX_RATING, MAX_CASES, MAX_ASK, MAX_REPLY = 1400, 12, 2400, 3800       # a longer row would not fit the trainer's window
+LANG_RATING, LANGS_A_PROBLEM = 1200, 4                                  # she is learning the language, not the puzzle
 RUN_SECONDS = 10
 PRO = "You are a careful programmer. Answer with the complete program in one fenced code block."
 PLAN = ("\n\nFirst write a short plan, at most six lines of plain words. Then write the whole thing in one code block, "
@@ -117,6 +120,8 @@ def instruct_task(row, kind, dev=(), grams=frozenset()):
 
 def dress(task, i):
     """Task i with the chat she is asked (ask, sometimes ending in PLAN) and the chat she learns from (learn, without it)."""
+    if task["kind"] == "lang":
+        return lang_dress(task, i, globals().get("PLANK_CARD", ""))  # track.py puts the card above the kernel
     text = random.Random(i).choice(CONTEST_ASKS).format(task["task"]) if task["kind"] == "contest" else task["task"]
     if task["kind"] in ("python", "js"):
         text += f"\n\nName the function {task['entry']}."
@@ -154,6 +159,8 @@ def right(task, code):
         return False
     if task["kind"] == "js":
         return js_passes(code, task["tests"])
+    if task["kind"] == "lang":
+        return lang_run(task["lang"], code, task["cases"]) == ""
     if task["kind"] == "contest":
         for given, wanted in task["cases"]:
             out = run(code, given)
@@ -225,6 +232,9 @@ def report(tried, rows):
                 all_ = [a for answers in mine for a in answers]
                 out.append(f"PRACTICE self {kind}{' plan' if plan else ''} tasks {len(mine)} answers {len(all_)} finished "
                            f"{sum(f for _, f, _ in all_)} passed {sum(ok for _, _, ok in all_)} solved {sum(any(ok for _, _, ok in a) for a in mine)}")
+    for code in sorted({t["lang"] for t, _ in tried if t["kind"] == "lang"}):
+        mine = [[ok for _, _, ok in answers] for t, answers in tried if t.get("lang") == code]
+        out.append(f"PRACTICE self lang {code} tasks {len(mine)} passed {sum(map(sum, mine))} of {sum(map(len, mine))} solved {sum(map(any, mine))} kept {sum(t.get('lang') == code for t, _ in rows)}")
     kinds = " ".join(f"{k} {sum(t['kind'] == k for t, _ in rows)}" for k in KEEP)
     return out + [f"PRACTICE rows={len(rows)} {kinds}"]
 
@@ -263,13 +273,15 @@ def classeval():
     return names, grams
 
 
-def load_tasks(seed, want, answers=False):
+def load_tasks(seed, want, answers=False, langs=tuple(LANG_WEIGHTS)):
     """About want tasks in SHARES, shuffled, read from the two datasets' parquet files, a different part for each seed.
-    With answers, each carries the dataset's own right answer (good), for --live."""
+    With answers, each carries the dataset's own right answer (good), for --live. langs are the ones with a compiler here."""
     import pyarrow.parquet as pq
     from huggingface_hub import HfFileSystem
     fs, rng, out, seen = HfFileSystem(), random.Random(seed), {k: [] for k in SHARES}, set()
     need = {k: int(want * s) for k, s in SHARES.items()}
+    turns = lang_deal(langs, need["lang"], rng)  # one language for each lang task, the weak ones more often
+    need["lang"] = len(turns)
 
     def add(task, good):
         """Keep a task once, up to its kind's share."""
@@ -283,13 +295,19 @@ def load_tasks(seed, want, answers=False):
     rng.shuffle(train)
     columns = ["name", "description", "cf_rating", "public_tests", "private_tests", "generated_tests"] + ["solutions"] * answers
     for f in train:
-        if len(out["contest"]) >= need["contest"]:
+        if len(out["contest"]) >= need["contest"] and len(out["lang"]) >= need["lang"]:
             break
         for batch in pq.ParquetFile(fs.open(f)).iter_batches(batch_size=50, columns=columns):
             for row in batch.to_pylist():
                 good = [s for lang, s in zip(row["solutions"]["language"], row["solutions"]["solution"]) if lang == 3][:1] if answers else None
-                if good != []:
-                    add(contest_task(row, dev), good and good[0])
+                if good == []:
+                    continue
+                task = contest_task(row, dev)
+                for _ in range(LANGS_A_PROBLEM if task and row["cf_rating"] <= LANG_RATING else 0):  # the easy ones, in a few languages each
+                    if len(out["lang"]) < need["lang"]:
+                        add(lang_task(task, turns[len(out["lang"])]), None)
+                if len(out["contest"]) < need["contest"] and task:
+                    add(task, good and good[0])
         print(f"contests {len(out['contest'])}/{need['contest']} after {f.rsplit('/', 1)[-1]}", flush=True)
     names, grams = classeval()
     files = sorted(f for f in fs.ls(INSTRUCT, detail=False) if f.endswith(".parquet"))
@@ -354,6 +372,8 @@ def check():
     py, js = instruct_task(twice, "python"), instruct_task(twice, "js")
     assert right(py, "def twice(n):\n    return n + n") and not right(py, "def twice(n):\n    return n")
     assert "JavaScript function" in js["task"] and js["tests"].count("deepStrictEqual") == 6, js
+    bash = dress(lang_task(sums, "sh"), 1)
+    assert right(bash, SUM["sh"]) and not right(bash, "echo 3") and "Bash" in bash["learn"][0]["content"]
     asked = dress(sums, 1)
     assert asked["plan"] and asked["ask"][-1]["content"].endswith(PLAN) and PLAN not in asked["learn"][-1]["content"]
     assert block("a\n```python\nx = 1\n```\nb") == "x = 1" and block("```python\nx = 1") is None
@@ -361,6 +381,7 @@ def check():
              (dress(py, 3), [("```python\ndef twice(n):\n    return n + n\n```", True, True), ("no", True, False)])]
     rows = choose_rows(tried, random.Random(0))
     assert [t["kind"] for t, _ in rows] == ["contest", "python"], rows  # the class she always gets right waits for one she does not
+    assert report([(bash, [("x", True, True), ("y", True, False)])], [(bash, "x")])[1] == "PRACTICE self lang sh tasks 1 passed 1 of 2 solved 1 kept 1"
     lines = report(tried, rows)
     assert lines[0] == "PRACTICE self contest plan tasks 1 answers 2 finished 1 passed 1 solved 1" and lines[-1].startswith("PRACTICE rows=2 contest 1"), lines
     chats = [chat_for("Root {root}, files:\n{files}", t, r, i, allow=True) for i, (t, r) in enumerate(rows)]
@@ -374,7 +395,7 @@ def check():
         with open(os.path.join(d, "practice-rows.jsonl"), "w") as f:
             f.writelines(json.dumps({"kind": t["kind"], "entry": t.get("entry"), "messages": c}) + "\n" for (t, _), c in zip(rows, chats))
         got, fixes, line = practice_chats(lambda text: False, root=d)
-        assert got == chats and fixes == 0 and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0 fix 0)", line
+        assert got == chats and fixes == 0 and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0 lang 0 fix 0)", line
         assert len(practice_chats(lambda text: False, {"twice"}, d)[0]) == 1 and practice_chats(lambda text: True, root=d)[0] == []
     print("practice ok")
 

@@ -49,7 +49,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: The compilers the container lacks
-        run: sudo -E python3 -u training/lang_rows.py --live plank adb clj dart elixir
+        run: sudo env CI=1 PATH="$PATH" python3 -u training/lang_rows.py --live plank adb clj dart elixir
       - run: python3 eval/lang_bench.py --smoke out
       - name: Run the answers, with no network
         run: |
@@ -103,7 +103,7 @@ jobs:
         run: python3 eval/lang_bench.py --ask "$LANG_CODE" --url http://127.0.0.1:8000/v1/chat/completions --model coder --out out $NO_CARD
       - name: The compilers the container lacks
         if: contains('plank adb clj dart elixir', matrix.lang)
-        run: sudo -E python3 -u training/lang_rows.py --live ${{ matrix.lang }}
+        run: sudo env CI=1 PATH="$PATH" python3 -u training/lang_rows.py --live ${{ matrix.lang }}
       - name: Run the answers, with no network
         run: |
           mkdir -p boxed
