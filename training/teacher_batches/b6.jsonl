@@ -34,28 +34,28 @@
 {"text": "read my calendar tab", "tool": "read_tab", "arg": "calendar"}
 {"text": "whats showing in the calendar tab", "tool": "read_tab", "arg": "calendar"}
 {"text": "get the text from the calendar tab", "tool": "read_tab", "arg": "calendar"}
-{"text": "read example.com", "tool": "read_page", "arg": "https://example.com"}
+{"text": "read example.com", "tool": "read_page", "arg": "example.com"}
 {"text": "fetch example.com and read it out", "tool": "read_page", "arg": "https://example.com"}
-{"text": "whats on example.com", "tool": "read_page", "arg": "https://example.com"}
+{"text": "whats on example.com", "tool": "read_page", "arg": "example.com"}
 {"text": "go to example.com and tell me what it says", "tool": "read_page", "arg": "https://example.com"}
-{"text": "grab the text from example.com", "tool": "read_page", "arg": "https://example.com"}
-{"text": "read hacker news for me", "tool": "read_page", "arg": "https://news.ycombinator.com"}
+{"text": "grab the text from example.com", "tool": "read_page", "arg": "example.com"}
+{"text": "read hacker news for me", "tool": "read_page", "arg": "hacker news"}
 {"text": "whats on hacker news", "tool": "read_page", "arg": "https://news.ycombinator.com"}
-{"text": "grab the text of hacker news", "tool": "read_page", "arg": "https://news.ycombinator.com"}
-{"text": "tell me whats on the hacker news front page", "tool": "read_page", "arg": "https://news.ycombinator.com"}
-{"text": "fetch hacker news", "tool": "read_page", "arg": "https://news.ycombinator.com"}
-{"text": "tell me whats on linkedin.com", "tool": "read_page", "arg": "https://linkedin.com"}
-{"text": "read linkedin.com", "tool": "read_page", "arg": "https://linkedin.com"}
+{"text": "grab the text of hacker news", "tool": "read_page", "arg": "hacker news"}
+{"text": "tell me whats on the hacker news front page", "tool": "read_page", "arg": "hacker news"}
+{"text": "fetch hacker news", "tool": "read_page", "arg": "hacker news"}
+{"text": "tell me whats on linkedin.com", "tool": "read_page", "arg": "linkedin.com"}
+{"text": "read linkedin.com", "tool": "read_page", "arg": "linkedin.com"}
 {"text": "fetch linkedin.com and say whats there", "tool": "read_page", "arg": "https://linkedin.com"}
 {"text": "check what nimble.heyitsmejosh.com says", "tool": "read_page", "arg": "https://nimble.heyitsmejosh.com"}
-{"text": "read nimble.heyitsmejosh.com", "tool": "read_page", "arg": "https://nimble.heyitsmejosh.com"}
-{"text": "whats on nimble.heyitsmejosh.com", "tool": "read_page", "arg": "https://nimble.heyitsmejosh.com"}
+{"text": "read nimble.heyitsmejosh.com", "tool": "read_page", "arg": "nimble.heyitsmejosh.com"}
+{"text": "whats on nimble.heyitsmejosh.com", "tool": "read_page", "arg": "nimble.heyitsmejosh.com"}
 {"text": "open nimble.heyitsmejosh.com and read it to me", "tool": "read_page", "arg": "https://nimble.heyitsmejosh.com"}
-{"text": "read wikipedia.org", "tool": "read_page", "arg": "https://wikipedia.org"}
-{"text": "whats on wikipedia.org", "tool": "read_page", "arg": "https://wikipedia.org"}
+{"text": "read wikipedia.org", "tool": "read_page", "arg": "wikipedia.org"}
+{"text": "whats on wikipedia.org", "tool": "read_page", "arg": "wikipedia.org"}
 {"text": "fetch wikipedia.org and tell me whats there", "tool": "read_page", "arg": "https://wikipedia.org"}
-{"text": "read the bbc news page", "tool": "read_page", "arg": "https://bbc.com/news"}
-{"text": "whats on bbc.com/news", "tool": "read_page", "arg": "https://bbc.com/news"}
+{"text": "read the bbc news page", "tool": "read_page", "arg": "bbc"}
+{"text": "whats on bbc.com/news", "tool": "read_page", "arg": "bbc.com/news"}
 {"text": "fetch bbc.com/news and read it", "tool": "read_page", "arg": "https://bbc.com/news"}
 {"text": "whats inside notes.md", "tool": "read_file", "arg": "~/Documents/notes.md"}
 {"text": "show me notes.md", "tool": "read_file", "arg": "~/Documents/notes.md"}

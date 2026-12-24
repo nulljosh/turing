@@ -6,6 +6,7 @@ everything new, with no leaks between the two.
   every base scored 96 to 98 percent on, so no round could show a gain.
 - train.jsonl keeps every row already in the dataset, adds the repo's teacher batches (training/teacher_batches,
   filtered by extra_to_data.keep), and drops any row whose sentence is in the hard set. valid and pairs drop those too.
+  Old rows that taught "what's on github.com" as agent go as well: it is one step, read_page's (ONE_STEP).
 - manifest.json names the hard set by a hash of its rows, so the nightly log only compares rounds scored on the
   same set.
 
@@ -18,6 +19,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,6 +30,8 @@ SEALED = ("heldout4", "heldout7")  # never read, never trained on
 APART = ("heldout_macapps",)  # blind sets with their own score: in the hard set they would change it, and no round could be compared with an older one
 HARD_N, HARD_SEED = 500, 15
 FILES = ("train.jsonl", "valid.jsonl", "test.jsonl", "pairs.jsonl", "manifest.json")
+# "what's on github.com", with nothing joined to it ("... and then ...", "... after that ...")
+ONE_STEP = re.compile(r"^(?!.*\b(?:then|that|followed)\b).*\bwhat'?s (?:new )?on (?:[\w-]+\.)+[a-z]{2,}\b", re.I)
 
 
 def norm(text):
@@ -132,7 +136,8 @@ def refresh(d, hard=None, extra=None, feedback=None):
     hard = hard_rows() if hard is None else hard
     held = {norm(user_text(r)) for r in hard}
     leak = lambda rows: [r for r in rows if norm(user_text(r)) not in held]  # noqa: E731
-    train = leak(read_rows(os.path.join(d, "train.jsonl")))
+    train = [r for r in leak(read_rows(os.path.join(d, "train.jsonl")))
+             if not ('"tool": "agent"' in r["messages"][-1]["content"] and ONE_STEP.search(user_text(r)))]
     owned = held | {norm(t) for t in reserved_phrases()}
     for path in glob.glob(os.path.join(REPO, "eval", "heldout*.jsonl")):
         owned |= {norm(json.loads(line)["text"]) for line in open(path)}
@@ -177,6 +182,13 @@ def demo():
         assert changed and texts == ["set a timer for 5 minutes", "whats the battery at"], texts
         assert m["test"].startswith("hard-") and m["added"] == 1 and m["test_rows"] == 1
         assert refresh(d, hard=hard, extra=[])[0] is False, "a second refresh with nothing new must not publish"
+    with tempfile.TemporaryDirectory() as d:
+        job = '{"tool": "agent", "arg": ""}'
+        with open(os.path.join(d, "train.jsonl"), "w") as f:
+            f.writelines(json.dumps(row(t, job)) + "\n" for t in ("hey what's new on x.com pls", "what's on x.com and then mute it"))
+        refresh(d, hard=hard, extra=[])
+        texts = [user_text(r) for r in read_rows(os.path.join(d, "train.jsonl"))]
+        assert texts == ["what's on x.com and then mute it"], "only the one-step ask stops being agent"
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as fb:
         with open(os.path.join(fb, "feedback.jsonl"), "w") as f:
             f.write(json.dumps(row("that was a lovely idea", '{"tool": null, "arg": ""}')) + "\n"
