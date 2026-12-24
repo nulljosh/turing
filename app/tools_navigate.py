@@ -55,6 +55,9 @@ _HERE = re.compile(r"^(?:this|the|that|current) (?:web ?site|site|page|web ?page
 _JUST_BROWSER = re.compile(r"^(?:chrome|google chrome|the browser|a browser|my browser|browser|safari|edge|firefox)$", _I)
 # "go to youtube and search lofi", "search youtube for lofi": tools.site_search already opens that in your own browser
 _STOP = {"the", "a", "an", "of", "for", "to", "in", "on", "and", "is", "are", "what", "whats", "how", "me", "my", "their", "its", "it", "does", "do", "s", "about", "latest", "current"}
+# words a question is built from, not what it is about: "when he was born" is about "born"
+_ASK = {"when", "where", "who", "whom", "whose", "why", "which", "he", "she", "they", "his", "her", "him", "them", "was", "were", "be", "been", "did", "has", "have",
+        "had", "this", "that", "there", "you", "your", "i", "we", "at", "by", "with", "from", "page", "say", "says"}
 _live = {"kind": None, "hands": None}
 
 
@@ -193,14 +196,14 @@ def field(name, items):
 
 def passage(question, text, size=420):
     """The part of a page that answers best: the lines sharing the most words with the question, with the line after a
-    heading. "" when nothing on the page is about it."""
-    want = _stems(question)
+    heading. A "when" needs a number near it. "" when nothing on the page is about it."""
+    want, when = _stems(question) - _ASK, re.match(r"\s*(?:when|what (?:year|date|day|time))\b", question, _I)
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     if not want or not lines:
         return ""
-    score = [len(want & _stems(l)) / len(want) - len(l) / 4000 for l in lines]
+    score = [len(want & _stems(l)) / len(want) - len(l) / 4000 - (1 if when and not re.search(r"\d", " ".join(lines[i:i + 3])) else 0) for i, l in enumerate(lines)]
     best = max(range(len(lines)), key=lambda i: score[i])
-    if len(want & _stems(lines[best])) / len(want) < 0.6:
+    if score[best] < 0 or len(want & _stems(lines[best])) / len(want) < 0.6:
         return ""
     out = lines[best]
     for l in lines[best + 1:best + 4]:
@@ -239,6 +242,13 @@ class Web:
     def go(self, url):
         """Open an address."""
         self.b.goto(url)
+        self.allowed()
+
+    def allowed(self):
+        """Stop when the site is checking that a person is there. She is not one, and never tries to pass."""
+        title, url = self.b.where()
+        if re.match(r"just a moment|attention required|verif(?:y|ying) (?:that )?you|are you (?:a )?(?:human|robot)|access denied|security check", title or "", _I):
+            raise Surprise(f"{_site(url)} is checking that a person is there, so that part is yours.")
 
     def seek(self, finder, tries=8):
         """Look for something, giving a slow page a few seconds to draw it."""
@@ -267,6 +277,7 @@ class Web:
             seen.add(url.split("#")[0])
             got = passage(question, self.b.text())
             if got:
+                self.b.show(got.splitlines()[0])
                 return got, title, url
             want, best = _stems(question), []
             for e in self.b.elements():
@@ -404,6 +415,8 @@ def run(start, steps, request, log=None, confirm=None):
             did += 1
             if told:
                 said.append(told)
+            if h.kind == "web":
+                h.allowed()
             if h.kind == "web" and step[0] in ("click", "press", "search") and any(s[0] not in FREE for s in steps[n + 1:]):
                 now = h.b.where()[1]
                 if before.startswith("http") and _site(now) != _site(before):

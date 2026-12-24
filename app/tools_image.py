@@ -69,13 +69,14 @@ def _image(path):
 
 
 def output(name):
-    """Where a file she makes lands: ~/Desktop, or a scratch folder when SAMANTHA_HEADLESS=1 (SAMANTHA_OUT when set),
+    """Where a file she makes lands: ~/Desktop (your home folder when there is no Desktop), or a scratch folder when SAMANTHA_HEADLESS=1 (SAMANTHA_OUT when set),
     so tests, evals and release gates never litter the Desktop. The gate's smoke run left Mona Lisas there."""
     if os.environ.get("SAMANTHA_HEADLESS") == "1":
         folder = os.environ.get("SAMANTHA_OUT") or os.path.join(tempfile.gettempdir(), "samantha-out")
         os.makedirs(folder, exist_ok=True)
         return os.path.join(folder, name)
-    return os.path.join(os.path.expanduser("~/Desktop"), name)
+    desk = os.path.expanduser("~/Desktop")
+    return os.path.join(desk if os.path.isdir(desk) else os.path.expanduser("~"), name)
 
 
 def _magick_edit(full, args, filename, done, failed, timeout=60):

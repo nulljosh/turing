@@ -333,6 +333,12 @@ class Browser:
         """What the page says, as a person reads it."""
         return self.js(_TEXT) or ""
 
+    def show(self, line):
+        """Bring a line of the page into view and select it, so you can see where an answer came from."""
+        self.js("""(want => { const flat = s => s.replace(/\\s+/g, ' ').trim(); want = flat(want).slice(0, 60); if (!want) return;
+          const hit = [...document.querySelectorAll('p,li,tr,h1,h2,h3,h4,dt,dd,pre,blockquote,td,div')].filter(e => e.checkVisibility() && flat(e.innerText || '').includes(want)).pop();
+          if (!hit) return; hit.scrollIntoView({block: 'center', behavior: 'instant'}); getSelection().selectAllChildren(hit); })(""" + json.dumps(line) + ")")
+
     def picture(self, path):
         """Save what the window shows as a PNG."""
         with open(path, "wb") as f:

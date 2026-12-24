@@ -2,6 +2,7 @@
 browser window on Linux. Leaves pictures in shots/. A Mac runner that will not allow Accessibility is a skip, not a pass."""
 import os
 import shutil
+import subprocess
 import sys
 import time
 
@@ -51,5 +52,12 @@ else:
         say("in textedit, click New Document")
     got = say(f'in {app}, type "{words}" and read it')
     shot(app)
+    if words not in got and sys.platform == "win32":  # say what Windows does show, or this is a guess
+        import app_hands
+        for ask in ([*app_hands._helper(), app, "list"], ["powershell", "-NoProfile", "-Command", "Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes;"
+                    "[Windows.Automation.AutomationElement]::RootElement.FindAll('Children',[Windows.Automation.Condition]::TrueCondition)|%{\"$($_.Current.ProcessId) $($_.Current.ClassName) $($_.Current.Name)\"};"
+                    "Get-Process|?{$_.MainWindowTitle}|%{\"$($_.Id) $($_.ProcessName) $($_.MainWindowTitle)\"}"]):
+            done = subprocess.run(ask, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            print(done.stdout[:3000], done.stderr[:1500])
     assert words in got, got
 print("ok")
