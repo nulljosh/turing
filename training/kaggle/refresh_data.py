@@ -25,6 +25,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [os.path.join(REPO, d) for d in ("app", "eval", "training")]
 os.environ.setdefault("SAMANTHA_HEADLESS", "1")
 SEALED = ("heldout4", "heldout7")  # never read, never trained on
+APART = ("heldout_macapps",)  # blind sets with their own score: in the hard set they would change it, and no round could be compared with an older one
 HARD_N, HARD_SEED = 500, 15
 FILES = ("train.jsonl", "valid.jsonl", "test.jsonl", "pairs.jsonl", "manifest.json")
 
@@ -42,9 +43,9 @@ def user_text(row):
 
 
 def blind_sets():
-    """The retired blind set files, sealed ones left out, in a fixed order."""
+    """The retired blind set files, sealed ones and the ones scored apart left out, in a fixed order."""
     return sorted(f for f in glob.glob(os.path.join(REPO, "eval", "heldout*.jsonl"))
-                  if not any(s + ".jsonl" == os.path.basename(f) for s in SEALED))
+                  if not any(s + ".jsonl" == os.path.basename(f) for s in SEALED + APART))
 
 
 def hard_rows(n=HARD_N, seed=HARD_SEED):
