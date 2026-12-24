@@ -194,9 +194,9 @@ private fun Composer(store: Store) {
             }
             val on = store.busy || text.isNotBlank()
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(if (on) Raspberry else l.line).clickable(enabled = on, role = Role.Button) { if (store.busy) store.stop() else send() },
+                Modifier.size(48.dp).clip(CircleShape).background(if (on) Orange else l.line).clickable(enabled = on, role = Role.Button) { if (store.busy) store.stop() else send() },
                 contentAlignment = Alignment.Center,
-            ) { Icon(if (store.busy) Icons.Default.Close else Icons.AutoMirrored.Filled.Send, if (store.busy) "Stop" else "Send", Modifier.size(20.dp), tint = if (on) Color.White else l.muted) }
+            ) { Icon(if (store.busy) Icons.Default.Close else Icons.AutoMirrored.Filled.Send, if (store.busy) "Stop" else "Send", Modifier.size(20.dp), tint = if (on) OnOrange else l.muted) }
         }
     }
 }
@@ -206,7 +206,7 @@ private fun Composer(store: Store) {
 fun Wide(label: String, filled: Boolean, on: Boolean = true, press: () -> Unit) {
     val l = look()
     Box(
-        Modifier.fillMaxWidth().height(50.dp).clip(CircleShape).background(if (!filled) l.card else if (on) Raspberry else l.line).clickable(enabled = on, onClick = press),
+        Modifier.fillMaxWidth().height(50.dp).clip(CircleShape).background(if (!filled) l.card else if (on) Orange else l.line).clickable(enabled = on, onClick = press),
         contentAlignment = Alignment.Center,
-    ) { Text(label, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = if (filled && on) Color.White else if (filled) l.muted else l.ink) }
+    ) { Text(label, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = if (filled && on) OnOrange else if (filled) l.muted else l.ink) }
 }
