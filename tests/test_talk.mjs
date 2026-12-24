@@ -1,6 +1,6 @@
 // Conversation and pictures with a fake model: she talks, looks up with the names filled in, hands a command to the page,
 // always names a helpline, never keeps a personal reply for the next visitor, and never draws without a plan.
-import worker from "../worker.js";
+import worker, { ageFrom, passages, namesIn } from "../worker.js";
 import { talk, direct, cleanTurns, tidy, garbled, TALKER, TALKER_SPARE } from "../talk.js";
 const expect = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.log("FAIL", what, JSON.stringify(got), "!=", JSON.stringify(want)); process.exit(1); } };
 const says = (...replies) => { const seen = []; return { seen, AI: { run: async (model, input) => { seen.push([model, input]); const r = replies[Math.min(seen.length, replies.length) - 1]; if (r instanceof Error) throw r; return typeof r === "string" ? { choices: [{ message: { content: r } }] } : r; } } }; };
@@ -38,4 +38,9 @@ res = await post("/api/draw", { q: "a cow" }, site(says(new Error("down"))));
 expect("no plan, no picture", [res.status, (await res.json()).fallback], [503, true]);
 res = await post("/api/draw", { q: "a famous singer" }, site(says("NO: I don't draw real people. A made-up singer?")));
 expect("a polite no", [res.status, (await res.json()).answer], [400, "I don't draw real people. A made-up singer?"]);
+const life = "Ann Lee (born March 4, 1980) is a singer from a small town by the sea.\n" + "She sang here and there for many years, in halls and bars.\n".repeat(200) + "In 2010 she married Bob Ray, a carpenter from Leeds, in June.";
+expect("age before and after the birthday", [ageFrom(life, new Date("2026-03-03")), ageFrom(life, new Date("2026-03-04"))], [45, 46]);
+expect("no age for the dead or a town", [ageFrom("Ann Lee (March 4, 1900 \u2013 May 1, 1980) was a singer."), ageFrom("Leeds is a city.")], [null, null]);
+expect("names", ["How old is Taylor Swift?", "In what year did World War II end?", "Who is the CEO of Apple?", "how old is he"].map(namesIn), [["Taylor Swift"], ["World War II"], ["CEO of Apple"], []]);
+expect("the far paragraph is read", [passages(life, "is ann lee married").includes("Bob Ray"), passages(life, "how old is ann lee", new Date("2026-06-01")).startsWith("Age today: 46"), passages(life, "x").length <= 8000], [true, true, true]);
 console.log("PASS: conversation and pictures");

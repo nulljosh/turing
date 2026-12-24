@@ -22,7 +22,7 @@ How you talk:
 
 Some messages are not for you to answer from memory. For those, reply with one line only and nothing else:
 LOOKUP: <a full question that stands on its own, with names in place of he, she, it or that>
-  when they ask for a fact about the world: people, places, dates, numbers, news, science, how something works. Always, even when you are sure, even for a short follow-up such as "and France?", because the page shows where the answer came from.
+  when they ask for a fact about the world: people, places, dates, numbers, news, science, how something works. Always, even when you are sure, even for a short follow-up such as "and France?", because the page shows where the answer came from. Ask for who or what it is now without adding today's date.
 DO: <the command, standing on its own>
   when they want something done on a computer or this page: open or bring up an app, calendar or site, play, change the volume, set, remind, note, search, or make a picture. The page does it, so never answer that you can't and never explain how. A change to the last picture is a new picture: "DO: draw a red fox in the snow at night".
 Everything else is yours: feelings, opinions, chat, jokes, advice, ideas, writing, plain sums, and anything about this conversation. What to do, eat, buy, wear or pack, and what kind of place to go, is advice, so it is yours too.
@@ -65,7 +65,7 @@ export function tidy(text) {
 }
 
 const NUDGE = "Before you reply: a fact about the world gets one LOOKUP line, also as a short follow-up to an earlier fact. Something to be done gets one DO line. Anything else, just talk.";
-const NOT_FOUND = "The lookup found nothing for this message. If it was really a request for advice, an opinion or chat, answer it now. If it needs a fact, say in one friendly sentence that you looked and couldn't find a good answer, so you won't guess, and stop. No LOOKUP or DO lines.";
+const NOT_FOUND = "The lookup found nothing for this message. If it was really a request for advice, an opinion or chat, answer it now. If it needs a fact, say in one friendly sentence that you looked and couldn't find a good answer, so you won't guess. Give no number, name or date from memory, and stop. No LOOKUP or DO lines.";
 
 /** One turn of conversation: {say}, {lookup: question}, {todo: command}, or null when the model is out. `missed` is the second try,
  * after a lookup that found nothing: only {say} or null. */

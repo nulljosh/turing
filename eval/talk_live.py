@@ -105,7 +105,7 @@ def main():
         return case, reply, faults(case, reply)
 
     score = {}
-    with ThreadPoolExecutor(8 if LOCAL else 1) as pool:
+    with ThreadPoolExecutor(4 if LOCAL else 1) as pool:
         for case, reply, bad in pool.map(one, enumerate(cases)):
             row = score.setdefault(case["group"], [0, 0])
             row[0] += not bad

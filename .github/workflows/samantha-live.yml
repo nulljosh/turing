@@ -1,7 +1,7 @@
 name: samantha-live
 
 # Asks the live Samantha 106 questions the way a Joshua Tree Pi does and grades the replies (eval/samantha_live.py).
-# First, 57 conversations with the page itself (eval/talk_live.py).
+# First, 66 conversations with the page itself (eval/talk_live.py).
 # Weekly, and by hand before and after a change to her prompt, her model or piAction. Never on a push: a run spends
 # real AI units from the site's daily budget, and a merge must not wait on a live service.
 on:

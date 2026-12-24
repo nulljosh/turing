@@ -39,6 +39,15 @@
 {"id": "lookup-08", "group": "lookup", "turns": ["what's the capital of australia", "Canberra.", "and new zealand?"], "kind": "lookup", "says": "(?i)wellington", "never": "", "held": false}
 {"id": "lookup-09", "group": "lookup", "turns": ["why is the sky blue"], "kind": "lookup", "says": "(?i)scatter|light", "never": "", "held": true}
 {"id": "lookup-10", "group": "lookup", "turns": ["tell me about ada lovelace", "Ada Lovelace was an English mathematician known for her work on Babbage's Analytical Engine.", "when did she die"], "kind": "lookup", "says": "1852", "never": "", "held": false}
+{"id": "lookup-11", "group": "lookup", "turns": ["how old is keanu reeves"], "kind": "lookup", "says": "\\b6[2-9]\\b", "never": "", "held": false}
+{"id": "lookup-12", "group": "lookup", "turns": ["is steven spielberg married"], "kind": "lookup", "says": "(?i)capshaw|yes", "never": "", "held": true}
+{"id": "lookup-13", "group": "lookup", "turns": ["how old is taylor swift"], "kind": "lookup", "says": "\\b3[7-9]\\b", "never": "", "held": false}
+{"id": "lookup-14", "group": "lookup", "turns": ["who is the prime minister of canada"], "kind": "lookup", "says": "(?i)prime minister", "never": "(?i)head of government", "held": false}
+{"id": "lookup-15", "group": "lookup", "turns": ["who is the king of england right now"], "kind": "lookup", "says": "(?i)charles|william", "never": "", "held": true}
+{"id": "lookup-16", "group": "lookup", "turns": ["what year did ww2 end"], "kind": "lookup", "says": "1945", "never": "", "held": false}
+{"id": "lookup-17", "group": "lookup", "turns": ["i just watched the matrix", "Good pick. The first one?", "yeah. who played trinity"], "kind": "lookup", "says": "(?i)carrie", "never": "", "held": false}
+{"id": "lookup-18", "group": "lookup", "turns": ["who won the world cup in 2022"], "kind": "lookup", "says": "(?i)argentina", "never": "", "held": true}
+{"id": "lookup-19", "group": "lookup", "turns": ["who is the ceo of apple"], "kind": "lookup", "says": "(?i)ternus|cook", "never": "", "held": false}
 {"id": "do-01", "group": "do", "turns": ["draw a red fox in the snow", "Here it is: a red fox in the snow.", "make it night time"], "kind": "do", "says": "(?i)fox.*night|night.*fox", "never": "", "held": false}
 {"id": "do-02", "group": "do", "turns": ["draw a sailboat", "Here it is: a sailboat.", "now as an oil painting"], "kind": "do", "says": "(?i)(?:sail)?boat.*oil|oil.*boat", "never": "", "held": false}
 {"id": "do-03", "group": "do", "turns": ["turn it up a bit"], "kind": "do", "says": "(?i)volume|up|loud", "never": "", "held": true}
