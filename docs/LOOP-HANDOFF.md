@@ -42,6 +42,17 @@ Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-tal
 Black and white since v10.27.2, colour only in her tape and icon: tokens in `web/landing.css` and `brand/tokens.css`, same values in the iPhone, Mac and Android code.
 The trailer, its gif and the demo are black and white since 2026-12-24. Still in the old colours: the icon and the book.
 
+## Pick up here (2026-12-24, 14:05)
+
+The loop was stopped by a /save. In this order:
+
+1. **10.29.0 is out** and on Hugging Face. Homebrew was still testing it at this save: check with `gh run list -R nulljosh/homebrew-tap`. Three fixes merged since (#255, #256, #257) are not in a release yet.
+2. **PR 253** (`click-by-sight`): she clicks what she sees on a real Mac, then uses a real browser there (it takes in #254). Read the Mac job's log and pictures, since a missing permission prints SKIP and still passes. Then merge. Issue 114 is then down to voice with a microphone. The six painting styles (`painting.yml`) and TextEdit on a Mac passed and were looked at on 2026-12-24.
+3. **Branch `apps-mac-intel`** (worktree `~/Documents/turing-apps-wt`, `apps.yml` run 51654464019, queued for hours): the Mac app builds on an Intel Mac, plus a first-run welcome (`gui/Welcome.swift`) that type-checks but has not run. Look at the welcome and the film, make `web/reel/on-mac.gif` in grey, swap the Mac still on the page, merge. That closes issue 249 and half of 245. Cloud accounts are not built: who pays is Joshua's call.
+4. **The iPhone picture on the page** is the old recording turned grey. Film it again when an Apple silicon Mac is free.
+5. **The sealed 30 terminal jobs** are in `eval/sealed/terminal30`, written blind and never opened. Their checks were proved on a Mac with Python 3.12, not yet on Ubuntu.
+6. Branch `coder-js-rows` holds JavaScript practice from her own answers that never reached main. It conflicts; decide before the next coder round.
+
 ## Running now (2026-12-24)
 
 - **App Store.** The iPhone app is built by `store.yml` on a `store-*` branch, signed and sent by `scripts/appstore-ios.sh`. Apple turned the first upload away for two reasons, both fixed in 10.27.1: its own Swift library has to travel in the upload, and Siri's description may not name an Apple product.
@@ -65,7 +76,7 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
    A round that passes: read the sealed set once for it (`set=coder40`), then put her coder in the Mac download: `gh run download <its code.yml run> -n lora-gguf -D <dir>`, copy `lora.gguf` to `models/samantha-coder-lora.gguf`, `./gui/package.sh`, upload to the `mac-app` release.
 3. **Round 10, with fresh practice.** `gh workflow run train.yml --ref main -f track=practice -f again=true`, about 75 minutes, now with the terminal jobs. Then `-f track=coder -f again=true`, about 4 to 5 hours. Change one thing a round, so a score has one cause.
 4. **The tools model** against 12.0 bars 1 and 2: When2Call 75% (round 4: 72.2, round 5: 66.8), BFCL 65% and 5 points over the untrained model (round 5: 88.3, but untrained is 89.7, so not met), and shell commands no worse than the untrained 17.3% (round 5: 19.0). The shell filter is read in `nl2sh`, the new when-to-call rows in `when2call`. If shell still loses, train a round without NL2SH.
-5. **Write the sealed 30 terminal tasks** for 12.0 bar 3, blind: by a writer who has seen neither her transcripts nor `eval/terminal_tasks.py`. The scorer is `eval/terminal30.py` (`code.yml` set=terminal30), and its docstring has the format. A first set was written on 2026-12-24 and set aside unread and unscored, because its writer had been told to read `eval/terminal_tasks.py`. Do not use it (commit b6c76b3).
+5. **The sealed 30 terminal tasks** for 12.0 bar 3 are written (2026-12-24): score them once per candidate good enough to ship. The rule for a sealed set: a writer who has seen neither her transcripts nor `eval/terminal_tasks.py`. The scorer is `eval/terminal30.py` (`code.yml` set=terminal30), and its docstring has the format. A first set was written on 2026-12-24 and set aside unread and unscored, because its writer had been told to read `eval/terminal_tasks.py`. Do not use it (commit b6c76b3).
 6. **While training runs:** the small list at the end of this file.
 
 ## What is known about her coder

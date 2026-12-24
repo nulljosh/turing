@@ -235,9 +235,16 @@ class Chain(unittest.TestCase):
         fake = mock.Mock(stdout="prompt echo\n==========\nShe runs on this Mac.\n==========\n")
         with mock.patch.object(ask, "search", return_value=rows), mock.patch.object(ask, "try_extract", return_value=None), \
                 mock.patch.object(ask.ram_guard, "room_for", return_value=(True, "room")), \
+                mock.patch.object(ask.tools_llm, "fallback", return_value=None) as big, \
                 mock.patch.object(ask.subprocess, "run", return_value=fake) as run:  # ram_guard says yes: the fake generate is the test
             self.assertEqual(ask.ask("where does the model run"), ("She runs on this Mac.", ["/turing/docs/FAQ.md"]))
             self.assertEqual(ask.ask("where does the model run")[0], "She runs on this Mac.")
+            big.return_value = ("The big model is out of memory.", None)  # no model answered: her own still does
+            self.assertEqual(ask.ask("where does the model run")[0], "She runs on this Mac.")
+            big.return_value = ("On this Mac, with no account.", "qwen")  # a bigger model here writes it, from the same notes and rules
+            self.assertEqual(ask.ask("where does the model run"), ("On this Mac, with no account.", ["/turing/docs/FAQ.md", "qwen on this Mac"]))
+            self.assertIn(rows[0]["text"], big.call_args[0][0])
+            self.assertEqual(big.call_args[0][1], ask.SYSTEM)
         self.assertEqual(run.call_count, 1)
         self.assertIn("--adapter-path", run.call_args[0][0])
 

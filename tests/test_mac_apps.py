@@ -50,6 +50,20 @@ class MacApps(unittest.TestCase):
             self.assertEqual(tools.open_app("frobnicator"), "No app called 'frobnicator' on this Mac.")
         self.assertEqual([r[-1] for r in ran], ["Music", "Photos", "System Settings", "Music"])
 
+    def test_open_a_settings_page(self):
+        """"Open wifi settings" opens that page of System Settings. A page nobody listed is still something to look for."""
+        ran = []
+        with mock.patch.object(tools, "installed_apps", lambda: HERE), mock.patch.object(tools, "_run", lambda argv: ran.append(argv) or ""):
+            self.assertEqual(tools.plan("open my wifi settings"), [("open_app", ("my wifi settings",))])
+            self.assertEqual(tools.plan("open router settings"), [("open_url", ("router settings",))])
+            self.assertEqual(tools.act("open my wifi settings"), "Opened Wi-Fi in System Settings.")
+            self.assertEqual(tools.act("open the sound preferences"), "Opened Sound in System Settings.")
+            self.assertEqual(tools.open_app("settings"), "Settings is called System Settings now. Opened System Settings.")
+        self.assertEqual(ran, [["open", "x-apple.systempreferences:com.apple.wifi-settings-extension"],
+                               ["open", "x-apple.systempreferences:com.apple.Sound-Settings.extension"], ["open", "-a", "System Settings"]])
+        with mock.patch.object(tools, "installed_apps", lambda: {}):  # no System Settings here: looked for, as before
+            self.assertEqual(tools.plan("open wifi settings"), [("open_url", ("wifi settings",))])
+
     def test_answers(self):
         """Plain sentences, true dates."""
         self.assertEqual(tools.TOOLS["about_app"]("itunes"), "iTunes played music and films, ran the store and synced iPods and iPhones. It was on the Mac from 2001 to 2019. Use Music now.")
