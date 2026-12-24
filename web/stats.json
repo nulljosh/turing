@@ -35,9 +35,17 @@
         "total": 17,
         "documented": 17
       },
+      "app/code_agent.py": {
+        "total": 24,
+        "documented": 24
+      },
       "app/code_cli.py": {
         "total": 32,
         "documented": 32
+      },
+      "app/code_cloud.py": {
+        "total": 12,
+        "documented": 12
       },
       "app/code_reply.py": {
         "total": 13,
@@ -46,6 +54,10 @@
       "app/code_trace.py": {
         "total": 2,
         "documented": 2
+      },
+      "app/code_tui.py": {
+        "total": 35,
+        "documented": 35
       },
       "app/coder_fetch.py": {
         "total": 12,
@@ -114,6 +126,10 @@
       "app/phone_bridge.py": {
         "total": 29,
         "documented": 29
+      },
+      "app/plank_card.py": {
+        "total": 1,
+        "documented": 1
       },
       "app/planner.py": {
         "total": 15,
@@ -451,6 +467,10 @@
         "total": 4,
         "documented": 4
       },
+      "eval/lang_bench.py": {
+        "total": 14,
+        "documented": 14
+      },
       "eval/laws.py": {
         "total": 9,
         "documented": 9
@@ -466,6 +486,10 @@
       "eval/mutants.py": {
         "total": 3,
         "documented": 3
+      },
+      "eval/plank_tasks.py": {
+        "total": 6,
+        "documented": 6
       },
       "eval/program_bench.py": {
         "total": 12,
@@ -894,6 +918,10 @@
       "training/kaggle_train.py": {
         "total": 17,
         "documented": 17
+      },
+      "training/lang_rows.py": {
+        "total": 8,
+        "documented": 8
       },
       "training/mac_app_rows.py": {
         "total": 1,

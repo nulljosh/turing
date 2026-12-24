@@ -1,7 +1,7 @@
 #!/bin/sh
 # samantha: her terminal, all on this Mac.
 #   samantha                 chat with her (questions and tools), app/chat.py
-#   samantha code [folder]   code in a folder: she reads, proposes diffs, writes and runs only on your yes (app/code_cli.py)
+#   samantha code [folder]   code in a folder: she reads, proposes diffs, writes and runs only on your yes (app/code_tui.py)
 #   samantha serve           start her local model server, if none is running
 # The model is a local OpenAI-style server on :8000 (llama.cpp's llama_cpp.server over a GGUF in models/), never a website.
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
@@ -29,7 +29,9 @@ export SAMANTHA_LLM_URL="http://127.0.0.1:$PORT/v1/chat/completions"
 
 case "$1" in
   serve) serve ;;
-  code) shift; serve || exit 1; exec "$PY" "$ROOT/app/code_cli.py" "$@" ;;
+  code) shift   # her own model, unless ~/.samantha/cloud.json turns the hosted one on (app/code_cloud.py)
+    [ -f "${SAMANTHA_CLOUD_FILE:-$HOME/.samantha/cloud.json}" ] || serve || exit 1
+    exec "$PY" "$ROOT/app/code_tui.py" "$@" ;;
   --version|-v) echo "samantha $(cat "$ROOT/VERSION")" ;;
   *) [ -f "$GGUF" ] && serve; exec "$PY" "$ROOT/app/chat.py" "$@" ;;   # no bigger model here is fine: her tools and small models still chat
 esac
