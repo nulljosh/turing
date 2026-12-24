@@ -1,4 +1,4 @@
-# Turing loop handoff (2026-12-18, 23:45 MST, v10.16.1, the loop runs to 11.0 and then 12.0)
+# Turing loop handoff (2026-12-24, v10.27, the loop runs to 11.0 and then 12.0)
 
 The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 in [ROAD-TO-1000.md](ROAD-TO-1000.md), what shipped in [PROGRESS.md](PROGRESS.md). This file says what is running, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md`.
 
@@ -25,14 +25,13 @@ Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-tal
 
 **Known traps.** DeepSeek's `-1214` build refuses half the calls and mixes in Chinese; keep `-1017`. The account gets about 300 model calls a minute, the live site included. Wikipedia answers 429 when tests hammer it from this Mac.
 
-## Running now
+## Running now (2026-12-24)
 
-| What | Where | Due | Then |
-| --- | --- | --- | --- |
-| Coder round 7 (v7, seed 206) | `eval/kaggle-coder.log` on branch `train-log` | about 02:00 MST, Dec 19 | Step 1 below |
-| Tools round 4 (v4, seed 203) | `eval/kaggle-agent.log` on `train-log` | about 02:30 MST, Dec 19 | Step 4 below |
+- **App Store.** The iPhone app is built by `store.yml` on a `store-*` branch, signed and sent by `scripts/appstore-ios.sh`. Apple turned the first upload away for two reasons, both fixed in 10.27.1: its own Swift library has to travel in the upload, and Siri's description may not name an Apple product.
+- **Pictures of the apps.** `apps.yml` photographs and films the iPhone, Mac and Android apps. A push to main that touches `ios/`, `gui/` or `web/fonts/` cancels the run before it, so let it finish first.
+- **Training waits.** No round is running. Kaggle's free GPU hours for the week are used up.
 
-Read a log with `git fetch origin train-log && git show origin/train-log:eval/kaggle-coder.log | tail -2`. The logs are written by train.yml, every 6 hours by itself, or at once with `gh workflow run train.yml --ref main -f track=auto`. While a round runs, its latest version has no output, so always pass `version` when scoring.
+Read a training log with `git fetch origin train-log && git show origin/train-log:eval/kaggle-coder.log | tail -2`. While a round runs, its latest version has no output, so always pass `version` when scoring.
 
 ## Next, in order
 

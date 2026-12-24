@@ -10,108 +10,164 @@ We can only see a short distance ahead, but we can see plenty there that needs t
 ## Meet Samantha.
 art: robot
 
-Samantha is a small AI assistant that lives on your Mac. You type, or talk, and she does the job: opens an app, sets a reminder, does the math, looks something up.
+Samantha is a small AI that lives on your computer. You type, or talk, and she does the job.
 
-She is the first model of the Turing project. Free, open source, and built to run on your own computer instead of someone else's.
+She opens your apps, uses websites, sets reminders, does the math, draws pictures and keeps you company.
+
+She is free, and every line of her is open for you to read.
 
 ## What she can do.
 art: stars
 
-She has 169 tools. A few favourites: the time, dates and countdowns, math and unit conversion, the weather, definitions, your notes and reminders, music and volume, your files and disk space, web search.
+She has 208 tools, and each one does one thing well.
 
-She is learning bigger jobs too: writing code, building small apps, and planning tasks with several steps.
+The time, the weather, sums and units. Your notes, reminders and calendar. Music and volume. Your files, photos, PDFs and videos. Web searches, definitions and facts.
+
+You don't need to learn their names. Say what you want in your own words.
+
+## She does the clicking.
+art: cursor
+
+Try this one: "open wikipedia, search for alan turing and tell me when he was born".
+
+She shows you every step first. Say yes once, and she opens the page, types, clicks and reads you the answer.
+
+She works websites on Mac, Windows and Linux, and apps on Mac and Windows. If something looks wrong, she stops and tells you.
+
+## She draws.
+art: paint
+
+"Draw a fox in the snow." "Make me a logo for a surf school."
+
+Then change it by talking: "make it night time".
+
+She can also crop, resize and caption the photos you already have.
+
+## She speaks yours.
+art: globe
+
+Ask in English, Spanish, French, German, Portuguese or Italian, and she answers the same way.
+
+abre es.wikipedia.org
+
+quelle heure est-il à Londres
+
+wie ist das Wetter in Berlin
 
 ## How she works.
 art: toolbox
 
-Every request goes to a tiny model called the picker. Its only job is to choose the right tool, like a good receptionist routing a call.
+Every request goes to a small model called the picker. Its one job is to choose the right tool, like a good receptionist passing on a call.
 
-The tool does the real work, exactly and quickly. A bigger language model only steps in to talk, explain, or handle what no tool covers.
+Then plain rules check the choice. If the tool doesn't match what you said, it doesn't run.
+
+The tool does the real work. A bigger model steps in to chat, or to write code.
 
 ## Your words stay yours.
 art: lock
 
-Her models run on your Mac. What you say is not sent to a server, stored in a cloud account, or used to train anyone's AI.
+Her models run on your own computer. What you say isn't sent to a company, kept in an account, or used to train anybody's AI.
 
-She only goes online when the job needs it, like checking the weather or searching the web.
+She goes online only when the job needs it, like the weather or a web page.
+
+The demo on her website is different: it runs in the cloud, so don't type secrets there.
 
 ## She asks first.
 art: hand
 
-Anything that writes, sends or deletes waits for your yes. Add a reminder and she shows exactly what she is about to do:
+Anything that writes, sends or deletes waits for your yes. Ask for a reminder and she shows you exactly what she is about to do:
 
 Run new_reminder(call dad at 5pm)? [y/N]
 
-Say no and nothing happens. A check on every build makes sure no tool that changes your things can skip the question.
+Say no and nothing happens.
+
+It is one of her 16 laws, and a version that breaks one never ships.
 
 ## She says when she doesn't know.
 art: question
 
-A wrong answer said confidently is worse than no answer. So she answers from sources she can point to: this project's own docs, Wikipedia, the web.
+A wrong answer said with confidence is worse than no answer.
 
-When none of them has it, she tells you. On her test set, confidently wrong answers went from 18 to 0.
+So she answers from things she can point to: her own docs, Wikipedia, the web, and a library that works offline.
+
+When none of them has it, she tells you.
+
+## Any computer will do.
+art: devices
+
+Mac, Windows, Linux, iPhone and Android.
+
+She also lives inside Joshua Tree, an operating system written from scratch, where a tiny copy of her runs with the network switched off.
+
+Your phone can talk to your Mac, so you can ask from the couch.
+
+## Small, medium, large.
+art: sizes
+
+Her picker comes in three sizes, and she takes the one that fits your computer.
+
+Small runs in 500 MB of memory. Large needs 4 GB, and picks the right tool about nine times in ten.
+
+A guard checks for room before it loads anything, so your computer never freezes.
 
 ## Get started.
-art: bulb
+art: rocket
 
-Download SamanthaGUI.zip from the project's GitHub Releases page, unzip it, and open Samantha. Type into the box at the bottom.
+On a Mac, download her from turing.jaybulb.com, open the zip, then open Samantha.
 
-Prefer the terminal? From the project folder:
+On Android, there is a file to download on the same page.
 
-./.venv/bin/python app/chat.py
+In a terminal, on a Mac or Linux:
 
-Type exit to quit. Runs on macOS 13 Ventura and newer, Intel or Apple Silicon.
+brew install nulljosh/tap/turing
+
+Then type samantha, and say hello.
 
 ## Things to try.
-art: stars
+art: chat
 
 what is 15 percent of 240
-
-convert 5 miles to km
 
 how many days until new year
 
 weather in vancouver
 
-define serendipity
+open python.org and tell me the latest version
 
-remind me to call dad at 5pm (she asks first)
+which app combines pdfs
 
-list your tools
+who painted the mona lisa
 
-## Older or smaller Mac?
-art: cloud
-
-Her full chat model wants about 16 GB of memory. Her smallest one, which only picks the right tool, runs on a computer with 500 MB. A built-in guard loads only what fits, so the computer never freezes, and she still answers everything her tools cover.
-
-To run that way on purpose:
-
-SAMANTHA_NO_LLM=1 ./.venv/bin/python app/chat.py
+i had a long day
 
 ## How she learns.
 art: stairs
 
-Her models train on free cloud GPUs, one round a day, from scripts anyone can read. Each round practises on thousands of examples, then takes a sealed test it has never seen.
+Her models train on free computers in the cloud, from scripts anyone can read.
 
-A new model only ships when it beats the one you have. No better score, no update.
+Each round practises on thousands of examples, then sits a sealed test it has never seen. The picker on the Mac got 94% on its last one.
+
+A new model has to beat the old one, or it stays home.
 
 ## What's next.
 art: ladder
 
-Three skills are in training: picking tools for requests she has never seen, writing working code, and handling jobs with many steps.
+Talking with a model that is all her own. Getting better at terminal jobs and longer pieces of code. Knowing your messages and your week.
 
-The goal: an assistant that can build a small app or fix a bug on its own, still on your Mac, still asking first.
+And always asking first.
 
 ## Where she comes from.
-art: bulb
+art: tape
 
-The project is named after Alan Turing, who asked in 1950 whether machines can think. Her name and warmth come from Samantha in the film Her.
+In 1936 Alan Turing imagined a machine that reads a long tape, one square at a time. It could work out anything a computer can.
 
-This book borrows the friendly, hands-on spirit of the No Starch Press computer books.
+That machine is her logo, and his name is on the project. Hers comes from Samantha in the film Her.
+
+This book borrows its hands-on spirit from the No Starch Press computer books.
 
 ## Come say hi.
-art: heart
+art: wave
 
-Read the code at github.com/nulljosh/turing and open an issue when something breaks or could be better.
+The code is at github.com/nulljosh/turing. Tell us when something breaks, or when you wish she could do something new.
 
-The docs folder has the deeper guides: Architecture, Training, Safety and the FAQ.
+The docs folder has the deeper guides: Architecture, Training, Safety and the questions people ask.

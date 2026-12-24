@@ -332,8 +332,8 @@
         "documented": 18
       },
       "scripts/gen_book.py": {
-        "total": 7,
-        "documented": 7
+        "total": 8,
+        "documented": 8
       },
       "scripts/gen_font.py": {
         "total": 5,

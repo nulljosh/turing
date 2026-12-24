@@ -16,7 +16,7 @@ A small, private AI that lives on your computer and does things for you. You cal
 ## What she does
 
 - **Uses websites and apps for you.** "Open python.org, click Downloads and tell me the latest version." You see the plan, say yes once, and she stops at the first surprise.
-- **Runs your computer.** Apps, files, reminders, music, mail and notes: 173 tools, each one a plain Python function.
+- **Runs your computer.** Apps, files, reminders, music, mail and notes: 208 tools, each one a plain Python function.
 - **Writes code.** `samantha code` fixes a bug or builds a small app in a folder, and shows every change first.
 - **Speaks six languages.** English, Spanish, French, German, Portuguese and Italian.
 - **Stays with you.** Her models run on your computer. Nothing leaves it unless you ask for the web.
@@ -37,7 +37,7 @@ A small, private AI that lives on your computer and does things for you. You cal
 
 **From source:** `python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt && ./.venv/bin/python app/chat.py`
 
-Small computer? With less than 2 GB of memory, the Linux install picks a small copy of her model that runs on 500 MB. With `SAMANTHA_NO_LLM=1` in front she runs her built-in tools and no model, in about 35 MB.
+Her model comes in three sizes and the installers pick the one that fits: from 500 MB of memory up to the full one at 4 GB. With `SAMANTHA_NO_LLM=1` in front she runs her built-in tools and no model, in about 35 MB.
 
 ## How good she is
 
