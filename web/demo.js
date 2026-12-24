@@ -917,6 +917,12 @@
       busy = false; Stage.busy(false); rush = false; paintBar(); if (done) done();
       if (pending) { var p = pending; pending = null; showQueued(); send(p.q, p.done); }
     };
+    var built = !isLive && BUILT.filter(function (b) { return b[0].test(q); })[0];
+    if (built) {   // one of the programs in the film: show the recording, and say plainly what it is
+      D.film('reel/code/' + built[1] + '.mp4', built[2], 'A recording from samantha code. A big hosted model wrote this one.');
+      said(q, built[3]);
+      return say(null, ['samantha code'], built[3], null, finish);
+    }
     if (isLive) {
       fetch(LOCAL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'samantha', messages: [{ role: 'user', content: q }] }) })
         .then(function (r) { return r.json(); })
@@ -927,6 +933,17 @@
     var seen = D.views();
     answer(q).then(function (a) { said(q, a.text); if (D.views() === seen) screen(q, a); say(null, a.calls, a.text || '', { node: a.node, source: a.source }, finish); });
   }
+
+  // The programs in the hero film (web/reel/code, recorded with trailer/film/terminal.py): asked for here, the recording
+  // plays on her display. [what the request looks like, the clip, the window's title, what she says]. docs/BUILT.md has each
+  // request word for word, how long it took and the code she wrote.
+  var BUILT = [
+    [/firework/i, '1-go', 'Fireworks, in Go', 'Fireworks over a city, written in Go. Two requests, two and a half minutes.'],
+    [/mountain.*\bin c\b|\bin c\b.*mountain/i, '2-c', 'Sunrise flight, in C', 'A flight over mountains at sunrise, in one file of C. Two requests, six and a half minutes.'],
+    [/dungeon.*\bawk\b|\bawk\b.*dungeon/i, '3-awk', 'A dungeon, in awk', 'A dungeon to walk through, in awk, a tool made for text files. Two requests, five and a half minutes.'],
+    [/\bglim\b|(invent|make up|your own) .*language/i, '4-glim', 'Glim, a new language', 'A language called Glim, its compiler in Rust, and this ray tracer written in Glim. Two requests, eleven minutes.'],
+    [/nand/i, '5-nand', 'A computer from NAND gates', 'A small computer made of 2,734 NAND gates. Its own program paints the picture on the left. Four requests, thirteen minutes.']
+  ];
 
   // what the box offers as you type, the things that show most first. Nothing here moves the visitor's page
   var OFFER = [
