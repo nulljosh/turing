@@ -15,7 +15,7 @@ import wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RATE, BEAT, BEATS, TAU = 48000, .5, 116, 2 * np.pi
+RATE, BEAT, BEATS, TAU = 48000, .5, 110, 2 * np.pi
 N = int((BEATS * BEAT + 1.5) * RATE)
 rng = np.random.default_rng(1936)
 bus = {k: np.zeros((N, 2)) for k in ("drum", "bass", "pluck", "pad", "voice")}
@@ -132,8 +132,8 @@ def compose():
     rise(102, 3, .13)
     kick(105, 1)
     clap(105, .4)
-    pad(105, ("D3", "A3", "D4", "F#4"), 9, .075)
-    bass(105, "D3", 8, .5)
+    pad(105, ("D3", "A3", "D4", "F#4"), 6, .075)
+    bass(105, "D3", 5, .5)
     for k, note in enumerate(("D4", "F#4", "A4", "D5", "F#5", "A5")):
         pluck(105 + k * .25, note, .26, (k - 2.5) * .25, 1)
 

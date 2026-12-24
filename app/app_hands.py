@@ -47,7 +47,7 @@ class App:
     def __init__(self, name, run=None):
         """Open the app and wait until it shows something."""
         self.name, self.b, self._run = name, self, run or self._ask
-        if run is None:
+        if run is None and not self._showing():
             import tools
             tools.open_app(name)
         for _ in range(30):
@@ -59,6 +59,13 @@ class App:
                     raise
             time.sleep(0.5)
         raise AppError(f"{name} did not open.")
+
+    def _showing(self):
+        """Is it already open on Windows? Opening it again there makes a second window; a Mac just brings it forward."""
+        try:
+            return sys.platform == "win32" and any(e["main"] for e in self.elements())
+        except AppError:
+            return False
 
     def _ask(self, *args):
         """Run the helper once and return what it printed."""

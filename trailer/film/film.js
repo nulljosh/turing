@@ -111,8 +111,12 @@
     [6, function (t) {
       var see = camera(pic['py-01'], [640, 228, 800], [560, 228, 760], ease(t / 3)); say('open python.org, click Downloads and tell me the latest version', t - .1, 900, C.cobalt); pointer([1500, 1160], see(363, 190), (t - 1.6) / .8, (t - 2.45) * 4);
     }],
-    [6, function (t) { camera(pic['py-02'], [560, 330, 940], [380, 330, 640], ease(t / 1.4)); answer('Python 3.15.3', 'out 8 December 2026, from python.org', t - .8, C.cobalt); }],
-    [6, function (t) { camera(pic.windows, [512, 330, 900], [540, 300, 700], ease(t / 2.6), pic.windows.width); say('in notepad, type "Hello from Samantha. She typed this herself."', t - .1, 900, C.teal); }],
+    [6, function (t) { camera(pic['py-02'], [600, 330, 1080], [470, 400, 800], ease(t / 1.4)); answer('Python 3.15.3', 'out 8 December 2026, from python.org', t - .8, C.cobalt); }],
+    [6, function (t) {   // the words appear as she types them: white over the rest, and a cursor
+      var see = camera(pic.windows, [800, 450, 1500], [500, 250, 860], ease(t / 2.2), pic.windows.width), n = Math.floor(clamp((t - .7) / 1.5) * 44), a = see(90 + n * 8, 129), b = see(446, 148);
+      if (n < 44) { g.fillStyle = '#fff'; g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.fillStyle = '#111'; g.fillRect(a[0], a[1], 3, b[1] - a[1]); }
+      say('in notepad, type "Hello from Samantha. She typed this herself."', t - .1, 900, C.teal);
+    }],
     [8, function (t) {   // she asks
       if (t < 1.35) { fill(C.violet); spoken(['I always ask first.'], [.2, .45, .85, 1.0], t, 610, 210); return; }
       fill(C.violet); var im = pic['mac-ask'], p = ease((t - 1.35) / 1.6); camera(im, [im.width / 2, im.height * .5, im.width], im.askTo || [im.width * .62, im.height * .55, im.width * .55], p, im.width); say('remind me to call dad at 5pm', t - 1.45, 900, C.violet);
@@ -125,19 +129,19 @@
   }), [
     [2, function (t, p) { camera(pic.mac, [pic.mac.width / 2, pic.mac.height * .5, pic.mac.width], [pic.mac.width / 2, pic.mac.height * .5, pic.mac.width * .94], p, pic.mac.width); label('Mac', t, C.cobalt); }],
     [2, function (t, p) { fill(C.pink); var im = pic.ios, w = 720 + p * 40, h = w * im.height / im.width; g.save(); box(W / 2 - w / 2 + 14, 74, w, h, 90); g.fillStyle = C.ink; g.fill(); box(W / 2 - w / 2, 60, w, h, 90); g.save(); g.clip(); g.drawImage(im, W / 2 - w / 2, 60, w, h); g.restore(); g.strokeStyle = C.ink; g.lineWidth = 12; g.stroke(); g.restore(); label('iPhone', t, C.pink); }],
-    [2, function (t, p) { camera(pic.windows, [512, 384, 1024], [512, 384, 960], p, pic.windows.width); label('Windows', t, C.sky); }],
+    [2, function (t, p) { camera(pic.windows, [960, 540, 1920], [960, 540, 1800], p, pic.windows.width); label('Windows', t, C.sky); }],
     [2, function (t, p) { camera(pic.linux, [pic.linux.width / 2, pic.linux.height / 2, pic.linux.width], [pic.linux.width / 2, pic.linux.height / 2, pic.linux.width * .94], p, pic.linux.width); label('Linux', t, C.teal); }],
     [2, function (t, p) { camera(pic.jt, [960, 540, 1920], [960, 540, 1800], p, 1920); label('Joshua Tree', t, C.violet); }],
     [2.3, function (t) { fill(C.teal); spoken(['Free.'], [.1], t, 650, 340); }],
     [2.1, function (t) { fill(C.pink); spoken(['Private.'], [.02], t, 650, 340); }],
     [2.6, function (t) { fill(C.violet); spoken(['Yours.'], [.02], t, 650, 340); }],
-    [14, function (t) {   // the icon lands on the tape, and the name
+    [8, function (t) {   // the icon lands on the tape, and the name
       fill(C.navy); var k = pop(t / .35), s = 430 * k, im = pic.icon; g.globalAlpha = 1;
       var tape = out((t - .1) / .8); g.save(); g.beginPath(); g.rect(W / 2 - W / 2 * tape, 0, W * tape, H); g.clip(); g.fillStyle = '#fff'; g.fillRect(0, 226, W, 168);
       for (var i = -9; i <= 9; i++) { var x = W / 2 + i * 150 - (ease(clamp((t % .5) * 2.4)) + Math.floor(t / .5)) * 150 % 750, y = 310; for (var j = 0; j <= 1; j++) { g.fillStyle = CELL[(((i + j * 5) % 5) + 5) % 5]; box(x + j * 2850 - 54, y - 54, 108, 108, 27); if (j === 0 || i < -4) g.fill(); } } g.restore();
       g.drawImage(im, W / 2 - s / 2, 310 - s / 2, s, s);
       g.globalAlpha = clamp((t - .5) / .4); text('Turing', W / 2, 770 + (1 - out((t - .5) / .6)) * 40, 220); g.globalAlpha = clamp((t - 1.2) / .5); text('turing.jaybulb.com', W / 2, 900, 66, '#b9c4ff', 'center', 500); g.globalAlpha = 1;
-      var end = clamp((t - 6) / 1); if (end) { g.globalAlpha = end; fill('#000'); g.globalAlpha = 1; }
+      var end = clamp((t - 3.3) / .7); if (end) { g.globalAlpha = end; fill('#000'); g.globalAlpha = 1; }
     }]
   ]);
   var at = 0, CUT = SHOTS.map(function (s) { var a = at; at += s[0] * .5; return a; });

@@ -277,7 +277,9 @@ class Web:
             seen.add(url.split("#")[0])
             got = passage(question, self.b.text())
             if got:
-                self.b.show(got.splitlines()[0])
+                said = got.splitlines()  # a "when" or "which version" is answered by the line with the number, not the heading over it
+                number = re.search(r"\b(?:when|version|latest|newest|price|cost|how (?:many|much|long|old|far|big))\b", question, _I)
+                self.b.show(next((l for l in said if number and re.search(r"\d", l)), said[0]))
                 return got, title, url
             want, best = _stems(question), []
             for e in self.b.elements():
@@ -316,7 +318,7 @@ def _around(h):
     if h.kind == "web":
         h.seek(lambda items: items, tries=4)
     items = [e for e in h.b.elements() if e.get("main", True)] or h.b.elements()
-    names = list(dict.fromkeys(e["name"] for e in items if 2 < len(e["name"]) < 60))[:12]
+    names = list(dict.fromkeys(e["name"] for e in items if 2 < len(e["name"]) < 60 and (h.kind == "web" or e["kind"] != "field")))[:12]
     return f"This is {title or url}. " + ("I can open or press: " + ", ".join(names) + "." if names else "There is nothing here to press.")
 
 

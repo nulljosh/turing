@@ -18,9 +18,11 @@ import browser  # noqa: E402
 import tools  # noqa: E402,F401
 import tools_navigate as nav  # noqa: E402
 
-# press the site's own "minimise", "maybe later", "collapse" or "close" button, if it shows one
-FOLD = """(()=>{const b=[...document.querySelectorAll('button,a,[role=button],.frb-toggle,[class*=close],[class*=minimi]')].filter(e=>e.checkVisibility()&&/^(minimi[sz]e|maybe later|close|collapse)/i.test((e.innerText||e.getAttribute('aria-label')||e.title||'').trim()))[0];
- if(b){b.click();return b.innerText||b.title||b.ariaLabel} const e=document.elementFromPoint(1235,101); if(/wikipedia/.test(location.host)&&e&&innerWidth-300<e.getBoundingClientRect().left+60){e.click();return 'arrow'} return ''})()"""
+# press the site's own "dismiss", "maybe later", "minimise" or "close" button, if it shows one, inside web components too
+FOLD = """(()=>{const all=[];(function walk(r){for(const e of r.querySelectorAll('*')){all.push(e);if(e.shadowRoot)walk(e.shadowRoot)}})(document);
+ const said=e=>(e.innerText||e.getAttribute('aria-label')||e.title||'').trim(), buttons=all.filter(e=>/^(BUTTON|A)$/.test(e.tagName)||e.getAttribute('role')==='button'||/toggle|close|minimi/i.test(e.className||'')).filter(e=>e.checkVisibility());
+ const b=buttons.find(e=>/^(dismiss|maybe later)/i.test(said(e)))||buttons.find(e=>/^(minimi[sz]e|close|collapse)/i.test(said(e)));
+ if(b){b.click();return said(b)} const e=document.elementFromPoint(1235,101); if(/wikipedia/.test(location.host)&&e&&innerWidth-300<e.getBoundingClientRect().left+60){e.click();return 'arrow'} return ''})()"""
 
 
 def main(out, name, ask):
@@ -62,8 +64,8 @@ def main(out, name, ask):
     def goto(b, url):
         """Open, fold a banner, picture."""
         said = old["goto"](b, url)
-        time.sleep(1.2)
-        b.js(FOLD)
+        time.sleep(2.2)
+        print("folded:", b.js(FOLD))
         time.sleep(.9)
         snap(b, "page", None, url)
         return said

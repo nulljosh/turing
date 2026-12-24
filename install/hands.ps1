@@ -10,16 +10,20 @@ try {
   [Windows.Automation.ClientSettings]::RegisterClientSideProviders([UIAutomationClientsideProviders.UIAutomationClientSideProviders]::ClientSideProviderDescriptionTable)
 } catch { [Console]::Error.WriteLine("providers: $_") }
 $raw = @{ Edit = "Edit"; RichEdit = "Edit"; RichEdit20W = "Edit"; RICHEDIT50W = "Edit"; RichEditD2DPT = "Edit"; Button = "Button"; ComboBox = "ComboBox" }
-Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, System.Text.StringBuilder s); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, System.Text.StringBuilder s); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int n); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
 function No($why) { "NO $why"; exit 0 }
 function Flat($s) { $t = ("$s" -replace '\s+', ' ').Trim(); if ($t.Length -gt 160) { $t.Substring(0, 160) } else { $t } }
+# a password box, by what it says of itself or, in a classic app, by its window style (ES_PASSWORD)
+function Secret($e) { $c = $e.Current; $c.IsPassword -or ($raw["$($c.ClassName)"] -eq "Edit" -and ([W.U]::GetWindowLong([IntPtr]$c.NativeWindowHandle, -16) -band 0x20)) }
 $all = [Windows.Automation.TreeScope]
 $any = [Windows.Automation.Condition]::TrueCondition
 $want = $App.ToLower()
 $win = $null
 foreach ($w in [Windows.Automation.AutomationElement]::RootElement.FindAll($all::Children, $any)) {
   $p = Get-Process -Id $w.Current.ProcessId -ErrorAction SilentlyContinue
-  if ($w.Current.Name -and ($w.Current.Name.ToLower().Contains($want) -or ($p -and $p.ProcessName.ToLower() -eq ($want -replace ' ', '')))) { $win = $w; break }
+  if (-not $w.Current.Name) { continue }
+  if ($p -and $p.ProcessName.ToLower() -eq ($want -replace ' ', '')) { $win = $w; break }   # the app itself before a window that only names it
+  if (-not $win -and $w.Current.Name.ToLower().Contains($want)) { $win = $w }
 }
 if (-not $win) { No "closed" }
 $kinds = @{ Button = "button"; SplitButton = "button"; MenuItem = "menu"; Hyperlink = "link"; CheckBox = "tick"; RadioButton = "tick"; Edit = "field"; Document = "field"; ComboBox = "button"; ListItem = "button"; TabItem = "button"; TreeItem = "button" }
@@ -29,7 +33,7 @@ if ($Do -in "list", "press", "focus") {
     $c = $e.Current; $t = $c.ControlType.ProgrammaticName -replace '^ControlType\.', ''
     if (-not $kinds.ContainsKey($t) -and $raw.ContainsKey("$($c.ClassName)")) { $t = $raw["$($c.ClassName)"] }
     if ($kinds.ContainsKey($t) -and $c.IsEnabled) {
-      $hint = if ($c.IsPassword) { "password" } elseif ("$($c.Name) $($c.AutomationId)" -match 'search') { "search" } else { $t.ToLower() }
+      $hint = if (Secret $e) { "password" } elseif ("$($c.Name) $($c.AutomationId)" -match 'search') { "search" } else { $t.ToLower() }
       $items += [pscustomobject]@{ E = $e; Kind = $kinds[$t]; Hint = $hint; Label = (Flat $c.Name) }
     }
   }
@@ -46,9 +50,9 @@ switch ($Do) {
     "HANDS"
     foreach ($e in $win.FindAll($all::Descendants, $any)) {
       $t = $e.Current.ControlType.ProgrammaticName; $p = $null
-      if ($e.Current.IsPassword) { continue }
+      if (Secret $e) { continue }
       if ($e.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$p)) { $p.DocumentRange.GetText(4000) }
-      elseif ($raw["$($e.Current.ClassName)"] -eq "Edit") { $b = New-Object Text.StringBuilder 4001; [void][W.U]::SendMessage([IntPtr]$e.Current.NativeWindowHandle, 13, [IntPtr]4000, $b); "$b" }
+      elseif ($raw["$($e.Current.ClassName)"] -eq "Edit") { $said = New-Object Text.StringBuilder 4001; [void][W.U]::SendMessage([IntPtr]$e.Current.NativeWindowHandle, 13, [IntPtr]4000, $said); "$said" }   # never $b: PowerShell reads it as the -B above
       elseif ($t -eq "ControlType.Text" -and $e.Current.Name) { $e.Current.Name }
     }
   }
@@ -68,7 +72,7 @@ switch ($Do) {
   "type" {
     Front
     $f = [Windows.Automation.AutomationElement]::FocusedElement
-    if ($f -and $f.Current.IsPassword) { No "password" }
+    if ($f -and (Secret $f)) { No "password" }
     [Windows.Forms.SendKeys]::SendWait(($A -replace '([+^%~(){}\[\]])', '{$1}'))
     "OK"
   }
