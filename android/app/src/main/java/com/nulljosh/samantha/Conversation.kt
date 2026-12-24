@@ -51,9 +51,10 @@ fun Conversation(store: Store) {
 
 @Composable
 private fun Yours(m: Message) {
+    val l = look()
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        SelectionContainer(Modifier.padding(start = 56.dp).widthIn(max = 480.dp).clip(RoundedCornerShape(22.dp)).background(Yellow)) {
-            Text(m.text, Modifier.padding(horizontal = 16.dp, vertical = 11.dp), fontFamily = Sans, fontSize = 17.sp, lineHeight = 24.sp, color = OnYellow)
+        SelectionContainer(Modifier.padding(start = 56.dp).widthIn(max = 480.dp).clip(RoundedCornerShape(22.dp)).background(l.accent)) {
+            Text(m.text, Modifier.padding(horizontal = 16.dp, vertical = 11.dp), fontFamily = Sans, fontSize = 17.sp, lineHeight = 24.sp, color = l.onAccent)
         }
     }
 }

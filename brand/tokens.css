@@ -1,16 +1,16 @@
 /* The landing's design tokens, copied from the top of web/landing.css. Dark is the default; light under data-theme. */
 :root {
   color-scheme: dark;
-  /* the tape's cells, navy ink on every one: c1 yellow, c2 blue, c3 teal, c4 orange, c5 coral */
-  --c1: #ffd23f; --c2: #56a3e8; --c3: #35bfb8; --c4: #ff9a3d; --c5: #f47a6a;
-  --c1-lit: #ffdc66; --c2-lit: #91c3f7; --c3-lit: #68dcd2; --c4-lit: #ffb878; --c5-lit: #ffab9f;
-  --bg: #031a3a; --bg2: #08284f; --card-bg: #072349; --fg: #f0f6fc; --muted: #a9c1da; --line: #17407a;
-  --accent: #ffdc66; --on-accent: #03224c; --btn: var(--c1); --btn-hover: #ffdc66; --ember: #ffdc66; --ember-ink: #ffdc66;
-  --tk-k: #ffdc66; --tk-s: #68dcd2; --tk-n: #91c3f7; --tk-c: #a9c1da;
-  --ink: #03224c; --field: #0d4287; --on-field: #fff; --field-soft: #083674; --field-line: #2a5fae;
-  --band-art: #91c3f7;
-  --hero-btn: var(--c1); --on-hero-btn: var(--ink); --hero-btn2: #031a3a; --on-hero-btn2: #fff;
-  --dots: .12; --scan: rgba(0, 20, 45, .12); --shade: rgba(0, 12, 28, .38); --scene: #7fb2e6; --scene-hot: #ffd23f;
+  /* the tape's cells, black ink on every one: c1 orange, c2 blue, c3 teal, c4 yellow, c5 coral */
+  --c1: #ff9a3d; --c2: #56a3e8; --c3: #35bfb8; --c4: #f8d03c; --c5: #f47a6a;
+  --c1-lit: #ffb878; --c2-lit: #91c3f7; --c3-lit: #68dcd2; --c4-lit: #f9d85e; --c5-lit: #ffab9f;
+  --bg: #000; --bg2: #141416; --card-bg: #111113; --fg: #fff; --muted: #a1a1a8; --line: #2a2a2e;
+  --accent: #fff; --on-accent: #000; --btn: #fff; --btn-hover: #dcdce1; --ember: #fff; --ember-ink: #fff;
+  --tk-k: #ffb878; --tk-s: #68dcd2; --tk-n: #91c3f7; --tk-c: #a1a1a8;
+  --ink: #000; --field: #0b0b0d; --on-field: #fff; --field-soft: #111113; --field-line: #2a2a2e;
+  --band-art: #6a6a72;
+  --hero-btn: #fff; --on-hero-btn: #000; --hero-btn2: #1f1f23; --on-hero-btn2: #fff;
+  --dots: .1; --scan: rgba(255, 255, 255, .02); --shade: rgba(0, 0, 0, .5); --scene: #8a8a92; --scene-hot: #ff9a3d;
 
   --ring: color-mix(in srgb, var(--accent) 60%, transparent);
   --r-sm: 6px; --r-md: 10px; --r-pill: 999px; --r-sq: 12px;
@@ -21,11 +21,11 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --c1-lit: #0d4287; --c2-lit: #0d4287; --c3-lit: #016e6b; --c4-lit: #9a4a00; --c5-lit: #b23a2a;
-  --bg: #ffffff; --bg2: #eef4fc; --card-bg: #fff; --fg: #03224c; --muted: #47607f; --line: #d3e0f0;
-  --accent: #0d4287; --ember: #0d4287; --ember-ink: #0d4287;
-  --tk-k: #0d4287; --tk-s: #016e6b; --tk-n: #b23a2a; --tk-c: #47607f;
-  --field: #0d4287; --on-field: #fff; --field-soft: #e4eefb; --field-line: #2a5fae;
-  --hero-btn2: #fff; --on-hero-btn2: #03224c;
-  --dots: .12; --scan: rgba(0, 20, 45, .12); --shade: rgba(10, 50, 95, .2); --scene: #7fb2e6; --scene-hot: #ffd23f;
+  --c1-lit: #1d5fa8; --c2-lit: #1d5fa8; --c3-lit: #016e6b; --c4-lit: #7d5800; --c5-lit: #b23a2a;
+  --bg: #fff; --bg2: #f4f4f6; --card-bg: #fff; --fg: #000; --muted: #5c5c64; --line: #e2e2e6;
+  --accent: #000; --on-accent: #fff; --btn: #000; --btn-hover: #2f2f34; --ember: #000; --ember-ink: #000;
+  --tk-k: #9a4a00; --tk-s: #016e6b; --tk-n: #1d5fa8; --tk-c: #5c5c64;
+  --field: #f1f1f4; --on-field: #000; --field-soft: #f4f4f6; --field-line: #dcdce1;
+  --hero-btn: #000; --on-hero-btn: #fff; --hero-btn2: #fff; --on-hero-btn2: #000;
+  --dots: .05; --scan: rgba(0, 0, 0, .02); --shade: rgba(0, 0, 0, .14); --scene: #8a8a92; --scene-hot: #f0801a;
 }

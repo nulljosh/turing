@@ -1,11 +1,11 @@
-// The old screen look from the top of the landing page: flat blue, dots that swell toward the bottom, and scanlines. Drawn,
+// The old screen look from the top of the landing page: flat gray, dots that swell toward the bottom, and scanlines. Drawn,
 // never a picture, and one file for the Mac app and the iPhone app. It sits behind her icon and never behind words, so nothing
 // gets harder to read.
 import SwiftUI
 
 struct OldScreen: View {
-    static let field = Color(light: 0x0D4287, dark: 0x0D4287)
-    static let ink = Color(light: 0x001226, dark: 0x001226)
+    static let field = Color(light: 0xF1F1F4, dark: 0x141416)
+    static let ink = Color(light: 0x000000, dark: 0xFFFFFF)
 
     var body: some View {
         Canvas { context, size in
@@ -17,8 +17,8 @@ struct OldScreen: View {
                 for x in stride(from: CGFloat(3), to: size.width + 3, by: 6) { dots.addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)) }
             }
             for y in stride(from: CGFloat(0), to: size.height, by: 4) { lines.addRect(CGRect(x: 0, y: y, width: size.width, height: 1)) }
-            context.fill(dots, with: .color(Self.ink.opacity(0.22)))
-            context.fill(lines, with: .color(Self.ink.opacity(0.16)))
+            context.fill(dots, with: .color(Self.ink.opacity(0.1)))
+            context.fill(lines, with: .color(Self.ink.opacity(0.04)))
         }
         .accessibilityHidden(true)
     }

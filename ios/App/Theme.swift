@@ -1,20 +1,20 @@
-// Samantha for iPhone: the look, the same tokens as the top of web/landing.css. White or navy, soft cards, one accent:
-// yellow with navy on it, for what you press and what you said. The other colours stay as small as the cells of her tape. No purple, no teal fields. Liquid glass on iOS 26, plain outlines before it. No gradients, no shadows, no emojis.
+// Samantha for iPhone: the look, the same tokens as the top of web/landing.css. Black and white, soft cards:
+// black on white or white on black for what you press and what you said. The only colour is the cells of her tape and her icon. Liquid glass on iOS 26, plain outlines before it. No gradients, no shadows, no emojis.
 import SwiftUI
 
 enum Theme {
-    static let paper = Color(light: 0xFFFFFF, dark: 0x031A3A)
-    static let ink = Color(light: 0x03224C, dark: 0xF0F6FC)
-    static let muted = Color(light: 0x47607F, dark: 0xA9C1DA)
-    static let line = Color(light: 0xD3E0F0, dark: 0x17407A)
-    static let bubble = Color(light: 0xE4EEFB, dark: 0x17407A)
-    static let card = Color(light: 0xFFFFFF, dark: 0x072349)
-    static let accent = Color(light: 0xFFD23F, dark: 0xFFD23F)
-    static let onAccent = Color(light: 0x03224C, dark: 0x03224C)
-    /// Thin things, where yellow is too pale on white: links, switches, a progress bar.
-    static let link = Color(light: 0x0D4287, dark: 0xFFDC66)
-    /// Small marks only, in order: blue, teal, orange, coral.
-    static let cells = [Color(light: 0x0D4287, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x9A4A00, dark: 0xFF9A3D), Color(light: 0xB23A2A, dark: 0xF47A6A)]
+    static let paper = Color(light: 0xFFFFFF, dark: 0x000000)
+    static let ink = Color(light: 0x000000, dark: 0xFFFFFF)
+    static let muted = Color(light: 0x5C5C64, dark: 0xA1A1A8)
+    static let line = Color(light: 0xE2E2E6, dark: 0x2A2A2E)
+    static let bubble = Color(light: 0xF1F1F4, dark: 0x232327)
+    static let card = Color(light: 0xF4F4F6, dark: 0x161618)
+    static let accent = Color(light: 0x000000, dark: 0xFFFFFF)
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x000000)
+    /// Thin things: links, switches, a progress bar.
+    static let link = Color(light: 0x000000, dark: 0xFFFFFF)
+    /// Small marks only, in order: blue, teal, yellow, coral.
+    static let cells = [Color(light: 0x1D5FA8, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x7D5800, dark: 0xF8D03C), Color(light: 0xB23A2A, dark: 0xF47A6A)]
 
     static let body = Typeface.sized(17)
     static let bodyLine: CGFloat = 5

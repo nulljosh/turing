@@ -298,14 +298,14 @@ final class Samantha: ObservableObject {
 
 /// The window's colors, the same tokens as the top of web/landing.css.
 private enum Look {
-    static let muted = Color(light: 0x47607F, dark: 0xA9C1DA)
-    static let paper = Color(light: 0xFFFFFF, dark: 0x031A3A)
-    static let accent = Color(light: 0xFFD23F, dark: 0xFFD23F)
-    static let link = Color(light: 0x0D4287, dark: 0xFFDC66)   // thin things, where yellow is too pale on white
-    /// Small marks only: blue, teal, orange, coral.
-    static let cells = [Color(light: 0x0D4287, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x9A4A00, dark: 0xFF9A3D), Color(light: 0xB23A2A, dark: 0xF47A6A)]
-    static let onAccent = Color(light: 0x03224C, dark: 0x03224C)
-    static let card = Color(light: 0xFFFFFF, dark: 0x072349)
+    static let muted = Color(light: 0x5C5C64, dark: 0xA1A1A8)
+    static let paper = Color(light: 0xFFFFFF, dark: 0x000000)
+    static let accent = Color(light: 0x000000, dark: 0xFFFFFF)
+    static let link = Color(light: 0x000000, dark: 0xFFFFFF)   // links and switches
+    /// Small marks only: blue, teal, yellow, coral.
+    static let cells = [Color(light: 0x1D5FA8, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x7D5800, dark: 0xF8D03C), Color(light: 0xB23A2A, dark: 0xF47A6A)]
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x000000)
+    static let card = Color(light: 0xF4F4F6, dark: 0x161618)
     static let column: CGFloat = 720   // her text never runs wider than you can read
 }
 
@@ -411,13 +411,25 @@ private struct CodeBlock: View {
     }
 }
 
-/// Three dots that pulse while she is thinking, so a wait reads as alive, not frozen.
+/// Her tape while she is thinking: coloured cells step under a still frame, one at a time. With Reduce Motion the cell only changes colour.
 private struct TypingIndicator: View {
+    private static let tape = [0xFF9A3D, 0x56A3E8, 0x35BFB8, 0xF8D03C, 0xF47A6A].map { Color(light: $0, dark: $0) }
+    @Environment(\.accessibilityReduceMotion) private var still
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.4)) { t in
-            let on = Int(t.date.timeIntervalSinceReferenceDate / 0.4) % 3
-            HStack(spacing: 5) { ForEach(0..<3, id: \.self) { i in Circle().frame(width: 6, height: 6).opacity(on == i ? 1 : 0.3) } }
-                .foregroundStyle(Look.muted).frame(height: 20)
+        TimelineView(.animation(minimumInterval: still ? 0.6 : 1 / 30)) { t in
+            let beat = t.date.timeIntervalSinceReferenceDate / 0.6, cell = floor(beat), part = beat - cell
+            let slide = still ? 0 : part * part * (3 - 2 * part)   // eases into each cell, the way the machine reads
+            Canvas { context, size in
+                let mid = CGPoint(x: size.width / 2, y: size.height / 2), step: CGFloat = 16
+                for i in -3...4 {
+                    let x = mid.x + (CGFloat(i) - slide) * step, off = min(1, abs(x - mid.x) / (size.width / 2))
+                    let hue = Self.tape[((Int(cell) + i) % Self.tape.count + Self.tape.count) % Self.tape.count]
+                    context.fill(Path(roundedRect: CGRect(x: x - 5, y: mid.y - 5, width: 10, height: 10), cornerRadius: 3), with: .color(hue.opacity(1 - off * off)))
+                }
+                context.stroke(Path(roundedRect: CGRect(x: mid.x - 8.5, y: mid.y - 8.5, width: 17, height: 17), cornerRadius: 5.5), with: .color(.primary), lineWidth: 2)
+            }
+            .frame(width: 92, height: 22)
         }
         .accessibilityLabel("Samantha is working")
     }
