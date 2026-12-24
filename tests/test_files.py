@@ -126,6 +126,16 @@ class Writes(unittest.TestCase):
             p.stop()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
+    def test_folder_size(self):
+        """Every file counts, a hidden folder doesn't, and a folder outside home is refused."""
+        os.makedirs(os.path.join(self.tmp, "sized", "in"))
+        os.makedirs(os.path.join(self.tmp, "sized", ".hidden"))
+        for rel, n in (("a", 1000), ("in/b", 500), (".hidden/c", 9000)):
+            with open(os.path.join(self.tmp, "sized", rel), "wb") as f:
+                f.write(b"x" * n)
+        self.assertEqual(tools_files.folder_size(os.path.join(self.tmp, "sized")), f"~/sized is {tools_files._size(1500)}.")
+        self.assertTrue(tools_files.folder_size("/etc").startswith("No folder"))
+
     def test_move_into_folder_keeps_name(self):
         """A folder destination keeps the file's name; the source is gone after."""
         reply = tools_files.move_file(f"{self.file}\t{self.folder}")
