@@ -226,18 +226,22 @@ def agent(task, max_steps=6, log=None, confirm=None):
         for c in calls:
             name, args = c["function"]["name"], c["function"].get("arguments") or {}
             if name == "open_family":  # only changes what is offered next: nothing runs, so it is not acting
-                family = str(args.get("family") or "")
-                messages.append({"role": "tool", "tool_name": name, "content": f"Opened {family}. Call one of the tools offered now."})
+                asked, found = str(args.get("family") or ""), families(tools.model_tools())
+                family = asked if asked in found else family
+                messages.append({"role": "tool", "tool_name": name, "content": f"Opened {family}. Call one of the tools offered now."
+                                 if asked in found else f"No family named {asked}. The families are: {', '.join(found)}."})
                 continue
-            acted = True
             fn = tools.model_tools().get(name)
+            acted = acted or bool(fn)  # an invented name ran nothing, so an answer after it is still a guess
             # law 12: before confirm ever runs, an automatic check that a proposed WRITE traces to what the
             # user asked, not to something a reading tool's result talked her into proposing. A failed check
             # never reaches confirm at all.
             ok, why = (True, "") if name not in tools.WRITES else intent.check(task, name, tuple(map(str, args.values())))
             try:
                 if not fn:
-                    result = f"No tool named {name}."
+                    offered = families(tools.model_tools()).get(family, ())
+                    result = f"No tool named {name}, so nothing ran. " + (
+                        f"The tools offered now are: {', '.join(offered)}. Call one, or open another family." if offered else "Call open_family first.")
                 elif not ok:
                     result = f"I stopped: that step would {why}, which you didn't ask for."
                 elif confirm and name in tools.WRITES and not confirm(name, tuple(map(str, args.values()))):

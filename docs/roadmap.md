@@ -124,7 +124,7 @@ Ask her to draft something in our voice, or answer a question about one of our o
   - [ ] Every click and keystroke shown before it runs, one yes covers one task, Escape stops her at once (Escape shipped in 4.17.1; one-yes-per-task still open)
   - [ ] A test bench of ten local tasks (TextEdit, Finder, Safari on a local page, System Settings read-only) scored headless, so each round is measured
 - [ ] **Frontier gaps.** Where she trails the big models, cheapest fix first:
-  - [ ] Invented tool names ("free_space", "date_today"): snapping to the closest name was tried and dropped (one good snap in 1895 picks, six wrong ones, "remove_file" became move_file); the family-first picker below is the real fix
+  - [ ] Invented tool names ("free_space", "date_today"): snapping to the closest name was tried and dropped (one good snap in 1895 picks, six wrong ones, "remove_file" became move_file); the family-first picker below is the real fix. In the multi-step loop (`agent()` in app/tools_agent.py) that picker is in, and a made-up name now runs nothing, gets the real names back, and never counts as a tool having run (tests/test_intent.py, FamilyFirst). The single-command `pick()` still chooses in one step, so this stays open
   - [x] Argument shape: tools read loose wording themselves ("between 1 and 100", "dec 25 2026", "150 lbs to kg") instead of the picker learning every format. Those three are read now, and so are "july 4", "1-100" and numbers with a comma in them ("1,000 lbs to kg")
   - [ ] Gives up to "agent" on one-step asks: more single-step training templates for tools she hands off
   - [ ] Multi-step planning: the agent loop above is the fix
