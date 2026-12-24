@@ -446,25 +446,32 @@ private struct CodeBlock: View {
 
 /// Her tape while she is thinking: coloured cells step under a still frame, one at a time. With Reduce Motion the cell only changes colour.
 private struct TypingIndicator: View {
-    private static let tape = [0xFF9A3D, 0x56A3E8, 0x35BFB8, 0xF8D03C, 0xF47A6A].map { Color(light: $0, dark: $0) }
+    private static let tape: [Color] = [0xFF9A3D, 0x56A3E8, 0x35BFB8, 0xF8D03C, 0xF47A6A].map { Color(light: $0, dark: $0) }
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         TimelineView(.animation(minimumInterval: still ? 0.6 : 1 / 30)) { t in
-            let beat = t.date.timeIntervalSinceReferenceDate / 0.6, cell = floor(beat), part = beat - cell
-            let slide = still ? 0 : part * part * (3 - 2 * part)   // eases into each cell, the way the machine reads
-            Canvas { context, size in
-                let mid = CGPoint(x: size.width / 2, y: size.height / 2), step: CGFloat = 16
-                for i in -3...4 {
-                    let x = mid.x + (CGFloat(i) - slide) * step, off = min(1, abs(x - mid.x) / (size.width / 2))
-                    let hue = Self.tape[((Int(cell) + i) % Self.tape.count + Self.tape.count) % Self.tape.count]
-                    context.fill(Path(roundedRect: CGRect(x: x - 5, y: mid.y - 5, width: 10, height: 10), cornerRadius: 3), with: .color(hue.opacity(1 - off * off)))
-                }
-                context.stroke(Path(roundedRect: CGRect(x: mid.x - 8.5, y: mid.y - 8.5, width: 17, height: 17), cornerRadius: 5.5), with: .color(.primary), lineWidth: 2)
-            }
-            .frame(width: 92, height: 22)
+            let beat: Double = t.date.timeIntervalSinceReferenceDate / 0.6
+            Canvas { context, size in draw(context, size, beat) }
+                .frame(width: 92, height: 22)
         }
         .accessibilityLabel("Samantha is working")
+    }
+
+    // Outside `body`, with the types spelled out: in one expression the compiler gives up type-checking it.
+    private func draw(_ context: GraphicsContext, _ size: CGSize, _ beat: Double) {
+        let cell: Double = floor(beat), part: Double = beat - cell
+        let slide: CGFloat = still ? 0 : CGFloat(part * part * (3 - 2 * part))   // eases into each cell, the way the machine reads
+        let mid = CGPoint(x: size.width / 2, y: size.height / 2), step: CGFloat = 16, count: Int = Self.tape.count
+        for i in -3...4 {
+            let x: CGFloat = mid.x + (CGFloat(i) - slide) * step
+            let off: CGFloat = min(1, abs(x - mid.x) / (size.width / 2))
+            let hue: Color = Self.tape[((Int(cell) + i) % count + count) % count]
+            let square = CGRect(x: x - 5, y: mid.y - 5, width: 10, height: 10)
+            context.fill(Path(roundedRect: square, cornerRadius: 3), with: .color(hue.opacity(Double(1 - off * off))))
+        }
+        let frame = CGRect(x: mid.x - 8.5, y: mid.y - 8.5, width: 17, height: 17)
+        context.stroke(Path(roundedRect: frame, cornerRadius: 5.5), with: .color(.primary), lineWidth: 2)
     }
 }
 
