@@ -1,5 +1,5 @@
 {
-  "version": "10.26.3",
+  "version": "10.27.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -612,8 +612,8 @@
         "documented": 49
       },
       "tests/test_files.py": {
-        "total": 21,
-        "documented": 21
+        "total": 22,
+        "documented": 22
       },
       "tests/test_followup.py": {
         "total": 30,

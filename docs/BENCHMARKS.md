@@ -41,7 +41,7 @@ The installers pick a size by the computer's memory. All three were given the sa
 | 0.5B | 2 to 4 GB | 531 MB | 591 of 900 (66%) | 766 MB |
 | 0.5B, small | under 2 GB | 283 MB | 563 of 900 (63%) | 419 MB |
 
-The 1.5B takes about half a second a request on a four-core computer with no graphics card, and still runs with a hard limit of 1.5 GB. It keeps 43,674 of the model's word pieces, which costs two answers in 900 against the whole list and saves 180 MB. `.github/workflows/sizes.yml` makes and measures it.
+The 1.5B takes half to three quarters of a second a request on a four-core computer with no graphics card, and still runs with a hard limit of 1.5 GB. It keeps 43,674 of the model's word pieces, which costs two answers in 900 against the whole list and saves 180 MB. `.github/workflows/sizes.yml` makes and measures it.
 With a hard limit of 350 MB the small one is still as fast, a quarter of a second a request. At 300 MB it takes six seconds.
 
 The small one uses fewer bits per number and keeps 36,192 of the model's 151,936 word pieces: the commonest 20,000 and every one in her tools, code, docs and training phrasings. Keeping the commonest 32,000 alone got 411 right, so her own words matter. `eval/small.py` makes it, `.github/workflows/small.yml` measures it with a hard limit and no swap.
