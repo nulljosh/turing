@@ -27,8 +27,8 @@ jobs:
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers peft datasets
       - name: The same single file Kaggle gets
         run: |
-          python3 -c "import sys; sys.path.insert(0, 'training/kaggle'); import track; open('kernel_try.py', 'w').write(track.bundle('talk', 7))"
-          python3 kernel_try.py
+          python3 -c "import sys; sys.path.insert(0, 'training/kaggle'); import track; open('training/kernel_try.py', 'w').write(track.bundle('talk', 7))"
+          python3 training/kernel_try.py
         env:
           LIMIT: ${{ inputs.limit || '64' }}
           EPOCHS: "1"

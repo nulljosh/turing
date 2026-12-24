@@ -7,7 +7,8 @@ training/talk_batches/NAME.jsonl as {"id", "kind", "turns": [them, her, them, he
 eval/talk_live.jsonl is dropped: the exam never becomes a lesson.
 
 TEACHER is the address of a small Worker that runs {"model", "input"} on Workers AI and answers {"out"} or {"error"}.
-A thousand conversations cost about 60 cents.
+A thousand conversations cost about 60 cents. The model answers about 300 calls a minute for the whole account, the live
+site included, so this takes RATE (120) of them. Run it again with the same numbers and it writes only what is missing.
 
     TEACHER=http://localhost:8797 python3 training/talk_teacher.py 1500 one     # situations 0 to 1499 into one.jsonl
     python3 training/talk_teacher.py --check                                     # no network
@@ -16,6 +17,8 @@ import json
 import os
 import re
 import sys
+import threading
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -54,6 +57,18 @@ STIFF = re.compile(r"(?i)as an ai\b|how can i (?:help|assist)|i'm here (?:for yo
 CJK = re.compile("[\u3000-\u30ff\u3400-\u9fff\uac00-\ud7af\ufffd]")
 
 
+_gate, _next = threading.Lock(), [0.0]
+
+
+def wait_turn():
+    """Hold every call to RATE a minute, all threads together."""
+    with _gate:
+        now = time.time()
+        _next[0] = max(now, _next[0]) + 60 / float(os.environ.get("RATE", "120"))
+        ahead = _next[0] - now
+    time.sleep(max(0, ahead))
+
+
 def situation(n):
     """The nth situation: (kind, prompt). Neighbouring numbers differ in topic, mood, kind and length."""
     kind, _, what = WALK[n * 7 % len(WALK)]
@@ -72,6 +87,8 @@ def parse(text):
 
 def wrong(kind, turns, exam=frozenset()):
     """Why a conversation is thrown out, or ''."""
+    if turns is None:
+        return "no answer"
     if not turns:
         return "not a conversation"
     hers = turns[1::2]
@@ -108,16 +125,20 @@ def exam_lines():
 
 
 def teach(n):
-    """Situation n written out by the teacher: (kind, turns). Empty turns when it could not."""
+    """Situation n written out by the teacher: (kind, turns). None for turns when no answer came."""
     kind, ask = situation(n)
     body = {"model": MODEL, "input": {"temperature": 0.9, "max_tokens": 900, "chat_template_kwargs": {"enable_thinking": False, "thinking": False},
                                       "messages": [{"role": "system", "content": RULES}, {"role": "user", "content": ask}]}}
-    try:
-        with urllib.request.urlopen(urllib.request.Request(os.environ["TEACHER"], json.dumps(body).encode()), timeout=90) as r:
-            out = json.loads(r.read())["out"]
-        return kind, parse(out.get("response") or out["choices"][0]["message"]["content"])
-    except (OSError, ValueError, KeyError, TypeError, IndexError):
-        return kind, []
+    for pause in (0, 20, 45):   # a refusal is the minute's limit: wait it out
+        time.sleep(pause)
+        wait_turn()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(os.environ["TEACHER"], json.dumps(body).encode()), timeout=90) as r:
+                out = json.loads(r.read())["out"]
+            return kind, parse(out.get("response") or out["choices"][0]["message"]["content"])
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            continue
+    return kind, None
 
 
 def check():
@@ -146,8 +167,13 @@ def main():
     count, name = int(sys.argv[1]), sys.argv[2]
     start, exam, dropped, kept = int(sys.argv[3]) if len(sys.argv) > 3 else 0, exam_lines(), {}, 0
     os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, f"{name}.jsonl"), "a", encoding="utf-8") as f, ThreadPoolExecutor(int(os.environ.get("AT_ONCE", "10"))) as pool:
-        for n, (kind, turns) in zip(range(start, start + count), pool.map(teach, range(start, start + count))):
+    path, done = os.path.join(OUT, f"{name}.jsonl"), set()
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            done = {json.loads(line)["id"] for line in f}
+    todo = [n for n in range(start, start + count) if n not in done]
+    with open(path, "a", encoding="utf-8") as f, ThreadPoolExecutor(int(os.environ.get("AT_ONCE", "10"))) as pool:
+        for n, (kind, turns) in zip(todo, pool.map(teach, todo)):
             why = wrong(kind, turns, exam)
             if why:
                 dropped[why] = dropped.get(why, 0) + 1
@@ -155,7 +181,7 @@ def main():
             kept += 1
             f.write(json.dumps({"id": n, "kind": kind, "turns": turns}, ensure_ascii=False) + "\n")
             f.flush()
-    print(f"kept {kept} of {count}; dropped {dropped}")
+    print(f"kept {kept} of {len(todo)}; dropped {dropped}")
     return 0
 
 

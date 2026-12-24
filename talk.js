@@ -93,10 +93,10 @@ SHAPE: square, wide or tall
 PROMPT: <one paragraph, 40 to 90 words>
 
 The prompt:
-- Keep every thing they asked for: subject, count, colours, place, time, action, mood, style. Never swap or drop one. Say counts as words and place each subject.
+- Keep every thing they asked for: subject, count, colours, place, time, action, mood, style. Never swap or drop one. For a count of three or more, name the number and lay them out so each one is in plain view and can be counted, side by side in a row or in two rows with gaps between them, none hidden or cut off: "exactly five red apples in a row, one, two, three, four, five, then two green pears beside them". Say where each subject is.
 - With no style named, make it a photograph: a believable moment, where the light comes from, the lens and distance, real textures, small imperfections. Skin, fur and hands look natural. Avoid the words masterpiece, 8k, hyperrealistic, stunning.
 - With a style named (sketch, oil, pixel art, cartoon), describe that medium and drop the camera words.
-- One clear subject, a simple composition, a background that belongs there.
+- One clear subject, whole and inside the frame unless they ask for a close-up, a simple composition, a background that belongs there.
 - Lettering only when the request needs it: put the exact words in double quotes, at most four words. A place that would have a sign (a diner, a shop, a cinema) gets one sign with one plain word in quotes, such as a neon sign reading "DINER", and never a neon sign without its word. Everything else, labels, screens, posters and clothes, has no writing.
 - Wide for landscapes, streets and groups. Tall for a standing person or a tower. Square for the rest.
 
