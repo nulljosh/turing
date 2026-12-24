@@ -26,15 +26,13 @@
   // ---- the desktop ----
   // hosts that allow being framed, each tried in a real Chromium (curl headers missed Hacker News, which refuses). GitHub, YouTube, Reddit, HN and most others refuse.
   var FRAMEABLE = /^(?:www\.)?(?:(?:[a-z-]+\.)?wikipedia\.org|heyitsmejosh\.com|example\.com|lobste\.rs|text\.npr\.org|info\.cern\.ch|archive\.org|gutenberg\.org|openlibrary\.org|xkcd\.com|wiby\.me)$/i;
-  // the desktop itself, its windows and its apps are desktop.js. It belongs to no system: on a real computer she runs on
-  // Mac, Windows, Linux and Joshua Tree, and this page only shows what she does
+  // the display is display.js. It belongs to no system: on a real computer she runs on Mac, Windows, Linux and Joshua Tree,
+  // and this page only shows what she does
   var L = window.SamanthaLangs, N = window.SamanthaNavigate;
-  var K = { el: el, svg: svg, desk: desk, space: space, save: save,
-            touched: function () { lastUser = Date.now(); }, bar: function () { paintBar(); }, ask: function (q) { lastUser = Date.now(); send(q); } };
-  var Stage = window.SamanthaStage || { yours: function () {}, busy: function () {}, live: function () {} };   // hero.js: whose turn it is, yours or the film's
+  var K = { el: el, desk: desk, space: space, shown: function () { Stage.shown(); } };
+  var Stage = window.SamanthaStage || { yours: function () {}, busy: function () {}, live: function () {}, shown: function () {} };   // hero.js: whose turn it is, yours or the film's
   var D = null;
-  function win(id, title, build) { return D.win(id, title, build); }
-  function list(body, items, empty) { D.rows(body, items, empty); }
+  function art(name, svg) { D.show('art', name, function (b) { b.appendChild(svg.cloneNode(true)); }); }
 
   function paintBar() {
     $('desk-vol-fill').style.width = desk.volume + '%';
@@ -191,7 +189,7 @@
   }
   function show(mark) {
     if (!mark.svg) return mark.text;
-    win('Logo', 'Logo', function (b) { b.appendChild(mark.svg.cloneNode(true)); });
+    art('Logo', mark.svg);
     return { text: mark.text, node: mark.svg };
   }
   function drawLogo(desc) {
@@ -266,6 +264,7 @@
   var ALSO = { notepad: 'Notepad', paint: 'Paint', files: 'Finder', browser: 'Google Chrome', 'file explorer': 'File Explorer', explorer: 'File Explorer', edge: 'Microsoft Edge', 'microsoft edge': 'Microsoft Edge' };
   function also(name) { return ALSO[name.trim().toLowerCase().replace(/^(?:the|my) |(?: app)$/g, '')]; }
   function appOf(name) { return also(name) || S.appMatch(name); }
+  function link(b, url, text) { var a = el('a', 'win-link', text); a.href = url; a.target = '_blank'; a.rel = 'noopener'; b.appendChild(a); }
   var TOOLS = {
     open_app: function (name) {
       var app = appOf(name);
@@ -273,8 +272,8 @@
       var to = old && (old[4] || old[0]).split(',')[0];
       if (to && appOf(to)) return (A.became(name) + ' ' + TOOLS.open_app(to)).trim();   // iTunes is Music now
       if (!app) return 'No app called "' + name + '" here.' + (old ? ' ' + A.about_app(name) : '');
-      if (D.has(app)) D.open(D.name(app));
-      else win(app, app, function (b) { b.appendChild(el('div', 'win-empty', app + ' is a real app, so it opens on your computer, not on this page.')); });
+      if (!D.has(app)) return 'On your computer that opens ' + app + '. Here I only have a display, so ask me for a page, a picture or some music.';
+      D.open(app);
       return 'Opened ' + app + '.';
     },
     open_url: function (target) {
@@ -284,10 +283,9 @@
       try { host = new URL(url).hostname; } catch (e) {}
       var framed = FRAMEABLE.test(host);
       desk.tab = { title: url.replace(/^https?:\/\//, ''), url: url };
-      var w = win('Browser', 'Browser: ' + host.replace(/^www\./, ''), function (b) {
-        b.appendChild(D.address(url));
+      D.show('page', host.replace(/^www\./, ''), function (b) {
         if (framed) {
-          // the real page, live, inside the demo's desktop. Sandboxed, and a different origin from this page, so it cannot reach it.
+          // the real page, live, on the display. Sandboxed, and a different origin from this page, so it cannot reach it.
           var f = el('iframe', 'win-frame');
           f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');  // same-origin here means the framed site's OWN origin, never ours
           f.setAttribute('referrerpolicy', 'no-referrer');
@@ -295,13 +293,10 @@
           f.src = url;  // last, so the rules above hold for the very first request
           b.appendChild(f);
         } else {
-          b.appendChild(el('div', 'win-note', host.replace(/^www\./, '') + ' does not allow itself to be shown inside another page.'));
+          b.appendChild(el('p', '', host.replace(/^www\./, '') + ' does not let itself be shown inside another page.'));
         }
-        var a = el('a', 'win-link', framed ? 'Open it in its own tab' : 'Open it for real');
-        a.href = url; a.target = '_blank'; a.rel = 'noopener';
-        b.appendChild(a);
+        link(b, url, framed ? 'Open it in its own tab' : 'Open it for real');
       });
-      w.classList.toggle('browser', framed);
       // a command you typed is a click, so the browser lets it open a real tab.
       var mine = Date.now() - lastUser < 4000;
       if (!framed && mine) { try { window.open(url, '_blank', 'noopener'); } catch (e) {} }
@@ -310,12 +305,7 @@
     web_search: function (q) {
       var url = 'https://duckduckgo.com/?q=' + encodeURIComponent(q).replace(/%20/g, '+');
       desk.tab = { title: q + ' at DuckDuckGo', url: url };
-      win('Browser', 'Browser: search', function (b) {
-        b.appendChild(D.address(q));
-        var a = el('a', 'win-link', 'Run this search for real');
-        a.href = url; a.target = '_blank'; a.rel = 'noopener';
-        b.appendChild(a);
-      });
+      D.show('page', 'Search', function (b) { b.appendChild(el('p', '', q)); link(b, url, 'Run this search for real'); });
       var opened = "Searching for '" + q + "' in the browser.";
       // same as tools.search_answer: a searched question is answered too, with its source. A list to browse is not.
       if (!/\?$/.test(q.trim()) && !/^(?:who|what|why|when|where|which|how|is|are|was|were|does|do|did)\b/i.test(q.trim())) return opened;
@@ -327,7 +317,6 @@
     current_tab: function () { return desk.tab ? desk.tab.title + '\n' + desk.tab.url : 'The browser has no window open.'; },
     screenshot: function () {
       if (!reduceMotion) { space.classList.remove('flash'); void space.offsetWidth; space.classList.add('flash'); }
-      $('desk-file').textContent = 'samantha-shot.png';
       return 'Saved ~/Desktop/samantha-shot.png.';
     },
     clipboard: function () { return desk.clipboard || 'The clipboard is empty.'; },
@@ -354,19 +343,19 @@
     list_dir: function (p) {
       var full = path(p);
       if (full.indexOf('~') !== 0 || full.indexOf('..') >= 0 || !DIRS[full]) return 'No folder at "' + p + '" inside your home folder.';
-      D.files(full);
+      D.open('Files', full);
       return DIRS[full].join(', ') || 'Empty folder.';
     },
     read_file: function (p) {
       var full = path(p);
       if (full.split('/').some(function (part) { return part[0] === '.' && part !== '..'; })) return "I don't read hidden files.";
       if (full.indexOf('~') !== 0 || full.indexOf('..') >= 0 || FILES[full] == null) return 'No file at "' + p + '" inside your home folder.';
-      D.text(full);
+      D.card(full.split('/').pop(), FILES[full]);
       return FILES[full];
     },
     make_logo: function (desc) {
       var logo = drawLogo(desc);
-      win('Logo', 'Logo', function (b) { b.appendChild(logo.svg.cloneNode(true)); });
+      art('Logo', logo.svg);
       return { text: logo.text, node: logo.svg };
     },
     make_symbol: function (desc) { return show(drawSymbol(desc)); },
@@ -379,7 +368,7 @@
       if (c === 'pause') desk.playing = false;
       if (c === 'next') { desk.track = (desk.track + 1) % TRACKS.length; desk.playing = true; }
       if (c === 'previous') { desk.track = (desk.track + TRACKS.length - 1) % TRACKS.length; desk.playing = true; }
-      sound(desk.playing);
+      sound(desk.playing); D.open('Music');
       return { play: 'Playing.', pause: 'Paused.', next: 'Skipped.', previous: 'Went back one.' }[c];
     },
     weather: function (place) {
@@ -456,12 +445,13 @@
     var name = S.section(arg, names());
     if (name === 'top') return document.querySelector('header');
     if (name === 'bottom') return document.querySelector('footer') || sections().pop();
-    return sections().filter(function (x) { return x.querySelector('h2').textContent === name; })[0] || null;
+    if (name) return sections().filter(function (x) { return x.querySelector('h2').textContent === name; })[0];
+    var plain = S.section(arg, sections().map(function (x) { return x.dataset.name; }));   // "install" still finds a section whose heading says it another way
+    return sections().filter(function (x) { return x.dataset.name === plain; })[0] || null;
   }
   function label(node) { var h = node.querySelector('h2'); return h ? h.textContent : node.tagName === 'HEADER' ? 'the top' : 'the bottom'; }
   function go(node) { node.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
-  // she changed the headline: it comes back over the desktop so you can see it, until the next thing you ask
-  function title() { D.closeAll(); $('try').classList.add('titled'); go($('try')); }
+  function title() { go($('try')); }
   var zoom = 1;
   var lastPaintIndex = 0;
   var PAGE = {
@@ -480,7 +470,7 @@
       if (index < 0) index = (lastPaintIndex + 1) % paintNames.length;
       lastPaintIndex = index;
       if (typeof window.samanthaPaint === 'function') window.samanthaPaint(index, how);
-      D.easel(true);
+      D.painting();
       var named = paintNames[index].replace(/^The /, 'the ').replace(/^Mona/, 'the Mona');
       return how === 'squares' ? 'Painting ' + named + ' from 30,000 squares.' : 'Painting ' + named + (how === 'glass' ? ' as stained glass.' : how === 'dots' ? ' in dots, like pointillism.' : ' as a ' + how + '.');
     },
@@ -507,7 +497,7 @@
         .then(function (x) {
           statusEl.textContent = was;
           if (!x.ok || !x.d.image) return x.d.fallback ? fromMemory(x.d.answer) : x.d.answer || 'I could not draw that one.';
-          D.easel(true); window.samanthaPaintSrc(x.d.image, subject);
+          D.painting(); window.samanthaPaintSrc(x.d.image, subject);
           return 'Here it is: ' + subject + '.';
         })
         .catch(function () { statusEl.textContent = was; return fromMemory("I couldn't reach my image model, so here's one I know by heart."); });
@@ -515,6 +505,7 @@
       function fromMemory(why) {
         lastPaintIndex = (lastPaintIndex + 1) % paintNames.length;
         if (typeof window.samanthaPaint === 'function') window.samanthaPaint(lastPaintIndex, 'squares');
+        D.painting();
         return why + ' ' + paintNames[lastPaintIndex].replace(/^The /, 'The ') + ', from 30,000 squares.';
       }
     },
@@ -671,7 +662,7 @@
   }
 
   var SMALLTALK = [
-    [/^(?:hi|hello|hey|yo|good (?:morning|evening|afternoon))\b/i, "Hi. Ask me something, or tell me to do something on the Mac up there."],
+    [/^(?:hi|hello|hey|yo|good (?:morning|evening|afternoon))\b/i, "Hi. Ask me something, or tell me to do something and watch the display."],
     [/^(?:thanks|thank you|cheers|nice|cool)\b/i, 'Any time.'],
     [/^(?:who are you|what are you)\b/i, "I'm Samantha, a 0.5B model fine-tuned on one Mac Mini. I look facts up instead of guessing, and I have hands for the Mac I live on."],
     [/^(?:what can you do|help|what do you do)\b/i, 'Open apps and sites, search, set the volume, play and skip music, timers, notes, reminders, weather, screenshots, logos, arithmetic, and look things up. Try "set a timer for 1 minute" or "who painted the mona lisa".']
@@ -731,11 +722,10 @@
     backTimer = setTimeout(function () { say_hero(original.narr); }, 7000);
   }
 
-  // ---- computer use: her browser window on the stand-in, walking the live Wikipedia, or one of its apps ----
+  // ---- computer use: the display, walking the live Wikipedia ----
   function drawPage(p) {
     return function (page, at, mark) {
-      win('Browser', 'Browser', function (b) {
-        b.appendChild(el('div', 'win-url', page ? page.url : 'wikipedia.org'));
+      D.show('walk', page ? page.url : 'wikipedia.org', function (b) {
         var steps = el('ol', 'nav-steps');
         p.steps.forEach(function (s, i) { steps.appendChild(el('li', i < at ? 'done' : i === at ? 'now' : '', N.words(s))); });
         b.appendChild(steps);
@@ -748,7 +738,6 @@
         else if (mark && mark.para) row.appendChild(el('mark', '', text)); else row.textContent = text;
         b.appendChild(row);
       });
-      var w = $('win-Browser'); if (w) w.classList.add('browser');
     };
   }
   function pause() { return new Promise(function (go) { setTimeout(go, reduceMotion || rush ? 0 : 1100); }); }
@@ -764,10 +753,7 @@
       if (s[0] === 'type') { typed = s[1]; if (p.target === 'Notes') { desk.notes.push(typed); save('notes', desk.notes); } }
     });
     var shown = p.target === 'Calculator' && typed ? S.util.calculate(typed) : typed;
-    if (p.target === 'Notes') D.open('Notes');
-    else if (p.target === 'Calculator') D.open('Calculator', /^-?\d/.test(shown) ? shown : '');
-    else if (D.name(p.target) === 'Text' && typed) { FILES['~/notes.txt'] = typed; D.text('~/notes.txt'); }
-    else win(p.target, p.target, function (b) { b.appendChild(el('div', 'win-row', shown || p.target)); });
+    if (p.target === 'Notes') D.open('Notes'); else D.card(p.target, shown || 'Done.');
     return pause().then(function () { return { calls: [call], text: (shown ? (p.target === 'Calculator' ? shown : 'Typed "' + shown + '" into ' + p.target + '.') : 'Done in ' + p.target + '.') + ' On your computer I show the steps first and wait for your yes.' }; });
   }
 
@@ -827,7 +813,7 @@
     lastCommand = q;
     if (HERS.test(bareQ)) return lookup(q);
     if (/^(?:show me|switch to|try|be on)(?: you on| yourself on| the)? (?:mac|windows|linux|joshua tree)$/i.test(bareQ))
-      return Promise.resolve({ calls: [], text: 'This desktop is no system in particular. On your own computer I run on Mac, Windows, Linux and Joshua Tree.' });
+      return Promise.resolve({ calls: [], text: 'This page is no system in particular. On your own computer I run on Mac, Windows, Linux and Joshua Tree.' });
     // Spanish, French, German, Portuguese, Italian: the English command it means, then the same road, and a reply in that language
     var spoken = !S.route(q) && !S.exact(q) && L.english(q);
     if (spoken) {
@@ -840,7 +826,7 @@
     var p1 = N.plan(q, appOf);
     if (p1) return navigate(p1);
     var exact = S.exact(q);
-    if (exact) return Promise.resolve({ text: exact });
+    if (exact) return Promise.resolve({ text: exact, big: true });
     // bare() strips "can you", "please" and the rest, the same as every other command
     var pic = picture(S.bare(q));
     if (pic) return runTool('paint', pic).then(function (o) { return { calls: [o.call], text: o.text, node: o.node }; });
@@ -908,12 +894,23 @@
     if (pending) queued.firstChild.textContent = 'Queued: ' + pending.q;
   }
 
+  // what goes on the display when a tool has no picture of its own: the code she wrote, or what she found, big.
+  // Talk stays in the chat, and so does anything about the page, the sound or the display itself
+  var QUIET = /^(?:set_volume|music|say|screenshot|current_tab|clipboard|open_app|open_url|paint|draw)$/;
+  function screen(q, a) {
+    var text = a.text || '', call = (a.calls || []).slice(-1)[0] || '', tool = call.split('(')[0], fence = /```([\w+-]*)\n([\s\S]*?)(?:```|$)/.exec(text);
+    if (fence) return D.code(fence[2].replace(/\n$/, ''), fence[1]);
+    if (/^\s*(?:def|function|class|import|from|const|let|var|func|#include|public|int main)\b.*[({:;]/.test(text) || /^#include/.test(text)) return D.code(text);   // code sent without a fence
+    if (!text || PAGE[tool] || QUIET.test(tool) || !(call || a.source || a.big)) return;
+    D.card(q, text, a.source);
+  }
+
   function send(question, done) {
     var q = (question || input.value).trim().slice(0, 200);
     if (!q) return;
     // She is still answering: don't drop what was typed, hold it and send it the moment she's free.
     if (busy) { pending = { q: q, done: done }; input.value = ''; showQueued(); return; }
-    busy = true; $('try').classList.remove('titled'); Stage.yours(); Stage.busy(true);
+    busy = true; Stage.yours(); Stage.busy(true);
     input.value = '';
     addUser(q);
     var finish = function () {
@@ -927,13 +924,14 @@
         .catch(function (e) { say(null, [], 'Error: ' + e, null, finish); });
       return;
     }
-    answer(q).then(function (a) { said(q, a.text); say(null, a.calls, a.text || '', { node: a.node, source: a.source }, finish); });
+    var seen = D.views();
+    answer(q).then(function (a) { said(q, a.text); if (D.views() === seen) screen(q, a); say(null, a.calls, a.text || '', { node: a.node, source: a.source }, finish); });
   }
 
   // what the box offers as you type, the things that show most first. Nothing here moves the visitor's page
   var OFFER = [
     'open wikipedia, search for alan turing and tell me when he was born',
-    'abre la calculadora', 'draw a lighthouse at dusk',
+    'abre es.wikipedia.org', 'draw a lighthouse at dusk',
     'in notes, type buy milk', 'take a screenshot', 'quelle heure est-il à Londres',
     'play some music', 'open wikipedia, search for enigma machine, click rotor and read it', 'wie ist das Wetter in Berlin',
     'what is 17*23',
@@ -948,7 +946,7 @@
 
   function startDemo() {
     statusEl.textContent = 'Live demo. Bigger models on Cloudflare stand in for the small ones that run on your computer.'; original.narr = statusEl.textContent;
-    say(null, [], "This desktop is yours too: open things, type, drag, draw. Or tell me what to do, in any of six languages.");
+    say(null, [], "Ask me anything, in any of six languages. What I do shows on the display.");
     var suggest = $('chat-suggest');
     OFFER.concat(MORE).forEach(function (q) { var o = document.createElement('option'); o.value = q; suggest.appendChild(o); });
     fetch('faq.json').then(function (r) { return r.json(); }).then(function (f) { faq = f; }).catch(function () {});
@@ -962,7 +960,6 @@
   });
   // you clicked the film itself: something to do is waiting, and the cursor is in her box
   $('try').addEventListener('samantha:hello', function (e) {
-    if (!space.querySelector('.win:not(.win-paint)') && !space.classList.contains('painting')) D.open('Paint');
     if (e.detail.focus) input.focus({ preventScroll: true });
   });
 
@@ -988,8 +985,8 @@
     }
   })();
 
-  K.tools = TOOLS; K.tracks = TRACKS; K.dirs = DIRS; K.files = FILES; K.answer = answer; K.sum = function (q) { return S.util.calculate(q); };
-  D = window.SamanthaDesktop(K);
+  K.tracks = TRACKS; K.dirs = DIRS;
+  D = window.SamanthaDisplay(K);
   paintBar();
   // Joshua's own Mac runs the real thing on a local port. Only look for it when asked (?local) or when the page itself is
   // local: probing localhost from a public page shows every visitor a connection error, or a permission prompt in newer Chrome.
