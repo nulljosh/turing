@@ -333,11 +333,15 @@ class Browser:
         """What the page says, as a person reads it."""
         return self.js(_TEXT) or ""
 
-    def show(self, line):
-        """Bring a line of the page into view and select it, so you can see where an answer came from."""
-        self.js("""(want => { const flat = s => s.replace(/\\s+/g, ' ').trim(); want = flat(want).slice(0, 60); if (!want) return;
-          const hit = [...document.querySelectorAll('p,li,tr,h1,h2,h3,h4,dt,dd,pre,blockquote,td,div')].filter(e => e.checkVisibility() && flat(e.innerText || '').includes(want)).pop();
-          if (!hit) return; hit.scrollIntoView({block: 'center', behavior: 'instant'}); getSelection().selectAllChildren(hit); })(""" + json.dumps(line) + ")")
+    def show(self, line, after=""):
+        """Bring a line of the page into view and select it, so you can see where an answer came from. `after` is the line
+        it follows, for a short one ("23 June 1912") that a page can say in many places."""
+        self.js("""((want, after) => { const flat = s => s.replace(/\\s+/g, ' ').trim(); want = flat(want).slice(0, 60); after = flat(after).slice(0, 60); if (!want) return;
+          const all = [...document.querySelectorAll('p,li,tr,h1,h2,h3,h4,dt,dd,pre,blockquote,td,div')].filter(e => e.checkVisibility());
+          const last = (list, words) => list.filter(e => flat(e.innerText || '').includes(words)).pop();
+          let hit = last(all, want); const from = after && last(all, after);
+          if (from) { const first = all.slice(all.indexOf(from)).find(e => flat(e.innerText || '').includes(want)); if (first) hit = last(all.filter(e => first.contains(e)), want); }
+          if (!hit) return; hit.scrollIntoView({block: 'center', behavior: 'instant'}); getSelection().selectAllChildren(hit); })(""" + json.dumps(line) + "," + json.dumps(after) + ")")
 
     def picture(self, path):
         """Save what the window shows as a PNG."""

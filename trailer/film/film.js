@@ -5,7 +5,7 @@
   var W = 1920, H = 1080, cv = document.getElementById('c'), g = cv.getContext('2d');
   var C = { cobalt: '#3352ff', violet: '#7a3ff2', teal: '#087a6d', pink: '#cf1f68', sky: '#0b6cbd', navy: '#070a1c', ink: '#0d1230', white: '#ffffff' };
   var CELL = ['#12bfa9', '#28a8ff', '#ff2f80', '#8143ff', '#ffc81f'], FONT = '"Samantha Sans"';
-  var NAMES = ['wiki-00', 'wiki-01', 'wiki-02', 'wiki-03', 'py-01', 'py-02', 'draw-fox', 'draw-reef', 'draw-light', 'windows', 'linux', 'mac', 'ios', 'ios-ask', 'jt'], pic = {}, ART = 16;
+  var NAMES = ['wiki-01', 'wiki-02', 'wiki-03', 'py-01', 'py-02', 'draw-fox', 'draw-reef', 'draw-light', 'windows', 'linux', 'mac', 'ios', 'ios-ask', 'jt'], pic = {}, ART = 16;
   var clamp = function (x, a, b) { return Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, x)); };
   var ease = function (x) { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
   var out = function (x) { return 1 - Math.pow(1 - clamp(x), 4); };
@@ -102,12 +102,12 @@
       spoken(["Hi. I'm Samantha,", 'and I live on your computer.'], [.2, .85, 1.1, 1.95, 2.1, 2.2, 2.45, 2.65, 2.9], t, 760, 138);
     }],
     [10, function (t) {   // a real website, by request
-      var see = camera(pic['wiki-00'], [640, 280, 990], [640, 330, 760], ease(t / 5)); say('open wikipedia.org, search for Alan Turing and tell me when he was born', t - .7, 900);
-      if (t > 3.4) pointer([1500, 1160], see(560, 491), (t - 3.4) / 1.3, (t - 4.75) * 4);
+      var see = camera(pic['wiki-01'], [640, 270, 960], [640, 306, 760], ease(t / 4)); say('open wikipedia.org, search for Alan Turing and tell me when he was born', t - .7, 900);
+      if (t > 3.4) pointer([1500, 1160], see(560, 372), (t - 3.4) / 1.3, (t - 4.75) * 4);
     }],
     [4, function (t) {
-      var im = pic['wiki-01'], see = camera(im, [640, 250, 760], [640, 300, 640], ease(t / 2)), typed = clamp((t - .15) / .9), a = see(418, 335), b = see(mix(418, 520, typed), 385);
-      g.save(); g.beginPath(); g.rect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.clip(); camera(pic['wiki-02'], [640, 250, 760], [640, 300, 640], ease(t / 2)); g.restore();
+      var im = pic['wiki-01'], see = camera(im, [640, 306, 760], [640, 326, 640], ease(t / 2)), typed = clamp((t - .15) / .9), a = see(418, 335), b = see(mix(418, 520, typed), 385);
+      g.save(); g.beginPath(); g.rect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.clip(); camera(pic['wiki-02'], [640, 306, 760], [640, 326, 640], ease(t / 2)); g.restore();
       pointer(see(560, 372), see(837, 362), (t - 1.1) / .5, (t - 1.65) * 4);
     }],
     [8, function (t) { camera(pic['wiki-03'], [716, 226, 700], [748, 234, 610], ease((t - .5) / 1.5)); answer('Born 23 June 1912', 'Maida Vale, London, from Wikipedia', t - 2, C.pink); }],
@@ -133,7 +133,7 @@
   ].concat(LANG.map(function (l) {
     return [2, function (t) { fill(l[3]); text(l[0], 110, 190, 60, 'rgba(255,255,255,.8)', 'left', 500); font(150); var w = g.measureText(l[1]).width, s = Math.min(1, 1700 / w); text(l[1], 110, 560, 150 * s, '#fff', 'left'); if (t > .34) { g.save(); g.translate((1 - out((t - .34) / .25)) * 80, 0); text(l[2], 110, 560 + 190 * s + 30, 104, l[3] === C.violet ? '#ffe08a' : l[3] === C.cobalt ? '#ffc81f' : '#ffe3ee', 'left', 500); g.restore(); } }];
   }), [
-    [2, function (t, p) { camera(pic.mac, [pic.mac.width / 2, pic.mac.height * .5, pic.mac.width], [pic.mac.width / 2, pic.mac.height * .5, pic.mac.width * .94], p, pic.mac.width); label('Mac', t, C.cobalt); }],
+    [2, function (t, p) { fill(C.cobalt); var im = pic.mac, w = 1360 + p * 50, h = w * im.height / im.width, x = W / 2 - w / 2, y = H / 2 - h / 2; g.save(); box(x + 16, y + 16, w, h, 26); g.fillStyle = C.ink; g.fill(); box(x, y, w, h, 26); g.clip(); g.drawImage(im, x, y, w, h); g.restore(); label('Mac', t, C.violet); }],
     [2, function (t, p) { fill(C.pink); var im = pic.ios, w = 720 + p * 40, h = w * im.height / im.width; g.save(); box(W / 2 - w / 2 + 14, 74, w, h, 90); g.fillStyle = C.ink; g.fill(); box(W / 2 - w / 2, 60, w, h, 90); g.save(); g.clip(); g.drawImage(im, W / 2 - w / 2, 60, w, h); g.restore(); g.restore(); label('iPhone', t, C.pink); }],
     [2, function (t, p) { camera(pic.windows, [960, 540, 1920], [960, 540, 1800], p, pic.windows.width); label('Windows', t, C.sky); }],
     [2, function (t, p) { camera(pic.linux, [pic.linux.width / 2, pic.linux.height / 2, pic.linux.width], [pic.linux.width / 2, pic.linux.height / 2, pic.linux.width * .94], p, pic.linux.width); label('Linux', t, C.teal); }],

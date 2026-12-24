@@ -22,7 +22,7 @@ import tools_navigate as nav  # noqa: E402
 FOLD = """(()=>{const all=[];(function walk(r){for(const e of r.querySelectorAll('*')){all.push(e);if(e.shadowRoot)walk(e.shadowRoot)}})(document);
  const said=e=>(e.innerText||e.getAttribute('aria-label')||e.title||'').trim(), buttons=all.filter(e=>/^(BUTTON|A)$/.test(e.tagName)||e.getAttribute('role')==='button'||/toggle|close|minimi/i.test(e.className||'')).filter(e=>e.checkVisibility());
  const b=buttons.find(e=>/^(dismiss|maybe later)/i.test(said(e)))||buttons.find(e=>/^(minimi[sz]e|close|collapse)/i.test(said(e)));
- if(b){b.click();return said(b)} const e=document.elementFromPoint(1235,101); if(/wikipedia/.test(location.host)&&e&&innerWidth-300<e.getBoundingClientRect().left+60){e.click();return 'arrow'} return ''})()"""
+ const x=buttons.find(e=>/banner-(close|toggle)/.test(e.className||'')); if(x||b){(x||b).click();return said(x||b)||'closed'} return ''})()"""
 
 
 def main(out, name, ask):
@@ -65,7 +65,10 @@ def main(out, name, ask):
         """Open, fold a banner, picture."""
         said = old["goto"](b, url)
         time.sleep(2.2)
-        print("folded:", b.js(FOLD))
+        for _ in range(3):  # some fold to a bar first, and that has its own close button
+            if not b.js(FOLD):
+                break
+            time.sleep(.8)
         time.sleep(.9)
         snap(b, "page", None, url)
         return said
@@ -73,7 +76,9 @@ def main(out, name, ask):
     kind.__init__, kind.click, kind.fill, kind.goto = start, click, fill, goto
     said = nav.route(ask, log=print, confirm=lambda *_: True)
     b = nav._live["hands"].b
-    b.js(FOLD)
+    if b.js(FOLD):
+        time.sleep(.8)
+        b.js(FOLD)
     time.sleep(.5)
     snap(b, "end", None, said)
     b.quit()

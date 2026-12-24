@@ -279,7 +279,7 @@ class Web:
             if got:
                 said = got.splitlines()  # a "when" or "which version" is answered by the line with the number, not the heading over it
                 number = re.search(r"\b(?:when|version|latest|newest|price|cost|how (?:many|much|long|old|far|big))\b", question, _I)
-                self.b.show(next((l for l in said if number and re.search(r"\d", l)), said[0]))
+                self.b.show(next((l for l in said if number and re.search(r"\d", l)), said[0]), said[0])
                 return got, title, url
             want, best = _stems(question), []
             for e in self.b.elements():
