@@ -88,6 +88,22 @@ func saveChat(_ lines: [String], to file: URL) {
     if let data = try? JSONEncoder().encode(lines) { try? data.write(to: file, options: .atomic) }
 }
 
+/// A chat as one reply: each thing you asked with the first line of her answer, the last 12 of them. Nil when nothing was asked.
+/// Made here, with no model, so nothing leaves the Mac. An answer that failed is left out.
+func compacted(_ lines: [String]) -> String? {
+    func short(_ s: String, _ n: Int) -> String { s.count > n ? s.prefix(n).trimmingCharacters(in: .whitespaces) + "…" : s }
+    var pairs: [(ask: String, answer: String)] = []
+    for line in lines {
+        if line.hasPrefix("You: ") { pairs.append((short(String(line.dropFirst(5)).replacingOccurrences(of: "\n", with: " "), 60), "")) }
+        else if line.hasPrefix("Samantha: "), !pairs.isEmpty, pairs[pairs.count - 1].answer.isEmpty {
+            pairs[pairs.count - 1].answer = short(String(line.dropFirst(10)).split(separator: "\n").first.map(String.init) ?? "", 90)
+        }
+    }
+    let kept = pairs.filter { !$0.answer.isEmpty && !$0.answer.hasPrefix("Not loading") && !$0.answer.hasPrefix("I couldn't find") }.suffix(12)
+    guard !pairs.isEmpty else { return nil }
+    return "Samantha: Compacted. The full chat is in the sidebar." + (kept.isEmpty ? "" : "\n\n" + kept.map { "- **\($0.ask)** \($0.answer)" }.joined(separator: "\n"))
+}
+
 /// The lines saved at `file`, or none.
 func dayKey(_ date: Date) -> String {
     let d = Calendar.current.dateComponents([.year, .month, .day], from: date)
@@ -229,7 +245,10 @@ final class Samantha: ObservableObject {
 
     func send(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !busy, pending == nil, let stdin else { return }
+        guard !text.isEmpty, !busy, pending == nil else { return }
+        if text.lowercased() == "/clear" { newChat(); return }
+        if text.lowercased() == "/compact" { compact(); return }
+        guard let stdin else { return }
         transcript.append("You: \(text)")
         busy = true
         stdin.write(askLine(text).data(using: .utf8)!)
@@ -266,6 +285,14 @@ final class Samantha: ObservableObject {
         keep()
         transcript = []; openFile = nil
         try? FileManager.default.removeItem(at: chatDir.appendingPathComponent("chat.json"))
+    }
+
+    /// /compact: the whole chat is kept in the sidebar, and the window goes on with one short list of what was said.
+    func compact() {
+        guard !busy, let short = compacted(transcript) else { return }
+        keep()
+        transcript = [short]; openFile = nil
+        saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))
     }
 
     /// A past chat back on screen, ready to go on with.
@@ -761,6 +788,7 @@ func runSelfCheck() -> Never {
     precondition(highlightSelfTest(), "code colors (gui/Highlight.swift) failed its self-test")
     precondition(Typeface.available, "Samantha Sans did not load: the fonts are missing from the app's Resources/Fonts")
     precondition(parseLine("{\"answer\": \"hi\"}") == .answer("hi"))
+    precondition(compacted([]) == nil && compacted(["You: 5 plus 5", "Samantha: 10\nmore"])!.hasSuffix("- **5 plus 5** 10"))
     precondition(parseLine("{\"working\": \"open_app(chrome)\"}") == .working("open_app(chrome)"))
     if case .confirm(let name, let args, let note)? = parseLine("{\"confirm\": {\"name\": \"new_note\", \"args\": [\"buy milk\"]}}") {
         precondition(name == "new_note" && args == ["buy milk"] && note.isEmpty)
