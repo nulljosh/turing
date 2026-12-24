@@ -1,0 +1,36 @@
+# Her image tools and her six painting styles through the real ImageMagick, on a Mac: eval/smoke_images.py measures what comes
+# out, and "paintings" holds one sheet of the six to look at. Our own Macs have no ImageMagick.
+name: painting
+on:
+  push:
+    branches: [main]
+    paths: ["app/tools_image.py", "app/tools_logo.py", "eval/smoke_images.py", ".github/workflows/painting.yml"]
+  pull_request:
+    paths: ["app/tools_image.py", "app/tools_logo.py", "eval/smoke_images.py", ".github/workflows/painting.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: painting-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  paint:
+    runs-on: macos-15-intel   # Apple silicon ones can queue for an hour
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: ImageMagick, ready built   # Homebrew has no ready builds for Intel Macs any more: from source it ran past 20 minutes
+        run: |
+          curl -fsSL https://micro.mamba.pm/api/micromamba/osx-64/latest | tar -xj -C "$RUNNER_TEMP" bin/micromamba
+          "$RUNNER_TEMP/bin/micromamba" create -y -q -r "$RUNNER_TEMP/mm" -n im -c conda-forge imagemagick
+          mkdir -p "$RUNNER_TEMP/only" && ln -s "$RUNNER_TEMP/mm/envs/im/bin/magick" "$RUNNER_TEMP/only/magick"   # magick alone, not its python
+          echo "$RUNNER_TEMP/only" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/only/magick" -version | head -1
+      - run: SAMANTHA_OUT="$RUNNER_TEMP/out" python3 eval/smoke_images.py
+      - run: magick montage -font /System/Library/Fonts/Helvetica.ttc "$RUNNER_TEMP"/out/samantha-painting*.png -resize x700 -tile 3x2 -geometry +8+8 paintings.jpg
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paintings
+          path: paintings.jpg
