@@ -25,6 +25,7 @@ BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
 PRACTICE_MIN = float(os.environ.get("PRACTICE_MIN", "90"))
 TASKS = int(os.environ.get("TASKS", "5000"))  # more than the clock allows; a round stops at PRACTICE_MIN
+SHELL_TASKS = int(os.environ.get("SHELL_TASKS", "900"))  # terminal jobs among them, training/shell_practice.py
 TRIES = int(os.environ.get("TRIES", "4"))
 TEST_MIN = float(os.environ.get("TEST_MIN", "50"))  # testing may run this long after the answering stops, then the rest go untested
 TEST_UNTIL = [float("inf")]
@@ -72,7 +73,7 @@ def tested(task, reply, finished):
         return None  # compilers are slow: an untested answer is left out, never counted as wrong
     try:
         reply.encode()  # a character cut in half cannot be written to a file, or learned from
-        return bool(finished and right(task, block(reply)))  # noqa: F821, training/practice.py
+        return bool(finished and (shell_right(task, reply) if task["kind"] == "shell" else right(task, block(reply))))  # noqa: F821, training/practice.py
     except Exception as e:  # noqa: BLE001, seen 2026-12-18: one bad character threw away 75 minutes of answers
         print(f"answer not tested: {type(e).__name__}: {str(e)[:120]}", flush=True)
         return False
@@ -141,7 +142,8 @@ def main():
     print(f"vLLM in after {(time.time() - began) / 60:.1f} min, {gpus} GPUs", flush=True)
     langs = lang_install(list(LANG_WEIGHTS))  # noqa: F821, training/lang_rows.py: only what builds here is practised
     print(f"PRACTICE self languages {len(langs)}: {' '.join(langs)}, ready after {(time.time() - began) / 60:.1f} min", flush=True)
-    tasks = load_tasks(SEED, TASKS, langs=langs)  # noqa: F821, training/practice.py
+    tasks = load_tasks(SEED, TASKS, langs=langs) + shell_tasks(CODE_SYSTEM, HANDS, SEED, SHELL_TASKS)  # noqa: F821, training/practice.py and shell_practice.py
+    random.Random(SEED).shuffle(tasks)
     from huggingface_hub import snapshot_download
     snapshot_download(BASE)
     print(f"tasks and model in after {(time.time() - began) / 60:.1f} min", flush=True)

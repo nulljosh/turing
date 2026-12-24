@@ -5,7 +5,7 @@
 """Films her coding terminal: a real `samantha code` session, then the program she wrote, running. Nothing is drawn by hand.
 
 A pseudo-terminal keeps every byte and when it came. The film is those bytes drawn again: half blocks as exact pixels,
-letters in Menlo, on the site's navy. The session is shown fast, with her thinking time cut; the program plays at the
+letters in Menlo, on the site's black. The session is shown fast, with her thinking time cut; the program plays at the
 speed it ran. web/reel/code holds the clips, the hero loop opens with them (render.py --code) and docs/BUILT.md says
 what was asked and how long each took.
 
@@ -30,8 +30,8 @@ import time
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COLS, ROWS = 160, 45          # the terminal she works in: 160 by 90 pixels in half blocks
 W, H, FPS = 1280, 720, 30     # the film, the same as the hero loop
-BG, FG = (0, 26, 53), (226, 236, 246)
-BASE = [(0, 26, 53), (244, 122, 106), (104, 220, 130), (248, 208, 60), (86, 163, 232), (200, 120, 200), (104, 220, 210), (226, 236, 246)]
+BG, FG = (0, 0, 0), (236, 236, 240)
+BASE = [(0, 0, 0), (244, 122, 106), (104, 220, 130), (248, 208, 60), (86, 163, 232), (200, 120, 200), (104, 220, 210), (226, 236, 246)]
 TOKEN = re.compile(r"\x1b\[([0-9;?]*)([A-Za-z])|\x1b\][^\x07]*\x07|\x1b.|([^\x1b\r\n\b\t]+)|(.)", re.S)
 WAIT = re.compile(r"\r[^\r\n]{0,40}?(?:ultra)?thinking[^\r\n]{0,24}?\d+s[^\r\n]{0,6}|\r\x1b\[K")
 PLAIN = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\r")

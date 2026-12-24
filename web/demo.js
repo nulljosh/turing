@@ -942,7 +942,9 @@
     [/mountain.*\bin c\b|\bin c\b.*mountain/i, '2-c', 'Sunrise flight, in C', 'A flight over mountains at sunrise, in one file of C. Two requests, six and a half minutes.'],
     [/dungeon.*\bawk\b|\bawk\b.*dungeon/i, '3-awk', 'A dungeon, in awk', 'A dungeon to walk through, in awk, a tool made for text files. Two requests, five and a half minutes.'],
     [/\bglim\b|(invent|make up|your own) .*language/i, '4-glim', 'Glim, a new language', 'A language called Glim, its compiler in Rust, and this ray tracer written in Glim. Two requests, eleven minutes.'],
-    [/nand/i, '5-nand', 'A computer from NAND gates', 'A small computer made of 2,734 NAND gates. Its own program paints the picture on the left. Four requests, thirteen minutes.']
+    [/nand/i, '5-nand', 'A computer from NAND gates', 'A small computer made of 2,734 NAND gates. Its own program paints the picture on the left. Four requests, thirteen minutes.'],
+    [/rubik/i, '6-cube', 'A cube, in JavaScript', "A Rubik's cube that mixes itself up and turns itself back, in JavaScript. Four requests, twelve and a half minutes."],
+    [/storm|lighthouse.*\bswift\b|\bswift\b.*lighthouse/i, '7-storm', 'A storm, in Swift', 'A lighthouse in a storm, written in Swift. Five requests, six minutes.']
   ];
 
   // what the box offers as you type, the things that show most first. Nothing here moves the visitor's page

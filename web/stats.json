@@ -40,16 +40,20 @@
         "documented": 24
       },
       "app/code_cli.py": {
-        "total": 32,
-        "documented": 32
+        "total": 33,
+        "documented": 33
       },
       "app/code_cloud.py": {
         "total": 12,
         "documented": 12
       },
-      "app/code_reply.py": {
+      "app/code_pipes.py": {
         "total": 13,
         "documented": 13
+      },
+      "app/code_reply.py": {
+        "total": 17,
+        "documented": 17
       },
       "app/code_trace.py": {
         "total": 2,
@@ -472,8 +476,8 @@
         "documented": 14
       },
       "eval/laws.py": {
-        "total": 9,
-        "documented": 9
+        "total": 10,
+        "documented": 10
       },
       "eval/math_head.py": {
         "total": 5,
@@ -602,6 +606,10 @@
       "tests/test_code_cli.py": {
         "total": 5,
         "documented": 5
+      },
+      "tests/test_code_pipes.py": {
+        "total": 9,
+        "documented": 9
       },
       "tests/test_coder.py": {
         "total": 52,
@@ -954,6 +962,10 @@
       "training/self_rows.py": {
         "total": 8,
         "documented": 8
+      },
+      "training/shell_practice.py": {
+        "total": 20,
+        "documented": 20
       },
       "training/shell_rows.py": {
         "total": 6,

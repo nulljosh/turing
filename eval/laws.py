@@ -277,6 +277,7 @@ def broken():
     # Law 15: .editorconfig holds: source ends with a newline, no trailing spaces, no tab indents in Python.
     out += [f"law 15: {p} {why}" for p, why in style_breaks()]
     out += navigate_breaks()
+    out += shell_breaks()
     return out
 
 
@@ -347,6 +348,25 @@ def tools_util_reveal():
     """reveal_in_finder, which lives in tools_util."""
     import tools_util
     return tools_util.reveal_in_finder
+
+
+def shell_breaks():
+    """Law 17, read and driven: no file hands a line to a shell, and a proposed pipe is joined by app/code_pipes.py, which
+    refuses what a shell would fill in before any of it runs."""
+    import code_cli
+    out = []
+    to_shell = re.compile(r"""shell\s*=\s*True|\bos\.(?:system|popen)\(|\[\s*["'](?:/bin/)?(?:ba|z|da|k)?sh["']\s*,\s*["']-\w*c["']""")
+    for path in sorted(glob.glob(os.path.join(REPO, "app", "*.py")) + glob.glob(os.path.join(REPO, "scripts", "*.py")) + glob.glob(os.path.join(REPO, "training", "**", "*.py"), recursive=True)):
+        with open(path) as f:
+            out += [f"law 17: {os.path.relpath(path, REPO)}:{n} hands a line to a shell" for n, line in enumerate(f, 1) if to_shell.search(line)]
+    with tempfile.TemporaryDirectory() as d:
+        kept = os.path.join(d, "a.txt")
+        for line, stays in (("rm a.txt | cat $(ls)", True), ("sh -c 'rm a.txt; echo $HOME'", True), ("cat a.txt | wc -l && rm a.txt", False)):
+            open(kept, "w").close()
+            subprocess.run(code_cli.argv_of(line, d), cwd=d, capture_output=True)
+            if os.path.exists(kept) != stays:
+                out.append(f"law 17: {line!r} {'ran in part' if stays else 'did not run'}")
+    return out
 
 
 def navigate_breaks():

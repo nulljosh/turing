@@ -1,6 +1,6 @@
 # Built in samantha code
 
-The film at the top of the site opens with five programs running in a terminal. This page says exactly how each one was made, so you can check it.
+The film at the top of the site opens with seven programs running in a terminal. This page says exactly how each one was made, so you can check it.
 
 - **Who wrote them.** `samantha code`, her coding terminal, with GLM 5.3, a big hosted model on Cloudflare, doing the writing. Her own small coder did not write these. It trains next.
 - **How.** Each request below was typed into `samantha code`, word for word as shown, each program in a folder of its own. She wrote the files, ran the compiler, read the errors and fixed them herself. The recorder pressed yes to every change and every command she asked for.
@@ -81,3 +81,51 @@ Request 3:
 Request 4:
 
 > The machine runs and the gate panel on the right looks great. Two things to fix. First, the picture on the left is almost solid red: whatever the program stores, nearly every pixel maps to the same colour. Check what value the CPU really writes for each pixel (it should be (x xor y) plus the frame number, kept to 8 bits) and that the palette turns those 256 values into a full smooth rainbow, so the picture shows the classic xor quilt of squares in many colours, shifting each time the CPU finishes a pass. Second, a few rows of the frame come out broken, with bits of colour escape codes printed as text in the middle of both panels: make sure every row of the frame is built from exactly 160 cells, each with a complete colour escape, and that nothing else is printed while it draws. Also draw the gates as blocks 2 pixels wide so the panel fills its whole 70 by 90 area if the gates would otherwise leave the bottom empty. Rebuild with rustc -O, run it with the argument 1 to check, and fix any errors.
+
+## A Rubik's cube that solves itself, in JavaScript
+
+4 requests, 738 seconds. Recording: `web/reel/code/6-cube.mp4`. Code: [`cube.js`](../web/built/cube.js). To run it: `node cube.js 12`
+
+It took four goes. The first version drew a black screen, the second a small dim cube drawn twice, and the third one was inside out. "Solves itself" means it takes its own twelve scrambling turns back in reverse. It does not work out a solution to a cube it has never seen.
+
+Request 1:
+
+> Show me a Rubik's cube that scrambles itself and then solves itself, in JavaScript for node, in cube.js. A real 3x3x3 cube in 3D: 26 small cubies with black plastic bodies and rounded-looking stickers in the six classic colours, lit from above so faces shade differently, turning slowly in space on a plain black background with a soft reflection under it on a dark floor. Keep the real state of the cube: do 12 random face turns quickly, each one animated as a layer that visibly rotates, pause for half a second, then undo them in reverse order as the solve, a little slower, and end on the solved cube spinning proudly. It draws in a 160x45 terminal with 24-bit colour using half blocks, so the picture is 160 by 90 pixels, and the cube should fill about 75 of the 90 rows. Fill every pixel, use a depth buffer, write each frame as one string from the top-left corner, about 20 frames a second, hide the cursor, and stop by itself after 12 seconds (or after the number of seconds given as its first argument), showing the cursor again. One file, no packages. Run it with the argument 1 to check it, and fix any errors.
+
+Request 2:
+
+> When I run node cube.js 12 the whole picture stays solid black: no cube, no floor. It also writes about 950,000 times in 39 seconds instead of about 20 clean frames a second, and it does not stop at 12 seconds. Find out why and fix all three. Check it properly this time: run it for 1 second with its output sent to a file, count the frames and count how many different colours are in the last frame (it should be far more than 20), and make sure a run of 1 second really ends after 1 second. Keep it simple and fast: draw each of the 26 cubies as at most 6 flat-shaded quads filled into one 160 by 90 pixel array with a depth buffer, with black borders and coloured stickers, the cube about 75 pixels tall in the middle, and redraw with one process.stdout.write per frame on a 50 ms timer.
+
+Request 3:
+
+> It runs and the turns look right. Now the picture. On the screen I see two small cubes side by side in the top half and nothing below. The terminal is 160 cells wide and 45 tall, one cell is one pixel wide and two pixels tall, so each frame must be exactly 45 rows of exactly 160 cells, and cell (column x, row r) shows pixel (x, 2r) as the foreground of an upper half block and pixel (x, 2r+1) as the background. There must be one cube, 75 pixels tall, in the middle of the 160 by 90 pixels. Three more things: the colours are far too dark, so use bright classic stickers (white 245,245,245, yellow 255,213,0, red 200,20,30, orange 255,110,0, green 0,160,70, blue 0,80,200) with the top face at full brightness, the front at 85 percent and the side at 65 percent. The faces are speckled with black dots, so make each cubie face a black quad with a smaller coloured quad lifted slightly above it, and fill triangles with no gaps on shared edges. And let the solve finish: the 12 turns to scramble take 4 seconds, a half second pause, the 12 turns back take 5 seconds, and the solved cube turns for the rest. Check by writing one frame to a file and counting its rows and the cells in each row, then delete the test files.
+
+Request 4:
+
+> Much better: one big bright cube. Two things are still wrong. First, it is inside out: I see the three far walls from the inside, like looking into an open box, so the depth test keeps the farthest pixel instead of the nearest. Keep the nearest, and skip faces that point away from the camera, so the near corner bulges towards me. That should also end the torn triangles on some stickers. Second, after the 12 turns back the cube is not solved: at 10.5 seconds the faces are still mixed. The turns back must be the same 12 turns in reverse order, each the other way, applied to the cube as it is after the scramble, and each quarter turn must land exactly on a quarter turn before the next one starts. Check it in code: after the last turn back every one of the six faces has one colour. Print nothing extra, and delete out.bin and test.js when you are done.
+
+## A lighthouse in a storm, in Swift
+
+5 requests, 357 seconds. Recording: `web/reel/code/7-storm.mp4`. Code: [`storm.swift`](../web/built/storm.swift). To run it: `swiftc -O storm.swift -o storm && ./storm 12`
+
+Asked for all at once, it failed: ten minutes of thinking and nothing written. So it was asked for again in steps. The first two requests here are for Rust, which was our mistake: the Mac she was working on has no Rust compiler, so she wrote the file and could not build it. The third moves it to Swift.
+
+Request 1:
+
+> A lighthouse at night, in Rust, one step at a time. Step one, in storm.rs, short and plain: a 160 by 90 pixel picture drawn in a 160x45 terminal with 24-bit colour using half blocks. A dark blue night sky, a tall white lighthouse with two dark bands on black rocks in the right third, and four rows of rolling sea in deep blue-green made from sums of sine waves with pale foam on the crests. The lamp's pale-yellow beam sweeps round, fades with distance and brightens the sky, the lighthouse edge and the wave tops it crosses. Write each frame as one string from the top-left corner, 20 frames a second, hide the cursor, and stop after 12 seconds or the number of seconds given as the first argument. Standard library only. Build it with rustc -O storm.rs -o storm, run it with the argument 1 to check it, and fix any errors.
+
+Request 2:
+
+> Step two, the storm, by small edits to the same file: slanting rain that is brighter inside the beam, low clouds racing past, a branching lightning bolt every two seconds that lights the whole scene for four frames, tall white spray where the waves hit the rocks, and a small fishing boat with one warm lit window riding the waves on the left, tilting with the water. Build it with rustc -O storm.rs -o storm, run it with the argument 1 to check it, and fix any errors.
+
+Request 3:
+
+> There is no Rust on this machine and we will not install it. Swift is here. Write the same storm in storm.swift, one file, only Foundation: the 160 by 90 pixel picture in a 160x45 terminal with half blocks and 24-bit colour, exactly 45 rows of exactly 160 cells in every frame, written as one string from the top-left corner, 20 frames a second, stopping after 12 seconds or the number of seconds given as the first argument. Keep everything from storm.rs: the tall white lighthouse with two dark bands on black rocks in the right third, the sweeping pale-yellow beam that brightens what it crosses, rolling deep blue-green sea with foam, slanting rain, racing clouds, the lightning every two seconds, spray on the rocks, and the small boat with one warm lit window tilting on the waves at the left. Keep the pixels in one flat array of bytes so it is fast. Build it with swiftc -O storm.swift -o storm, run it with the argument 1 to check it, and fix any errors. Stay inside this folder. When it works, delete storm.rs.
+
+Request 4:
+
+> It runs, and the lighthouse, rain and beam look great. The sea is wrong: I see tall vertical bars of dark and pale green from the horizon to the bottom, not waves. Make it look like rolling water seen from the side: four rows of swell, one behind the other, from the horizon at pixel row 58 down to the bottom. Each row is a wavy horizontal line, y = its own base height plus a sum of two or three sine waves in x and time, filled below with one deep blue-green, darker at the back and lighter at the front, and each nearer row covers the one behind it and moves faster with taller waves. Only a thin crest of pale foam, one or two pixels, follows the top of each wave where it is steep or high. Also: the boat is too dark, so give it a red hull 16 pixels wide, a white cabin with one bright warm window that glows on the water, and let it ride the second row from the front and tilt with it. The clouds start with a hard straight edge at row 11: let them fill the sky to the top. I cannot see the lightning: every two seconds draw a bright white branching bolt from the clouds to the sea on the left, for four frames, and light the clouds, sea and rocks with it. Make it 12 real seconds at 20 frames a second. Build it with swiftc -O storm.swift -o storm, run it with the argument 1 to check, and fix any errors. Stay inside this folder.
+
+Request 5:
+
+> The sea is beautiful now. Three small things. The boat sometimes stands almost on its end: never tilt it more than 12 degrees either way, smooth the tilt over time, and make the cabin window bright warm yellow so I can see it. The lightning is hard to notice: make the bolt two pixels wide and pure white, and brighten the whole sky while it shows. And it takes 16 seconds instead of 12: use the clock, stop when 12 real seconds have passed, and only sleep for what is left of each frame. Build it with swiftc -O storm.swift -o storm, run it with the argument 1 to check, and fix any errors. Stay inside this folder.

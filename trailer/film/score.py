@@ -15,13 +15,13 @@ import wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RATE, BEAT, BEATS, TAU = 48000, .5, 110, 2 * np.pi
+RATE, BEAT, BEATS, TAU = 48000, .5, 130, 2 * np.pi
 N = int((BEATS * BEAT + 1.5) * RATE)
 rng = np.random.default_rng(1936)
 bus = {k: np.zeros((N, 2)) for k in ("drum", "bass", "pluck", "pad", "voice")}
 CHORDS = (("D3", "F#3", "A3", "E4"), ("B2", "D3", "F#3", "A3"), ("G2", "B2", "D3", "F#3"), ("A2", "D3", "E3", "B3"))
 NAMES = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
-VOICE = (("a", 12.4), ("b", 20.6), ("c", 60.4), ("d", 98.3))  # which line, and the beat it starts on
+VOICE = (("a", 12.4), ("b", 20.6), ("c", 60.4), ("d", 118.3))  # which line, and the beat it starts on
 
 
 def hz(note, up=0):
@@ -104,8 +104,8 @@ def compose():
         for h in (0, .5):
             pluck(b + h, CHORDS[(b // 4) % 4][line[int(b * 2 + h * 2) % 8]], .22 + b * .012, (b % 3 - 1) * .4, 1)
     rise(4, 4)
-    for bar in range(2, 25):
-        b, chord, quiet = bar * 4, CHORDS[bar % 4], bar in (3, 4, 24)
+    for bar in range(2, 30):
+        b, chord, quiet = bar * 4, CHORDS[bar % 4], bar in (3, 4, 29)
         pad(b, chord, 4, .045 if quiet else .055)
         bass(b, chord[0], 1.5)
         if not quiet:
@@ -119,23 +119,26 @@ def compose():
             if not quiet:
                 hat(b + q + .5, .12)
                 hat(b + q + .75, .05)
-        if bar not in (3, 24):
+        if bar not in (3, 29):
             for h in range(8):
                 if not quiet or h % 2 == 0:
                     pluck(b + h / 2, chord[line[h]], .13 if quiet else .19, (-1) ** h * .45, 1 + (h == 5))
     rise(73, 3, .1)
     for h in range(6):  # one hit for each language
         pluck(76 + h * 2, ("D4", "F#4", "A4", "B4", "A4", "D5")[h], .34, 0, 1)
-    rise(94, 4, .1)
-    for b, note in ((100, "A3"), (101, "D4"), (102, "E4"), (103, "F#4")):
+    rise(85, 3, .1)
+    for h in range(7):  # and one for each program she built
+        pluck(92 + h * 2, ("D4", "E4", "F#4", "A4", "B4", "D5", "F#5")[h], .34, 0, 1)
+    rise(114, 4, .1)
+    for b, note in ((120, "A3"), (121, "D4"), (122, "E4"), (123, "F#4")):
         pluck(b, note, .26, 0, 1)
-    rise(102, 3, .13)
-    kick(105, 1)
-    clap(105, .4)
-    pad(105, ("D3", "A3", "D4", "F#4"), 6, .075)
-    bass(105, "D3", 5, .5)
+    rise(122, 3, .13)
+    kick(125, 1)
+    clap(125, .4)
+    pad(125, ("D3", "A3", "D4", "F#4"), 6, .075)
+    bass(125, "D3", 5, .5)
     for k, note in enumerate(("D4", "F#4", "A4", "D5", "F#5", "A5")):
-        pluck(105 + k * .25, note, .26, (k - 2.5) * .25, 1)
+        pluck(125 + k * .25, note, .26, (k - 2.5) * .25, 1)
 
 
 def voices():

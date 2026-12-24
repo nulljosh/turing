@@ -40,7 +40,7 @@ Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-tal
 ## Colours (2026-12-24)
 
 Black and white since v10.27.2, colour only in her tape and icon: tokens in `web/landing.css` and `brand/tokens.css`, same values in the iPhone, Mac and Android code.
-Still in the old colours: the trailer, `docs/trailer.gif`, the icon and the book. Render the trailer again in the new ones, then cut the gif from it.
+The trailer, its gif and the demo are black and white since 2026-12-24. Still in the old colours: the icon and the book.
 
 ## Running now (2026-12-24)
 
@@ -52,19 +52,19 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 
 ## Next, in order
 
-1. **Judge round 7.** Run code.yml with `adapter=kaggle version=7` and the Qwen3-4B Q4_K_M base, sets `basic`, `js` and `programs`. (The session of Dec 18 does this by itself if it is still open.) It ships only if it wins and loses nothing:
+1. **The picker round with the Mac apps** (1,226 new rows, `training/mac_app_rows.py`). It starts by itself, or with `gh workflow run train.yml --ref main -f track=picker -f again=true`. A refusal now prints Kaggle's own words. Score `eval/heldout_macapps.jsonl` by itself: it is never part of the fixed 500 row hard set.
+2. **Rounds 7, 8 and 9 are judged: none ships.** HumanEval+ 75.6, 75.6 and 76.8 against a bar of 77 (untrained 77.4). Rounds 8 and 9 learned from the same practice rows as round 7, so they repeated its score. The bars for the next round are the same:
 
-   | Meter | Untrained | Round 6 | Round 7 needs |
+   | Meter | Untrained | Round 6 | The next round needs |
    | --- | --- | --- | --- |
    | Python, HumanEval+ and MBPP+ | 370 of 542 | 386 | 370 or more, HumanEval+ 77% or more |
    | JavaScript, `set=js` | 409 of 558 | 391 | 409 or more |
    | App bench, `set=basic` | 28 of 33 runs | 25 | 28 or more |
    | Whole programs, `set=programs` | 46 of 149 | 47 | 46 or more |
 
-   **If it passes:** read the sealed set once for it (`set=coder40`), then put her coder in the Mac download: `gh run download <its code.yml run> -n lora-gguf -D <dir>`, copy `lora.gguf` to `models/samantha-coder-lora.gguf`, `./gui/package.sh`, upload to the `mac-app` release. That is 11.0 bar 1 and a minor release; 11.0 itself waits for bar 2. **If it does not:** write down which meter it lost and go on to step 3.
-2. **Merge draft PR 151** (branch `run-shell-line`) after round 7 is judged, so both are measured on the same harness, and only if `set=basic` on the branch does not lose to 28 of 33 runs. It holds: 28 runs passed with one still to come (code.yml run 50452568484, 2026-12-18). It teaches `samantha code` to work on files: folders, secrets and missing files told apart, pipes run on the same yes, a delete skipped after a failed step, and about 800 terminal jobs for practice.
-3. **Round 8.** `gh workflow run train.yml --ref main -f track=practice -f again=true`, about 75 minutes, now with the terminal jobs. Then `-f track=coder -f again=true`, about 4 to 5 hours. Change one thing a round, so a score has one cause.
-4. **Read tools round 4** against 12.0 bars 1 and 2: When2Call 75% (round 3: 65.0), BFCL 65% (its first reading), and shell commands no worse than the untrained 17.3%. The shell filter is read in `nl2sh`, the new when-to-call rows in `when2call`. If shell still loses, train a round without NL2SH.
+   A round that passes: read the sealed set once for it (`set=coder40`), then put her coder in the Mac download: `gh run download <its code.yml run> -n lora-gguf -D <dir>`, copy `lora.gguf` to `models/samantha-coder-lora.gguf`, `./gui/package.sh`, upload to the `mac-app` release.
+3. **Round 10, with fresh practice.** `gh workflow run train.yml --ref main -f track=practice -f again=true`, about 75 minutes, now with the terminal jobs. Then `-f track=coder -f again=true`, about 4 to 5 hours. Change one thing a round, so a score has one cause.
+4. **The tools model** against 12.0 bars 1 and 2: When2Call 75% (round 4: 72.2, round 5: 66.8), BFCL 65% and 5 points over the untrained model (round 5: 88.3, but untrained is 89.7, so not met), and shell commands no worse than the untrained 17.3% (round 5: 19.0). The shell filter is read in `nl2sh`, the new when-to-call rows in `when2call`. If shell still loses, train a round without NL2SH.
 5. **Write the sealed 30 terminal tasks** for 12.0 bar 3, blind: by a writer who has seen neither her transcripts nor `eval/terminal_tasks.py`.
 6. **While training runs:** the small list at the end of this file.
 
@@ -75,7 +75,7 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 - **Round 6, her own passing answers:** 386 of 542, the first round to win (33 tasks won, 17 lost, p = 0.03). It lost JavaScript, 409 to 391, because every row was Python, so it did not ship.
 - **Round 7, practice first:** 2,304 whole programs, classes, functions and JavaScript problems; 718 rows of her own right answers and 1,500 bugs planted in them. A plan first lifted contest problems from 59% to 68% solved at least once.
 - **Whole programs are her weak spot:** 46 of 149. On 27 of 43 contest misses she thinks in code comments until her 2,048 tokens are gone.
-- **The terminal, untrained:** 2 of 10 jobs, 8 of 30 runs. With the harness fixes of PR 151, 12 of 30 runs (run 50452566010): deleting, renaming and packing files pass sometimes where they never did. Changing a port, making a repo and writing a build script still never pass. That skill has to come from round 8's practice.
+- **The terminal, untrained:** 2 of 10 jobs, 8 of 30 runs. With the harness fixes of PR 151, 12 of 30 runs (run 50452566010): deleting, renaming and packing files pass sometimes where they never did. Changing a port, making a repo and writing a build script still never pass. That skill has to come from the next practice round. Since Dec 23 pipes are joined by `app/code_pipes.py`, never a shell (law 17), in use and in practice.
 - **The app bench and the harder tier are near their ceiling.** They catch damage; they cannot show a gain. Judge a gain on the 542, paired, task by task (artifact `kaggle-evals`).
 
 ## What is known about her tools model
