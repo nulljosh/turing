@@ -1,4 +1,4 @@
-"""What is going on out there: the headlines from BBC News' own public feeds, and the forecast. Read when you ask, never on a timer.
+"""What is going on out there: the headlines from BBC News' own public feeds, the forecast, and money rates. Read when you ask, never on a timer.
 
     what's happening in the news
     technology headlines
@@ -11,6 +11,7 @@ import json
 import re
 import urllib.parse
 import urllib.request
+from datetime import date
 
 SHOWN = 8
 FEED = "https://feeds.bbci.co.uk/news/{}rss.xml"
@@ -56,6 +57,21 @@ def headlines(section):
     if not titles:
         return "The news came back empty just now. Try again in a minute."
     return "From BBC News:\n" + "\n".join(f"- {t}" for t in titles[:SHOWN])
+
+
+def money(amount, old, new):
+    """An amount in another currency, at the latest daily rate from Frankfurter (European Central Bank figures).
+    Only the two currency codes are sent, never the amount."""
+    rate, day = 1.0, ""
+    if old != new:
+        req = urllib.request.Request(f"https://api.frankfurter.dev/v1/latest?base={old}&symbols={new}", headers={"user-agent": "turing-ask/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=8) as r:
+                got = json.load(r)
+            rate, day = float(got["rates"][new]), f" at the rate for {date.fromisoformat(got['date'])}"
+        except (OSError, ValueError, KeyError, TypeError):
+            return "I couldn't reach the money rates just now. Try again in a minute."
+    return f"{amount:,.2f} {old} is {amount * rate:,.2f} {new}{day}."
 
 
 def _day(name, d, unit):

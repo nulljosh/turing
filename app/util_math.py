@@ -1,4 +1,4 @@
-"""Samantha's pure utility tools: math, unit conversion, chance and text. No app, no network, no side effects.
+"""Samantha's pure utility tools: math, unit conversion, chance and text. No app, no side effects, and no network except for money rates.
 Split out of tools_util.py, which re-exports every name here, so callers and the ROUTES table are unchanged."""
 import ast
 import base64
@@ -89,6 +89,8 @@ _UNIT_ALIASES = {
     "hr": "h", "hrs": "h", "days": "day", "weeks": "week",
     "celsius": "c", "centigrade": "c", "fahrenheit": "f", "kelvin": "k", "°c": "c", "°f": "f"}
 _TEMPS = ("c", "f", "k")
+_MONEY = set("aud brl cad chf cny czk dkk eur gbp hkd huf idr ils inr isk jpy krw mxn myr nok nzd php pln ron sek sgd thb try usd zar".split())
+_MONEY_WORDS = {"euro": "eur", "euros": "eur", "yen": "jpy"}  # "dollars" and "pounds" could mean several things, so they need the code
 
 
 def convert_units(text):
@@ -111,6 +113,10 @@ def convert_units(text):
     for table in (_LENGTH, _MASS, _VOLUME, _TIME, {**_VOLUME, "oz": .0295735295625}):  # beside a cup, an ounce is a fluid one
         if a in table and b in table:
             return f"{_num(n)} {a} is {_num(round(n * table[a] / table[b], 4))} {b}."
+    old, new = _MONEY_WORDS.get(a, a), _MONEY_WORDS.get(b, b)
+    if old in _MONEY and new in _MONEY:
+        import tools_news  # the one conversion that needs the network
+        return tools_news.money(n, old.upper(), new.upper())
     return f"I cannot convert {m.group(2)} to {m.group(3)}."
 
 
