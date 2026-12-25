@@ -62,6 +62,8 @@ CASES = [
     ("extract pages 2 to 5 of ~/report.pdf", "pdf_pages", "~/report.pdf\t2 to 5"),
     ("get the first 3 pages of ~/report.pdf", "pdf_pages", "first 3"),
     ("how many pages does ~/report.pdf have", "count_pages", "~/report.pdf"),
+    ("compare ~/a.txt and ~/b.txt", "compare_files", "~/a.txt\t~/b.txt"),
+    ("find duplicates in my downloads", "find_duplicates", "downloads"),
     ("chart amount by month in ~/bank.csv", "make_chart", "by month"),
     ("bar chart of tea 3, coffee 5 and water 9", "make_chart", "tea 3"),
     ("total amount by category in ~/bank.csv", "table_answer", "by category"),

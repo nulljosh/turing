@@ -1100,11 +1100,17 @@
   onMac(["undo_last", "can_undo", "convert_file", "make_slides", "join_pdfs", "pdf_pages", "count_pages", "make_chart", "table_answer",
     "save_routine", "keep_steps", "list_routines", "forget_routine", "schedule_ask", "list_schedule", "cancel_schedule", "keep_chats", "temporary_chat", "delete_chats", "save_chat",
     "search_chats", "chats_on", "add_instruction", "list_instructions", "forget_instructions", "list_memories", "forget_everything", "export_memories", "import_memories",
-    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz"]);
+    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz", "compare_files", "find_duplicates"]);
   var KIND = "powerpoint presentation|excel spreadsheet|word document|slide deck|excel file|presentation|spreadsheet|plain text|powerpoint|slideshow|text file|html page|word file|markdown|web page|word doc|csv file|pdf file|webpage|slides|excel|docx|deck|pptx|xlsx|html|text|word|doc|pdf|csv|txt|md";
   var DOC = "([^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive)|\"[^\"]+\\.\\w{2,10}\")";
   var TABLE = "([^\\s\"']+\\.(?:csv|tsv|xlsx)|\"[^\"]+\\.(?:csv|tsv|xlsx)\")", PAGES = "(?:pdf|png|jpe?g|heic|tiff?|gif|bmp|webp)", ONE = "(?:\"[^\"]+\\." + PAGES + "\"|[^\\s\"',]+\\." + PAGES + ")";
+  var CMP = "(\"[^\"]+\\.\\w{1,10}\"|[^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|json|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive|py|js|swift|sh))";
+  function two(m) { return m[1] + "\t" + m[2]; }
   var MORE = [
+    // two files and copies, tools_compare.ROUTES
+    [new RegExp("^(?:compare|diff)(?: the)?(?: files?| documents?)? " + CMP + " (?:and|with|to|against) " + CMP + "$", "i"), to("compare_files", two)],
+    [new RegExp("^(?:what(?:'s| is| has)? )?(?:the difference|different|changed) between " + CMP + " and " + CMP + "$", "i"), to("compare_files", two)],
+    [/^(?:find|show(?: me)?|list|check for|look for)(?: all)?(?: the| my| any)? duplicates?(?: files?)? (?:in|inside|under) (?:the |my )?(?:folder )?("[^"]+"|\S+)(?: folder)?$/i, to("find_duplicates", function (m) { return unquote(m[1]); })],
     // undo, tools_undo.ROUTES
     [/^undo(?: (?:it|that|this|the last (?:one|thing|step|move|rename|copy|edit|change|file)|what you (?:just )?did|your last (?:step|change|edit)))?$|^put (?:it|that) back(?: (?:where it was|how it was))?$/i, to("undo_last")],
     [/^what can (?:you|i) undo$|^(?:show|list)(?: me)? (?:the )?undo (?:list|history)$/i, to("can_undo")],

@@ -7,6 +7,7 @@ import re
 import tools_about
 import tools_chart
 import tools_chats
+import tools_compare
 import tools_make
 import tools_pdf
 import tools_routines
@@ -16,7 +17,7 @@ import tools_table
 import tools_undo
 import tools_watch
 
-FAMILIES = (tools_undo, tools_routines, tools_schedule, tools_chats, tools_about, tools_watch, tools_study, tools_pdf, tools_make, tools_chart, tools_table)
+FAMILIES = (tools_undo, tools_routines, tools_schedule, tools_chats, tools_about, tools_watch, tools_study, tools_pdf, tools_make, tools_chart, tools_table, tools_compare)
 WRITES = set().union(*(m.WRITES for m in FAMILIES))
 HIDDEN = set().union(*(m.HIDDEN for m in FAMILIES))
 ROUTES = tuple(r for m in FAMILIES for r in m.ROUTES)

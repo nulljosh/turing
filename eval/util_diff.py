@@ -59,6 +59,7 @@ MAC_ONLY = ["disk space", "uptime", "how much memory do i have", "cpu load", "wh
             "undo that", "what can you undo", "convert ~/notes.md to pdf", "turn ~/sales.csv into an excel spreadsheet", "make slides from ~/notes.md", "make a presentation about whales",
             "combine ~/a.pdf and ~/b.pdf", "turn ~/Desktop/receipt.jpg into a pdf", "extract pages 2 to 5 of ~/report.pdf", "how many pages in ~/report.pdf",
             "chart amount by month in ~/bank.csv", "bar chart of tea 3, coffee 5, water 9", "total amount by category in ~/bank.csv", "how many rows in ~/bank.csv where status is paid",
+            "compare ~/a.txt and ~/b.txt", "what changed between old.docx and new.docx", "find duplicates in my downloads",
             "list my routines", "what's scheduled", "what do you remember about me", "what are my instructions", "check my watched pages", "search my chats for bread",
             "when i say wrap up, flip a coin; roll a die", "from now on, answer in one sentence", "watch example.com for sold out", "quiz me on ~/bio.md"]
 
