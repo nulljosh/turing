@@ -72,7 +72,11 @@ class MacApps(unittest.TestCase):
             self.assertEqual(tools.open_app("my downloads folder"), "Opened Downloads in Finder.")
             self.assertEqual(tools.open_app("music folder"), "Opened Music in Finder.")
             self.assertEqual(tools.open_app("music"), "Opened Music.")
-        self.assertEqual(ran, [["open", os.path.expanduser("~/Downloads")], ["open", os.path.expanduser("~/Music")], ["open", "-a", "Music"]])
+            self.assertEqual(tools.plan("open my applications folder"), [("open_app", ("my applications folder",))])
+            self.assertEqual(tools.open_app("my applications folder"), "Opened Applications in Finder.")
+            self.assertEqual(tools.open_app("home folder"), "Opened Home in Finder.")
+        self.assertEqual(ran, [["open", os.path.expanduser("~/Downloads")], ["open", os.path.expanduser("~/Music")], ["open", "-a", "Music"],
+                               ["open", "/Applications"], ["open", os.path.expanduser("~")]])
 
     def test_answers(self):
         """Plain sentences, true dates."""

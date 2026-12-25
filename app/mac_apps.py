@@ -250,13 +250,14 @@ def page(name):
 
 
 def folder(name):
-    """(title, path) of the home folder a name means, such as "my downloads folder", or None. Pictures, movies and
-    music need the word "folder", so "open music" still opens the app."""
-    m = re.fullmatch(r"(downloads|documents|desktop)(?: folder)?|(pictures|movies|music) folder", _key(name))
+    """(title, path) of the folder a name means, such as "my downloads folder", or None. Pictures, movies, music,
+    applications and home need the word "folder", so "open music" still opens the app."""
+    m = re.fullmatch(r"(downloads|documents|desktop)(?: folder)?|(pictures|movies|music|applications|home) folder", _key(name))
     if not m:
         return None
     title = (m[1] or m[2]).title()
-    return title, os.path.expanduser("~/" + title)
+    path = {"Applications": "/Applications", "Home": "~"}.get(title, "~/" + title)
+    return title, os.path.expanduser(path)
 
 
 def today(name):
