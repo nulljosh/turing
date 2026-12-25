@@ -27,6 +27,10 @@ on:
         description: "Tokens a thinking model may use before it answers (0: none). Slow, so js asks a quarter of its problems, programs half and evo a third"
         required: false
         default: "0"
+      template:
+        description: "A chat format from llama.cpp's models/templates, for a model whose own never marks its reasoning: without a mark the server drops the think limit (VibeThinker: Qwen-Qwen3-0.6B.jinja)"
+        required: false
+        default: ""
       set:
         description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; terminal: eval/terminal_tasks.py's 10 jobs done with commands; mutants: eval/mutants.py's fix tasks; js: 558 public JavaScript problems, the model alone; programs: about 200 public whole programs and classes, the model alone; evo: EvoEval's 500 trickier functions, the model alone; coder40: the SEALED set, 11.0 bar 2, read once"
         required: false
@@ -40,7 +44,7 @@ on:
     paths: ["app/code_cli.py", "app/code_reply.py", "eval/app_bench.py", "eval/app_tasks.py", "eval/harder_tasks.py", "eval/terminal_tasks.py", ".github/workflows/code.yml"]
 
 concurrency:
-  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}-${{ inputs.version }}-${{ inputs.think }}
+  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}-${{ inputs.version }}-${{ inputs.think }}-${{ inputs.template }}
   cancel-in-progress: true
 
 permissions:
@@ -152,6 +156,7 @@ jobs:
           FILE: ${{ steps.m.outputs.file }}
           ADAPTER_IN: ${{ inputs.adapter }}
           SAMANTHA_THINK: ${{ inputs.think || '0' }}
+          TEMPLATE: ${{ inputs.template }}
         run: |
           srv=$(find ~/llama -name llama-server -type f | head -1)
           export LD_LIBRARY_PATH="$(dirname "$srv"):$LD_LIBRARY_PATH"
@@ -162,6 +167,8 @@ jobs:
             [ -f "$l/lora.gguf" ] || { echo "her adapter was asked for and is missing"; ls -laR "$GITHUB_WORKSPACE" | head -40; exit 1; }
             lora="--lora $l/lora.gguf"; echo "her adapter over $(cat "$l/lora-base.txt")"
           fi
+          case "$TEMPLATE" in "") ;; *[!A-Za-z0-9._-]*) echo "template must be a file name"; exit 1 ;;
+            *) curl -fsSL -o ~/chat.jinja "https://raw.githubusercontent.com/ggml-org/llama.cpp/$LLAMA_TAG/models/templates/$TEMPLATE"; lora="$lora --jinja --chat-template-file $HOME/chat.jinja" ;; esac
           [ "$SAMANTHA_THINK" = 0 ] || lora="$lora --reasoning on"  # Qwen3.5's small models only think when told to
           nohup "$srv" -m ~/models/"$FILE" $lora --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --reasoning-budget "$SAMANTHA_THINK" --reasoning-budget-message "Time is short, so I will give the solution now, based on the thinking so far." --alias coder > ~/server.log 2>&1 &
           for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && { echo "up after ${i}x2 s"; exit 0; }; sleep 2; done
