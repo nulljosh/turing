@@ -83,7 +83,7 @@ def _app_match(name):
         return _app_match("pixelmator")
     if not found:  # an old name opens what it became: iTunes is Music, System Preferences is System Settings
         found = next((apps[n.lower()] for n in mac_apps.today(name) if n.lower() in apps), None)
-    if not found and key == "finder":
+    if not found and (key == "finder" or mac_apps.folder(name)):  # "my downloads folder" opens in Finder
         return "Finder"
     if not found and mac_apps.page(name):  # "wifi settings" is a page of System Settings
         return apps.get("system settings")
@@ -98,9 +98,9 @@ def open_app(name):
     if not match:
         known = mac_apps.about(name)
         return f"No app called {name!r} on this Mac." + (f" {known}" if known else "")
-    page = mac_apps.page(name)
-    if page and match == "System Settings":
-        return _run(["open", page[1]]) or f"Opened {page[0]} in System Settings."
+    place = match == "System Settings" and mac_apps.page(name) or match == "Finder" and mac_apps.folder(name)
+    if place:  # a page of System Settings, or a folder
+        return _run(["open", place[1]]) or f"Opened {place[0]} in {match}."
     _run(["open", "-a", match])
     found, asked = mac_apps.find(name), mac_apps._key(name)
     why = mac_apps.became(name) + " " if found and (found["now"] and match != found["name"] or asked in mac_apps.OLD and match.lower() != asked) else ""

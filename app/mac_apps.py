@@ -249,6 +249,16 @@ def page(name):
     return PAGES.get(m[1]) if m else None
 
 
+def folder(name):
+    """(title, path) of the home folder a name means, such as "my downloads folder", or None. Pictures, movies and
+    music need the word "folder", so "open music" still opens the app."""
+    m = re.fullmatch(r"(downloads|documents|desktop)(?: folder)?|(pictures|movies|music) folder", _key(name))
+    if not m:
+        return None
+    title = (m[1] or m[2]).title()
+    return title, os.path.expanduser("~/" + title)
+
+
 def today(name):
     """Every name to try, best first, when an app is asked for by a name this Mac may not use: iTunes tries Music."""
     app = find(name)
