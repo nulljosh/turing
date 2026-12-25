@@ -90,7 +90,7 @@ class Update(unittest.TestCase):
         out, pips, code = self.launch()
         self.assertEqual((pips, code), (1, 0))
         self.assertIn('{"working": "Setting up the update, about a minute..."}', out)
-        self.assertIn("started", out)
+        self.assertLess(out.index('{"working": "Setting up: done"}'), out.index("started"))  # the app's first screen waits for it
         self.assertEqual(self.launch(), ("started\n", 1, 0))
 
     def test_offline_she_starts_with_what_she_has(self):

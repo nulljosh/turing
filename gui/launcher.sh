@@ -35,6 +35,7 @@ if [ "$CHECK" -eq 0 ] && ! cmp -s "$NEEDS" "$VENV/.ready"; then
     elif [ ! -f "$VENV/.ready" ]; then
         exit 1
     fi
+    echo '{"working": "Setting up: done"}'  # without it the app's first screen would say "Setting up" until she used a tool
 fi
 
 if [ "$CHECK" -eq 1 ]; then

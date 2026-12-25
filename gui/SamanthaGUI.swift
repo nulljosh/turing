@@ -20,6 +20,11 @@ struct Pair: Equatable {
     var on = false, host = "", link = "", why = ""
 }
 
+/// What gui/launcher.sh's setup lines make the status say: the line itself, then "Ready" when it says it is done. nil for any other line.
+func setupStatus(_ text: String) -> String? {
+    text.hasPrefix("Setting up") ? (text.hasSuffix(" done") ? "Ready" : text) : nil
+}
+
 /// One line of chat_pipe.py's protocol into a PipeMessage, or nil if it is not JSON shaped the way she sends it.
 func parseLine(_ line: String) -> PipeMessage? {
     guard let data = line.data(using: .utf8),
@@ -271,7 +276,7 @@ final class Samantha: ObservableObject {
         switch msg {
         case .working(let text):
             // first-run setup ("Setting up Samantha, about two minutes...") is the empty screen's progress, not a chat line
-            if text.hasPrefix("Setting up") { status = text; return }
+            if let setup = setupStatus(text) { status = setup; return }
             transcript.append("  [\(text)]")
             status = "Ready"
         case .confirm(let name, let args, let note): pending = (name, args, note)
@@ -914,6 +919,8 @@ func runSelfCheck() -> Never {
     precondition(parseLine("{\"answer\": \"hi\"}") == .answer("hi"))
     precondition(compacted([]) == nil && compacted(["You: 5 plus 5", "Samantha: 10\nmore"])!.hasSuffix("- **5 plus 5** 10"))
     precondition(parseLine("{\"working\": \"open_app(chrome)\"}") == .working("open_app(chrome)"))
+    precondition(setupStatus("Setting up Samantha, about two minutes...") == "Setting up Samantha, about two minutes...")
+    precondition(setupStatus("Setting up: done") == "Ready" && setupStatus("open_app(chrome)") == nil)
     if case .confirm(let name, let args, let note)? = parseLine("{\"confirm\": {\"name\": \"new_note\", \"args\": [\"buy milk\"]}}") {
         precondition(name == "new_note" && args == ["buy milk"] && note.isEmpty)
     } else {
