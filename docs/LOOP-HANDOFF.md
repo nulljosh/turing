@@ -82,6 +82,8 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 ## What is known about her coder
 
 - **Qwen3.5-4B is not a better base** (2026-12-25, untrained, Q4_K_M, run 51751959341 stopped halfway): 184 of the first 281 JavaScript problems against 207 for untrained Qwen3-4B, 9 won and 32 lost. She stays on Qwen3-4B-Instruct-2507.
+- **Twice the size does not help either** (2026-12-25, untrained, Q4_K_M, thinking off): Qwen3.5-9B passes 394 of the 558 JavaScript problems and Qwen2.5-Coder-7B 419, against 409 for untrained Qwen3-4B (42 won, 32 lost, p = 0.30). Not worth double the download.
+- **Every score so far has thinking off** (`--reasoning-budget 0`). `code.yml -f think=4096` gives a thinking model room to think first. Qwen3-4B-Thinking-2507 is the same size as her base and is the next thing to measure.
 - **Rounds can run on the Mac** (`training/local_round.py`): 4-bit MLX, four answers at a time, about 40 seconds a task and 7.6 GB at its peak, then about 10 seconds a row to train. Tasks and tests stay on GitHub (`.github/workflows/local-round.yml`).
 - **Every round starts from the base.** Nothing carries over, so repeating a recipe repeats its score.
 - **Rounds 2 to 4, other people's short code:** 369, 368 and 365 of 542 against 370 untrained. Her comments fell from 76% of answers to 3%, and with them her planning.

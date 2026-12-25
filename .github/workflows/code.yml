@@ -23,6 +23,10 @@ on:
         description: "Which Kaggle round's adapter (its version number, e.g. 4); empty = the latest, which has no output while a round is running"
         required: false
         default: ""
+      think:
+        description: "Tokens a thinking model may use before it answers (0: none). Slow, so js asks a quarter of its problems and programs half"
+        required: false
+        default: "0"
       set:
         description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; terminal: eval/terminal_tasks.py's 10 jobs done with commands; mutants: eval/mutants.py's fix tasks; js: 558 public JavaScript problems, the model alone; programs: about 200 public whole programs and classes, the model alone; coder40: the SEALED set, 11.0 bar 2, read once"
         required: false
@@ -36,7 +40,7 @@ on:
     paths: ["app/code_cli.py", "app/code_reply.py", "eval/app_bench.py", "eval/app_tasks.py", "eval/harder_tasks.py", "eval/terminal_tasks.py", ".github/workflows/code.yml"]
 
 concurrency:
-  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}-${{ inputs.version }}
+  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}-${{ inputs.version }}-${{ inputs.think }}
   cancel-in-progress: true
 
 permissions:
@@ -147,33 +151,36 @@ jobs:
         env:
           FILE: ${{ steps.m.outputs.file }}
           ADAPTER_IN: ${{ inputs.adapter }}
+          SAMANTHA_THINK: ${{ inputs.think || '0' }}
         run: |
           srv=$(find ~/llama -name llama-server -type f | head -1)
           export LD_LIBRARY_PATH="$(dirname "$srv"):$LD_LIBRARY_PATH"
           # --reasoning-budget 0: a thinking model (Qwen3.5) answers straight away, as on a Mac where she must be quick;
-          # a model with no thinking switch is unchanged
+          # a model with no thinking switch is unchanged; the think input gives it that many tokens instead
           lora=""; l="$GITHUB_WORKSPACE/her-lora"
           if [ -n "$ADAPTER_IN" ]; then  # asked for her adapter: without it the score would be the base's, so stop
             [ -f "$l/lora.gguf" ] || { echo "her adapter was asked for and is missing"; ls -laR "$GITHUB_WORKSPACE" | head -40; exit 1; }
             lora="--lora $l/lora.gguf"; echo "her adapter over $(cat "$l/lora-base.txt")"
           fi
-          nohup "$srv" -m ~/models/"$FILE" $lora --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --reasoning-budget 0 --alias coder > ~/server.log 2>&1 &
+          nohup "$srv" -m ~/models/"$FILE" $lora --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --reasoning-budget "$SAMANTHA_THINK" --reasoning-budget-message "Time is short, so I will give the solution now, based on the thinking so far." --alias coder > ~/server.log 2>&1 &
           for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && { echo "up after ${i}x2 s"; exit 0; }; sleep 2; done
           tail -40 ~/server.log; exit 1
       - name: Bench
         env:
           TASK: ${{ matrix.task }}
           RUN: ${{ matrix.run }}
+          SAMANTHA_THINK: ${{ inputs.think || '0' }}
         run: |
+          js=12 prog=12; [ "$SAMANTHA_THINK" = 0 ] || { js=48 prog=24; }  # the same first problems of every block, whoever is asked
           if [ "$TASK" = coder40 ]; then  # the sealed set: only by hand (workflow_dispatch), scored once per candidate
             python3 eval/coder40.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --out bench-out
             exit 0
           fi
           case "$TASK" in js-*)
-            python3 eval/js_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#js-}/12" --out bench-out
+            python3 eval/js_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#js-}/$js" --out bench-out
             exit 0 ;;
           prog-*)
-            python3 eval/program_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#prog-}/12" --out bench-out
+            python3 eval/program_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#prog-}/$prog" --out bench-out
             exit 0 ;;
           t30-*)  # 12.0's sealed set: only by hand, scored once per candidate, ids and passes only
             python3 eval/terminal30.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#t30-}/30" --out bench-out

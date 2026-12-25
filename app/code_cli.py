@@ -324,13 +324,14 @@ def small_enough(root):
     return 0 < len(files) <= TRY_FILES and size <= TRY_BYTES
 
 
+THINK = int(os.environ.get("SAMANTHA_THINK") or 0)  # tokens a thinking model may use before it answers; the server needs --reasoning-budget to match
 SEED = None  # the bench sets it: each sampled reply then draws seed SEED, SEED + 1, ..., so a rerun repeats its samples
 DRAWS = [0]
 
 
 def ask_model(messages, post=None, temperature=0):
     """The local model's reply to the conversation, or a line saying why there is none (never an exception)."""
-    ask = {"model": MODEL, "messages": messages, "temperature": temperature, "max_tokens": 2048}
+    ask = {"model": MODEL, "messages": messages, "temperature": temperature, "max_tokens": 2048 + THINK}
     if SEED is not None and temperature:
         ask["seed"], DRAWS[0] = SEED + DRAWS[0], DRAWS[0] + 1
     body = json.dumps(ask).encode()
@@ -338,7 +339,7 @@ def ask_model(messages, post=None, temperature=0):
         if post:
             return post(body)
         req = urllib.request.Request(LLM_URL, body, {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=600) as r:
+        with urllib.request.urlopen(req, timeout=600 + THINK // 4) as r:
             return json.load(r)["choices"][0]["message"]["content"] or ""
     except Exception as e:  # a down server is a reply in the chat, never a crash
         return f"(no local model answered at {LLM_URL}: {e}. Start one with: samantha serve)"
