@@ -237,7 +237,7 @@ def _hosted_code(question, log, where=None, chat=None, here=_local_coder_here):
         return None
     where = where or code_cloud.settings()
     if not where:
-        return "This Mac can't run my coding model. A model in the cloud can write this instead, once it is set up on this Mac."
+        return "This Mac can't run my coding model. A model in the cloud can write this instead, once it is set up on this Mac: in the app, open the File menu and choose Welcome."
     name = code_cloud.NAMES["quick"]
     log(f"  [{name} on Cloudflare]")
     ask = [{"role": "system", "content": "You write code inside a chat window. Give one short sentence, then the code in one fenced block with its language named. No preamble, no emojis."},
