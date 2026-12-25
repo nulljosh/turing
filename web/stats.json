@@ -1,5 +1,5 @@
 {
-  "version": "10.34.1",
+  "version": "10.34.2",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -567,6 +567,10 @@
         "total": 1,
         "documented": 1
       },
+      "tests/first_run_mac.py": {
+        "total": 3,
+        "documented": 3
+      },
       "tests/live_apps.py": {
         "total": 4,
         "documented": 4
@@ -724,8 +728,8 @@
         "documented": 7
       },
       "tests/test_launcher.py": {
-        "total": 12,
-        "documented": 12
+        "total": 9,
+        "documented": 9
       },
       "tests/test_layout.py": {
         "total": 3,
