@@ -77,6 +77,14 @@ class MacApps(unittest.TestCase):
             self.assertEqual(tools.open_app("home folder"), "Opened Home in Finder.")
         self.assertEqual(ran, [["open", os.path.expanduser("~/Downloads")], ["open", os.path.expanduser("~/Music")], ["open", "-a", "Music"],
                                ["open", "/Applications"], ["open", os.path.expanduser("~")]])
+        ran.clear()
+        with mock.patch.object(tools, "installed_apps", lambda: HERE), mock.patch.object(tools, "_run", lambda argv: ran.append(argv) or ""):
+            self.assertEqual(tools.plan("open the trash"), [("open_app", ("the trash",))])
+            self.assertEqual(tools.open_app("the trash"), "Opened Trash in Finder.")
+            self.assertEqual(tools.plan("open icloud drive"), [("open_app", ("icloud drive",))])
+            self.assertEqual(tools.open_app("icloud drive"), "Opened iCloud Drive in Finder.")
+        self.assertEqual(ran, [["open", os.path.expanduser("~/.Trash")],
+                               ["open", os.path.expanduser("~/Library/Mobile Documents/com~apple~CloudDocs")]])
 
     def test_answers(self):
         """Plain sentences, true dates."""
