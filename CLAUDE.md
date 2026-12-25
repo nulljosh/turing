@@ -1,6 +1,9 @@
 # Turing
 
-Turing is the project. Samantha is its first model, a small on-device assistant; a future model gets a new name. Resuming the `/loop`? Read `docs/LOOP-HANDOFF.md` first.
+Turing is the project. Samantha is its first model, a small on-device assistant; a future model gets a new name.
+
+## The loop
+`docs/LOOP-HANDOFF.md` says where things stand, what is next and how to start it again. Read it before resuming the `/loop`, and rewrite it before stopping one.
 
 ## The shared iMac
 8 GB of RAM, and loading a model froze it twice. Never train here, never start llama.cpp, Ollama or MLX. Training runs on Kaggle, benches on GitHub. Local checks: `./gate.sh` (never `--full`) and `python3 tests/test_x.py` from the root.
