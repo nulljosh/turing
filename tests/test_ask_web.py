@@ -91,6 +91,7 @@ class Officeholder(unittest.TestCase):
         """Anything but "who is/who's" is not this lookup's business, no request made."""
         with mock.patch.object(ask_web, "http_json", side_effect=AssertionError("fetched")):
             self.assertEqual(ask_web.current_officeholder("prime minister of canada"), (None, None))
+            self.assertEqual(ask_web.current_officeholder("Who was the president in 1995"), (None, None))
 
     def test_outages_are_unreachable_not_absent(self):
         """A failed request at any of the three steps says UNREACHABLE, never "no such office"."""

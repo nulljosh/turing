@@ -148,7 +148,9 @@ def current_officeholder(query):
     Wikidata's own `rank: preferred` is, that is exactly how its editors
     flag which value among several historical ones is current.
     """
-    if not _WHO_PREFIX.match(query.strip()):
+    # "who was" is history: today's holder is the wrong answer to "who was the president in 1995", and a slow Wikidata made
+    # "who was the first person on the moon" a decline
+    if not _WHO_PREFIX.match(query.strip()) or re.match(r"who\s+(?:was|were)\b", query.strip(), re.I):
         return None, None
     # normalize_query's own prefix regex expects a second verb after "who's"
     # ("who's is"), which never happens for a contraction, so strip the
