@@ -16,7 +16,7 @@ on:
         required: false
         default: ""
       adapter:
-        description: "Her own coder: kaggle = the latest output of joshuatrommel/samantha-coder-train, as a GGUF LoRA over gguf (its base)"
+        description: "Her own coder, as a GGUF LoRA over gguf (its base): kaggle = the latest output of joshuatrommel/samantha-coder-train, local = adapter.tar in the draft release local-round (training/local_round.py)"
         required: false
         default: ""
       version:
@@ -50,14 +50,27 @@ jobs:
   adapter:
     # Her trained LoRA from Kaggle, turned into a GGUF LoRA with llama.cpp's own converter. The Kaggle token lives in
     # this job only: the task jobs run model-written code and never see a secret, they get the GGUF as an artifact.
-    if: inputs.adapter == 'kaggle'
+    if: inputs.adapter != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write  # to see a draft release, nothing here writes
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Fetch the adapter trained on the Mac
+        if: inputs.adapter == 'local'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ~/out ~/evals && gh release download local-round -R "$GITHUB_REPOSITORY" -p adapter.tar -O - | tar -x -C ~/out
+          a=$(dirname "$(find ~/out -name adapter_config.json | head -1)")
+          [ -f "$a/adapter_model.safetensors" ] || { echo "no adapter in adapter.tar"; exit 1; }
+          echo "ADAPTER=$a" >> "$GITHUB_ENV"
+          python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['base_model_name_or_path'])" "$a/adapter_config.json" | tee ~/base.txt
       - name: Fetch the adapter from Kaggle
+        if: inputs.adapter == 'kaggle'
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           ROUND: ${{ inputs.version }}
@@ -126,7 +139,7 @@ jobs:
           [ -s ~/models/"$FILE" ] || curl -fsSL -o ~/models/"$FILE" "$URL"
           curl -fsSL "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" | tar -xz -C ~/llama
       - uses: actions/download-artifact@v4
-        if: inputs.adapter == 'kaggle'
+        if: inputs.adapter != ''
         with:
           name: lora-gguf
           path: ${{ github.workspace }}/her-lora
@@ -140,7 +153,7 @@ jobs:
           # --reasoning-budget 0: a thinking model (Qwen3.5) answers straight away, as on a Mac where she must be quick;
           # a model with no thinking switch is unchanged
           lora=""; l="$GITHUB_WORKSPACE/her-lora"
-          if [ "$ADAPTER_IN" = kaggle ]; then  # asked for her adapter: without it the score would be the base's, so stop
+          if [ -n "$ADAPTER_IN" ]; then  # asked for her adapter: without it the score would be the base's, so stop
             [ -f "$l/lora.gguf" ] || { echo "her adapter was asked for and is missing"; ls -laR "$GITHUB_WORKSPACE" | head -40; exit 1; }
             lora="--lora $l/lora.gguf"; echo "her adapter over $(cat "$l/lora-base.txt")"
           fi

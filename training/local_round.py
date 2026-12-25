@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""A coder round on Joshua's own Mac, for the days Kaggle has no hours left. The Mac answers and trains; everything her model
+or a dataset wrote is run on GitHub's throwaway machines, never here (.github/workflows/local-round.yml).
+
+    GitHub  tasks SEED N DIR          the practice tasks (training/practice.py), with the tests kept back
+    Mac     answer DIR MINUTES        four answers a task into DIR/answers.jsonl; run it again and it goes on where it stopped
+    GitHub  grade DIR                 the tests decide; DIR/rows.jsonl holds her right answers and fix-a-bug rows
+    Mac     train DIR OUT             a LoRA on those rows and on our own code, all of Pith in it, saved for llama.cpp in OUT
+
+The practice kernel is reused whole (kaggle/track.py's bundle), so a round here asks, tests and picks what a Kaggle one does.
+Set BASE to the 4-bit MLX model and BASE_FULL to the model it was made from. ram_guard decides whether there is room.
+
+    python3 training/local_round.py --check
+"""
+import json
+import math
+import os
+import pickle
+import random
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.environ.get("BASE", "mlx-community/Qwen3-4B-Instruct-2507-4bit")
+BASE_FULL = os.environ.get("BASE_FULL", "Qwen/Qwen3-4B-Instruct-2507")
+TRIES, AT_ONCE, LONGEST = 4, int(os.environ.get("AT_ONCE", "8")), 1536
+RANK, SCALE, LR, ACCUM, MAXLEN = 16, 2.0, 2e-5, 16, 1536  # the Kaggle coder's own settings: alpha is twice the rank
+OWN_ROWS, WHOLE = 800, ("pith",)  # chunks of our code a round; these repos go in whole, not by luck of the draw
+LIMIT = float(os.environ.get("LIMIT_GB", "9")) * 1024 ** 3
+
+
+def kernel(track, seed):
+    """A Kaggle kernel's functions, without its main(): the same text Kaggle would run. GitHub only, it may run answers."""
+    sys.path.insert(0, os.path.join(HERE, "kaggle"))
+    from track import bundle
+    names = {"__name__": track, "__file__": __file__}
+    exec(compile(bundle(track, seed), f"{track} kernel", "exec"), names)  # our own files, joined
+    return names
+
+
+def write_tasks(seed, n, out):
+    """tasks.json, the questions for the Mac, and tasks.pkl, the same tasks with their tests, for grade."""
+    k = kernel("practice", seed)
+    tasks = k["load_tasks"](seed, n) + k["shell_tasks"](k["CODE_SYSTEM"], k["HANDS"], seed, n // 6)
+    random.Random(seed).shuffle(tasks)
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "tasks.json"), "w") as f:
+        json.dump({"seed": seed, "asks": [t["ask"] for t in tasks]}, f)
+    with open(os.path.join(out, "tasks.pkl"), "wb") as f:
+        pickle.dump(tasks, f)
+    print(f"{len(tasks)} tasks")
+
+
+def lines_of(path):
+    """The whole JSON lines of a file, or [] when there is none. A line cut off by a stop is left out."""
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        return [json.loads(line) for line in f if line.endswith("\n")]
+
+
+def load(size=None):
+    """The base model and its tokenizer, once ram_guard says there is room, under a hard memory limit."""
+    sys.path.insert(0, os.path.join(HERE, "..", "app"))
+    import ram_guard
+    ok, why = ram_guard.room_for(size or ram_guard.EST_TRAIN, "a local training round")
+    if not ok:
+        sys.exit(why)
+    import mlx.core as mx
+    from mlx_lm import load as mlx_load
+    mx.set_memory_limit(int(LIMIT))
+    mx.set_cache_limit(512 * 1024 ** 2)
+    return mlx_load(BASE)
+
+
+def answer(folder, minutes):
+    """Her answers, a few at a time, a line a task."""
+    with open(os.path.join(folder, "tasks.json")) as f:
+        asks = json.load(f)["asks"]
+    out = os.path.join(folder, "answers.jsonl")
+    kept = lines_of(out)
+    with open(out, "w") as f:  # drops a half-written last line
+        f.writelines(json.dumps(x) + "\n" for x in kept)
+    done = {x["i"] for x in kept}
+    left = [i for i in range(len(asks)) if i not in done]
+    model, tok = load()
+    from mlx_lm import batch_generate
+    from mlx_lm.sample_utils import make_sampler
+    began, tokens, sampler = time.time(), 0, make_sampler(temp=0.8, top_p=0.95)
+    for at in range(0, len(left), AT_ONCE):
+        if time.time() - began > minutes * 60:
+            break
+        part = left[at:at + AT_ONCE]
+        prompts = [tok.apply_chat_template(asks[i], add_generation_prompt=True) for i in part for _ in range(TRIES)]
+        got = batch_generate(model, tok, prompts, max_tokens=LONGEST, sampler=sampler, return_token_ids=True,
+                             completion_batch_size=AT_ONCE, prefill_batch_size=min(4, AT_ONCE))
+        tokens += sum(map(len, got.token_ids))
+        replies = [[text, len(ids) < LONGEST] for text, ids in zip(got.texts, got.token_ids)]
+        with open(out, "a") as f:
+            f.writelines(json.dumps({"i": i, "replies": replies[j * TRIES:(j + 1) * TRIES]}) + "\n" for j, i in enumerate(part))
+        spent = time.time() - began
+        print(f"{len(done) + at + len(part)}/{len(asks)} tasks, {tokens / spent:.0f} tok/s, {got.stats.peak_memory:.1f} GB, {spent / 60:.0f} min", flush=True)
+
+
+def grade(folder):
+    """Run her answers against their tests and keep the rows worth learning, minus any that look like a benchmark's."""
+    from concurrent.futures import ThreadPoolExecutor
+    with open(os.path.join(folder, "tasks.pkl"), "rb") as f:  # written by this workflow's own tasks step
+        tasks = pickle.load(f)
+    with open(os.path.join(folder, "tasks.json")) as f:
+        seed = json.load(f)["seed"]
+    k = kernel("practice", seed)
+    langs = set(k["lang_install"](list(k["LANG_WEIGHTS"])))
+    asked = [(tasks[x["i"]], x["replies"]) for x in lines_of(os.path.join(folder, "answers.jsonl"))]
+    asked = [(t, r) for t, r in asked if t["kind"] != "lang" or t["lang"] in langs]
+    with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+        jobs = [(t, [(text, ok, pool.submit(k["tested"], t, text, ok)) for text, ok in r]) for t, r in asked]
+        tried = [(t, [(text, ok, job.result()) for text, ok, job in r]) for t, r in jobs]
+        rows = k["choose_rows"](tried, random.Random(seed))
+        fixes = k["fix_rows_of"](k["CODE_SYSTEM"], tried, seed, pool)
+    with open(os.path.join(folder, "practice-rows.jsonl"), "w") as f:
+        f.writelines(json.dumps({"kind": t["kind"], "entry": t.get("entry"), "messages": k["chat_for"](k["CODE_SYSTEM"], t, reply, i)}) + "\n" for i, (t, reply) in enumerate(rows))
+        f.writelines(json.dumps({"kind": "fix", "entry": entry, "messages": chat}) + "\n" for entry, chat in fixes)
+    c = kernel("coder", seed)
+    problems = c["load_problems"]()  # HumanEval+ and MBPP+: nothing like them is ever trained on
+    grams = set().union(*(c["ngrams"](p["prompt"]) for probs in problems.values() for p in probs.values()))
+    taken = {p["entry_point"].replace("_", "").lower() for probs in problems.values() for p in probs.values()}
+    chats, _, line = c["practice_chats"](lambda text: c["overlaps"](text, grams), taken, folder)
+    with open(os.path.join(folder, "rows.jsonl"), "w") as f:
+        f.writelines(json.dumps(chat) + "\n" for chat in chats)
+    print("\n".join(k["report"](tried, rows) + [line]))
+
+
+def own_code(seed, public):
+    """Chunks of Joshua's public code to learn from: every one from the WHOLE repos, and a draw from the rest. No held-out file."""
+    sys.path.insert(0, HERE)
+    import coder_data
+    whole, rest = [], []
+    for repo in coder_data.repos():
+        name = "labs" if repo == coder_data.ROOT else os.path.basename(repo)
+        if name in public:  # her adapter is public, so private code never goes near it
+            for rel, text in coder_data.files(repo):
+                if coder_data.split(f"{name}/{rel}") == "train":
+                    (whole if name in WHOLE else rest).extend(f"// file: {name}/{rel}\n{c}" for c in coder_data.chunks(text))
+    return whole, random.Random(seed).sample(rest, min(max(OWN_ROWS - len(whole), 0), len(rest)))
+
+
+def peft_name(key):
+    """MLX's name for a LoRA weight as the one peft and llama.cpp use."""
+    stem, half = key.rsplit(".lora_", 1)
+    return f"base_model.model.{stem}.lora_{half.upper()}.weight"
+
+
+def train(folder, out):
+    """One pass over the rows and our own code. Only her replies are learned from a chat, all of it from a file."""
+    names = subprocess.run(["gh", "repo", "list", "nulljosh", "-L", "300", "--visibility", "public", "--source", "--json", "name", "-q", ".[].name"],
+                           capture_output=True, text=True, check=True, timeout=60).stdout.split()
+    whole, rest = own_code(0, set(names))
+    model, tok = load()
+    import mlx.core as mx
+    import mlx.optimizers as optim
+    from mlx.utils import tree_flatten
+    from mlx_lm.tuner.trainer import TrainingArgs, TrainingCallback
+    from mlx_lm.tuner.trainer import train as fit
+    from mlx_lm.tuner.utils import linear_to_lora_layers
+    data = []
+    for chat in lines_of(os.path.join(folder, "rows.jsonl")):
+        start = len(tok.apply_chat_template(chat[:-1], add_generation_prompt=True))
+        data.append((tok.apply_chat_template(chat), start))
+    data += [(tok.encode(text) + [tok.eos_token_id], 0) for text in whole + rest]
+    kept = [d for d in data if len(d[0]) <= MAXLEN]
+    print(f"{len(kept)} rows of {len(data)}: {len(whole)} chunks of {', '.join(WHOLE)}, {len(rest)} of our other code", flush=True)
+    # On 2026-12-25 a Qwen2.5 went NaN in float16, and bfloat16 gave its first layer gradients a thousand times too big
+    model.set_dtype(getattr(mx, os.environ.get("DTYPE", "float32")))
+    model.freeze()
+    linear_to_lora_layers(model, len(model.layers), {"rank": RANK, "scale": SCALE, "dropout": 0.05})
+    os.makedirs(out, exist_ok=True)
+    steps = max(len(kept) // ACCUM, 1)
+    warm = min(20, steps // 10 + 1)
+    rate = optim.join_schedules([optim.linear_schedule(LR / warm, LR, warm), optim.cosine_decay(LR, max(steps - warm, 1))], [warm])
+
+    class Watch(TrainingCallback):
+        """Stops at the first bad loss: a night of training on NaN teaches nothing."""
+
+        def on_train_loss_report(self, info):
+            """Called every steps_per_report rows."""
+            if not math.isfinite(info["train_loss"]):
+                sys.exit(f"the loss went {info['train_loss']} by row {info['iteration']}: stopped, nothing saved")
+
+    mx.random.seed(0)
+    model.train()
+    fit(model, optim.AdamW(learning_rate=rate, weight_decay=0.0), kept, None,
+        TrainingArgs(batch_size=1, iters=len(kept), steps_per_report=50, steps_per_save=200, max_seq_length=MAXLEN + 1,
+                     adapter_file=os.path.join(out, "mlx.safetensors"), grad_checkpoint=True, grad_accumulation_steps=ACCUM), training_callback=Watch())
+    weights = {peft_name(k): mx.contiguous(v.T) for k, v in tree_flatten(model.trainable_parameters())}
+    if not all(mx.isfinite(v).all().item() for v in weights.values()):
+        sys.exit("the weights are not finite: nothing saved")
+    mx.save_safetensors(os.path.join(out, "adapter_model.safetensors"), weights)
+    with open(os.path.join(out, "adapter_config.json"), "w") as f:
+        json.dump({"base_model_name_or_path": BASE_FULL, "peft_type": "LORA", "task_type": "CAUSAL_LM", "r": RANK, "lora_alpha": int(RANK * SCALE),
+                   "lora_dropout": 0.05, "bias": "none", "target_modules": sorted({k.split(".lora_")[0].rsplit(".", 1)[-1] for k in weights})}, f, indent=1)
+    print(f"saved {len(weights)} weights in {out}")
+
+
+def check():
+    """No model and no network: the names, the resume, and what is never learned."""
+    import tempfile
+    assert peft_name("model.layers.3.self_attn.q_proj.lora_a") == "base_model.model.model.layers.3.self_attn.q_proj.lora_A.weight"
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "a.jsonl")
+        with open(path, "w") as f:
+            f.write('{"i": 0}\n{"i": 1, "re')
+        assert lines_of(path) == [{"i": 0}] and lines_of(os.path.join(d, "none")) == []
+    sys.path.insert(0, HERE)
+    import coder_data
+    assert coder_data.split("pith/src/model.hpp") == "train", "C++ joined after the held-out set was fixed"
+    k = kernel("practice", 1)
+    assert all(callable(k[name]) for name in ("load_tasks", "shell_tasks", "tested", "choose_rows", "fix_rows_of", "report", "chat_for", "lang_install"))
+    c = kernel("coder", 1)
+    assert all(callable(c[name]) for name in ("load_problems", "ngrams", "overlaps", "practice_chats"))
+    print("local round ok")
+
+
+if __name__ == "__main__":
+    step, args = sys.argv[1] if len(sys.argv) > 1 else "", sys.argv[2:]
+    if step == "--check":
+        check()
+    elif step == "tasks" and len(args) == 3:
+        write_tasks(int(args[0]), int(args[1]), args[2])
+    elif step == "answer" and len(args) == 2:
+        answer(args[0], float(args[1]))
+    elif step == "grade" and len(args) == 1:
+        grade(args[0])
+    elif step == "train" and len(args) == 2:
+        train(*args)
+    else:
+        sys.exit(__doc__)
