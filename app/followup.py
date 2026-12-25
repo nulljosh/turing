@@ -157,7 +157,8 @@ def resolve(query, history):
 
 _LEANS = re.compile(r"^(?:and|or|but|what about|how about|why|how so|since when)\b|\b(?:it|its|he|him|his|she|her|hers|they|them|their|there|that|those|these|one)\b", re.I)
 _SOON = re.compile(r"^(?:today|tonight|tomorrow|yesterday|this \w+|next \w+|last \w+)$", re.I)
-_GLUE = frozenset("what when where which who whom whose does did how long much many would could should will have has had been were was are the and for from about with into than that this there far away take takes get like people person".split())
+_GLUE = frozenset("what when where which who whom whose does did how long much many would could should will have has had been were was are the and for from about with into than that this there far away take takes get like people person "
+                  "author writer singer artist winner creator after before besides also".split())  # "wrote" makes an author: no letters to match it by
 _FORECAST = re.compile(r"^(today|tomorrow|days)(?: in (.+))?$", re.I)
 _DAY = re.compile(r"^(?:(today|tonight|now|right now)|tomorrow|this week|this weekend)$", re.I)
 _PLACE = re.compile(r"^(?!(?:the|my|your|our|a|an|if|why|how|what|when|who|it|that|this|then|later|now)\b)[^\W\d][\w'.,-]*(?: [^\W\d][\w'.,-]*){0,2}$", re.I)
@@ -184,7 +185,7 @@ def whole(query, history, ask=None):
         new = (ask or tools_llm.ask_apple)([{"role": "system", "content": WHOLE}, {"role": "user", "content": said}])[0]
     except OSError:
         return None  # no model: answered as typed
-    new = re.split(r",? (?:given|considering|since) ", new.strip().strip("\"'").split("\n")[0])[0]  # it likes to add what it knows
+    new = re.split(r",? (?:given|considering|since) ", new.replace("*", "").strip().strip("\"'").split("\n")[0])[0]  # it likes to add what it knows
     typed = {w[:4] for w in re.findall(r"\w{4,}", " ".join([*asked, bare]).lower())}
     if not _QUESTION.match(new) or len(new) > 200 or any(w[:4] not in typed for w in re.findall(r"\b[a-z]\w{3,}", new) if w not in _GLUE):
         return None

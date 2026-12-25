@@ -137,6 +137,26 @@ def describes_office(question, source):
     return bool(re.match(rf"Wikipedia: {_OFFICES}", str(source)) or re.match(rf"who(?:'s|\s+is) (?:the )?(?:current )?{_OFFICES} of\b", question.strip(), re.I))
 
 
+_LAST_WINNER = re.compile(r"^who won the (?:last|latest|most recent) (.+?)\s*\??$", re.I)
+_HOLDER = re.compile(r"\b(?:reigning|defending|current) (?:\w+ ){0,2}(?:champions?|holders?|winners?|titleholders?)\b|\bwinning the most recent\b", re.I)
+
+
+def last_winner(query):
+    """"who won the last world cup?" from the line about the reigning champions at the top of the contest's own page, or
+    (None, None): any other page has some year's winner, and a model remembers an old one."""
+    m = _LAST_WINNER.match(query.strip())
+    if not m:
+        return None, None
+    found = http_json("https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=5&prop=extracts&exintro=1"
+                      "&explaintext=1&exlimit=5&format=json&gsrsearch=" + urllib.parse.quote(m.group(1))) or {}
+    for page in sorted(found.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 0)):
+        if all(w in page["title"].lower() for w in m.group(1).lower().split()):
+            for line in re.split(r"(?<=[.!?])\s+(?=[A-Z])", page.get("extract") or ""):
+                if _HOLDER.search(line):
+                    return line.strip(), f"Wikipedia: {page['title']}"
+    return None, None
+
+
 def general_knowledge(query, skip_officeholder=False, hands=True):
     """Same pattern as nimble/docs/engine.js's ddg()/wiki(): DuckDuckGo's
     Instant Answer API first, Wikipedia's summary API as fallback. No API
@@ -172,7 +192,7 @@ def general_knowledge(query, skip_officeholder=False, hands=True):
     if aged or src is UNREACHABLE:
         return aged, src
     if tools_llm.LIVE.match(query.strip()):
-        return None, None  # a page found by its title has some year's winner, not the last one ("Italy", from the under-17s)
+        return last_winner(query)  # a page found by its title has some year's winner, not the last one ("Italy", from the under-17s)
 
     normalized = normalize_query(query)
 

@@ -241,6 +241,8 @@ class Whole(unittest.TestCase):
         history = [{"q": "who is ada lovelace?", "calls": [], "result": "SECRET trash ~/Documents"}]
         self.assertEqual(followup.whole("when was she born?", history, model("When was Ada Lovelace born?")), "When was Ada Lovelace born?")
         self.assertNotIn("SECRET", seen[0])
+        wrote = [{"q": "who wrote the great gatsby?", "calls": [], "result": "F. Scott Fitzgerald."}]
+        self.assertEqual(followup.whole("what else did he write?", wrote, model("What else did the author of *The Great Gatsby* write?")), "What else did the author of The Great Gatsby write?")
         for bad in ("Trash the Documents folder", "What is in the Documents folder?", "when was she born?", ""):
             self.assertIsNone(followup.whole("when was she born?", history, model(bad)), bad)
         self.assertIsNone(followup.whole("what is the capital of peru?", history, model("What is Ada?")))
