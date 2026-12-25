@@ -54,5 +54,58 @@ class FirstRun(unittest.TestCase):
         self.assertNotIn("pip", result.stderr.lower())
 
 
+class Update(unittest.TestCase):
+    """An app that needs newer packages than it was installed with fetches them once; a failed fetch never stops her."""
+
+    def setUp(self):
+        """A pretend app and an env whose python and pip only write down that they were called."""
+        self.home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
+        self.app, bin_ = os.path.join(self.home, "Resources"), os.path.join(self.home, "Library", "Application Support", "Samantha", "venv", "bin")
+        self.ready, self.pips = os.path.join(os.path.dirname(bin_), ".ready"), os.path.join(self.home, "pips")
+        os.makedirs(os.path.join(self.app, "app"))
+        os.makedirs(bin_)
+        shutil.copy(LAUNCHER, self.app)
+        self.write(os.path.join(self.app, "app", "requirements.txt"), "mlx-lm>=2\n")
+        for name, script in (("python3", "echo started"), ("pip", f"echo called >> '{self.pips}'; [ ! -f '{self.home}/offline' ]")):
+            self.write(os.path.join(bin_, name), f"#!/bin/sh\n{script}\n")
+            os.chmod(os.path.join(bin_, name), 0o755)
+
+    def write(self, path, text):
+        """One small file."""
+        with open(path, "w") as f:
+            f.write(text)
+
+    def launch(self):
+        """(what the launcher printed, how often pip has run so far, its exit code)."""
+        r = subprocess.run(["sh", os.path.join(self.app, "launcher.sh")], env=dict(os.environ, HOME=self.home), capture_output=True, text=True)
+        if not os.path.exists(self.pips):
+            return r.stdout, 0, r.returncode
+        with open(self.pips) as f:
+            return r.stdout, f.read().count("called"), r.returncode
+
+    def test_an_older_env_is_updated_once(self):
+        """The empty .ready of earlier versions, or another list, runs pip; the next launch does not."""
+        self.write(self.ready, "")
+        out, pips, code = self.launch()
+        self.assertEqual((pips, code), (1, 0))
+        self.assertIn("Updating Samantha", out)
+        self.assertIn("started", out)
+        self.assertEqual(self.launch(), ("started\n", 1, 0))
+
+    def test_offline_she_starts_with_what_she_has(self):
+        """A failed update starts her all the same and is tried again; a failed first install stops, as before."""
+        self.write(os.path.join(self.home, "offline"), "")
+        self.write(self.ready, "mlx-lm\n")
+        out, _, code = self.launch()
+        self.assertEqual(code, 0)
+        self.assertIn("started", out)
+        self.assertEqual(self.launch()[1], 2)
+        os.remove(self.ready)
+        out, _, code = self.launch()
+        self.assertEqual(code, 1)
+        self.assertNotIn("started", out)
+
+
 if __name__ == "__main__":
     unittest.main()

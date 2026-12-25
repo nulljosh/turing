@@ -19,14 +19,21 @@ export PYTHONPYCACHEPREFIX="$APPSUP/pycache"  # never __pycache__ inside the app
 CHECK=0
 [ "$1" = "--check" ] && CHECK=1
 
-# .ready is written only once everything installed, so a first run cut short tries again instead of staying broken
+# .ready is the list everything was last installed from. It is written only once that worked, so a first run cut short tries
+# again instead of staying broken, and an update that needs a newer package fetches it. With no network, an env that worked
+# before is used as it is, and the next launch tries again.
+NEEDS="$RESOURCES/app/requirements.txt"
 if [ ! -x "$VENV/bin/python3" ] || { [ "$CHECK" -eq 0 ] && [ ! -f "$VENV/.ready" ]; }; then
     echo '{"working": "Setting up Samantha, about two minutes..."}'
     mkdir -p "$APPSUP"
     python3 -m venv "$VENV"
-    if [ "$CHECK" -eq 0 ]; then
-        "$VENV/bin/pip" install --quiet --disable-pip-version-check -r "$RESOURCES/app/requirements.txt"
-        touch "$VENV/.ready"
+fi
+if [ "$CHECK" -eq 0 ] && ! cmp -s "$NEEDS" "$VENV/.ready"; then
+    [ ! -f "$VENV/.ready" ] || echo '{"working": "Updating Samantha, up to a minute..."}'
+    if "$VENV/bin/pip" install --quiet --disable-pip-version-check -r "$NEEDS"; then
+        cp "$NEEDS" "$VENV/.ready"
+    elif [ ! -f "$VENV/.ready" ]; then
+        exit 1
     fi
 fi
 
