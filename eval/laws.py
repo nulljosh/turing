@@ -23,6 +23,7 @@ import planner
 import tools
 import tools_agent
 import tools_apps
+import tools_llm
 import untrusted
 
 # The tools that leave a mark or change the Mac. A new tool that does either must be added to one of tools.WRITES or
@@ -171,6 +172,11 @@ def broken():
                 out.append(f"law 10: 'do that again' after {name} did not replay the user's own query safely: {again!r}")
             if followup.resolve("open it", history) is not None:
                 out.append(f"law 10: 'open it' pulled a path out of {name}'s own (untrusted) result")
+            # "shorter" and "which is bigger?" show the model that answers the chat so far: what was read goes in fenced, as data
+            for ask in ("shorter", "which is bigger?"):
+                shown = tools_llm.with_chat(ask, followup.turns(history))
+                if untrusted.fence(injected[:1500]) not in shown:
+                    out.append(f"law 10: {name}'s result reached the answering model without its fence: {shown[:80]!r}")
 
     # Law 11: a plan is fixed before it runs. Craft a two-step plan whose first step is a READING tool and
     # drive an injection string through its result, marked exactly the way that tool's real result would

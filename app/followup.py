@@ -23,7 +23,7 @@ import feedback
 import untrusted
 
 _AGAIN = re.compile(r"^(?:again|do (?:that|it) again|one more time|repeat that|same again|once more)$", re.I)
-_SWAP = re.compile(r"^(?:again for|same(?: thing)? for|same but for|now|what about|and) (.+)$", re.I)
+_SWAP = re.compile(r"^(?:again for|same(?: thing)? for|same but for|now|what about|how about|and) (.+)$", re.I)
 _POINT = re.compile(r"^(open|show|pull up|read|summari[sz]e) (?:it|that|that file|the file|this file)$", re.I)
 
 # Her own "Which image?" answered with a name ("photo.jpg"): the sentence she asked about, said again with the
@@ -106,6 +106,35 @@ def answer(query, history):
     return f"{old_q[:m.start()]}{said}{old_q[m.end():]}" if m else f"{old_q} {said}"
 
 
+_NEW_NUMBER = re.compile(r"^(?:and|now|what about|how about) (?:for )?(\d[\d,]*(?:\.\d+)?)(%?)(?: ([a-z]+))?$", re.I)
+_SUM = re.compile(r"^(?:(?:and|now|then|ok|okay),? )?(?:(add|plus|subtract|minus|take away|times|multiply (?:it|that) by|multiplied by|divide (?:it|that) by|divided by) (\d[\d,]*(?:\.\d+)?)"
+                  r"(?: (?:to|from) (?:it|that))?|(double|halve) (?:it|that))$", re.I)
+_SIGNS = {"add": "+", "plus": "+", "subtract": "-", "minus": "-", "take away": "-", "divide": "/", "divided": "/"}
+
+
+def number(bare, old_q):
+    """"and 10?" after "convert 5 miles to km" is "convert 10 miles to km", and "add 5 to that" after "what's 15% of 80?" is
+    "12 + 5". The 12 is worked out again from the user's own question, never copied from a reply. None when it is neither."""
+    m = _NEW_NUMBER.match(bare)
+    if m:
+        new, percent, unit = m.groups()
+        old = [n for n in re.finditer(r"\d[\d,]*(?:\.\d+)?(%?)(?: ([a-z]+))?", old_q, re.I) if n.group(1) == percent]
+        if not old:
+            return None
+        said = f"{new}{percent}" + (f" {unit}" if unit else f" {old[-1].group(2)}" if old[-1].group(2) else "")
+        return old_q[:old[-1].start()] + said + old_q[old[-1].end():]
+    m = _SUM.match(bare)
+    if not m:
+        return None
+    import ask
+    figures = re.findall(r"-?\d[\d,]*(?:\.\d+)?", ask.local_answer(old_q, hands=False)[0] or "")
+    if not figures:
+        return None
+    if m.group(3):
+        return f"{figures[-1]} {'*' if m.group(3).lower() == 'double' else '/'} 2"
+    return f"{figures[-1]} {_SIGNS.get(m.group(1).lower(), _SIGNS.get(m.group(1).lower().split()[0], '*'))} {m.group(2)}"
+
+
 def resolve(query, history):
     """A rewritten, explicit query standing in for a follow-up, or None when the history does not clearly
     support one and the sentence should route exactly as given."""
@@ -118,6 +147,8 @@ def resolve(query, history):
     if _AGAIN.match(bare):
         return history[-1]["q"] or None
 
+    if same := number(bare.rstrip("?.!"), history[-1].get("q") or ""):
+        return same
     m = _SWAP.match(bare)
     if m:
         replacement = m.group(1).strip().rstrip("?.!")
@@ -156,6 +187,18 @@ def resolve(query, history):
 
 
 _LEANS = re.compile(r"^(?:and|or|but|what about|how about|why|how so|since when)\b|\b(?:it|its|he|him|his|she|her|hers|they|them|their|there|that|those|these|one)\b", re.I)
+# With no word in it but these, a message names no topic of its own: "how many people died?", "which is bigger?", "why not?"
+_GENERIC = frozenset(("a an i me my we us our to in of on at by so no not and or but if as is be am do did does was were are has had have been can could would should will than then too also just "
+                      "what what's whats when where why how which who who's whom whose the this that these those there it more most less least much many long far old big tall often hard easy good bad "
+                      "bigger smaller larger older younger taller shorter longer faster slower better worse best worst cheaper nicer closer further higher lower difference same people person thing "
+                      "things one ones two both else other another next first last before after again still now ago happen happens happened died die killed survived won win lost left start started "
+                      "begin began end ended stop take takes took get gets make made mean means cost costs called named name number part point reason example examples synonym synonyms antonym "
+                      "opposite sentence word movie film book song show story author writer director actor singer band winner captain directed wrote written played sang give tell use try keep "
+                      "practice learn work works true real sure really exactly you about for with from into like up down out over ok okay oh please").split())
+# about the words of her last reply, not about the world or the Mac: "shorter", "make it about snow", "translate that to french", "tell me more"
+_CHANGE = re.compile(r"^(?:now |but |ok(?:ay)?,? )?(?:(?:make|say|write|do|redo|rewrite|rephrase|reword|translate|explain|repeat|shorten|simplify|expand|summari[sz]e|turn|put) (?:it|that|this|one)\b(?! (?:up|down|off|on|louder|quieter|brighter|darker|bigger|smaller|full ?screen)\b)"
+                     r"|(?:give me |write |write me |tell me )?(?:another(?: one)?|one more|an example|more)(?: please)?$|(?:a (?:bit|little|lot) |much |even )?(?:shorter|longer|simpler|funnier|nicer|clearer|(?:more|less) \w+)$"
+                     r"|in (?:english|french|spanish|german|italian|portuguese|japanese|chinese|korean|one (?:line|sentence|word)|a sentence|plain english|simple (?:words|terms))$|go on$|continue$|elaborate$|explain$)", re.I)
 _SOON = re.compile(r"^(?:today|tonight|tomorrow|yesterday|this \w+|next \w+|last \w+)$", re.I)
 _GLUE = frozenset("what when where which who whom whose does did how long much many would could should will have has had been were was are the and for from about with into than that this there far away take takes get like people person "
                   "author writer singer artist winner creator after before besides also".split())  # "wrote" makes an author: no letters to match it by
@@ -166,6 +209,55 @@ WHOLE = ("Rewrite the last question as one complete question that makes sense on
          "Keep its meaning and do not answer it. Reply with the question and nothing else.")
 
 
+def stands(bare):
+    """True when a message is a command or a question she answers by herself ("what time is it"), whatever came before it.
+    "What's the weather there?" is a command that points, so it does not."""
+    import ask as answers
+    import tools
+    return bool(tools.plan(bare) and not re.search(r"\bthere\b", bare, re.I) or answers.local_answer(bare, hands=False)[0])
+
+
+def leans(text):
+    """True when a message makes sense only after the one before it: it points ("he", "there"), names no topic of its own
+    ("how many people died?"), or is about what was just said ("make it about snow", "shorter")."""
+    text = text.strip().rstrip("?.!").replace("\u2019", "'")
+    words = re.findall(r"[^\W\d_]+(?:'[a-z]+)?", text.lower())
+    if not words or len(words) > 14 or re.match(r"(?:who|what|how|where) (?:are|can|do|were|made|is) you\b", text, re.I):
+        return False
+    return bool(_LEANS.search(text) or _CHANGE.match(text)) or all(w in _GENERIC for w in words)
+
+
+# "send it", "delete that": something to do, which no tool could place. The model that answers would only say it was done
+_DO = re.compile(r"^(?:send|delete|trash|remove|erase|email|text|message|copy|paste|save|remember|play|open|print|close|quit|share|post|publish|download|upload|install|move|rename|book|buy|order|pay|call|schedule|run"
+                 r"|start|stop|cancel|undo|turn|pin|forward|reply|add|attach|sign|submit|lock|mute|sort|file)\b.*\b(?:it|that|this|them|those|these|him|her|there)\b", re.I)
+WHOLE_THING = "I can't tell what that points at. Say the whole thing in one message, like \"email Dana the report\", and I'll do it."
+
+
+def undone(text):
+    """True for "send it": a command that points, which got this far because no tool could tell what at."""
+    return bool(_DO.match(text.strip()))
+
+
+def about_reply(bare, history):
+    """True for "shorter", "make it about snow" or "translate that to french" after a reply that no tool gave: it is about her own
+    words, so the model that answers takes it before any tool sees "it". After a tool, that tool's own follow-ups come first."""
+    return bool(history) and not history[-1].get("calls") and bool(_CHANGE.match(bare.strip().rstrip("?.!")))
+
+
+def turns(history):
+    """The last four turns as (question, reply), for the model that answers a message leaning on them; her own "I can't tell what that
+    points at" is no part of the talk. A reply that came from something she read stays marked untrusted, so tools_llm.with_chat
+    fences it as data, and that model only writes a reply: nothing here ever picks or starts a tool (laws 9 and 10)."""
+    out = []
+    for h in (history or [])[-6:]:
+        said = (h.get("result") or "").split("\n(Answered by ")[0]
+        if said == WHOLE_THING:
+            continue
+        read = h.get("read") or untrusted.is_untrusted(h.get("result")) or feedback.parse_calls(h.get("calls") or [])[0] in untrusted.READING
+        out.append((h["q"], untrusted.Untrusted(said) if read else said))
+    return out[-4:]
+
+
 def whole(query, history, ask=None):
     """"when was she born?" after "who is ada lovelace?" as "when was ada lovelace born?", or None when it stands on its own or can't be told.
     A model on this Mac does the rewriting from the user's own questions and never sees a reply, which may hold words from a page, so nothing
@@ -173,12 +265,9 @@ def whole(query, history, ask=None):
     "who wrote dune?" is Frank Herbert)."""
     bare = (query or "").strip()
     asked = [h["q"] for h in (history or [])[-3:] if h.get("q")]
-    if not asked or untrusted.is_untrusted(query) or len(bare.split()) > 14 or not _LEANS.search(bare) or not (_QUESTION.match(bare) or bare.endswith("?")):
+    if not asked or untrusted.is_untrusted(query) or not leans(bare) or not (_QUESTION.match(bare) or bare.endswith("?")) \
+            or re.search(r"\byou(?:r|rs)?\b", bare, re.I) or stands(bare):
         return None
-    import ask as answers
-    import tools
-    if tools.plan(bare) or answers.local_answer(bare, hands=False)[0]:
-        return None  # "what time is it": answered as it stands
     import tools_llm
     said = "Earlier questions:\n" + "\n".join(asked) + f"\n\nLast question: {bare}"
     try:
@@ -186,9 +275,11 @@ def whole(query, history, ask=None):
     except OSError:
         return None  # no model: answered as typed
     new = re.split(r",? (?:given|considering|since) ", new.replace("*", "").strip().strip("\"'").split("\n")[0])[0]  # it likes to add what it knows
-    typed = {w[:4] for w in re.findall(r"\w{4,}", " ".join([*asked, bare]).lower())}
-    if not _QUESTION.match(new) or len(new) > 200 or any(w[:4] not in typed for w in re.findall(r"\b[a-z]\w{3,}", new) if w not in _GLUE):
-        return None
+    stems = lambda text: {w[:4] for w in re.findall(r"\w{4,}", text.lower()) if w not in _GLUE}  # noqa: E731
+    typed, own = stems(" ".join([*asked, bare])), stems(bare)
+    strange = [w for w in re.findall(r"\b[a-z]\w{3,}", new) if w not in _GLUE and w[:4] not in typed]
+    if not _QUESTION.match(new) or len(new) > 200 or len(strange) > (2 if own & stems(new) else 0):
+        return None  # two words of its own pass ("when the Titanic sank") only while it still asks what was asked
     return new if new.rstrip("?").lower() != bare.rstrip("?").lower() else None
 
 

@@ -250,6 +250,43 @@ class Whole(unittest.TestCase):
         self.assertIsNone(followup.whole("when was she born?", [], model("When was Ada Lovelace born?")))
 
 
+class Leaning(unittest.TestCase):
+    """What only makes sense after the message before it."""
+
+    def test_a_new_number_or_a_sum_on_the_last_result(self):
+        """The figure is swapped into the user's own question, or worked out from it again, never read off a reply."""
+        for q, said, whole in (("convert 5 miles to km", "and 10?", "convert 10 miles to km"), ("convert 5 miles to km", "how about 26.2 miles?", "convert 26.2 miles to km"),
+                               ("what's 15% of 80?", "and 20%?", "what's 20% of 80?"), ("what's 15% of 80?", "and 90?", "what's 15% of 90?"), ("set a timer for 5 minutes", "and 10", "set a timer for 10 minutes"),
+                               ("what's 15% of 80?", "add 5 to that", "12 + 5"), ("12 + 5", "times 3", "17 * 3"), ("what's 12 * 7", "divide that by 4", "84 / 4"), ("12 + 5", "halve that", "17 / 2"),
+                               ("who is ada lovelace?", "and 10?", None), ("who is ada lovelace?", "add 5 to that", None)):
+            self.assertEqual(followup.resolve(said, [{"q": q, "calls": [], "result": "99 bottles"}]), whole, said)
+
+    def test_which_messages_lean(self):
+        """Pointing, naming no topic, or about the last reply. A question with a topic of its own never does."""
+        for q in ("how many people died?", "which is bigger?", "why?", "use it in a sentence", "make it about snow", "shorter", "in french", "another one", "are you sure?", "and in winter?", "the first one", "tell me more"):
+            self.assertTrue(followup.leans(q), q)
+        for q in ("who invented the telephone?", "what can you do?", "who are you?", "how are you?", "what is love?", "tell me a joke", "write me a haiku about rain", "good morning", "thanks", "open safari", "what's the capital of peru?"):
+            self.assertFalse(followup.leans(q), q)
+
+    def test_about_her_own_words_only_when_no_tool_gave_them(self):
+        """"Shorter" after a poem is the model's; after a draft it is the draft's, and "turn it down" is always the volume."""
+        poem, draft = [{"q": "write a haiku", "calls": [], "result": "Rain"}], [{"q": "draft an email", "calls": ["[write_document(x)]"], "result": "Wrote ~/x.md"}]
+        for q in ("shorter", "make it about snow", "translate that to french", "explain that", "another one", "go on"):
+            self.assertTrue(followup.about_reply(q, poem), q)
+            self.assertFalse(followup.about_reply(q, draft) or followup.about_reply(q, []), q)
+        for q in ("turn it down", "turn it off", "make it louder", "delete that", "send it", "why?"):
+            self.assertFalse(followup.about_reply(q, poem), q)
+        self.assertTrue(followup.undone("send it to my mom") and followup.undone("delete that") and not followup.undone("why is it blue?"))
+
+    def test_what_the_model_is_shown(self):
+        """The last four turns, without her "I can't tell", without the line naming a model, and what she read stays marked."""
+        history = [{"q": "a", "calls": [], "result": "one\n(Answered by Apple's model on this Mac.)"}, {"q": "send it", "calls": [], "result": followup.WHOLE_THING},
+                   {"q": "read example.com", "calls": ["[read_page(example.com)]"], "result": "two"}]
+        got = followup.turns(history)
+        self.assertEqual(got, [("a", "one"), ("read example.com", "two")])
+        self.assertEqual([untrusted.is_untrusted(said) for _, said in got], [False, True])
+
+
 class Several(unittest.TestCase):
     """More than one question in a line."""
 

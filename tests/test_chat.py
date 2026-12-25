@@ -245,6 +245,23 @@ def test_a_broken_tool_through_ask_is_a_reply():
     assert answer == "I tried that, but it did not work: osascript is not on this machine." and source == "tools"
 
 
+def test_a_message_that_leans_on_the_chat_is_answered_from_it():
+    """Verify "which is bigger?" goes to the model with the turns before it and no lookup, "send it" never does, and a new question stands alone."""
+    import chat, followup, tools_llm
+    mock = __import__("unittest.mock").mock
+    turns = [("what's the population of japan?", "About 123 million."), ("and south korea?", "About 52 million.")]
+    nothing = mock.patch.multiple(chat, faq_match=mock.Mock(return_value=None), general_knowledge=mock.Mock(return_value=(None, None)))
+    with nothing, mock.patch.object(tools_llm, "fallback", return_value=("Japan.", "qwen")) as big:
+        assert chat.answer_turn("which is bigger?", turns, False)[0] == "Japan.\n(Answered by qwen on this Mac.)"
+        assert big.call_args == mock.call("which is bigger?", chat=turns) and not chat.general_knowledge.called
+        big.reset_mock()
+        assert chat.answer_turn("send it to my mom", turns, False)[0] == followup.WHOLE_THING and not big.called
+        chat.answer_turn("what is photosynthesis?", turns, False)
+        assert big.call_args == mock.call("what is photosynthesis?")
+        chat.answer_turn("which is bigger?", [], False)
+        assert big.call_args == mock.call("which is bigger?")
+
+
 def test_any_failure_in_the_answer_chain_keeps_the_chat_alive():
     """Verify safe_turn turns an unexpected error into a reply and keeps the conversation state."""
     import chat

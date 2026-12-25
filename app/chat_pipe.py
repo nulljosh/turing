@@ -3,8 +3,9 @@ drive instead of a terminal. Same shape as serve.py and mcp_server.py: a differe
 harness.Session and chat.safe_turn underneath, so a native window app needs zero copy of her logic.
 
 Protocol, one JSON object per line, unbuffered stdin/stdout:
-    host -> her:  {"ask": "what you typed"}             "before": your last few questions in the chat on screen, optional: a
-                  follow-up then works in a chat that was reopened or stopped, and a new chat starts with nothing remembered
+    host -> her:  {"ask": "what you typed"}             "before": your last few questions in the chat on screen, and "said": her
+                  reply to each, both optional: a follow-up then works in a chat that was reopened or stopped, and a new chat
+                  starts with nothing remembered
     her -> host:  {"working": "tool_name(args)"}      zero or more, as each tool call is found
     her -> host:  {"confirm": {"name": "...", "args": [...], "note": "..."}}   only before a write; blocks for a
                   reply. "note" only appears when the step costs money (restyle, keep_look) and names the price
@@ -27,6 +28,7 @@ import sys
 import feedback
 import followup
 import tools_chats
+import untrusted
 
 HISTORY_TURNS = 10  # how many past turns a follow-up ("again", "again for X", "open it") can see
 SWITCHES = {"/voice": "voice", "voice": "voice", "voice on": "voice", "voice off": "voice", "voice mode": "voice", "talk": "voice",
@@ -75,18 +77,18 @@ class OneAtATime:
     def _work(self):
         """Answer the turns in the order they came."""
         while True:
-            done, question, log, confirm = self.jobs.get()
+            done, question, log, confirm, more = self.jobs.get()
             if done.set_running_or_notify_cancel():
                 try:
-                    done.set_result(self.ask_fn(question, log=log, confirm=confirm))
+                    done.set_result(self.ask_fn(question, log=log, confirm=confirm, **more))
                 except BaseException as e:  # the asker's to handle, and the next turn still runs
                     done.set_exception(e)
 
-    def __call__(self, question, log, confirm, wait=None):
+    def __call__(self, question, log, confirm, wait=None, **more):
         """One turn's answer. With wait, a turn that has not started in that many seconds is given up."""
         from concurrent.futures import Future, TimeoutError as TooLong
         done = Future()
-        self.jobs.put((done, question, log, confirm))
+        self.jobs.put((done, question, log, confirm, more))
         try:
             return done.result(wait)
         except TooLong:
@@ -96,7 +98,8 @@ class OneAtATime:
 def run(read_line, write, ask_fn, phone=None):
     """The protocol loop: one {"ask": ...} in, {"working"}*, an optional {"confirm"}/{"yes"} round trip, then
     exactly one {"answer": ...}. read_line() returns the next input line or None at EOF; write(obj) sends one
-    reply. ask_fn(question, log, confirm) answers one turn, same signature as harness.Session.ask.
+    reply. ask_fn(question, log, confirm) answers one turn, same signature as harness.Session.ask. A message that leans on the
+    chat and can't be made whole ("shorter", "which is bigger?") brings it along as chat=history, and only then.
 
     A fresh harness.Session is made per turn (see _real_ask), so there is no Session history to rate against.
     `last` tracks the one turn this process just answered instead, updated after every real turn, so "good"/
@@ -125,12 +128,13 @@ def run(read_line, write, ask_fn, phone=None):
             question = msg["ask"]
             if not isinstance(question, str):
                 raise TypeError("an ask is words")
-            before = msg.get("before")
+            before, said = msg.get("before"), msg.get("said")
         except (ValueError, KeyError, TypeError):
             write({"answer": "That did not look like a question."})
             continue
         if isinstance(before, list) and not {h["typed"] for h in history} & set(map(str, before)):  # another chat than the one she remembers
-            history[:] = [{"q": str(b), "typed": str(b), "calls": [], "result": ""} for b in before[-HISTORY_TURNS:]]
+            said = said if isinstance(said, list) and len(said) == len(before) else [""] * len(before)
+            history[:] = [{"q": str(b), "typed": str(b), "calls": [], "result": str(a), "read": True} for b, a in zip(before, said)][-HISTORY_TURNS:]  # which tool gave a reply is not known here, so each counts as read
 
         bare = question.strip()
         if not bare:
@@ -166,6 +170,7 @@ def run(read_line, write, ask_fn, phone=None):
         resolved = followup.resolve(tools._bare(bare), history) or followup.whole(bare, history)
         if resolved:
             question = resolved
+        leaning = {"chat": list(history)} if history and not resolved and followup.leans(tools._bare(bare)) else {}
 
         calls = []
 
@@ -188,12 +193,13 @@ def run(read_line, write, ask_fn, phone=None):
                 return False
 
         try:
-            answer = ask_fn(question, log=log, confirm=confirm)
+            answer = ask_fn(question, log=log, confirm=confirm, **leaning)
         except Exception as e:  # a broken tool is a reply, never the end of the session
             answer = f"Something broke while I was doing that ({type(e).__name__}). Ask me again, or another way."
         tool, args = feedback.parse_calls(calls)
         last.update(q=question, tool=tool, args=args, reply=answer or "")
-        history.append({"q": question, "typed": bare, "calls": list(calls), "result": answer or ""})
+        read = any(untrusted.is_untrusted(said) for _, said in followup.turns(leaning.get("chat")))  # a reply made from a page she read is still the page's
+        history.append({"q": question, "typed": bare, "calls": list(calls), "result": answer or "", "read": read})
         del history[:-HISTORY_TURNS]
         tools_chats.add(question, answer or "")
         write({"answer": answer if answer is not None else "That is not a command I know."})
@@ -263,17 +269,24 @@ def _or_cloud(question, answer, log, where=None, chat=None):
     return answer if hosted is None else hosted
 
 
-def _real_ask(question, log, confirm):
-    """The real answer chain: commands through the harness, questions through chat.safe_turn."""
-    import chat
+def _real_ask(question, log, confirm, chat=()):
+    """The real answer chain: commands through the harness, questions through chat.safe_turn. `chat` is the turns before this
+    one, when the message leans on them."""
     import harness
+    import tools
+    import tools_llm
     import tools_schedule
-    session = harness.Session(confirm=confirm, log=log)
-    answer = session.ask(question, or_none=True)
+    from chat import safe_turn
+    turns, answer = followup.turns(chat), None
+    if followup.about_reply(tools._bare(question), chat):
+        said = tools_llm.fallback(tools._bare(question), chat=turns)
+        answer = said and tools_llm.labelled(said)
+    if answer is None:
+        answer = harness.Session(confirm=confirm, log=log).ask(question, or_none=True)
     if answer is None:
         answer = _hosted_code(question, log)
     if answer is None:
-        answer, _, _ = chat.safe_turn(question, [], False, None)
+        answer, _, _ = safe_turn(question, turns, False, None)
         answer = _or_cloud(question, answer, log)
     late = tools_schedule.late(log)  # what came due while she was closed, after the answer you asked for
     return f"{answer}\n\n{late}" if late else answer
@@ -292,7 +305,7 @@ def _check():
         """Record what would have been sent."""
         got.append(obj)
 
-    def fake_ask(question, log, confirm):
+    def fake_ask(question, log, confirm, chat=()):
         """Stand in for the real answer chain: one plain answer, one that needs a confirm."""
         if "delete" in question:
             log("delete_everything()")

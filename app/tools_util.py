@@ -411,6 +411,8 @@ ROUTES = (
     (re.compile(r"^(?:what(?:'s| is) )?(?:the )?((?:square root|sqrt) of .+)$", _I), "calculate", lambda m: m.group(1)),
     (re.compile(r"^(?:define|look up|dictionary)[: ]+(?:the word )?[\"']?([\w' -]+?)[\"']?(?: in the dictionary)?$|^(?:what(?:'s| is) )?the (?:definition|dictionary meaning) of [\"']?([\w' -]+?)[\"']?$", _I), "define_word", lambda m: m.group(1) or m.group(2)),
     (re.compile(r"^what time is it in (.+)$|^(?:what(?:'s| is) )?(?:the )?time in (.+)$", _I), "time_in", lambda m: m.group(1) or m.group(2)),
+    (re.compile(r"^(?:what(?:'s| is) )?(?:the )?(?:time difference|difference in (?:time|hours)|hour difference) (?:between (.+?) and (.+?)|(?:with|to|from|in) (.+?))\??$", _I), "time_in", lambda m: f"{m.group(1) or 'here'} and {m.group(2) or m.group(3)}"),
+    (re.compile(r"^how (?:many hours|far) (?:ahead|behind)(?: of (.+?))? is (.+?)\??$", _I), "time_in", lambda m: f"{m.group(1) or 'here'} and {m.group(2)}"),
     (re.compile(r"^what(?:'s| is)(?: the)? date(?: today)?$|^what day is it(?: today)?$|^today'?s date$", _I), "current_date", lambda m: ""),
     (re.compile(r"^(?:how many )?days? between (.+?) and (.+)$", _I), "date_math", lambda m: f"between {m.group(1)} and {m.group(2)}"),
     (re.compile(r"^(?:what(?:'s| is| will be) )?(?:the )?date (?:in|after) ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?)\??$", _I), "date_math", lambda m: f"{m.group(1)} from now"),

@@ -31,12 +31,12 @@ ANY = re.compile(r"^(?:claude|chatgpt|gpt[\w.-]*|gemini|(?:an? |the )?(?:llm|ai|
 # every name the route takes, shared with the empty-ask route in tools.py and mirrored in web/samantha.js
 NAMES = (r"claude|chatgpt|gpt(?:-?\d[\w.]*)?|gemini|(?:an? |the )?(?:llm|(?:bigger|big) model)"
          r"|qwen[\w.:-]*|hermes[\w.:-]*|llama[\w.:-]*|mistral[\w.:-]*|gemma[\w.:-]*|phi[\w.:-]*|deepseek[\w.:-]*")
-SYSTEM = ("You are answering one question for Samantha, a small assistant that runs on her user's Mac and asked you because "
-          "the question needs more than she can do. Answer in plain language and briefly: a few sentences unless the question "
-          "truly needs more. No markdown headers. Any code goes in a ``` fence that names the language, with a sentence "
-          "before it and nothing but the code inside. If you are not sure, say so instead of guessing. If the message is not "
-          "a question or a request at all (random letters, keyboard mashing), reply exactly UNKNOWN. \"You\" in the message is Samantha: she was made "
-          "by Joshua Trommel, not by Apple or any other company, she is free and private, and big cloud models like Claude are much stronger than she is on hard questions.")
+SYSTEM = ("You are Samantha, an assistant that runs on the user's Mac. Answer from what you know, in plain language and briefly: a few sentences, or short numbered steps when they ask how to do something. "
+          "Recipes, how-tos, advice, ideas, history, science, books, films and words are all yours: give the answer itself, never a refusal and never advice to look elsewhere. "
+          "If you don't know a fact, or have never heard of a person, place or thing, say so in one sentence instead of guessing. You can't see the user's life, the news or anything live. No markdown headers. "
+          "Any code goes in a ``` fence that names the language, with a sentence before it and nothing but the code inside. If the message is not a question or a request at all (random letters, keyboard mashing), reply exactly UNKNOWN. "
+          "If they ask who made you or what you are, reply: \"I'm Samantha. Joshua Trommel made me, not Apple or any other company, and I'm free and private.\" "
+          "If they ask how you compare with ChatGPT, Claude or any other big model, reply: \"They're stronger than me on hard questions. I'm free, private and run on your Mac.\"")
 
 # what a model remembers is out of date by the time it is asked, and it never says so: "who won the last world cup" got the one before
 LIVE = re.compile(r"^(?:who (?:won|is winning|'s winning|leads|is leading)\b.*\b(?:last|latest|current|this year|today|tonight|yesterday|last night|right now|war|election)\b|who(?:'s| is) (?:winning|leading)\b"
@@ -182,9 +182,22 @@ def start_local(wait=90):
     return False
 
 
-def fallback(question, system=SYSTEM):
+def with_chat(question, chat):
+    """The prompt for a message that leans on the chat: the last turns first, then what was just said. "Shorter" or "in french" is
+    about her last reply alone, so it gets only that one."""
+    import followup
+    import untrusted
+    chat = [(q, untrusted.fence(a[:1500]) if a and untrusted.is_untrusted(a) else a[:1500]) for q, a in chat]
+    if followup.about_reply(question, [{"q": chat[-1][0]}]) and chat[-1][1]:
+        return (f"The user asked: {chat[-1][0]}\nYou answered:\n{chat[-1][1]}\n\nThe user now says: {question}\n"
+                "Do what they say to your answer, or carry on from it, and reply with the new text only.")
+    said = "\n".join(f"User: {q}" + (f"\nYou: {a}" if a else "") for q, a in chat)
+    return f"The chat so far, for reference:\n{said}\n\nThe user's new message follows on from it: {question}"
+
+
+def fallback(question, system=SYSTEM, chat=()):
     """(answer, model) from the biggest model on this Mac when her own chain has nothing: code questions, explanations,
-    anything a page does not cover. A question about her own projects brings its notes and her own rules as `system`. None when no local server is up (one quick probe, no waiting on a dead port),
+    anything a page does not cover. `chat` is the last (question, reply) turns, given only when the message leans on them. A question about her own projects brings its notes and her own rules as `system`. None when no local server is up (one quick probe, no waiting on a dead port),
     when the model fails, or when SAMANTHA_NO_LLM is set (tests and evals, so a decline stays a decline). A model
     that is up but out of memory says so, because "I could not find anything" would be the wrong reason."""
     if os.environ.get("SAMANTHA_NO_LLM"):
@@ -198,7 +211,8 @@ def fallback(question, system=SYSTEM):
     import tools_about
     system += tools_about.for_prompt()  # "from now on, answer in one sentence": here and not in ask_llm, whose jobs need an exact format
     import coder_fetch
-    coding, hers = bool(CODING.search(question)), [(_ask_own, OWN, None)] if _own_ready() else []
+    coding, hers = bool(CODING.search(question) or chat and CODING.search(chat[-1][0])), [(_ask_own, OWN, None)] if _own_ready() else []
+    question = with_chat(question, chat) if chat else question
     others = [(_ask_omlx, MODEL, OMLX + "/v1/models"), (_ask_ollama, OLLAMA_MODEL, OLLAMA + "/api/tags"), (ask_apple, APPLE, None)]
     note = coder_fetch.start() if coding and not hers else None  # 11.0 bar 1: returns at once, a chat never waits on the download
     for ask, model, probe in hers + others if coding else others + hers:  # code is what hers is for

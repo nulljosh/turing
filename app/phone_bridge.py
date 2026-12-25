@@ -303,7 +303,7 @@ def _check():
     os.environ["SAMANTHA_HOME"] = tempfile.mkdtemp()
     token = load_token()
 
-    def fake_ask(question, log, confirm):
+    def fake_ask(question, log, confirm, chat=()):
         """One plain answer, and one that needs a confirm."""
         log("note()")
         return "yes" if "delete" in question and confirm("delete", ()) else "hi"

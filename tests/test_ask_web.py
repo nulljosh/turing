@@ -230,6 +230,11 @@ class Ages(unittest.TestCase):
             self.assertEqual(ask_web.age_of(ask, (2026, 12, 25))[0], "Keanu Reeves is 62, born September 2, 1964.")
             self.assertIn("is 61", ask_web.age_of(ask, (2026, 9, 1))[0])
             self.assertEqual(ask_web.age_of("how old is the sun?"), (None, None))
+            with mock.patch.object(ask_web, "current_officeholder", return_value=("Keanu Reeves (President of Zed).", "Wikidata")) as holder:
+                self.assertEqual(ask_web.age_of("how old is the president of zed?", (2026, 12, 25))[0], "Keanu Reeves is 62, born September 2, 1964.")
+                holder.assert_called_once_with("who is the president of zed")
+            with mock.patch.object(ask_web, "current_officeholder", return_value=(None, ask_web.UNREACHABLE)):
+                self.assertEqual(ask_web.age_of("how old is the president of zed?"), (None, ask_web.UNREACHABLE))
         with mock.patch.object(ask_web, "http_json", web({"P569": date("1964-09-02"), "P570": date("2000-01-01")})):
             self.assertIn("died at 35, in 2000", ask_web.age_of(ask)[0])
         with mock.patch.object(ask_web, "http_json", web({})):

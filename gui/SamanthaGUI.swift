@@ -39,10 +39,15 @@ func parseLine(_ line: String) -> PipeMessage? {
 }
 
 /// One line to send her: {"ask": text} or {"yes": bool}, exactly what chat_pipe.py expects. `chat` is what is on screen: your last
-/// three questions in it go along, so "when was she born?" still works after Stop or in a chat you opened, and not after New Chat.
+/// three questions in it go along with the start of her replies, so "when was she born?" and "shorter" still work after Stop or in a
+/// chat you opened, and not after New Chat.
 func askLine(_ text: String, after chat: [String]? = nil) -> String {
     var line: [String: Any] = ["ask": text]
-    if let chat { line["before"] = chat.filter { $0.hasPrefix("You: ") }.suffix(3).map { String($0.dropFirst(5)) } }
+    if let chat {
+        let asked = chat.indices.filter { chat[$0].hasPrefix("You: ") }.suffix(3)
+        line["before"] = asked.map { String(chat[$0].dropFirst(5)) }
+        line["said"] = asked.map { i in i + 1 < chat.count && chat[i + 1].hasPrefix("Samantha: ") ? String(chat[i + 1].dropFirst(10).prefix(1500)) : "" }
+    }
     let data = try! JSONSerialization.data(withJSONObject: line, options: .sortedKeys)
     return String(data: data, encoding: .utf8)! + "\n"
 }
@@ -931,7 +936,7 @@ func runSelfCheck() -> Never {
     precondition(customizeLine(.look, "ginger") == "change your look: ginger")
     precondition(parseLine("not json") == nil)
     precondition(askLine("hi") == "{\"ask\":\"hi\"}\n")
-    precondition(askLine("b", after: ["You: a", "Samantha: You: no"]) == "{\"ask\":\"b\",\"before\":[\"a\"]}\n")
+    precondition(askLine("b", after: ["You: a", "Samantha: You: no", "You: c"]) == "{\"ask\":\"b\",\"before\":[\"a\",\"c\"],\"said\":[\"You: no\",\"\"]}\n")
     precondition(yesLine(true) == "{\"yes\":true}\n")
     let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("samantha-chat-check/chat.json")
     saveChat(["You: hi", "Samantha: hello"], to: tmp)

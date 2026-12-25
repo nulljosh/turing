@@ -226,7 +226,16 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
     # anything else looks at the question, but never inside a project topic,
     # where the sticky flag already handles continuity
     if not project_scoped:
-        question = resolve_followup(question, last_subject)
+        import followup
+        import tools_llm
+        whole = resolve_followup(question, last_subject)
+        if whole == question and history and followup.undone(question):
+            return followup.WHOLE_THING, topic_active, last_subject
+        if whole == question and history and followup.leans(question):  # "how many people died?": no page can be looked up for that, the chat says what it is about
+            llm = tools_llm.fallback(question, chat=history[-4:])
+            if llm:
+                return tools_llm.labelled(llm), topic_active, last_subject
+        question = whole
     project_scoped, topic_active = project_scope(question, topic_active)
     answered_from_project = False
     holder_answer = None

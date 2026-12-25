@@ -217,9 +217,19 @@ def current_officeholder(query):
 _HOW_OLD = re.compile(r"^how old (?:is|was) (?!(?:the|my|your|our|this|that|it|he|she|they|a|an)\b)(.+?)\??$", re.I)
 
 
+_OFFICE = re.compile(r"^how old (?:is|was) ((?:the )?(?:current |present )?(?:vice[ -]president|president|prime minister|king|queen|pope|chancellor|premier|governor|mayor|emperor)\b.*?)\??$", re.I)
+
+
 def age_of(query, today=None):
     """"how old is keanu reeves": worked out from the birth date on Wikidata, never remembered. (answer, source), or (None, None)
-    when it is not that question, or the name has no birth date to the day (a city, a tree, a legend)."""
+    when it is not that question, or the name has no birth date to the day (a city, a tree, a legend). "The president of France" is
+    whoever holds the office today."""
+    office = _OFFICE.match(query.strip())
+    if office:
+        holder, src = current_officeholder(f"who is {office.group(1)}")
+        if not holder:
+            return None, src
+        query = f"how old is {holder.split(' (')[0]}"
     m = _HOW_OLD.match(query.strip())
     if not m:
         return None, None

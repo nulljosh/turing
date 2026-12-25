@@ -236,6 +236,14 @@ class TimeZones(unittest.TestCase):
         with self.frozen(2026, 3, 8):
             self.assertTrue(util_dates.convert_time("2:30am pst in utc").startswith("2:30 AM PST is "))
 
+    def test_time_in_two_places(self):
+        """The difference between two clocks, half hours and no difference included, and any city the zone list names."""
+        import util_dates
+        for ask, start in (("london and dubai", "Dubai is "), ("tokyo and mumbai", "Mumbai is 3 hours 30 minutes behind Tokyo. It is "), ("paris and berlin", "No difference. It is "), ("here and here", "No difference."),
+                           ("rome", "It is "), ("buenos aires", "It is "), ("japan", "It is "), ("est", "It is "), ("london and narnia", "I do not know the time zone for narnia."), ("rome and paris and oslo", "I do not know")):
+            self.assertTrue(util_dates.time_in(ask).startswith(start), util_dates.time_in(ask))
+        self.assertTrue(util_dates.time_in("est").endswith(" in EST.") and util_dates.time_in("here") == util_dates.time_in())
+
     def test_bad_times_and_zones(self):
         """Impossible times and unknown zones are said plainly."""
         import util_dates

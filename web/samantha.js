@@ -515,33 +515,61 @@
     if (!w) return 'Define what? Say it like "define serendipity".';
     return WORDS[w] ? w + ", " + WORDS[w] : "On your Mac I read its own dictionary. This page only knows a few words, like serendipity or laconic.";
   };
-  var ZONE_SHORT = { nyc: "America/New_York", "new york city": "America/New_York", la: "America/Los_Angeles", sf: "America/Los_Angeles",
-    "san francisco": "America/Los_Angeles", dc: "America/New_York", washington: "America/New_York", "washington dc": "America/New_York" };
-  U.time_in = function (place) {
-    var key = (place || "").toLowerCase().trim().replace(/\s*\b(?:right now|right|now|currently|at the moment|today|please)\b\s*$/, "").trim();
-    key = key.replace(/^(?:the|in)\s+/, "").replace(/^[ ?.,]+|[ ?.,]+$/g, "");
-    if (!key) return "It is " + clock() + ".";
-    var zone = ZONES[key] || ZONE_SHORT[key] || key.replace(/ /g, "_");
-    var shown = key.length <= 3 ? key.toUpperCase() : key.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-    try {
-      var day = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: zone });
-      return "It is " + clock(zone) + " on " + day + " in " + shown + ".";
-    } catch (e) { return "I do not know the time zone for " + key + "."; }
-  };
-  // convert_time: same grammar and words as util_dates.convert_time. Zone math is Intl only, no library.
+  var ZONE_SHORT = { nyc: "America/New_York", "new york city": "America/New_York", la: "America/Los_Angeles", sf: "America/Los_Angeles", "san francisco": "America/Los_Angeles",
+    dc: "America/New_York", washington: "America/New_York", "washington dc": "America/New_York", seattle: "America/Los_Angeles", "las vegas": "America/Los_Angeles",
+    "san diego": "America/Los_Angeles", boston: "America/New_York", miami: "America/New_York", atlanta: "America/New_York", philadelphia: "America/New_York",
+    houston: "America/Chicago", dallas: "America/Chicago", austin: "America/Chicago", montreal: "America/Toronto", ottawa: "America/Toronto", calgary: "America/Edmonton",
+    barcelona: "Europe/Madrid", milan: "Europe/Rome", munich: "Europe/Berlin", frankfurt: "Europe/Berlin", geneva: "Europe/Zurich", edinburgh: "Europe/London",
+    manchester: "Europe/London", kyiv: "Europe/Kiev", osaka: "Asia/Tokyo", kyoto: "Asia/Tokyo", bangalore: "Asia/Kolkata", kolkata: "Asia/Kolkata", "abu dhabi": "Asia/Dubai",
+    "tel aviv": "Asia/Jerusalem", hanoi: "Asia/Bangkok", "ho chi minh city": "Asia/Saigon", bali: "Asia/Makassar", kathmandu: "Asia/Katmandu", shenzhen: "Asia/Shanghai",
+    "cape town": "Africa/Johannesburg", rio: "America/Sao_Paulo", "rio de janeiro": "America/Sao_Paulo", "buenos aires": "America/Buenos_Aires",
+    wellington: "Pacific/Auckland", hawaii: "Pacific/Honolulu", california: "America/Los_Angeles", texas: "America/Chicago", florida: "America/New_York", japan: "Asia/Tokyo",
+    india: "Asia/Kolkata", china: "Asia/Shanghai", "south korea": "Asia/Seoul", korea: "Asia/Seoul", uk: "Europe/London", england: "Europe/London", scotland: "Europe/London",
+    ireland: "Europe/Dublin", france: "Europe/Paris", germany: "Europe/Berlin", italy: "Europe/Rome", spain: "Europe/Madrid", greece: "Europe/Athens",
+    turkey: "Europe/Istanbul", netherlands: "Europe/Amsterdam", belgium: "Europe/Brussels", switzerland: "Europe/Zurich", austria: "Europe/Vienna", sweden: "Europe/Stockholm",
+    norway: "Europe/Oslo", denmark: "Europe/Copenhagen", finland: "Europe/Helsinki", poland: "Europe/Warsaw", ukraine: "Europe/Kiev", egypt: "Africa/Cairo",
+    israel: "Asia/Jerusalem", thailand: "Asia/Bangkok", vietnam: "Asia/Saigon", philippines: "Asia/Manila", pakistan: "Asia/Karachi", nigeria: "Africa/Lagos",
+    kenya: "Africa/Nairobi", "south africa": "Africa/Johannesburg", iceland: "Atlantic/Reykjavik" };
   var TZ_ABBR = { pst: "America/Los_Angeles", pdt: "America/Los_Angeles", pt: "America/Los_Angeles", pacific: "America/Los_Angeles",
     mst: "America/Denver", mdt: "America/Denver", mt: "America/Denver", mountain: "America/Denver",
     cst: "America/Chicago", cdt: "America/Chicago", ct: "America/Chicago", central: "America/Chicago",
     est: "America/New_York", edt: "America/New_York", et: "America/New_York", eastern: "America/New_York",
     gmt: "UTC", utc: "UTC", bst: "Europe/London", cet: "Europe/Paris", cest: "Europe/Paris",
     jst: "Asia/Tokyo", kst: "Asia/Seoul", ist: "Asia/Kolkata", aest: "Australia/Sydney", hst: "Pacific/Honolulu" };
+  // the clock for a city, a country that keeps one, or a zone's own name, or null; "here" is the visitor's own. Same words as util_dates._zone
+  function zoneOf(key) {
+    if (key === "here") return { zone: undefined };
+    var name = key.replace(/ /g, "_"), all = Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : [];
+    var zone = TZ_ABBR[key] || ZONES[key] || ZONE_SHORT[key] || all.find(function (z) { z = z.toLowerCase(); return z.indexOf("/") > 0 && (z === name || z.split("/").pop() === name); });
+    return zone ? { zone: zone } : null;
+  }
+  function shownZone(key) {
+    return key === "here" ? key : key.length <= (TZ_ABBR[key] ? 4 : 3) ? key.toUpperCase() : key.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+  function apart(a, b) {
+    var t = Date.now(), za = zoneOf(a).zone, zb = zoneOf(b).zone, wa = wall(za, t), wb = wall(zb, t);
+    var minutes = Math.round((offsetAt(zb, t) - offsetAt(za, t)) / 6e4);
+    var clocks = "It is " + [[wa, a], [wb, b]].map(function (x) { return hm(x[0]) + (x[0].day === wa.day ? "" : " on " + x[0].day) + (x[1] === "here" ? " " : " in ") + shownZone(x[1]); }).join(" and ") + ".";
+    if (!minutes) return "No difference. " + clocks;
+    var gap = [[Math.floor(Math.abs(minutes) / 60), "hour"], [Math.abs(minutes) % 60, "minute"]].filter(function (x) { return x[0]; })
+      .map(function (x) { return x[0] + " " + x[1] + (x[0] === 1 ? "" : "s"); }).join(" ");
+    var name = shownZone(b);
+    return name.charAt(0).toUpperCase() + name.slice(1) + " is " + gap + (minutes > 0 ? " ahead of " : " behind ") + shownZone(a) + ". " + clocks;
+  }
+  U.time_in = function (place) {
+    var key = (place || "").toLowerCase().trim().replace(/\s*\b(?:right now|right|now|currently|at the moment|today|please)\b\s*$/, "").trim();
+    key = key.replace(/^(?:the|in)\s+/, "").replace(/^[ ?.,]+|[ ?.,]+$/g, "");
+    if (!key || key === "here") return "It is " + clock() + ".";
+    var pair = key.split(" and ").map(function (p) { return p.trim().replace(/^(?:the|in)\s+/, ""); });
+    var unknown = pair.find(function (p) { return !zoneOf(p); });
+    if (unknown || pair.length > 2) return "I do not know the time zone for " + (unknown || key) + ".";
+    if (pair.length === 2) return apart(pair[0], pair[1]);
+    return "It is " + clock(zoneOf(key).zone) + " on " + wall(zoneOf(key).zone, Date.now()).day + " in " + shownZone(key) + ".";
+  };
+  // convert_time: same grammar and words as util_dates.convert_time. Zone math is Intl only, no library.
   function tzOf(name) {
-    var key = name.toLowerCase().trim().replace(/ time$/, "").trim();
-    var zone = TZ_ABBR[key] || ZONES[key] || (name.indexOf("/") >= 0 ? name.trim().replace(/ /g, "_") : null);
-    if (!zone) return null;
-    try { new Intl.DateTimeFormat("en-US", { timeZone: zone }); } catch (e) { return null; }
-    var label = TZ_ABBR[key] && key.length <= 4 ? key.toUpperCase() : name.indexOf("/") >= 0 ? name.trim() : key.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-    return { zone: zone, label: label };
+    var key = name.toLowerCase().trim().replace(/ time$/, "").trim(), at = zoneOf(key);
+    return at && { zone: at.zone, label: key.indexOf("/") >= 0 ? name.trim() : shownZone(key) };
   }
   function clockOf(text) {
     var t = text.toLowerCase().replace(/\./g, "").replace(/ /g, "");
@@ -956,6 +984,8 @@
     [/^(?:what(?:'s| is) )?(?:the )?((?:square root|sqrt) of .+)$/i, function (m) { return ["calculate", m[1]]; }],
     [/^(?:define|look up|dictionary)[: ]+(?:the word )?["']?([\w' -]+?)["']?(?: in the dictionary)?$|^(?:what(?:'s| is) )?the (?:definition|dictionary meaning) of ["']?([\w' -]+?)["']?$/i, function (m) { return ["define_word", (m[1] || m[2])]; }],
     [/^what time is it in (.+)$|^(?:what(?:'s| is) )?(?:the )?time in (.+)$/i, function (m) { return ["time_in", (m[1] || m[2])]; }],
+    [/^(?:what(?:'s| is) )?(?:the )?(?:time difference|difference in (?:time|hours)|hour difference) (?:between (.+?) and (.+?)|(?:with|to|from|in) (.+?))\??$/i, function (m) { return ["time_in", (m[1] || "here") + " and " + (m[2] || m[3])]; }],
+    [/^how (?:many hours|far) (?:ahead|behind)(?: of (.+?))? is (.+?)\??$/i, function (m) { return ["time_in", (m[1] || "here") + " and " + m[2]]; }],
     [/^what(?:'s| is)(?: the)? date(?: today)?$|^what day is it(?: today)?$|^today'?s date$/i, function (m) { return ["current_date", ""]; }],
     [/^(?:how many )?days? between (.+?) and (.+)$/i, function (m) { return ["date_math", "between " + m[1] + " and " + m[2]]; }],
     [/^(?:what(?:'s| is| will be) )?(?:the )?date (?:in|after) ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?)\??$/i, function (m) { return ["date_math", m[1] + " from now"]; }],
