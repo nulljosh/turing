@@ -61,7 +61,7 @@ trains fewer rows instead of passing 5 hours. SCORE_BASE=0 skips the base pass (
 Settings come from the environment. A script kernel has none of its own, so a launcher prepends os.environ.setdefault
 lines, as training/kaggle/nightly.py does for the picker:
     BASE (Qwen/Qwen3-4B-Instruct-2507, Apache-2.0)   SEED (0)    ROWS (0)    MAXLEN (1536)   LR (2e-5)   RANK (16)
-    MICRO (2)   ACCUM (8)   EVAL_N (0 = full)   GEN_BATCH (16)   GEN_MAX (512)   BUDGET_MIN (285)   SCORE_BASE (1)
+    THINK (0; reasoning tokens, for a base that reasons first)   MICRO (2)   ACCUM (8)   EVAL_N (0 = full)   GEN_BATCH (16)   GEN_MAX (512)   BUDGET_MIN (285)   SCORE_BASE (1)
     COMPUTE (fp16; fp32 if fp16 goes NaN)   OUT (/kaggle/working/coder-adapter)
 
 Untested on a real GPU until it runs on Kaggle: the installs, the 4-bit load, generation speed, fp16 stability for
@@ -85,8 +85,9 @@ BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
 ROWS = int(os.environ.get("ROWS", "0"))  # other models' answers, 3,000 a round until round 5: rounds 2 to 4 came out flat
 # (HumanEval+ down 8 to 11 tasks, MBPP+ up 6 or 7): their terse code taught her to drop her comments and edge cases, so training/self_rows.py's own passing answers take their place
-MAXLEN = int(os.environ.get("MAXLEN", "1536"))  # 1024 until her fix rows: her prompt and two files run about 900 tokens
-FIX_ROWS = int(os.environ.get("FIX_ROWS", "2000"))
+THINK = int(os.environ.get("THINK", "0"))  # reasoning tokens before an answer, for a base that reasons first: longer rows, no dataset fixes, and GitHub does the scoring
+MAXLEN = int(os.environ.get("MAXLEN", str(1536 + THINK)))  # 1024 until her fix rows: her prompt and two files run about 900 tokens
+FIX_ROWS = int(os.environ.get("FIX_ROWS", "0" if THINK else "2000"))
 # 2e-5, not 1e-4: round 1 (seed 200, 2026-12-09) at 1e-4 took Phi-4-mini's HumanEval+ from 67.1 to 59.8 percent with
 # MBPP+ flat (54.8 to 55.3): an instruct model this tuned forgets at a hot rate. One change a round, so the next
 # round says whether the rate was it.
@@ -511,7 +512,7 @@ def score(stage, model, tok, problems, torch):
     """Score one stage: one greedy solution per task (pass@1), run by evalplus. Prints and returns the CODER line."""
     render = functools.partial(tok.apply_chat_template, tokenize=False)
     scores, totals = {}, {}
-    for name, probs in problems.items():
+    for name, probs in {} if THINK else problems.items():  # evalplus opens her reply inside a code block, which skips the reasoning: .github/workflows/code.yml scores those
         began, ids = time.time(), pick_ids(list(probs), EVAL_N)
         totals[name] = len(probs)
         texts = generate(model, tok, [eval_prompt(render, probs[t]["prompt"]) for t in ids], torch)
@@ -523,6 +524,20 @@ def score(stage, model, tok, problems, torch):
     line = score_line(stage, scores, totals if any(scores[n][1] < totals[n] for n in scores) else None)
     print(line, flush=True)
     return line
+
+
+def long_loss(model, t, torch):
+    """The mean loss over the learned tokens, a slice at a time: the word scores of a 5,000-token row do not fit a T4 all at once."""
+    from torch.utils.checkpoint import checkpoint
+    net = model.get_base_model()
+    hidden, labels = net.model(input_ids=t["input_ids"], attention_mask=t["attention_mask"]).last_hidden_state[:, :-1], t["labels"][:, 1:]
+    learned = labels != -100
+
+    def part(h, y):
+        """The summed loss of one slice."""
+        return torch.nn.functional.cross_entropy(net.lm_head(h).float(), y, reduction="sum")
+    h, y = hidden[learned], labels[learned]
+    return sum(checkpoint(part, a, b, use_reentrant=False) for a, b in zip(h.split(512), y.split(512))) / max(1, len(y))
 
 
 def train(model, tok, examples, torch, deadline):
@@ -543,7 +558,7 @@ def train(model, tok, examples, torch, deadline):
         t = {k: torch.tensor(v, device="cuda:0") for k, v in pad_batch([examples[j] for j in batch], tok.pad_token_id).items()}
         try:
             with autocast(torch):
-                loss = model(**t).loss
+                loss = long_loss(model, t, torch) if THINK else model(**t).loss
             value = loss.item()
             if bad_loss(value):
                 kind = "NaN" if value != value else "infinite"
@@ -612,6 +627,8 @@ def main():
     if practice:  # training/practice.py: her right answers, and her own bugs to fix, made on the practice round's GPU time
         chats, report = chats + practice, report + [mine_line]
         print(f"CODER {mine_line}", flush=True)
+    elif THINK:
+        sys.exit("no answers with reasoning to learn: run the practice track with the same THINK first")
     elif "self_chats" in globals():  # no practice round to read: training/self_rows.py, her answers sampled here, slowly
         try:
             mine, line = self_chats(CODE_SYSTEM, SEED, lambda text: overlaps(text, grams), functools.partial(own_answers, model, tok, torch))  # noqa: F821
@@ -621,7 +638,7 @@ def main():
         print(f"CODER {line}", flush=True)
         torch.cuda.empty_cache()
     examples = [e for e in (encode(tok, c, MAXLEN) for c in chats) if e]
-    own = own_examples(tok, SEED, OWN_ROWS, MAXLEN) if "own_examples" in globals() else ([], "no own code")  # noqa: F821, heldout.py
+    own = own_examples(tok, SEED, OWN_ROWS, MAXLEN - THINK) if "own_examples" in globals() else ([], "no own code")  # noqa: F821, heldout.py
     print(run_line(len(examples) + len(own[0]), SEED, BASE), f"\n{len(chats) - len(examples)} of {len(chats)} rows dropped: over MAXLEN={MAXLEN} tokens or no answer\ndata {own[1]}", flush=True)
     examples, report = examples + own[0], report + [own[1]]
     if not examples:

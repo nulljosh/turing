@@ -27,6 +27,7 @@ PARTS = {  # files from training/ put above a track's kernel, in this order: eac
     "agent": ("../eval/bfcl.py", "shell_rows.py"),
     "talk": ("talk_rows.py",),
 }
+SETTINGS = {}  # {track: {name: value}} baked above its kernel: a Kaggle script kernel has no environment of its own
 REFUSED = " (next round refused, retrying)"
 
 
@@ -63,7 +64,7 @@ def resume(lines):
 
 def head(track, seed):
     """The lines put above the kernel: Kaggle script kernels have no environment of their own."""
-    return f'import os\nos.environ.setdefault("SEED", "{seed}")\nos.environ.setdefault("TRACK", "{track}")\n'
+    return "import os\n" + "".join(f'os.environ.setdefault("{k}", "{v}")\n' for k, v in {"SEED": seed, "TRACK": track, **SETTINGS.get(track, {})}.items())
 
 
 def bundle(track, seed):

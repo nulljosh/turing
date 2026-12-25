@@ -9,8 +9,9 @@ built by uv and resolved as of EXCLUDE_NEWER: the last versions known to run on 
     gh workflow run train.yml -f track=practice        # push a round; the coder's next round reads its output
 
 Output: practice-rows.jsonl ({kind, entry, messages}) and practice-report.txt. Lines starting with PRACTICE reach the log.
-Settings from the environment: SEED, PRACTICE_MIN (answering minutes), TASKS, TRIES. Needs a GPU, so only --check runs
-anywhere else:
+Settings from the environment: SEED, PRACTICE_MIN (answering minutes), TASKS, TRIES, and THINK, the reasoning tokens a
+base that reasons first may write before its answer (track.py's SETTINGS): an answer counts only when its reasoning ended
+inside them, and only what follows is tested. Needs a GPU, so only --check runs anywhere else:
 
     python3 training/kaggle/practice/kernel.py --check
 """
@@ -24,8 +25,9 @@ import time
 BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
 SEED = int(os.environ.get("SEED", "0"))
 PRACTICE_MIN = float(os.environ.get("PRACTICE_MIN", "90"))
+THINK = int(os.environ.get("THINK", "0"))
 TASKS = int(os.environ.get("TASKS", "5000"))  # more than the clock allows; a round stops at PRACTICE_MIN
-SHELL_TASKS = int(os.environ.get("SHELL_TASKS", "900"))  # terminal jobs among them, training/shell_practice.py
+SHELL_TASKS = int(os.environ.get("SHELL_TASKS", "0" if THINK else "900"))  # terminal jobs among them, training/shell_practice.py
 TRIES = int(os.environ.get("TRIES", "4"))
 TEST_MIN = float(os.environ.get("TEST_MIN", "50"))  # testing may run this long after the answering stops, then the rest go untested
 TEST_UNTIL = [float("inf")]
@@ -37,18 +39,23 @@ WORKER = '''"""One vLLM on one GPU: answers its share of the tasks until the clo
 import json, os, sys, time
 from vllm import LLM, SamplingParams
 tasks, out, minutes, tries, seed = json.load(open(sys.argv[1])), sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
-llm = LLM(model=sys.argv[6], dtype="half", max_model_len=6144, gpu_memory_utilization=0.92, seed=seed, enable_prefix_caching=True,
-          max_num_seqs=48)  # about what a T4 can hold: the default of 256 kept throwing half-written answers away
+think = int(sys.argv[7])  # reasoning tokens before the answer
+llm = LLM(model=sys.argv[6], dtype="half", max_model_len=max(6144, think + 4096), gpu_memory_utilization=0.92, seed=seed, enable_prefix_caching=True,
+          max_num_seqs=16 if think else 48)  # about what a T4 can hold: the default of 256 kept throwing half-written answers away
 until, tokens, began = time.time() + minutes * 60, 0, time.time()
-params = SamplingParams(n=tries, temperature=0.8, top_p=0.95, max_tokens=1536)
+params = SamplingParams(n=tries, max_tokens=1536 + think, **({"temperature": 0.6, "top_p": 0.95, "top_k": 20} if think else {"temperature": 0.8, "top_p": 0.95}))
+end, step = llm.get_tokenizer().convert_tokens_to_ids("</think>"), 32 if think else 64
+def done(o):
+    """Whether an answer ended by itself, its reasoning inside the budget."""
+    return o.finish_reason == "stop" and (not think or end in list(o.token_ids)[:think])
 with open(out, "w") as f:
-    for i in range(0, len(tasks), 64):
+    for i in range(0, len(tasks), step):
         if time.time() > until:
             break
-        part = tasks[i:i + 64]
+        part = tasks[i:i + step]
         for t, got in zip(part, llm.chat([t["ask"] for t in part], params, use_tqdm=False)):
             tokens += sum(len(o.token_ids) for o in got.outputs)
-            f.write(json.dumps({"i": t["i"], "replies": [[o.text, o.finish_reason == "stop"] for o in got.outputs]}) + "\\n")
+            f.write(json.dumps({"i": t["i"], "replies": [[o.text, done(o)] for o in got.outputs]}) + "\\n")
         f.flush()
         print(f"worker {out[-7]}: {i + len(part)} tasks, {tokens / (time.time() - began):.0f} tok/s", flush=True)
 '''
@@ -73,7 +80,7 @@ def tested(task, reply, finished):
         return None  # compilers are slow: an untested answer is left out, never counted as wrong
     try:
         reply.encode()  # a character cut in half cannot be written to a file, or learned from
-        return bool(finished and (shell_right(task, reply) if task["kind"] == "shell" else right(task, block(reply))))  # noqa: F821, training/practice.py
+        return bool(finished and (shell_right(task, reply) if task["kind"] == "shell" else right(task, block(said(reply)))))  # noqa: F821, training/practice.py
     except Exception as e:  # noqa: BLE001, seen 2026-12-18: one bad character threw away 75 minutes of answers
         print(f"answer not tested: {type(e).__name__}: {str(e)[:120]}", flush=True)
         return False
@@ -111,7 +118,7 @@ def answer(python, tasks, gpus):
         out = f"{SCRATCH}/out-{k}.jsonl"
         files.append(open(out, "w+"))
         log = open(f"{WORK}/worker-{k}.txt", "w")
-        procs.append(subprocess.Popen([python, f"{SCRATCH}/worker.py", f"{SCRATCH}/tasks-{k}.json", out, str(PRACTICE_MIN), str(TRIES), str(SEED), BASE],
+        procs.append(subprocess.Popen([python, f"{SCRATCH}/worker.py", f"{SCRATCH}/tasks-{k}.json", out, str(PRACTICE_MIN), str(TRIES), str(SEED), BASE, str(THINK)],
                                       env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(k), PYTHONPATH=""), stdout=log, stderr=subprocess.STDOUT))
     rests = [""] * gpus
     TEST_UNTIL[0] = time.time() + (PRACTICE_MIN + TEST_MIN + 8) * 60  # 8: about what the model takes to load
@@ -156,7 +163,7 @@ def main():
         for i, (task, reply) in enumerate(rows):
             f.write(json.dumps({"kind": task["kind"], "entry": task.get("entry"), "messages": chat_for(CODE_SYSTEM, task, reply, i)}) + "\n")  # noqa: F821
         with ThreadPoolExecutor(max_workers=4) as pool:
-            fixes = fix_rows_of(CODE_SYSTEM, tried, SEED, pool)  # noqa: F821
+            fixes = [] if THINK else fix_rows_of(CODE_SYSTEM, tried, SEED, pool)  # noqa: F821, a fix row has no reasoning to learn
         f.writelines(json.dumps({"kind": "fix", "entry": entry, "messages": chat}) + "\n" for entry, chat in fixes)
     lines = report(tried, rows) + [f"PRACTICE rows fix {len(fixes)}", f"PRACTICE train minutes={(time.time() - began) / 60:.0f}"]  # noqa: F821
     print("\n".join(lines), flush=True)
