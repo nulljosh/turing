@@ -159,6 +159,8 @@ final class Samantha: ObservableObject {
     @Published var openFile: URL? = UserDefaults.standard.url(forKey: "openFile") { didSet { UserDefaults.standard.set(openFile, forKey: "openFile") } }
     @Published var transcript: [String] = scripted ? [] : loadChat(from: chatDir.appendingPathComponent("chat.json"))
     @Published var busy = false
+    /// What you said while she was answering: sent in order, one after each answer.
+    @Published var queued: [String] = []
     @Published var pending: (name: String, args: [String], note: String)?
     @Published var status = "Starting…"
     @Published var voiceOn = false
@@ -232,8 +234,8 @@ final class Samantha: ObservableObject {
         job = nil; stdin = nil; buffer = ""; pending = nil; pair = Pair(); voiceOn = false; faceOn = false
         let mine = halted
         halted = false
-        if busy { apply(.answer(mine ? "Stopped." : "Something stopped me in the middle of that. Ask me again.")) }
         if mine || Date().timeIntervalSince(startedAt) > 10 { start() } else { status = "Samantha stopped (exit \(proc.terminationStatus)). Ask again to start her." }
+        if busy { apply(.answer(mine ? "Stopped." : "Something stopped me in the middle of that. Ask me again.")) }
     }
 
     /// Stop: her process ends in the middle of the answer and a new one starts. Not during setup, which has to finish.
@@ -275,6 +277,7 @@ final class Samantha: ObservableObject {
             transcript.append("Samantha: \(text)")
             busy = false
             saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))
+            next()
         }
     }
 
@@ -282,7 +285,8 @@ final class Samantha: ObservableObject {
     @discardableResult
     func send(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !busy, pending == nil else { return false }
+        guard !text.isEmpty else { return false }
+        guard !busy, pending == nil else { queued.append(text); return true }
         if text.lowercased() == "/clear" { newChat(); return true }
         if text.lowercased() == "/compact" { compact(); return true }
         start()  // does nothing while she is running
@@ -291,6 +295,26 @@ final class Samantha: ObservableObject {
         busy = true
         saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))  // now, so quitting mid-answer keeps the question
         tell(askLine(text))
+        return true
+    }
+
+    /// The next thing you said while she was busy. One that starts no turn (/clear) lets the one after it go too.
+    private func next() {
+        while !busy, pending == nil, let first = queued.first {
+            queued.removeFirst()
+            if !send(first) { queued.insert(first, at: 0); return }
+        }
+    }
+
+    /// Control-Return: this goes now. It ends the answer she is on, and jumps the queue; with an empty field, the first in the queue goes.
+    /// During setup, or while she waits for a yes or no, it only goes to the front.
+    /// False when it could not be sent, so the words stay in the field.
+    @discardableResult
+    func sendNow(_ text: String) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard busy || pending != nil else { return send(text) }
+        if !text.isEmpty { queued.insert(text, at: 0) }
+        if !queued.isEmpty { halt() }
         return true
     }
 
@@ -441,6 +465,27 @@ private struct MessageRow: View {
     private func tool(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Look.muted).frame(width: 28, height: 24).contentShape(Rectangle()) }
             .buttonStyle(Press()).help(label).accessibilityLabel(label)
+    }
+}
+
+/// Something you said while she was answering, waiting its turn: your bubble, faded, with a way to take it back.
+private struct QueuedRow: View {
+    let line: String
+    let first: Bool
+    let remove: () -> Void
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            HStack(spacing: 6) {
+                Spacer(minLength: 80)
+                Button(action: remove) { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)).foregroundStyle(Look.muted).frame(width: 24, height: 24).contentShape(Rectangle()) }
+                    .buttonStyle(Press()).help("Don't send this").accessibilityLabel("Don't send this")
+                Text(line).font(Typeface.sized(14)).lineSpacing(2).padding(.horizontal, 14).padding(.vertical, 9)
+                    .foregroundStyle(.primary).background(Look.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            if first { Text("Next, when she is done. \u{2303}\u{21A9} sends it now.").font(Typeface.sized(12)).foregroundStyle(Look.muted) }
+        }
+        .padding(.top, 6)
     }
 }
 
@@ -618,12 +663,14 @@ struct ChatView: View {
             if !scripted, welcomeDue(welcomed: welcomed, hasChats: !samantha.transcript.isEmpty || !samantha.saved.isEmpty) { samantha.welcoming = true } else { samantha.morningBrief() }
             if CommandLine.arguments.contains("--pair") { samantha.pairing = true }  // for screenshots
             // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing. "/stop" presses Stop
-            // while she is busy, and the whole chat is printed at the end, so tests/test_mac_app.py can read what a person would see
+            // while she is busy, "+words" is said while she is busy, "/now" presses Control-Return, and the whole chat is printed at the end, so tests/test_mac_app.py can read what a person would see
             if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
                 let queue = DemoQueue(CommandLine.arguments[i + 1].split(separator: "|").map(String.init))
                 Timer.scheduledTimer(withTimeInterval: CommandLine.arguments.contains("--film") ? 3.2 : 1.5, repeats: true) { t in
                     Task { @MainActor in
                         if queue.items.first == "/stop" { queue.items.removeFirst(); samantha.halt(); return }
+                        if let q = queue.items.first, q.hasPrefix("+") { queue.items.removeFirst(); samantha.send(String(q.dropFirst())); return }   // typed while she is busy
+                        if queue.items.first == "/now" { queue.items.removeFirst(); controlReturn(); return }
                         guard !samantha.busy, samantha.pending == nil else { return }
                         if queue.items.isEmpty { t.invalidate(); print(samantha.transcript); fflush(stdout); return }
                         samantha.send(queue.items.removeFirst())
@@ -701,6 +748,9 @@ struct ChatView: View {
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
                     if samantha.busy && samantha.pending == nil { TypingIndicator().transition(.opacity) }
+                    ForEach(Array(samantha.queued.enumerated()), id: \.offset) { i, line in
+                        QueuedRow(line: line, first: i == 0) { if samantha.queued.indices.contains(i) { samantha.queued.remove(at: i) } }
+                    }
                     Color.clear.frame(height: 8).id("end")  // what a scroll aims for, so the last line never sits under the input
                 }
                 .padding(.horizontal, 20).padding(.top, 16)
@@ -710,6 +760,7 @@ struct ChatView: View {
             .onAppear { scrollToEnd(proxy) }
             .onChange(of: samantha.transcript.count) { _ in scrollToEnd(proxy) }  // one-argument form: runs on macOS 13
             .onChange(of: samantha.busy) { _ in scrollToEnd(proxy) }
+            .onChange(of: samantha.queued.count) { _ in scrollToEnd(proxy) }
         }
     }
 
@@ -736,16 +787,18 @@ struct ChatView: View {
         let empty = text.trimmingCharacters(in: .whitespaces).isEmpty
         return HStack(spacing: 8) {
             TextField("Ask Samantha", text: $text)
-                .textFieldStyle(.plain).font(Typeface.sized(14)).disabled(inputDisabled)
+                .textFieldStyle(.plain).font(Typeface.sized(14)).disabled(samantha.pending != nil)  // a Return meant for here must never answer her yes or no
                 .focused($fieldFocused)
                 .onSubmit(submit)
                 .onAppear { fieldFocused = true }
                 .onReceive(NotificationCenter.default.publisher(for: .summoned)) { _ in fieldFocused = true }
                 .onChange(of: inputDisabled) { disabled in if !disabled { fieldFocused = true } }
+                .background(Button("Send Now") { if samantha.sendNow(text) { text = "" } }.keyboardShortcut(.return, modifiers: .control).disabled(samantha.pending != nil).opacity(0).accessibilityHidden(true))
             if samantha.busy && samantha.pending == nil {
-                round("stop.fill", "Stop", on: true, samantha.halt).keyboardShortcut(.cancelAction)
-            } else {
-                round("arrow.up", "Send", on: !empty, submit).disabled(empty || inputDisabled)
+                round("stop.fill", "Stop", on: empty, samantha.halt).keyboardShortcut(.cancelAction)
+            }
+            if !(samantha.busy && samantha.pending == nil && empty) {
+                round("arrow.up", samantha.busy ? "Send after this answer (Control-Return sends it now)" : "Send", on: !empty, submit).disabled(empty || samantha.pending != nil)
             }
         }
         .padding(.leading, 18).padding(.trailing, 7).frame(height: 44)
@@ -917,6 +970,15 @@ enum Hotkey {
     }
 }
 extension Notification.Name { static let summoned = Notification.Name("samantha.summoned") }
+
+/// The real key press, through the window, so a test finds out if the shortcut stops working.
+func controlReturn() {
+    guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else { return }
+    for type in [NSEvent.EventType.keyDown, .keyUp] {
+        if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: .control, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                    context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(kVK_Return)) { NSApp.sendEvent(e) }
+    }
+}
 
 /// The --demo questions still to ask; a class so the timer's Task can take one off without a captured var.
 final class DemoQueue { var items: [String]; init(_ items: [String]) { self.items = items } }

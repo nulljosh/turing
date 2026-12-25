@@ -10,7 +10,7 @@ Turing is a pipeline for building small language models on consumer hardware.
 
 ## What is Samantha?
 
-Samantha is the first assistant Turing produced: a small AI that lives on your computer, picks one of 208 tools for what you ask, and says yes or no with you before anything changes. Two small models are hers: a chat model, a LoRA fine-tune of `Qwen2.5-0.5B-Instruct-4bit`, and a 1.5B model that picks the tool. Neither was pretrained from scratch; each starts from an already-trained open model and adjusts it.
+Samantha is the first assistant Turing produced: a small AI that lives on your computer, picks one of 211 tools for what you ask, and says yes or no with you before anything changes. Two small models are hers: a chat model, a LoRA fine-tune of `Qwen2.5-0.5B-Instruct-4bit`, and a 1.5B model that picks the tool. Neither was pretrained from scratch; each starts from an already-trained open model and adjusts it.
 
 ## What is the relationship between Turing and Samantha?
 

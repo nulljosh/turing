@@ -20,6 +20,7 @@ for line in sys.stdin:
     ask = json.loads(line).get("ask", "")
     if ask == "die now": sys.exit(3)
     if ask == "slow": time.sleep(60)
+    if ask == "wait": time.sleep(5)
     print(json.dumps({"answer": "ok " + ask}), flush=True)
     if ask == "die after": sys.exit(3)
 """
@@ -71,6 +72,16 @@ class HelperDies(unittest.TestCase):
         got = self.chat("slow|/stop|hello")
         self.assertIn("Samantha: Stopped.", got)
         self.assertIn("ok hello", got)
+
+    def test_said_while_she_is_busy(self):
+        """It waits its turn, in order, and nothing is lost."""
+        got = self.chat("wait|+one|+two")
+        self.assertRegex(got, r"You: wait.*ok wait.*You: one.*ok one.*You: two.*ok two")
+
+    def test_control_return_sends_it_now(self):
+        """The answer she is on ends, and the first in the queue goes."""
+        got = self.chat("slow|+one|/now|two")
+        self.assertRegex(got, r"You: slow.*Samantha: Stopped\..*You: one.*ok one")
 
 
 if __name__ == "__main__":

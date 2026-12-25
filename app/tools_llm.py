@@ -87,7 +87,7 @@ def ask_apple(messages, model=APPLE):
         raise OSError("Apple's model took too long") from None
     if got.returncode:
         raise OSError(got.stderr.strip()[:300])
-    return got.stdout.strip(), False
+    return re.sub(r"\s*\u2014\s*", ", ", got.stdout.strip()), False  # she writes no em dashes, and it loves them
 
 
 def _own_ready():

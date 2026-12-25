@@ -370,6 +370,15 @@ _CANT_PIN_DOWN = (
 )
 
 
+def _faq_text():
+    """docs/FAQ.md whole, or nothing when it is not here."""
+    try:
+        with open(FAQ_PATH, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
 def try_extract(question, results):
     """Extract exact answers from retrieved context using pattern matching."""
     for q_pat, answer in FIXED_FACTS:
@@ -377,8 +386,9 @@ def try_extract(question, results):
             return answer
     for q_pat, a_pat in EXTRACTORS:
         if q_pat.search(question):
-            for r in results:
-                m = a_pat.search(r["text"])
+            # the retrieved notes, then the FAQ that ships with her: the notes index is private, so most Macs have none
+            for text in [r["text"] for r in results] + [_faq_text()]:
+                m = a_pat.search(text)
                 if m:
                     return m.group(0)
             # Confirmed live: "What tool trains the adapter?" matches this

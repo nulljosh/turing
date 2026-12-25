@@ -147,6 +147,28 @@ def resolve(query, history):
     return answer(bare, history)
 
 
+_ASKS = re.compile(r"^((?:how (?:\w+ )?|what(?: \w+)? |who |where |when |why )(?:is|are|was|were) )\S", re.I)
+
+
+def several(text):
+    """"how old is the sun? the moon? the earth?" as three whole questions, or None when it is one, or a part can't be told."""
+    parts = [p.strip() for p in text.split("?") if p.strip()]
+    if len(parts) < 2 or len(parts) > 5 or not text.strip().endswith("?"):
+        return None
+    out, frame = [], None
+    for part in parts:
+        part = re.sub(r"^(?:and|or|what about|how about)\s+", "", part, flags=re.I)
+        if _QUESTION.match(part):
+            m = _ASKS.match(part)
+            frame = m and m.group(1)
+        elif frame and len(part.split()) <= 4:
+            part = frame + part
+        else:
+            return None
+        out.append(part + "?")
+    return out
+
+
 def demo():
     """Self-check: every documented follow-up shape, plus the no-history and injection-replay refusals."""
     h_research = [{"q": "research the printing press", "calls": ["  [research(the printing press)]"], "result": "A brief on the printing press."}]

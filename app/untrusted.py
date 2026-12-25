@@ -12,7 +12,7 @@ READING = {"read_page", "read_tab", "research", "research_more", "teach_me", "su
            "unread_mail", "needs_attention", "read_file", "read_document", "find_in_document", "ask_document",
            "search_notes", "read_screen", "ask_screen", "see_screen", "see_image", "see_camera",
            "call_mcp_tool", "transcribe_video", "current_tab", "list_tabs", "table_answer",
-           "check_pages", "search_chats", "chats_on", "start_quiz", "compare_files"}
+           "check_pages", "search_chats", "chats_on", "start_quiz", "compare_files", "headlines"}
 
 REFUSAL = "That text came from something she read, not from you, so she will not treat it as a command."
 

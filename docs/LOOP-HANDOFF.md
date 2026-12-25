@@ -104,7 +104,7 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 
 ## Small list, for while training runs
 
-- **Everyday questions need Ollama.** With every model off she gets 32 of 65, none wrong, 33 declined (2026-12-18): she finds the right article ("the capital of France") and has nothing to read it with, because the reader is qwen3:1.7b in Ollama. Check what a downloaded app does on a Mac without Ollama; it should read with a model it already has.
+- **Everyday questions, on a Mac with no Ollama and no Apple Intelligence** (Intel, or macOS before 26): still 32 of 65, because nothing there can read the article she finds. On macOS 26 and later Apple's own model reads it (`gui/helpers/mind.swift`, 2026-12-25). Next: her own 1.5B picker, or the 1.5B it was trained from, as the reader.
 - `eval/basic_questions.py` gets rate-limited by Wikipedia on a cold cache. Never shorten its pause. Run it twice and keep the second score.
 - Security, all low: the cost of scanning a chat's body in worker.js, the image word blocklist, inline styles in `web/_headers`.
 - Landing: issues 141 (stop listing what the video shows) and 123 (a demo that starts simple).

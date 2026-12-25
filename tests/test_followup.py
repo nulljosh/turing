@@ -220,5 +220,17 @@ class HarnessAskWiringTests(unittest.TestCase):
         self.assertEqual(reply, "Okay, I will not.")
 
 
+class Several(unittest.TestCase):
+    """More than one question in a line."""
+
+    def test_each_part_is_a_whole_question(self):
+        """A bare "the moon?" takes the shape of the one before it; one question, or a part with no shape, is left alone."""
+        self.assertEqual(followup.several("how old is the sun? the moon? and the earth?"),
+                         ["how old is the sun?", "how old is the moon?", "how old is the earth?"])
+        self.assertEqual(followup.several("who was ada lovelace? where is tokyo?"), ["who was ada lovelace?", "where is tokyo?"])
+        for one in ("how old is the sun?", "really? wow", "fix my code? it prints x and then it stops working?", ""):
+            self.assertIsNone(followup.several(one))
+
+
 if __name__ == "__main__":
     unittest.main()

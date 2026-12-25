@@ -334,7 +334,15 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
 def safe_turn(question, history, topic_active, last_subject, on_text=None):
     """answer_turn, but a failure anywhere in the answer chain is a reply, never the end of the conversation."""
     try:
-        return answer_turn(question, history, topic_active, last_subject, on_text)
+        import followup
+        parts = followup.several(question)
+        if not parts:
+            return answer_turn(question, history, topic_active, last_subject, on_text)
+        said = []
+        for part in parts:  # each on its own: one page about the first can't answer the rest ("the Moon is 384,400 km away")
+            answer, topic_active, last_subject = answer_turn(part, history, topic_active, last_subject)
+            said.append(answer)
+        return "\n\n".join(said), topic_active, last_subject
     except Exception as e:
         return f"Something broke while I was answering that ({type(e).__name__}: {e}). Ask again, or ask something else.", topic_active, last_subject
 
