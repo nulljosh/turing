@@ -1,5 +1,7 @@
 """eval/coder40.py on a made-up set in the sealed set's format (never the sealed set): a right answer passes, a wrong
 one fails, code comes out of a fence, the network is off in her sandbox, and it refuses to run outside a sandbox."""
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -47,11 +49,19 @@ finally:
     os.environ.update(env)
 out = tempfile.mkdtemp()
 assert c.main(["--set", fake, "--sandboxed", "--model", "m", "--out", out], post=post) == 0
-done = json.load(open(os.path.join(out, "coder40.json")))
+done = json.load(open(os.path.join(out, "coder40-0.json")))
 want = {"f01": True, "f02": bool(shutil.which("node")), "f03": False, "f04": True, "f05": True}
 assert {r["id"]: r["passed"] for r in done["results"]} == want, done
 assert done["line"].startswith("CODER40 model=m total "), done["line"]
 assert all(set(r) == {"id", "lang", "passed"} for r in done["results"])  # ids and passes only, never task text
+for k in (0, 1):  # in two parts: the same tasks, each asked once, and the parts add up to the same line
+    assert c.main(["--set", fake, "--sandboxed", "--shard", f"{k}/2", "--out", out], post=post) == 0
+parts = [json.load(open(os.path.join(out, f"coder40-{k}.json")))["results"] for k in (0, 1)]
+assert [[r["id"] for r in part] for part in parts] == [["f01", "f03", "f05"], ["f02", "f04"]], parts
+said = io.StringIO()
+with contextlib.redirect_stdout(said):
+    assert c.main(["--score", out, "--model", "m"]) == 0
+assert said.getvalue().strip() == done["line"], (said.getvalue(), done["line"])
 shutil.rmtree(fake)
 shutil.rmtree(out)
 print("coder40 ok")
