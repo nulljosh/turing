@@ -68,18 +68,29 @@ def hard_rows(n=HARD_N, seed=HARD_SEED):
     return pool[:n]
 
 
-def teacher_rows(seen):
+def teacher_rows(seen, misses=False):
     """Picker rows from training/teacher_batches that pass extra_to_data.keep; `seen` grows with each kept sentence.
-    Rows of a batch named misses*.jsonl (her labelled misses) are marked, so the kernel can count them."""
+    With misses, only the batches named misses*.jsonl (her labelled misses); without, only the others."""
     from extra_to_data import keep
     out = []
     for path in sorted(glob.glob(os.path.join(REPO, "training", "teacher_batches", "*.jsonl"))):
-        mark = {"from": "miss"} if os.path.basename(path).startswith("misses") else {}
+        if os.path.basename(path).startswith("misses") != misses:
+            continue
         for line in open(path):
             row, _ = keep(json.loads(line), seen)
             if row:
-                out.append({**row, **mark})
+                out.append(row)
     return out
+
+
+def settle(train, rows, mark):
+    """(train, new): each of these rows' sentences has their answer in train, and "from": mark. A train row that gives one
+    of them another answer is dropped; the rows whose sentence train then lacks come back as new."""
+    said = {norm(user_text(r)): r["messages"][-1]["content"] for r in rows}
+    train = [r for r in train if said.get(norm(user_text(r)), r["messages"][-1]["content"]) == r["messages"][-1]["content"]]
+    train = [{**r, "from": mark} if norm(user_text(r)) in said else r for r in train]
+    have = {norm(user_text(r)) for r in train}
+    return train, [{**r, "from": mark} for r in rows if norm(user_text(r)) not in have]
 
 
 def read_rows(path):
@@ -121,12 +132,13 @@ def fed_rows(path, seen, train=True):
     return out
 
 
-def refresh(d, hard=None, extra=None, feedback=None):
-    """Rewrite the dataset in d in place. Returns (changed, manifest). `hard` and `extra` override the repo's rows
+def refresh(d, hard=None, extra=None, feedback=None, misses=None):
+    """Rewrite the dataset in d in place. Returns (changed, manifest). `hard`, `extra` and `misses` override the repo's rows
     (the self-check passes its own). `feedback` is a folder of training/feedback_to_data.py's output (feedback.jsonl,
     pairs.jsonl), or None: only then are her rated turns added, and never by the nightly job, which has no such folder.
-    A rated turn replaces a train row that gives its sentence another answer, so a correction is never lost to the old one.
-    Her rated turns are marked "from": "rating", which later refreshes keep, so the kernel can count what it learned from."""
+    A rated turn or a labelled miss replaces a train row that gives its sentence another answer, so a correction is never
+    lost to the old one; a rating wins over a miss. They are marked "from": "rating" or "miss", which later refreshes keep,
+    so the kernel can count what it learned from."""
     from feedback_to_data import reserved_phrases
     before = fingerprint(d)
     hard = hard_rows() if hard is None else hard
@@ -141,12 +153,13 @@ def refresh(d, hard=None, extra=None, feedback=None):
         # a pair's sentence is often a train row already (her rating, added earlier), so only evals and old pairs rule it out
         fed_pairs = fed_rows(os.path.join(feedback, "pairs.jsonl"), owned | {norm(user_text(r)) for r in pairs}, train=False)
         fed = fed_rows(os.path.join(feedback, "feedback.jsonl"), set(owned))
-        rated = {norm(user_text(r)): r["messages"][-1]["content"] for r in fed}
-        train = [r for r in train if rated.get(norm(user_text(r)), r["messages"][-1]["content"]) == r["messages"][-1]["content"]]
-        train = [{**r, "from": "rating"} if norm(user_text(r)) in rated else r for r in train]
-    seen = {norm(user_text(r)) for r in train} | owned
-    new = [{**r, "from": "rating"} for r in fed if norm(user_text(r)) not in seen]
-    seen |= {norm(user_text(r)) for r in new}
+    train, new = settle(train, fed, "rating")
+    rated = owned | {norm(user_text(r)) for r in train + new if r.get("from") == "rating"}
+    if misses is None:
+        misses = teacher_rows(set(rated), misses=True) if extra is None else []
+    train, missed = settle(train, [r for r in misses if norm(user_text(r)) not in rated], "miss")
+    new += missed
+    seen = {norm(user_text(r)) for r in train + new} | owned
     new += teacher_rows(seen) if extra is None else [r for r in extra if norm(user_text(r)) not in seen]
     tag = "hard-" + hashlib.sha256("".join(json.dumps(r) for r in hard).encode()).hexdigest()[:8]
     out = {"train.jsonl": train + new, "valid.jsonl": leak(read_rows(os.path.join(d, "valid.jsonl"))), "test.jsonl": hard}
@@ -201,6 +214,19 @@ def demo():
             f.write(json.dumps(row("that was a lovely idea", '{"tool": null, "arg": ""}')) + "\n")
         refresh(d, hard=hard, extra=[], feedback=fb)
         assert [r.get("from") for r in read_rows(os.path.join(d, "train.jsonl"))] == ["rating"], "a rating added before marks existed gets one"
+        miss = [row("That was a lovely idea", '{"tool": "say", "arg": ""}'), row("whats the battery at", '{"tool": "battery", "arg": ""}'),
+                row("how full is the disk", '{"tool": "disk_space", "arg": ""}'), hard[0]]
+        with open(os.path.join(d, "train.jsonl"), "a") as f:
+            f.write(json.dumps(row("Whats the battery at?", '{"tool": "uptime", "arg": ""}')) + "\n")
+        refresh(d, hard=hard, extra=[], misses=miss)
+        got = [(user_text(r), json.loads(r["messages"][-1]["content"])["tool"], r.get("from")) for r in read_rows(os.path.join(d, "train.jsonl"))]
+        assert got == [("that was a lovely idea", None, "rating"), ("whats the battery at", "battery", "miss"),
+                       ("how full is the disk", "disk_space", "miss")], got  # the old answer goes, a rating and the hard set stay
+        assert refresh(d, hard=hard, extra=[], misses=miss)[0] is False, "the same misses twice must not publish"
+        with open(os.path.join(d, "train.jsonl"), "w") as f:
+            f.write(json.dumps(miss[1]) + "\n")
+        refresh(d, hard=hard, extra=[], misses=miss[1:2])
+        assert [r.get("from") for r in read_rows(os.path.join(d, "train.jsonl"))] == ["miss"], "a miss already in train is still counted"
     print("refresh_data ok")
 
 
