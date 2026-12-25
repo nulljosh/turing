@@ -254,6 +254,17 @@ class TimeZones(unittest.TestCase):
         self.assertEqual(util_dates.convert_time("tokyo"), 'Say it like "3pm PST in Tokyo" or "15:30 London to New York".')
         self.assertEqual(util_dates.convert_time("3pm pst in Not/AZone"), "I do not know the time zone for Not/AZone.")
 
+    def test_code_to_write_is_never_a_job_for_her_hands(self):
+        """A program is the model's to write, whatever it is to do; a QR code, a folder and a translation are still hers."""
+        import tools
+        import tools_routes
+        for q in ("write a bash script that renames every .jpeg in a folder to .jpg", "make a script that backs up my documents", "convert this to javascript: def f():\n    return 1",
+                  "give me a regex for emails", "write me a small python program", "turn this into a python function"):
+            self.assertTrue(tools_routes._A_PROGRAM.match(q), q)
+            self.assertIsNone(tools.do(q), q)
+        for q in ("make a qr code for example.com", "create a folder called class", "make a note about the script", "write an email to sam", "translate this to french", "turn this into a pdf"):
+            self.assertFalse(tools_routes._A_PROGRAM.match(q), q)
+
     def test_routes_leave_units_alone(self):
         """A bare number is a unit, not a clock: convert 5 km to miles stays a unit conversion."""
         self.assertEqual(tools.plan("convert 5 km to miles"), [("convert_units", ("5 km to miles",))])

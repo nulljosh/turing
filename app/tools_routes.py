@@ -159,6 +159,10 @@ _SCREEN_JOB = re.compile(r"^(?:log (?:me )?(?:in|into)|sign (?:me )?(?:in|into)|
 # so "open notes and make a shopping list" reaches the screen agent, not web_search. Requires the app to exist
 # and the goal to be something the screen agent can handle, checked by _open_app_and_goal in do().
 _OPEN_APP_AND_GOAL = re.compile(r"^(?:open|launch|start) (?:up )?(.+?) (?:and|then) (.+)$", re.I)
+_CODE_LANGS = r"(?:java ?script|typescript|[jt]s|python|swift|kotlin|java|rust|go(?:lang)?|ruby|php|perl|bash|shell|sql|html|css|json|yaml|markdown|regex|haskell|scala|lua|c\+\+|c#)(?![\w+#])"
+# code to write, or to turn into another language: the model's work, never her hands' (tools.do), whatever the program is to do
+_A_PROGRAM = re.compile(r"^(?:(?:write|make|build|create|code|generate|give me) (?:me )?(?:(?!(?:qr|bar|about|called|named|for|that|to|of|with)\b)[\w+#.'-]+ ){0,4}?(?:program|function|script|algorithm|regex|class|snippet|(?<!qr )(?<!bar )code (?:to|that|for|which|in))\b"
+                        r"|(?:convert|translate|port|rewrite|turn) .*?\b(?:to|into|in) (?:an? )?" + _CODE_LANGS + ")", re.I | re.S)
 _ACTION = re.compile(r"^(?:open|launch|start|go to|visit|browse|pull up|search|google|look up|poke around|take a|grab a|screenshot|make|design|draw|paint|repaint|play|pause|skip|remind me|set a)\b", re.I)
 # People do not type commands, they ask. "can you open chrome", "hey open
 # github", "open up spotify for me please". Stripped once here so every route

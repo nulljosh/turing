@@ -403,7 +403,7 @@ ROUTES = (
      "convert_time", lambda m: f"{m.group(2)} {m.group(3) or ''} to {m.group(1)}".replace("  ", " ")),
     (re.compile(r"^(?:calc(?:ulate)?|compute|work out|math)[: ]+(.+)$", _I), "calculate", lambda m: m.group(1)),
     (re.compile(r"^(?:convert )?(-?\d+) (?:to|in|into) roman(?: numerals?)?$", _I), "roman_numeral", lambda m: m.group(1)),
-    (re.compile(r"^convert (.+)$", _I), "convert_units", lambda m: m.group(1)),
+    (re.compile(r"^convert (?!.*\b(?:to|into) (?:java ?script|typescript|[jt]s|python|swift|kotlin|java|rust|go(?:lang)?|ruby|php|perl|bash|shell|sql|html|css|json|yaml|markdown|regex|haskell|scala|lua|c\+\+|c#)(?![\w+#]))(.+)$", _I), "convert_units", lambda m: m.group(1)),  # "convert this to javascript" is code
     (re.compile(r"^(?:what(?:'s| is) )?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:light[ -]years?|[a-z°]+)\s+(?:to|in|into|as)\s+(?:light[ -]years?|[a-z°]+))\??$", _I), "convert_units", lambda m: m.group(1)),  # "5 feet in cm", "2 light years in miles"
     (re.compile(r"^(how many (?:" + _UNIT_WORDS + r") (?:are |is )?(?:there )?in (?:a |an |one )?(?:" + _UNIT_WORDS + r"))\??$", _I), "convert_units", lambda m: m.group(1)),  # "how many ounces in a pound", units only: "letters in mississippi" is not one
     (re.compile(r"^how many (" + _UNIT_WORDS + r") (?:is|are) (-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?) (" + _UNIT_WORDS + r")\??$", _I), "convert_units", lambda m: f"{m.group(2)} {m.group(3)} to {m.group(1)}"),  # "how many km is 26.2 miles"

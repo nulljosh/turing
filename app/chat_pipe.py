@@ -282,7 +282,7 @@ def _real_ask(question, log, confirm, chat=()):
     turns, answer = followup.turns(chat), None
     bare = tools._bare(question)
     if not urgent.told(turns) and (followup.about_reply(bare, chat) or followup.about_code(bare, chat) and not tools.plan(question)):
-        said = tools_llm.fallback(bare, chat=turns)
+        said = tools_llm.fallback(question.strip(), chat=turns)  # as typed: `bare` has no line breaks, and pasted code needs them
         answer = said and tools_llm.labelled(said)
     if answer is None:
         answer = harness.Session(confirm=confirm, log=log).ask(question, or_none=True)

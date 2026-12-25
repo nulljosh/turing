@@ -55,6 +55,7 @@ CASES = [
     ("convert ~/notes.md to docx", "convert_file", "~/notes.md\tdocx"),
     ("turn ~/notes.md into a word document", "convert_file", "word document"),
     ("make a spreadsheet from ~/sales.csv", "convert_file", "~/sales.csv\tspreadsheet"),
+    ("convert ~/sales.csv to json", "convert_file", "~/sales.csv\tjson"),
     ("make a presentation about whales", "make_slides", "whales"),
     ("combine ~/a.pdf and ~/b.pdf", "join_pdfs", "~/b.pdf"),
     ("turn ~/Desktop/receipt.jpg into a pdf", "join_pdfs", "receipt.jpg"),

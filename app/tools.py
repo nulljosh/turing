@@ -537,8 +537,8 @@ def do(query, log=None, confirm=None):
         if steps:
             return planner.work(query, log=log, confirm=confirm, first=steps)  # recovers when a step fails
         return agent(query, log=log, confirm=confirm)
-    if _faq_knows(query):
-        return None  # a question her own FAQ answers is about her, not a job for her hands
+    if tools_routes._A_PROGRAM.match(_bare(query)) or _faq_knows(query):
+        return None  # code to write is the model's, and a question her own FAQ answers is about her: neither is a job for her hands
     picked = pick(query)
     if picked and picked[0] == "ask":
         return picked[1]

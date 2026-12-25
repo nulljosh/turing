@@ -990,7 +990,7 @@
      function (m) { return ["convert_time", (m[2] + " " + (m[3] || "") + " to " + m[1]).replace("  ", " ")]; }],
     [/^(?:calc(?:ulate)?|compute|work out|math)[: ]+(.+)$/i, function (m) { return ["calculate", m[1]]; }],
     [/^(?:convert )?(-?\d+) (?:to|in|into) roman(?: numerals?)?$/i, function (m) { return ["roman_numeral", m[1]]; }],
-    [/^convert (.+)$/i, function (m) { return ["convert_units", m[1]]; }],
+    [/^convert (?!.*\b(?:to|into) (?:java ?script|typescript|[jt]s|python|swift|kotlin|java|rust|go(?:lang)?|ruby|php|perl|bash|shell|sql|html|css|json|yaml|markdown|regex|haskell|scala|lua|c\+\+|c#)(?![\w+#]))(.+)$/i, function (m) { return ["convert_units", m[1]]; }],
     [/^(?:what(?:'s| is) )?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:light[ -]years?|[a-z°]+)\s+(?:to|in|into|as)\s+(?:light[ -]years?|[a-z°]+))\??$/i, function (m) { return ["convert_units", m[1]]; }],
     [new RegExp("^(how many (?:" + UNIT_WORDS + ") (?:are |is )?(?:there )?in (?:a |an |one )?(?:" + UNIT_WORDS + "))\\??$", "i"), function (m) { return ["convert_units", m[1]]; }],
     [new RegExp("^how many (" + UNIT_WORDS + ") (?:is|are) (-?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?) (" + UNIT_WORDS + ")\\??$", "i"), function (m) { return ["convert_units", m[2] + " " + m[3] + " to " + m[1]]; }],
@@ -1166,8 +1166,8 @@
     "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz", "compare_files", "find_duplicates", "headlines", "forecast", "pith_file", "unpith_file"]);
   var SPANS = { "tonight": "today", "this week": "days", "this weekend": "days", "the next few days": "days" };
   function WHEN(day, place) { day = (day || "today").toLowerCase(); return (SPANS[day] || day) + (place ? " in " + place : ""); }
-  var KIND = "powerpoint presentation|excel spreadsheet|word document|slide deck|excel file|presentation|spreadsheet|plain text|powerpoint|slideshow|text file|html page|word file|markdown|web page|word doc|csv file|pdf file|webpage|slides|excel|docx|deck|pptx|xlsx|html|text|word|doc|pdf|csv|txt|md";
-  var DOC = "([^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive)|\"[^\"]+\\.\\w{2,10}\")";
+  var KIND = "powerpoint presentation|excel spreadsheet|word document|slide deck|excel file|presentation|spreadsheet|plain text|powerpoint|slideshow|text file|html page|word file|markdown|web page|word doc|csv file|pdf file|json file|webpage|slides|excel|docx|deck|pptx|xlsx|html|json|text|word|doc|pdf|csv|txt|md";
+  var DOC = "([^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|json|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive)|\"[^\"]+\\.\\w{2,10}\")";
   var TABLE = "([^\\s\"']+\\.(?:csv|tsv|xlsx)|\"[^\"]+\\.(?:csv|tsv|xlsx)\")", PAGES = "(?:pdf|png|jpe?g|heic|tiff?|gif|bmp|webp)", ONE = "(?:\"[^\"]+\\." + PAGES + "\"|[^\\s\"',]+\\." + PAGES + ")";
   var CMP = "(\"[^\"]+\\.\\w{1,10}\"|[^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|json|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive|py|js|swift|sh))";
   function two(m) { return m[1] + "\t" + m[2]; }
