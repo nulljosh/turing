@@ -39,7 +39,8 @@ def _eval(node):
         return v if isinstance(node.op, ast.UAdd) else -v
     if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
         a, b = _eval(node.left), _eval(node.right)
-        if isinstance(node.op, ast.Pow) and abs(b) > 1000:
+        # by the size of the answer, not only the power: ((9**999)**999)**999 never came back. 14,000 bits is as long as Python will print
+        if isinstance(node.op, ast.Pow) and (abs(b) > 1000 or isinstance(a, int) and abs(b) * a.bit_length() > 14000):
             raise ValueError("that power is too big")
         return _OPS[type(node.op)](a, b)
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _FUNCS and len(node.args) == 1 and not node.keywords:
@@ -69,7 +70,7 @@ def calculate(expression):
         return "You cannot divide by zero."
     except ValueError as e:
         return f"Cannot work that out: {e}."
-    except (SyntaxError, OverflowError, TypeError):
+    except (SyntaxError, OverflowError, TypeError, RecursionError, MemoryError):
         return "Cannot work that out: I only do plain arithmetic."
 
 

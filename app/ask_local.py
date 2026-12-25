@@ -85,11 +85,12 @@ def arithmetic(query):
     confident wrong answers to questions with one exact answer, which no
     search engine should ever have been asked in the first place.
 
-    Evaluated by walking a parsed AST with an explicit node whitelist, not
-    eval(), so a crafted "question" can't execute anything. Anything that
+    Evaluated by the calculator's own walk (util_math._eval), not eval(), so
+    a crafted "question" can't execute anything or run for ever. Anything that
     isn't purely numbers and operators returns None and falls through.
     """
     import ast
+    import util_math
 
     expr = _QUESTION_PREFIX.sub("", query.strip().rstrip("?")).strip()
     expr = re.sub(r"^(?:what(?:'s|s|\s+is|\s+are)|how much is|calculate|compute)\s+", "", expr, flags=re.I).strip()  # "what's 17*23" fell through (dogfood, 5.10.2)
@@ -108,29 +109,15 @@ def arithmetic(query):
     if not any(op in expr for op in "+-*/") and "sqrt(" not in expr:
         return None  # a bare number isn't a question
 
-    allowed = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant, ast.Call, ast.Name, ast.Load,
-               ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.USub, ast.UAdd)
     try:
-        tree = ast.parse(expr, mode="eval")
-        for node in ast.walk(tree):
-            if not isinstance(node, allowed):
-                return None
-            if isinstance(node, ast.Constant) and not isinstance(node.value, (int, float)):
-                return None
-            if isinstance(node, ast.Call) and (not isinstance(node.func, ast.Name) or node.func.id != "sqrt" or node.keywords):
-                return None
-            if isinstance(node, ast.Name) and node.id != "sqrt":
-                return None
-        value = eval(compile(tree, "<arithmetic>", "eval"), {"__builtins__": {}}, {"sqrt": math.sqrt})
+        value = util_math._eval(ast.parse(expr, mode="eval").body)
     except ZeroDivisionError:
         return f"{expr} has no answer: you can't divide by zero."
-    except Exception:
-        return None
+    except Exception as e:
+        return "That number is too big for me to work out." if "too big" in str(e) or isinstance(e, OverflowError) else None
     if isinstance(value, complex):
         return None  # "-8 to the power of 0.5" has no real answer: never print a complex number
-    if isinstance(value, float) and value.is_integer():
-        value = int(value)
-    return f"{expr} = {value}"
+    return f"{expr} = {util_math._num(value)}"  # 0.1+0.2 is 0.3
 
 
 _CLOCK_PATTERNS = (

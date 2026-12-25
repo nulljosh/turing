@@ -57,6 +57,18 @@ class Protocol(unittest.TestCase):
         self.assertEqual(got, [{"answer": "That did not look like a question."}, {"answer": "That did not look like a question."},
                                {"answer": "That is not a command I know."}])
 
+    def test_words_only_and_a_crash_is_a_reply(self):
+        """An ask that is not words is refused, and a tool that breaks is said out loud: neither ends the session."""
+        def ask_fn(q, log, confirm):
+            """Break on one question only."""
+            if q == "break":
+                raise RuntimeError("no")
+            return "fine"
+        got = drive([json.dumps({"ask": a}) for a in (5, None, ["a"], "  ", "break", "hi")], ask_fn)
+        self.assertEqual([g["answer"] for g in got[:4]], ["That did not look like a question."] * 4)
+        self.assertIn("broke", got[4]["answer"])
+        self.assertEqual(got[5], {"answer": "fine"})
+
     def test_eof_ends_the_loop_cleanly(self):
         """No input at all: the loop returns without writing anything."""
         self.assertEqual(drive([], lambda q, log, confirm: "never"), [])

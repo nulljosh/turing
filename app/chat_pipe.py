@@ -122,18 +122,23 @@ def run(read_line, write, ask_fn, phone=None):
                 write({"pair": phone(msg)})
                 continue
             question = msg["ask"]
+            if not isinstance(question, str):
+                raise TypeError("an ask is words")
         except (ValueError, KeyError, TypeError):
             write({"answer": "That did not look like a question."})
             continue
 
         bare = question.strip()
+        if not bare:
+            write({"answer": "That did not look like a question."})
+            continue
         if modes["voice"]:
             import voice
             voice.hush()  # anything new from you cuts her off mid-sentence
-            if isinstance(bare, str) and HUSH.match(bare):
+            if HUSH.match(bare):
                 write({"answer": "Okay."})
                 continue
-        which = SWITCHES.get(bare.lower()) if isinstance(bare, str) else None
+        which = SWITCHES.get(bare.lower())
         if which:
             said = switch(which, modes)
             write({"mode": {"voice": modes["voice"], "face": bool(modes["face"])}})
@@ -178,7 +183,10 @@ def run(read_line, write, ask_fn, phone=None):
             except ValueError:
                 return False
 
-        answer = ask_fn(question, log=log, confirm=confirm)
+        try:
+            answer = ask_fn(question, log=log, confirm=confirm)
+        except Exception as e:  # a broken tool is a reply, never the end of the session
+            answer = f"Something broke while I was doing that ({type(e).__name__}). Ask me again, or another way."
         tool, args = feedback.parse_calls(calls)
         last.update(q=question, tool=tool, args=args, reply=answer or "")
         history.append({"q": question, "calls": list(calls), "result": answer or ""})
@@ -191,6 +199,7 @@ def run(read_line, write, ask_fn, phone=None):
 
 def _stdio():
     """read_line/write bound to the real, unbuffered process stdio."""
+    sys.stdin.reconfigure(errors="replace")  # bytes that are not UTF-8 are a bad question, not the end of the session
     def read_line():
         """One line from real stdin, or None at EOF."""
         line = sys.stdin.readline()

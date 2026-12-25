@@ -1,0 +1,77 @@
+"""The built Mac app, driven for real through --demo with a scripted helper: what is left on screen when the helper dies.
+Skips where there is no build (gui/build.sh) or no Mac. It opens a window for a few seconds and writes none of your chats.
+
+Run: python3 tests/test_mac_app.py
+"""
+import os
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILT = os.path.join(ROOT, "gui", "build", "Samantha.app")
+HELPER = """import sys, json, time
+for line in sys.stdin:
+    ask = json.loads(line).get("ask", "")
+    if ask == "die now": sys.exit(3)
+    if ask == "slow": time.sleep(60)
+    print(json.dumps({"answer": "ok " + ask}), flush=True)
+    if ask == "die after": sys.exit(3)
+"""
+
+
+@unittest.skipUnless(sys.platform == "darwin" and os.path.exists(BUILT) and not os.environ.get("SAMANTHA_NO_WINDOWS"), "needs a Mac and gui/build.sh")
+class HelperDies(unittest.TestCase):
+    """Her process can stop at any moment. The window goes on, and so do you."""
+
+    def chat(self, demo):
+        """Everything on screen after the questions in demo, from a copy of the app with its own id and settings."""
+        with tempfile.TemporaryDirectory() as tmp:
+            app, helper = os.path.join(tmp, "Samantha.app"), os.path.join(tmp, "helper.py")
+            shutil.copytree(BUILT, app, symlinks=True)
+            with open(helper, "w") as f:
+                f.write(HELPER)
+            info = os.path.join(app, "Contents", "Info.plist")
+            with open(info, "rb") as f:
+                plist = plistlib.load(f)
+            plist.update(PythonPath=sys.executable, ChatPipePath=helper, CFBundleIdentifier="com.heyitsmejosh.samantha.qa")
+            with open(info, "wb") as f:
+                plistlib.dump(plist, f)
+            subprocess.run(["codesign", "--force", "--sign", "-", app], check=True, capture_output=True)
+            now = time.localtime()
+            args = ["-briefDay", f"{now.tm_year}-{now.tm_mon}-{now.tm_mday}", "-welcomed", "YES", "--demo", demo]
+            p = subprocess.Popen([os.path.join(app, "Contents", "MacOS", "SamanthaGUI")] + args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            timer = threading.Timer(40, p.kill)
+            timer.start()
+            try:
+                return p.stdout.readline() or f"the app ended, exit {p.wait()}"
+            finally:
+                timer.cancel()
+                p.kill()
+                p.wait()
+                p.stdout.close()
+
+    def test_in_the_middle_of_an_answer(self):
+        """It used to wait for ever, with the field and New Chat both locked."""
+        got = self.chat("hi|die now|again")
+        self.assertIn("Something stopped me", got)
+        self.assertIn("ok again", got)
+
+    def test_between_answers(self):
+        """The next thing you typed used to end the app (SIGPIPE)."""
+        self.assertIn("ok hello", self.chat("die after|hello"))
+
+    def test_stop(self):
+        """Stop ends the answer, and the next question is answered."""
+        got = self.chat("slow|/stop|hello")
+        self.assertIn("Samantha: Stopped.", got)
+        self.assertIn("ok hello", got)
+
+
+if __name__ == "__main__":
+    unittest.main()
