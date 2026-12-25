@@ -216,9 +216,6 @@ def _stdio():
     return read_line, write
 
 
-CODING = re.compile(r"\b(?:write|make|build|create|code|give me|show me|fix|debug|finish)\b.*\b(?:program|function|script|code|class|method|algorithm|regex|snippet)s?\b", re.I | re.S)
-
-
 def _local_coder_here():
     """True when this Mac can answer a coding question itself: there is room for her coder, and her own coder is ready or a
     model server or model file is already here (app/tools_llm.py). Having the RAM alone is not enough: a Mac with no coder never answers."""
@@ -234,10 +231,10 @@ def _local_coder_here():
 def _hosted_code(question, log, where=None, chat=None, here=_local_coder_here):
     """Code from the hosted model `samantha code` uses, for a Mac that can't run her own coder. None when this is not a coding
     request or this Mac can run hers. Only the question is sent, only when ~/.samantha/cloud.json is there, and the reply names the model."""
-    if not CODING.search(question):
+    import tools_llm
+    if not tools_llm.CODING.search(question):
         return None
     import code_cloud
-    import tools_llm
     if here():
         return None
     where = where or code_cloud.settings()

@@ -28,12 +28,14 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/app"
 cp "$DEV_APP/Contents/MacOS/SamanthaGUI" "$APP/Contents/MacOS/SamanthaGUI"
 
 # Bundle app code and its public resources in the same layout as the checkout.
-# Private data, training adapters, and caches are never included. The one exception is her coder's GGUF LoRA
-# (11.0 bar 1): when models/samantha-coder-lora.gguf exists it ships, and app/coder_fetch.py fetches its base on first need.
+# Private data, training adapters, and caches are never included. The one exception is her coder's LoRA
+# (11.0 bar 1): when models/samantha-coder is made for the base the app fetches it ships, and app/coder_fetch.py fetches its base on first need.
 mkdir -p "$APP/Contents/Resources/app/app" "$APP/Contents/Resources/app/docs"
 cp "$ROOT"/app/*.py "$APP/Contents/Resources/app/app/"
-if [ -f "$ROOT/models/samantha-coder-lora.gguf" ]; then
-  mkdir -p "$APP/Contents/Resources/app/models" && cp "$ROOT/models/samantha-coder-lora.gguf" "$APP/Contents/Resources/app/models/"
+if python3 -c "import sys; sys.path.insert(0, '$ROOT/app'); import coder_fetch; sys.exit(not coder_fetch.have_adapter())"; then
+  mkdir -p "$APP/Contents/Resources/app/models/samantha-coder" && cp "$ROOT/models/samantha-coder/"adapter*.* "$APP/Contents/Resources/app/models/samantha-coder/"
+else
+  echo "no coder in models/samantha-coder for the base app/coder_fetch.py fetches: packaging without one"
 fi
 for H in ocr ax pdf hands mind; do  # without them she can't read the screen, a button or a PDF, or ask Apple's model; codesign --deep signs this folder
   [ -x "$DEV_APP/Contents/Helpers/$H" ] || { echo "error: $DEV_APP has no Helpers/$H, build it with gui/build.sh" >&2; exit 1; }

@@ -138,7 +138,20 @@ class AskLLM(unittest.TestCase):
         with mock.patch("tools_llm._own_ready", return_value=True), mock.patch("tools_llm._ask_own", return_value=("fn main() {}", False)):
             reply, f = self.ask("claude\tq", omlx=omlx("never"), ollama=ollama("never"))
             self.assertEqual((reply, f.chats()), ("fn main() {}\n(Answered by Samantha's coder on this Mac, not by me.)", []))
-            self.assertEqual(tools_llm.fallback("q"), ("fn main() {}", tools_llm.OWN))
+            self.assertEqual(tools_llm.fallback("write a function that adds"), ("fn main() {}", tools_llm.OWN))
+            self.assertEqual(tools_llm.fallback("q"), ("fn main() {}", tools_llm.OWN))  # nothing else here to ask
+
+    def test_code_goes_to_her_coder_and_the_rest_to_the_others_first(self):
+        """Her coder thinks in code: a plain question gets the quicker model when there is one, and the first coding question starts the download."""
+        import coder_fetch
+        with mock.patch("tools_llm._own_ready", return_value=True), mock.patch("tools_llm._ask_own", return_value=("hers", False)), \
+                mock.patch("tools_llm._get", return_value={}), mock.patch("tools_llm._ask_omlx", return_value=("theirs", False)):
+            self.assertEqual([tools_llm.fallback(q)[0] for q in ("write a function that adds", "why is the sky blue?")], ["hers", "theirs"])
+        with mock.patch("tools_llm._own_ready", return_value=False), mock.patch.object(coder_fetch, "start", return_value="Downloading.") as start, \
+                mock.patch("tools_llm._get", return_value={}), mock.patch("tools_llm._ask_omlx", return_value=("theirs", False)):
+            self.assertEqual(tools_llm.fallback("why is the sky blue?")[0], "theirs")
+            start.assert_not_called()
+            self.assertEqual(tools_llm.fallback("write a function that adds")[0], "theirs\n(Downloading.)")
 
     def test_cut_and_empty(self):
         """A cut answer says so, an empty one is not passed off as an answer."""

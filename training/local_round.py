@@ -6,6 +6,7 @@ or a dataset wrote is run on GitHub's throwaway machines, never here (.github/wo
     Mac     answer DIR MINUTES        four answers a task into DIR/answers.jsonl; run it again and it goes on where it stopped
     GitHub  grade DIR                 the tests decide; DIR/rows.jsonl holds her right answers and fix-a-bug rows
     Mac     train DIR OUT             a LoRA on those rows and on our own code, all of Pith in it, saved for llama.cpp in OUT
+    Mac     app ADAPTER OUT           a trained adapter, from here or from Kaggle, as the Mac app carries it (app/coder_fetch.py)
 
 The practice kernel is reused whole (kaggle/track.py's bundle), so a round here asks, tests and picks what a Kaggle one does.
 Set BASE to the 4-bit MLX model and BASE_FULL to the model it was made from. ram_guard decides whether there is room.
@@ -152,6 +153,27 @@ def peft_name(key):
     return f"base_model.model.{stem}.lora_{half.upper()}.weight"
 
 
+def mlx_name(key):
+    """peft's name for a LoRA weight as the one MLX uses: peft_name the other way round."""
+    stem, half = key.removeprefix("base_model.model.").removesuffix(".weight").rsplit(".lora_", 1)
+    return f"{stem}.lora_{half.lower()}"
+
+
+def for_app(adapter, out):
+    """A trained adapter in peft's form as the folder the Mac app carries: MLX's names and shapes, in 16 bits. Loads no model."""
+    import mlx.core as mx
+    with open(os.path.join(adapter, "adapter_config.json")) as f:
+        c = json.load(f)
+    weights = {mlx_name(k): mx.contiguous(v.T).astype(mx.float16) for k, v in mx.load(os.path.join(adapter, "adapter_model.safetensors")).items()}
+    where = [k.split(".layers.")[1].split(".", 1) for k in weights]
+    os.makedirs(out, exist_ok=True)
+    mx.save_safetensors(os.path.join(out, "adapters.safetensors"), weights)
+    with open(os.path.join(out, "adapter_config.json"), "w") as f:
+        json.dump({"base": c["base_model_name_or_path"], "fine_tune_type": "lora", "num_layers": 1 + max(int(n) for n, _ in where),
+                   "lora_parameters": {"rank": c["r"], "scale": c["lora_alpha"] / c["r"], "dropout": 0.0, "keys": sorted({k.rsplit(".lora_", 1)[0] for _, k in where})}}, f, indent=1)
+    print(f"{len(weights)} weights in {out}, over {c['base_model_name_or_path']}")
+
+
 def train(folder, out):
     """One pass over the rows and our own code. Only her replies are learned from a chat, all of it from a file."""
     names = subprocess.run(["gh", "repo", "list", "nulljosh", "-L", "300", "--visibility", "public", "--source", "--json", "name", "-q", ".[].name"],
@@ -207,6 +229,7 @@ def check():
     """No model and no network: the names, the resume, and what is never learned."""
     import tempfile
     assert peft_name("model.layers.3.self_attn.q_proj.lora_a") == "base_model.model.model.layers.3.self_attn.q_proj.lora_A.weight"
+    assert mlx_name(peft_name("model.layers.3.mlp.up_proj.lora_b")) == "model.layers.3.mlp.up_proj.lora_b"
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "a.jsonl")
         with open(path, "w") as f:
@@ -234,5 +257,7 @@ if __name__ == "__main__":
         grade(args[0])
     elif step == "train" and len(args) == 2:
         train(*args)
+    elif step == "app" and len(args) == 2:
+        for_app(*args)
     else:
         sys.exit(__doc__)

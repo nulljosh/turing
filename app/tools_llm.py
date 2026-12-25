@@ -21,11 +21,10 @@ OLLAMA_CHAT = OLLAMA + "/api/chat"
 MODEL = os.environ.get("SAMANTHA_BIG_MODEL", "Qwen3.5-9B-OptiQ-4bit")
 OLLAMA_MODEL = os.environ.get("SAMANTHA_OLLAMA_MODEL", "qwen3:8b")
 LIMIT = 20000  # characters; a longer question is refused, never silently cut
-OWN = "Samantha's coder"  # her own LoRA, trained on our code (training/coder_data.py), run in this process
-OWN_BASE = os.environ.get("SAMANTHA_CODER_BASE", "mlx-community/Phi-4-mini-instruct-4bit")
-OWN_ADAPTER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "samantha-coder")
+OWN = "Samantha's coder"  # her own LoRA, trained on our code (training/coder_data.py), run in this process: app/coder_fetch.py has the files
 OWN_MAX = 1500  # tokens
 _own = {}
+CODING = re.compile(r"\b(?:write|make|build|create|code|give me|show me|fix|debug|finish)\b.*\b(?:program|function|script|code|class|method|algorithm|regex|snippet)s?\b", re.I | re.S)
 REFUSED = []  # why ram_guard last said no to a model this module was about to start (empty when it did not); never filled by a test or headless run
 # names that mean "whichever big model you have": frontier names she cannot reach, so the biggest local one answers
 ANY = re.compile(r"^(?:claude|chatgpt|gpt[\w.-]*|gemini|(?:an? |the )?(?:llm|ai|(?:bigger|big) model))$", re.I)
@@ -97,25 +96,20 @@ def ask_apple(messages, model=APPLE):
 
 
 def _own_ready():
-    """True when her coder is trained on this Mac, its base is already cached (never a download mid-chat) and
+    """True when her coder and its base are on this Mac (coder_fetch.start() brings the base, never mid-chat) and
     ram_guard says it fits: with no room it is not on the menu, and the reason waits in REFUSED for the chat."""
-    if not os.path.exists(os.path.join(OWN_ADAPTER, "adapters.safetensors")):
-        return False
-    try:
-        from huggingface_hub import snapshot_download
-        snapshot_download(OWN_BASE, local_files_only=True)
-    except Exception:  # no hub package, or the base is not cached
-        return False
-    return "m" in _own or _room("her coder", ram_guard.file_bytes(OWN_ADAPTER, 0) + ram_guard.EST_3B)  # a loaded coder is already paid for
+    import coder_fetch
+    return coder_fetch.ready() and ("m" in _own or _room("her coder", ram_guard.file_bytes(coder_fetch.ADAPTER, 0) + ram_guard.EST_3B))  # a loaded coder is already paid for
 
 
 def _ask_own(messages, model=OWN):
     """Her own coder through MLX in this process, no server: (text, cut). Loaded once, on first use."""
+    import coder_fetch
     if "m" not in _own:
-        ram_guard.require(ram_guard.file_bytes(OWN_ADAPTER, 0) + ram_guard.EST_3B, "her coder")  # before mlx_lm is even imported
+        ram_guard.require(ram_guard.file_bytes(coder_fetch.ADAPTER, 0) + ram_guard.EST_3B, "her coder")  # before mlx_lm is even imported
     from mlx_lm import generate, load
     if "m" not in _own:
-        _own["m"], _own["t"] = load(OWN_BASE, adapter_path=OWN_ADAPTER)
+        _own["m"], _own["t"] = load(coder_fetch.base_path(), adapter_path=coder_fetch.ADAPTER)
     m, t = _own["m"], _own["t"]
     text = generate(m, t, prompt=t.apply_chat_template(messages, add_generation_prompt=True, tokenize=False), max_tokens=OWN_MAX)
     return text, len(t.encode(text)) >= OWN_MAX
@@ -157,19 +151,12 @@ def _room(what, size, **kwargs):
 
 def start_local(wait=90):
     """On a Mac with no oMLX (an Intel Mac has no MLX at all), start llama.cpp's own OpenAI-style server on :8000 over
-    LOCAL_GGUF (or her own coder, base plus adapter, once app/coder_fetch.py has its base), once, in the background, and
-    wait for it. True when a server answers. Never a website, and a download only through coder_fetch, in the background:
+    LOCAL_GGUF, once, in the background, and wait for it. True when a server answers. Never a website, never a download:
     with no GGUF on disk or no llama_cpp installed it does nothing, and when ram_guard says there is no room it starts
     nothing and leaves the reason in REFUSED."""
     if _get(OMLX + "/v1/models") is not None:
         return True
-    import coder_fetch  # 11.0 bar 1: her own coder when the app carries its adapter, its base fetched in the background
-    own = coder_fetch.serve_args()
-    note = None if own else coder_fetch.start()  # returns at once: a chat never waits on the download
-    model = own or ["--model", LOCAL_GGUF]
-    if not os.path.exists(model[1]):
-        if note:
-            REFUSED[:] = [note]
+    if not os.path.exists(LOCAL_GGUF):
         return False
     try:
         import importlib.util
@@ -179,15 +166,14 @@ def start_local(wait=90):
         return False
     # the one gate before a server starts: headless runs, a Mac under 16 GB, another model up, too little free memory.
     # SAMANTHA_GGUF naming a model on purpose counts as the opt-in for the RAM rule, never for the free-memory one.
-    size = ram_guard.file_bytes(model[1], ram_guard.EST_3B) + (ram_guard.file_bytes(own[3], 0) if own else 0)
-    if not _room("her local model", size, opt_in=bool(os.environ.get("SAMANTHA_GGUF"))):
+    if not _room("her local model", ram_guard.file_bytes(LOCAL_GGUF, ram_guard.EST_3B), opt_in=bool(os.environ.get("SAMANTHA_GGUF"))):
         return False
     import subprocess
     import time
     logs = os.path.expanduser("~/Library/Logs/Samantha")
     os.makedirs(logs, exist_ok=True)
     with open(os.path.join(logs, "server.log"), "ab") as log:
-        subprocess.Popen([sys.executable, "-m", "llama_cpp.server", *model, "--host", "127.0.0.1", "--port", "8000",
+        subprocess.Popen([sys.executable, "-m", "llama_cpp.server", "--model", LOCAL_GGUF, "--host", "127.0.0.1", "--port", "8000",
                           "--n_ctx", "8192", "--model_alias", MODEL], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
     for _ in range(wait):
         if _get(OMLX + "/v1/models") is not None:
@@ -211,8 +197,11 @@ def fallback(question, system=SYSTEM):
         start_local()  # an Intel Mac: her own llama.cpp server, started on first need
     import tools_about
     system += tools_about.for_prompt()  # "from now on, answer in one sentence": here and not in ask_llm, whose jobs need an exact format
-    own = [(_ask_own, OWN, None)] if _own_ready() else []  # hers first; the local servers only when she has no coder
-    for ask, model, probe in own + [(_ask_omlx, MODEL, OMLX + "/v1/models"), (_ask_ollama, OLLAMA_MODEL, OLLAMA + "/api/tags"), (ask_apple, APPLE, None)]:
+    import coder_fetch
+    coding, hers = bool(CODING.search(question)), [(_ask_own, OWN, None)] if _own_ready() else []
+    others = [(_ask_omlx, MODEL, OMLX + "/v1/models"), (_ask_ollama, OLLAMA_MODEL, OLLAMA + "/api/tags"), (ask_apple, APPLE, None)]
+    note = coder_fetch.start() if coding and not hers else None  # 11.0 bar 1: returns at once, a chat never waits on the download
+    for ask, model, probe in hers + others if coding else others + hers:  # code is what hers is for
         if probe and _get(probe) is None:
             continue
         model = _ollama_default() if ask is _ask_ollama else model
@@ -232,8 +221,9 @@ def fallback(question, system=SYSTEM):
         if text.rstrip(".").upper() == "UNKNOWN":  # noise, not a question: her own honest decline, never a "please clarify"
             return None
         if text:
-            return text + (" (It hit its length limit, so this is cut short.)" if cut else ""), model
-    return why or ((REFUSED[0], None) if REFUSED else None)  # no model answered because none was let in: say why, not "I found nothing"
+            return text + (" (It hit its length limit, so this is cut short.)" if cut else "") + (f"\n({note})" if note else ""), model
+    note = note or (None if hers else coder_fetch.start())  # nothing here could answer, so this is when she needs it
+    return why or ((REFUSED[0], None) if REFUSED else (note, None) if note else None)  # no model answered because none was let in: say why, not "I found nothing"
 
 
 def labelled(llm):
