@@ -119,7 +119,10 @@ Ask her to draft something in our voice, or answer a question about one of our o
   - [x] The stage itself: `training/kaggle_train.py` learns recorded website steps (Mind2Web) before the tool rows, on every other lap of the picker's rotation (`pretrain_rows` in `training/kaggle/nightly.py`).
   - [x] The comparison: `training/kaggle/nightly.py --compare` reads the round log and prints each base's score with and without the recorded steps on the same hard set. The train workflow prints it after each picker round.
   - [ ] The answer: run both kinds of lap on Kaggle, read the comparison, then keep the stage or drop it.
-- [ ] **Voice and face, next:** `--character <name>` to switch faces and voices by name; her idle loop on the landing page; Secretary's phone calls in her voice (waiting on Twilio support ticket 29739232 to restore account access).
+- [ ] **Voice and face, next:**
+  - [x] `--character <name>` switches faces and voices by name (7.3.0). An unknown name gets a plain reply, even before any character is saved
+  - [ ] Her idle loop on the landing page. Left: add her `idle.mp4` to `web/reel/` (it is only on the Mac, in `~/.samantha/characters/samantha/`), then show it on the page
+  - [ ] Secretary's phone calls in her voice (waiting on Twilio support ticket 29739232 to restore account access)
 - [ ] **This week: computer use.** Give her a task ("book the 3pm slot on this page", "fill in this form from my notes") and she drives the Mac to finish it, like ChatGPT's agent. She already has see_screen, click_text, type_text, press_key and a six-step agent. Missing, in build order:
   - [ ] Every click and keystroke shown before it runs, one yes covers one task, Escape stops her at once (Escape shipped in 4.17.1; one-yes-per-task still open)
   - [ ] A test bench of ten local tasks (TextEdit, Finder, Safari on a local page, System Settings read-only) scored headless, so each round is measured
