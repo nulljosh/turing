@@ -1,5 +1,5 @@
 {
-  "version": "10.32.1",
+  "version": "10.33.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -80,8 +80,8 @@
         "documented": 11
       },
       "app/followup.py": {
-        "total": 8,
-        "documented": 8
+        "total": 14,
+        "documented": 14
       },
       "app/harness.py": {
         "total": 17,
@@ -228,8 +228,8 @@
         "documented": 6
       },
       "app/tools_llm.py": {
-        "total": 15,
-        "documented": 15
+        "total": 16,
+        "documented": 16
       },
       "app/tools_logo.py": {
         "total": 29,
@@ -348,8 +348,8 @@
         "documented": 4
       },
       "app/util_dates.py": {
-        "total": 13,
-        "documented": 13
+        "total": 16,
+        "documented": 16
       },
       "app/util_math.py": {
         "total": 20,
@@ -604,16 +604,16 @@
         "documented": 26
       },
       "tests/test_chat.py": {
-        "total": 27,
-        "documented": 27
+        "total": 28,
+        "documented": 28
       },
       "tests/test_chat_loop.py": {
         "total": 16,
         "documented": 16
       },
       "tests/test_chat_pipe.py": {
-        "total": 20,
-        "documented": 20
+        "total": 24,
+        "documented": 24
       },
       "tests/test_code_cli.py": {
         "total": 5,
@@ -648,8 +648,8 @@
         "documented": 12
       },
       "tests/test_edges.py": {
-        "total": 36,
-        "documented": 36
+        "total": 37,
+        "documented": 37
       },
       "tests/test_face.py": {
         "total": 3,
@@ -664,8 +664,8 @@
         "documented": 22
       },
       "tests/test_followup.py": {
-        "total": 36,
-        "documented": 36
+        "total": 41,
+        "documented": 41
       },
       "tests/test_gguf_parity.py": {
         "total": 1,
