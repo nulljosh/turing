@@ -25,6 +25,16 @@ func setupStatus(_ text: String) -> String? {
     text.hasPrefix("Setting up") ? (text.hasSuffix(" done") ? "Ready" : text) : nil
 }
 
+/// Does she start again by herself after her process ended? Not when it ended within ten seconds (it would only do it again), and
+/// never when setup gave up (gui/launcher.sh's exit 75): that took longer than ten seconds, so she set up, failed and began again for ever.
+func startsAgain(stopped: Bool, exit: Int32, after seconds: TimeInterval) -> Bool { stopped || (exit != 75 && seconds > 10) }
+
+/// What stands beside the moving tape: setup's own progress, else a word once an answer has taken a while. nil: the tape alone.
+func waitNote(status: String, waited: TimeInterval) -> String? {
+    if status.hasPrefix("Setting up") { return status + (status.hasSuffix(".") ? "" : ".") + " Your question is next." }
+    return waited > 15 ? "Still working. A first question can take a few minutes while a model downloads." : nil
+}
+
 /// One line of chat_pipe.py's protocol into a PipeMessage, or nil if it is not JSON shaped the way she sends it.
 func parseLine(_ line: String) -> PipeMessage? {
     guard let data = line.data(using: .utf8),
@@ -241,13 +251,15 @@ final class Samantha: ObservableObject {
     private func tell(_ line: String) { try? stdin?.write(contentsOf: Data(line.utf8)) }
 
     /// Her process ended: a turn it was in the middle of ends too, so the window is never left waiting, and she starts again.
-    /// One that stops within ten seconds of starting would only do it again, so the next thing you say starts her instead.
+    /// When startsAgain says no, the next thing you say starts her instead.
     private func stopped(_ proc: Process) {
         guard proc === job else { return }
         job = nil; stdin = nil; buffer = ""; pending = nil; pair = Pair(); voiceOn = false; faceOn = false
         let mine = halted
         halted = false
-        if mine || Date().timeIntervalSince(startedAt) > 10 { start() } else { status = "Samantha stopped (exit \(proc.terminationStatus)). Ask again to start her." }
+        if startsAgain(stopped: mine, exit: proc.terminationStatus, after: Date().timeIntervalSince(startedAt)) { start() }
+        else if proc.terminationStatus == 75 { status = "Not set up yet. Ask again to try once more." }
+        else { status = "Samantha stopped (exit \(proc.terminationStatus)). Ask again to start her." }
         if busy { apply(.answer(mine ? "Stopped." : "Something stopped me in the middle of that. Ask me again.")) }
     }
 
@@ -547,8 +559,21 @@ private struct CodeBlock: View {
 private struct TypingIndicator: View {
     private static let tape: [Color] = [0xFF9A3D, 0x56A3E8, 0x35BFB8, 0xF8D03C, 0xF47A6A].map { Color(light: $0, dark: $0) }
     @Environment(\.accessibilityReduceMotion) private var still
+    let status: String
+    @State private var began = Date()
 
     var body: some View {
+        HStack(spacing: 12) {
+            tape
+            TimelineView(.periodic(from: began, by: 1)) { t in
+                if let note = waitNote(status: status, waited: t.date.timeIntervalSince(began)) {
+                    Text(note).font(Typeface.sized(13)).foregroundStyle(Look.muted).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var tape: some View {
         TimelineView(.animation(minimumInterval: still ? 0.6 : 1 / 30)) { t in
             let beat: Double = t.date.timeIntervalSinceReferenceDate / 0.6
             ZStack {  // shapes, as in OldScreen.swift
@@ -764,7 +789,7 @@ struct ChatView: View {
                         MessageRow(line: line, isLast: i == samantha.transcript.count - 1 && !samantha.busy, again: samantha.again).id(i)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
-                    if samantha.busy && samantha.pending == nil { TypingIndicator().transition(.opacity) }
+                    if samantha.busy && samantha.pending == nil { TypingIndicator(status: samantha.status).transition(.opacity) }
                     ForEach(Array(samantha.queued.enumerated()), id: \.offset) { i, line in
                         QueuedRow(line: line, first: i == 0) { if samantha.queued.indices.contains(i) { samantha.queued.remove(at: i) } }
                     }
@@ -923,6 +948,10 @@ func runSelfCheck() -> Never {
     precondition(compacted([]) == nil && compacted(["You: 5 plus 5", "Samantha: 10\nmore"])!.hasSuffix("- **5 plus 5** 10"))
     precondition(parseLine("{\"working\": \"open_app(chrome)\"}") == .working("open_app(chrome)"))
     precondition(setupStatus("Setting up Samantha, about two minutes...") == "Setting up Samantha, about two minutes...")
+    precondition(waitNote(status: "Setting up Samantha: getting Python (1 of 2)", waited: 0) == "Setting up Samantha: getting Python (1 of 2). Your question is next.")
+    precondition(waitNote(status: "Ready", waited: 3) == nil && waitNote(status: "Ready", waited: 16) != nil)
+    precondition(startsAgain(stopped: true, exit: 15, after: 1) && startsAgain(stopped: false, exit: 3, after: 60))
+    precondition(!startsAgain(stopped: false, exit: 3, after: 1) && !startsAgain(stopped: false, exit: 75, after: 60))
     precondition(setupStatus("Setting up: done") == "Ready" && setupStatus("open_app(chrome)") == nil)
     if case .confirm(let name, let args, let note)? = parseLine("{\"confirm\": {\"name\": \"new_note\", \"args\": [\"buy milk\"]}}") {
         precondition(name == "new_note" && args == ["buy milk"] && note.isEmpty)

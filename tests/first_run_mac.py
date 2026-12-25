@@ -68,7 +68,7 @@ def main(setup=600, each=120):
                     p.kill()
                 with open(log) as f:
                     print(f.read()[-9000:])
-                subprocess.run([os.path.join(home, "Library/Application Support/Samantha/venv/bin/pip"), "list"], check=False)
+                subprocess.run([os.path.join(home, "Library/Application Support/Samantha/env/bin/python3"), "-c", "import importlib.metadata as m; print(sorted(d.name+d.version for d in m.distributions()))"], check=False)
                 return 1
             print(f"{time.time() - began:6.1f}s {line.strip()[:240]}", flush=True)
             if '"answer"' in line:
