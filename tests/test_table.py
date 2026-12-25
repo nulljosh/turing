@@ -1,4 +1,5 @@
-"""Exact table answers, charts and PDF jobs (tools_table.py, tools_chart.py, tools_pdf.py), on made-up files in a throwaway home.
+"""Exact table answers, charts, PDF jobs and file comparing (tools_table.py, tools_chart.py, tools_pdf.py, tools_compare.py),
+on made-up files in a throwaway home.
 
 Run: python3 tests/test_table.py
 """
@@ -177,6 +178,34 @@ class Pdfs(Home):
         self.assertIn("not a PDF", tools_pdf.join_pdfs("~/one.pdf and ~/fake.pdf"))
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "one-joined.pdf")))
         self.assertIn("No file", tools_pdf.join_pdfs("~/one.pdf and /etc/x.pdf"))
+
+
+class Comparing(Home):
+    """Two files and a folder of copies, all made here."""
+
+    def write(self, name, text):
+        """A file in the temp home."""
+        path = os.path.join(self.tmp, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(text)
+
+    def test_two_files(self):
+        """Only the lines that differ are shown."""
+        self.write("a.txt", "milk\neggs\nbread\n")
+        self.write("b.txt", "milk\nham\nbread\n")
+        self.assertEqual(tools.act("compare ~/a.txt and ~/b.txt"), "- is only in ~/a.txt, + is only in ~/b.txt.\n- eggs\n+ ham")
+        self.assertIn("exactly the same", tools.act("compare a.txt with a.txt"))
+        self.assertIn("No file", tools.act("compare a.txt and /etc/hosts.txt"))
+
+    def test_duplicates(self):
+        """Same contents count, same size alone does not, and hidden files are left out."""
+        for name, text in (("d/one.txt", "same"), ("d/sub/two.txt", "same"), ("d/other.txt", "diff"), ("d/.hidden", "same")):
+            self.write(name, text)
+        got = tools.act("find duplicates in ~/d")
+        self.assertIn("2 copies, 4 bytes each:\n  ~/d/one.txt\n  ~/d/sub/two.txt", got)
+        self.assertNotIn("other.txt", got)
+        self.assertNotIn(".hidden", got)
 
 
 if __name__ == "__main__":

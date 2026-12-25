@@ -290,7 +290,7 @@ What Claude, ChatGPT and Gemini let a person do that Samantha can't, checked aga
 | Messages, contacts and calls | [ChatGPT Messages plugin](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), [Gemini for Mac](https://9to5google.com/2026/12/15/gemini-mac-messages-mail/) | Mail only | Yes, on a Mac, always asking first | Open |
 | Any day on the calendar, move and delete events | [ChatGPT iCloud Calendar](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | "On Friday" answered with today's events, which was wrong | Yes, on a Mac | Partly: "what's on my calendar on Friday" reads that day (not yet seen on a real Mac). Moving and deleting events are open |
 | Live money rates and headlines | [ChatGPT search](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | "100 usd to cad" said it did not know the unit | Yes, from free public sources | Open |
-| Search inside your files, compare two, find duplicates, tidy a folder | [Gemini for Windows folders](https://9to5google.com/2026/12/15/gemini-mac-messages-mail/) | File names only | Yes | Open |
+| Search inside your files, compare two, find duplicates, tidy a folder | [Gemini for Windows folders](https://9to5google.com/2026/12/15/gemini-mac-messages-mail/) | File names only | Yes | Partly: `compare_files` and `find_duplicates` are built. Searching inside files and tidying a folder are open |
 | A document as audio | [Gemini Audio Overview](https://gemini.google/release-notes/) | Spoke 500 characters aloud | Yes: her voice reading it, not a two-person podcast | Open |
 | Plan first, resume a session, your own commands in the coding agent | [Claude Code](https://code.claude.com/docs/en/overview) | Not checked yet | To check | Open |
 

@@ -34,7 +34,7 @@ READ_ONLY = {"define_word", "research", "research_more", "teach_me", "explain_co
              "tip", "read_document", "find_in_document", "ask_document", "list_mcp_tools", "list_tabs", "switch_tab", "read_tab", "disk_space", "uptime", "memory_usage", "cpu_load", "ip_address", "wifi_name", "system_info", "list_shortcuts",
              "reveal_in_finder", "transcribe_video", "unread_mail", "summarize", "translate", "find_file", "recent_downloads", "folder_size", "blender_info", "video_info", "check_page",
              "needs_attention", "morning_brief", "free_when", "list_reminders", "calendar_tomorrow", "search_notes",
-             "dark_mode", "running_apps", "bluetooth_status",
+             "dark_mode", "running_apps", "bluetooth_status", "compare_files", "find_duplicates",
              "git_status", "recent_commits", "open_prs", "jt_status", "jt_log", "jt_screenshot", "open_in_editor", "list_voices"}
 # Tools whose side effect nobody sees coming. They never reach a model or MCP, whatever tools.NOT_FOR_MODELS says today.
 MUST_HIDE = {"ask_llm", "see_screen", "see_image", "see_camera", "click_text", "type_text", "press_key", "run_shortcut", "copy_to_clipboard", "sleep_display", "call_mcp_tool", "close_tab", "remember", "recall", "forget", "read_screen", "ask_screen"}

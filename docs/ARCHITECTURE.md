@@ -67,6 +67,7 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `app/tools_watch.py` | Watched pages: keeps a page's words and says what is new and what is gone when you ask. Public pages only. |
 | `app/tools_study.py` | Flashcards (one page, no script) and a quiz in the chat, from pairs already in your notes. Notes with no pairs, or a bare topic, need a local model, and she says one wrote them. |
 | `app/pdfkit.py` | macOS PDFKit through osascript, so nothing is compiled: the words in a PDF, its page count, joining and cutting. It also reads PDFs for tools_docs.py when there is no built helper, where swift could take 90 seconds and fail. |
+| `app/tools_compare.py` | compare_files (the lines that differ between two files) and find_duplicates (files in a folder that hold exactly the same thing). Both only read. |
 | `app/tools_pdf.py` | join_pdfs (PDFs and pictures into one, or a whole folder of scans), pdf_pages (take pages out) and count_pages. The first two ask first and make a new file; the originals are never touched. Mac only. |
 | `app/tools_table.py` | table_answer: totals, averages, medians, groups by name or month, top rows, counts and filters from a .csv, .tsv or .xlsx, worked out by Python with no model. It says how many cells had no number. |
 | `app/tools_chart.py` | make_chart: bars, or a line over time, from a table or from numbers you say, as one web page with the numbers in a table under it. No model, no script in the page, and a pie is drawn as bars. |
@@ -399,7 +400,7 @@ Every ability, in the words you say. Anything that writes, sends or looks at you
 
 ### Limits, plainly
 
-Her own picker knows 85 of 208 tools by wording; the rest route through exact matches. Multi-step work borrows a small local model (qwen3:1.7b through Ollama). She never calls another MCP server on her own. She cannot reason like a frontier model and does not try; see `roadmap.md` for what is next and `docs/SAFETY.md` for what she will never do.
+Her own picker knows 85 of 210 tools by wording; the rest route through exact matches. Multi-step work borrows a small local model (qwen3:1.7b through Ollama). She never calls another MCP server on her own. She cannot reason like a frontier model and does not try; see `roadmap.md` for what is next and `docs/SAFETY.md` for what she will never do.
 
 Windows and Linux now run the picker and chat: `training/export_gguf.py` fuses hands-adapter into the base model and quantizes it to GGUF, `install/Modelfile` turns that into an Ollama model (`ollama create samantha -f install/Modelfile`), and `app/serve.py`'s Ollama-compatible `/api/chat` is reachable from there with no MLX and no Mac. `app/tools_agent.py`'s `pick()` uses MLX when it's importable and falls back to llama-cpp-python over that same GGUF otherwise, same prompt, same stop token, same decoding. Everything that touches the Mac itself stays Mac-only regardless of backend: AppleScript (Music, Notes, Reminders, Calendar, Mail, Finder), the screen (see_screen, click, type), and the camera. Image tools run on ImageMagick, so they are not on that list. A phone is its own build-out, not covered here; see `roadmap.md`.
 
