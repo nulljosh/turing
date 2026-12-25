@@ -30,6 +30,16 @@ class Protocol(unittest.TestCase):
         got = drive([json.dumps({"ask": "hi"})], lambda q, log, confirm: "hello")
         self.assertEqual(got, [{"answer": "hello"}])
 
+    def test_the_chat_on_screen_is_what_she_remembers(self):
+        """"again" repeats this chat's last question: kept across turns, brought back after a restart, gone in a new chat."""
+        say = lambda q, *before: json.dumps({"ask": q, "before": list(before)})
+        echo = lambda q, log, confirm: q
+        self.assertEqual([g["answer"] for g in drive([say("flip a coin"), say("again", "flip a coin")], echo)], ["flip a coin", "flip a coin"])
+        self.assertEqual(drive([say("again", "what's 2+2", "roll a die")], echo)[0]["answer"], "roll a die")
+        self.assertEqual(drive([say("flip a coin"), say("again")], echo)[1]["answer"], "Nothing to do again yet.")
+        self.assertEqual(drive([say("flip a coin"), say("again", "roll a die")], echo)[1]["answer"], "roll a die")
+        self.assertEqual(drive([json.dumps({"ask": "hi", "before": "junk"})], echo)[0]["answer"], "hi")
+
     def test_working_lines_precede_the_confirm(self):
         """Every log() call becomes its own working line, in order, before the confirm."""
         def ask_fn(q, log, confirm):

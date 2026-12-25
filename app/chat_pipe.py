@@ -3,7 +3,8 @@ drive instead of a terminal. Same shape as serve.py and mcp_server.py: a differe
 harness.Session and chat.safe_turn underneath, so a native window app needs zero copy of her logic.
 
 Protocol, one JSON object per line, unbuffered stdin/stdout:
-    host -> her:  {"ask": "what you typed"}
+    host -> her:  {"ask": "what you typed"}             "before": your last few questions in the chat on screen, optional: a
+                  follow-up then works in a chat that was reopened or stopped, and a new chat starts with nothing remembered
     her -> host:  {"working": "tool_name(args)"}      zero or more, as each tool call is found
     her -> host:  {"confirm": {"name": "...", "args": [...], "note": "..."}}   only before a write; blocks for a
                   reply. "note" only appears when the step costs money (restyle, keep_look) and names the price
@@ -124,9 +125,12 @@ def run(read_line, write, ask_fn, phone=None):
             question = msg["ask"]
             if not isinstance(question, str):
                 raise TypeError("an ask is words")
+            before = msg.get("before")
         except (ValueError, KeyError, TypeError):
             write({"answer": "That did not look like a question."})
             continue
+        if isinstance(before, list) and not {h["typed"] for h in history} & set(map(str, before)):  # another chat than the one she remembers
+            history[:] = [{"q": str(b), "typed": str(b), "calls": [], "result": ""} for b in before[-HISTORY_TURNS:]]
 
         bare = question.strip()
         if not bare:
@@ -159,7 +163,7 @@ def run(read_line, write, ask_fn, phone=None):
             write({"answer": "Nothing to do again yet."})
             continue
         import tools  # the same stripped sentence the harness hands the resolver ("photo.jpg please" is "photo.jpg")
-        resolved = followup.resolve(tools._bare(bare), history)
+        resolved = followup.resolve(tools._bare(bare), history) or followup.whole(bare, history)
         if resolved:
             question = resolved
 
@@ -189,7 +193,7 @@ def run(read_line, write, ask_fn, phone=None):
             answer = f"Something broke while I was doing that ({type(e).__name__}). Ask me again, or another way."
         tool, args = feedback.parse_calls(calls)
         last.update(q=question, tool=tool, args=args, reply=answer or "")
-        history.append({"q": question, "calls": list(calls), "result": answer or ""})
+        history.append({"q": question, "typed": bare, "calls": list(calls), "result": answer or ""})
         del history[:-HISTORY_TURNS]
         tools_chats.add(question, answer or "")
         write({"answer": answer if answer is not None else "That is not a command I know."})

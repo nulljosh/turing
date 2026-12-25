@@ -125,6 +125,15 @@ _MONTHS["sept"] = 9
 _COUNT = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 
 
+def _easter(y):
+    """Easter Sunday of a year (the anonymous Gregorian rule)."""
+    a, b, c = y % 19, y // 100, y % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    n = h + k - 7 * ((a + 11 * h + 22 * k) // 451) + 114
+    return date(y, n // 31, n % 31 + 1)
+
+
 def _day(text):
     """A date from what people type: today, tomorrow, yesterday, 2026-12-25, July 4 1976, 4 July 1976, or a holiday
     (its next date). None when it is not one, or not a real day."""
@@ -135,6 +144,11 @@ def _day(text):
             return today
         if key in ("tomorrow", "yesterday"):
             return date.fromordinal(today.toordinal() + (1 if key == "tomorrow" else -1))
+        if t and t[0] == "easter" and len(t) < 3:
+            y = int(t[1]) if len(t) == 2 else today.year
+            return _easter(y + (len(t) == 1 and _easter(y) < today))
+        if len(t) > 1 and re.fullmatch(r"\d{4}", t[-1]) and " ".join(t[:-1]) in _HOLIDAYS:  # "christmas 2027"
+            return date(int(t[-1]), *_HOLIDAYS[" ".join(t[:-1])])
         if key in _HOLIDAYS:
             d = date(today.year, *_HOLIDAYS[key])
             return d if d >= today else date(today.year + 1, *_HOLIDAYS[key])

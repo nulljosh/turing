@@ -9,7 +9,7 @@ roadmap.md's "What we will never do on this budget."
 import os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ask import search, try_extract, faq_match, general_knowledge, is_project_question, is_question, current_officeholder, _WHO_PREFIX, _QUESTION_PREFIX, _keywords, project_vocabulary, clock, arithmetic, convert, local_answer, NETWORK_DOWN, OUT_OF_SCOPE, UNREACHABLE, LOOKUP_FAILED, MODEL, ADAPTER, SYSTEM
+from ask import search, try_extract, faq_match, general_knowledge, describes_office, is_project_question, is_question, current_officeholder, _WHO_PREFIX, _QUESTION_PREFIX, _keywords, project_vocabulary, clock, arithmetic, convert, local_answer, NETWORK_DOWN, OUT_OF_SCOPE, UNREACHABLE, LOOKUP_FAILED, MODEL, ADAPTER, SYSTEM
 
 from util_words import memory_context
 import ram_guard
@@ -236,7 +236,8 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
         # FAQ entry describing the feature, but the encyclopedia can still
         # answer a "who is <person>" question, so only decline if it can't
         if not holder_answer and holder_source is UNREACHABLE:
-            holder_answer = general_knowledge(question, skip_officeholder=True)[0] or LOOKUP_FAILED
+            found, where = general_knowledge(question, skip_officeholder=True)
+            holder_answer = found if found and not describes_office(question, where) else LOOKUP_FAILED
 
     faq_answer = None if holder_answer else faq_match(question)
     gk_answer = None

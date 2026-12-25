@@ -216,5 +216,27 @@ class Patience(unittest.TestCase):
         self.assertEqual(self.ask(600), ("failed", []))
 
 
+class Ages(unittest.TestCase):
+    """An age is worked out from the birth date, never remembered."""
+
+    def test_age(self):
+        """Before and after this year's birthday, someone who died, and a thing with no birthday."""
+        def web(claims):
+            """Wikidata with one entity that has these claims."""
+            return lambda url, **k: {"search": [{"id": "Q1", "label": "Keanu Reeves"}]} if "wbsearch" in url else {"entities": {"Q1": {"claims": claims}}}
+        date = lambda t: [{"mainsnak": {"datavalue": {"value": {"time": f"+{t}T00:00:00Z", "precision": 11}}}}]
+        ask = "how old is keanu reeves?"
+        with mock.patch.object(ask_web, "http_json", web({"P569": date("1964-09-02")})):
+            self.assertEqual(ask_web.age_of(ask, (2026, 12, 25))[0], "Keanu Reeves is 62, born September 2, 1964.")
+            self.assertIn("is 61", ask_web.age_of(ask, (2026, 9, 1))[0])
+            self.assertEqual(ask_web.age_of("how old is the sun?"), (None, None))
+        with mock.patch.object(ask_web, "http_json", web({"P569": date("1964-09-02"), "P570": date("2000-01-01")})):
+            self.assertIn("died at 35, in 2000", ask_web.age_of(ask)[0])
+        with mock.patch.object(ask_web, "http_json", web({})):
+            self.assertEqual(ask_web.age_of(ask), (None, None))
+        with mock.patch.object(ask_web, "http_json", lambda url, on_error=None: on_error):
+            self.assertEqual(ask_web.age_of(ask), (None, ask_web.UNREACHABLE))
+
+
 if __name__ == "__main__":
     unittest.main()

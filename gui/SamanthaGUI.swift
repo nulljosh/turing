@@ -38,9 +38,12 @@ func parseLine(_ line: String) -> PipeMessage? {
     return nil
 }
 
-/// One line to send her: {"ask": text} or {"yes": bool}, exactly what chat_pipe.py expects.
-func askLine(_ text: String) -> String {
-    let data = try! JSONSerialization.data(withJSONObject: ["ask": text])
+/// One line to send her: {"ask": text} or {"yes": bool}, exactly what chat_pipe.py expects. `chat` is what is on screen: your last
+/// three questions in it go along, so "when was she born?" still works after Stop or in a chat you opened, and not after New Chat.
+func askLine(_ text: String, after chat: [String]? = nil) -> String {
+    var line: [String: Any] = ["ask": text]
+    if let chat { line["before"] = chat.filter { $0.hasPrefix("You: ") }.suffix(3).map { String($0.dropFirst(5)) } }
+    let data = try! JSONSerialization.data(withJSONObject: line, options: .sortedKeys)
     return String(data: data, encoding: .utf8)! + "\n"
 }
 
@@ -291,10 +294,11 @@ final class Samantha: ObservableObject {
         if text.lowercased() == "/compact" { compact(); return true }
         start()  // does nothing while she is running
         guard stdin != nil else { return false }
+        let line = askLine(text, after: transcript)
         transcript.append("You: \(text)")
         busy = true
         saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))  // now, so quitting mid-answer keeps the question
-        tell(askLine(text))
+        tell(line)
         return true
     }
 
@@ -927,6 +931,7 @@ func runSelfCheck() -> Never {
     precondition(customizeLine(.look, "ginger") == "change your look: ginger")
     precondition(parseLine("not json") == nil)
     precondition(askLine("hi") == "{\"ask\":\"hi\"}\n")
+    precondition(askLine("b", after: ["You: a", "Samantha: You: no"]) == "{\"ask\":\"b\",\"before\":[\"a\"]}\n")
     precondition(yesLine(true) == "{\"yes\":true}\n")
     let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("samantha-chat-check/chat.json")
     saveChat(["You: hi", "Samantha: hello"], to: tmp)

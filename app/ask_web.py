@@ -214,6 +214,45 @@ def current_officeholder(query):
 
 
 
+_HOW_OLD = re.compile(r"^how old (?:is|was) (?!(?:the|my|your|our|this|that|it|he|she|they|a|an)\b)(.+?)\??$", re.I)
+
+
+def age_of(query, today=None):
+    """"how old is keanu reeves": worked out from the birth date on Wikidata, never remembered. (answer, source), or (None, None)
+    when it is not that question, or the name has no birth date to the day (a city, a tree, a legend)."""
+    m = _HOW_OLD.match(query.strip())
+    if not m:
+        return None, None
+    hits = http_json(f"https://www.wikidata.org/w/api.php?action=wbsearchentities&search={urllib.parse.quote(m.group(1))}&language=en&format=json&limit=1", on_error=FETCH_FAILED)
+    if hits is FETCH_FAILED:
+        return None, UNREACHABLE  # never on to a model: it said 63, then 64
+    hits = (hits or {}).get("search", [])
+    if not hits:
+        return None, None
+    got = http_json(f"https://www.wikidata.org/w/api.php?action=wbgetentities&ids={hits[0]['id']}&props=claims&format=json", on_error=FETCH_FAILED)
+    if got is FETCH_FAILED:
+        return None, UNREACHABLE
+    claims = (got or {}).get("entities", {}).get(hits[0]["id"], {}).get("claims", {})
+
+    def day(prop):
+        """The claim as (year, month, day), or None when it is not known to the day."""
+        for c in sorted(claims.get(prop, []), key=lambda c: c.get("rank") != "preferred"):
+            v = c.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+            if v.get("precision") == 11 and v["time"].startswith("+"):
+                return tuple(int(n) for n in v["time"][1:11].split("-"))
+        return None
+
+    born = day("P569")
+    died = day("P570")
+    if not born or (claims.get("P570") and not died):
+        return None, None
+    end = died or today or time.localtime()[:3]
+    age = end[0] - born[0] - (end[1:] < born[1:])
+    said = f"{time.strftime('%B', (2000, born[1], 1, 0, 0, 0, 0, 1, 0))} {born[2]}, {born[0]}"
+    name = hits[0].get("label") or m.group(1)
+    return f"{name} died at {age}, in {died[0]} (born {said})." if died else f"{name} is {age}, born {said}.", "Wikidata"
+
+
 def fetch_text(url, limit=3000):
     """Fetch any http(s) page and strip it down to readable text, or None if it could not be read (network
     error, blocked, or a JS-only page that renders nothing server-side). Shared by tools.read_page and

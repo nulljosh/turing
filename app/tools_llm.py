@@ -36,7 +36,13 @@ SYSTEM = ("You are answering one question for Samantha, a small assistant that r
           "the question needs more than she can do. Answer in plain language and briefly: a few sentences unless the question "
           "truly needs more. No markdown headers. Any code goes in a ``` fence that names the language, with a sentence "
           "before it and nothing but the code inside. If you are not sure, say so instead of guessing. If the message is not "
-          "a question or a request at all (random letters, keyboard mashing), reply exactly UNKNOWN.")
+          "a question or a request at all (random letters, keyboard mashing), reply exactly UNKNOWN. \"You\" in the message is Samantha: she was made "
+          "by Joshua Trommel, not by Apple or any other company, she is free and private, and big cloud models like Claude are much stronger than she is on hard questions.")
+
+# what a model remembers is out of date by the time it is asked, and it never says so: "who won the last world cup" got the one before
+LIVE = re.compile(r"^(?:who (?:won|is winning|'s winning|leads|is leading)\b.*\b(?:last|latest|current|this year|today|tonight|yesterday|last night|right now|war|election)\b|who(?:'s| is) (?:winning|leading)\b"
+                  r"|(?:what(?:'s|s| is| are)|how much(?:'s| is| are)) (?!an? )(?:the )?(?:current |latest )?(?:\S+ ){0,3}(?:price of|share price|stock price|exchange rate)\b|how much is (?:a |one )?(?:bitcoin|ethereum)\b)", re.I)
+STALE = "I couldn't look that up just now, and what I remember could be out of date, so I won't guess. Say \"search\" and the question, and I'll open it in your browser."
 
 
 def _post(url, body):
@@ -197,6 +203,8 @@ def fallback(question, system=SYSTEM):
     that is up but out of memory says so, because "I could not find anything" would be the wrong reason."""
     if os.environ.get("SAMANTHA_NO_LLM"):
         return None
+    if LIVE.match(question.strip()):
+        return STALE, None
     why = None
     REFUSED.clear()
     if _get(OLLAMA + "/api/tags") is None:

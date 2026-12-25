@@ -266,6 +266,10 @@ _SMALLTALK = (
      lambda: "I'm Samantha, the assistant in the Turing project. A small model that runs on your own computer, answers from the project's own docs and says so when it does not know. " + abilities()),
     (re.compile(r"^(?:(?:please )?(?:write|give me|make) (?:me )?(?:a |an )?(?:short |quick )?(?:pitch|ad|sales pitch)(?: (?:for|selling|to sell) (?:yourself|you|samantha))?(?: to (?:a )?(?:stranger|customer|buyer))?"
                 r"|(?:sell|pitch) yourself(?: to me)?|why should i (?:use|get|choose) you)[!.?]*$", re.I), lambda: pitch()),
+    (re.compile(r"^(?:who (?:made|built|created|wrote|trained|owns) you|are you (?:made|built) by \w+|did \w+ make you)[!.?]*$", re.I),
+     lambda: "Joshua Trommel made me. I'm Samantha, from the Turing project. When Apple's model or another one on this Mac writes an answer for me, I say so under it."),
+    (re.compile(r"^(?:are you|is samantha) (?:better|smarter|stronger|worse) than (?:claude(?: code)?|chat ?gpt|gpt|gemini|siri|grok|copilot)[!.?]*$", re.I),
+     lambda: "At hard questions and long coding jobs, the big cloud models are much stronger than me. I'm free, I live on this Mac, and I can work its apps and files."),
     (re.compile(r"^(?:list|show me|what are|tell me about|which are) (?:all )?(?:of )?your tools[!.?]*$|^tools[!.?]*$", re.I), lambda: tool_list()),
 )
 

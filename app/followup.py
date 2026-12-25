@@ -126,6 +126,8 @@ def resolve(query, history):
             return None
         old_q = h["q"]
         arg = args[0] if args else ""
+        if arg and (_SOON.match(replacement) and not _SOON.match(arg) or " in " in arg and arg not in old_q):
+            return None  # "and tomorrow?" after the weather in paris is a day, not another town, and "tomorrow in paris" holds both: whole() takes it
         if arg and arg in old_q:
             new_q = old_q.replace(arg, replacement, 1)
         else:
@@ -147,6 +149,39 @@ def resolve(query, history):
     return answer(bare, history)
 
 
+_LEANS = re.compile(r"^(?:and|or|but|what about|how about|why|how so|since when)\b|\b(?:it|its|he|him|his|she|her|hers|they|them|their|there|that|those|these|one)\b", re.I)
+_SOON = re.compile(r"^(?:today|tonight|tomorrow|yesterday|this \w+|next \w+|last \w+)$", re.I)
+_GLUE = frozenset("what when where which who whom whose does did how long much many would could should will have has had been were was are the and for from about with into than that this there far away take takes get like people person".split())
+WHOLE = ("Rewrite the last question as one complete question that makes sense on its own. Use the earlier questions only to fill in what it points at. "
+         "Keep its meaning and do not answer it. Reply with the question and nothing else.")
+
+
+def whole(query, history, ask=None):
+    """"when was she born?" after "who is ada lovelace?" as "when was ada lovelace born?", or None when it stands on its own or can't be told.
+    A model on this Mac does the rewriting from the user's own questions and never sees a reply, which may hold words from a page, so nothing
+    read outside can get in this way (laws 9 and 10). What it writes counts only as a question, in words the user typed plus names ("he" after
+    "who wrote dune?" is Frank Herbert)."""
+    bare = (query or "").strip()
+    asked = [h["q"] for h in (history or [])[-3:] if h.get("q")]
+    if not asked or untrusted.is_untrusted(query) or len(bare.split()) > 14 or not _LEANS.search(bare) or not (_QUESTION.match(bare) or bare.endswith("?")):
+        return None
+    import ask as answers
+    import tools
+    if tools.plan(bare) or answers.local_answer(bare, hands=False)[0]:
+        return None  # "what time is it": answered as it stands
+    import tools_llm
+    said = "Earlier questions:\n" + "\n".join(asked) + f"\n\nLast question: {bare}"
+    try:
+        new = (ask or tools_llm.ask_apple)([{"role": "system", "content": WHOLE}, {"role": "user", "content": said}])[0]
+    except OSError:
+        return None  # no model: answered as typed
+    new = re.split(r",? (?:given|considering|since) ", new.strip().strip("\"'").split("\n")[0])[0]  # it likes to add what it knows
+    typed = {w[:4] for w in re.findall(r"\w{4,}", " ".join([*asked, bare]).lower())}
+    if not _QUESTION.match(new) or len(new) > 200 or any(w[:4] not in typed for w in re.findall(r"\b[a-z]\w{3,}", new) if w not in _GLUE):
+        return None
+    return new if new.rstrip("?").lower() != bare.rstrip("?").lower() else None
+
+
 _ASKS = re.compile(r"^((?:how (?:\w+ )?|what(?: \w+)? |who |where |when |why )(?:is|are|was|were) )\S", re.I)
 
 
@@ -159,6 +194,8 @@ def several(text):
     for part in parts:
         part = re.sub(r"^(?:and|or|what about|how about)\s+", "", part, flags=re.I)
         if _QUESTION.match(part):
+            if out and (len(part.split()) < 3 or re.search(r"\b(?:it|its|he|him|his|she|her|they|them|their|that|this|there)\b", part, re.I)):
+                return None  # "when did ww2 end? who won?": the second leans on the first, so they stay together
             m = _ASKS.match(part)
             frame = m and m.group(1)
         elif frame and len(part.split()) <= 4:

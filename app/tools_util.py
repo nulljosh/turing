@@ -412,6 +412,7 @@ ROUTES = (
     (re.compile(r"^(?:what(?:'s| is| will be) )?(?:the )?date (?:in|after) ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?)\??$", _I), "date_math", lambda m: f"{m.group(1)} from now"),
     (re.compile(r"^what (?:was|is) the date ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?) ago\??$", _I), "date_math", lambda m: f"{m.group(1)} ago"),
     (re.compile(r"^(?:how many )?days? (?:until|till|to) (.+)$|^how long (?:until|till) (.+)$", _I), "days_until", lambda m: m.group(1) or m.group(2)),
+    (re.compile(r"^when(?:'s|s| is) ((?:easter|christmas|halloween|new year'?s?|canada day|valentine'?s day)(?: (?:in )?\d{4})?)$", _I), "days_until", lambda m: m.group(1).replace(" in ", " ")),
     (re.compile(r"^(?:what(?:'s| is)(?: the date)? |what day is |when is |what date is )?((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s? (?:from(?: .+)?|ago|after .+|before .+))$", _I),
      "date_math", lambda m: m.group(1)),
     (re.compile(r"^(?:what )?day of (?:the )?week (?:is|was|will be|for) (.+)$|^what day (?:is|was|will be) ((?:\w+ \d{1,2}(?:st|nd|rd|th)?,? \d{3,4})|(?:\d{1,2} \w+ \d{3,4})|\d{4}-\d{2}-\d{2})$", _I),
@@ -503,6 +504,8 @@ def demo():
     assert roman_numeral("MCMXCIX") == "1999" and roman_numeral("iiii") == "That is not a roman numeral I can read."
     assert tip("$82.50 at 18%") == "Tip on 82.50 at 18% is 14.85." and tip("45") == "Tip on 45.00: 15% is 6.75, 18% is 8.10, 20% is 9.00."
     assert flip_coin("3").count(", ") == 2 and flip_coin() in ("Heads.", "Tails.")
+    assert "March 28, 2027" in days_until("easter 2027") and "April 4, 2021" in days_until("easter 2021") and "2030" in days_until("christmas 2030")
+    assert convert_units("how many ounces in a cup") == "1 cup is 8 oz." and convert_units("1 lb to cups").startswith("I cannot")
     assert "January 1" in days_until("new year's") and "January 1, 2027" in days_until("2027") and "Sunday" not in date_math("weekday dec 25")[:0]
     _wc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wc-demo.txt")  # a real file inside home on a Mac and on CI: the path counts the file, not itself
     with open(_wc, "w") as f:

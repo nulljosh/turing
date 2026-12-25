@@ -283,5 +283,16 @@ class OnlyWithAYes(unittest.TestCase):
             self.assertEqual(tools.plan(mention), [])
 
 
+class OutOfDate(unittest.TestCase):
+    """What changes is never answered from a model's memory."""
+
+    def test_live_questions(self):
+        """The last winner and a price are declined; history and how-to are not."""
+        for q in ("who won the last world cup?", "who is winning the war in ukraine", "what's the price of bitcoin?", "how much is a bitcoin"):
+            self.assertTrue(tools_llm.LIVE.match(q), q)
+        for q in ("who won the 1966 world cup?", "what is a stock price index", "who won ww2", "how much is 5 plus 5", "what's the last letter of zebra"):
+            self.assertFalse(tools_llm.LIVE.match(q), q)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,5 @@
 {
-  "version": "10.30.0",
+  "version": "10.31.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -8,8 +8,8 @@
         "documented": 17
       },
       "app/ask.py": {
-        "total": 7,
-        "documented": 7
+        "total": 8,
+        "documented": 8
       },
       "app/ask_faq.py": {
         "total": 11,
@@ -20,8 +20,8 @@
         "documented": 14
       },
       "app/ask_web.py": {
-        "total": 11,
-        "documented": 11
+        "total": 13,
+        "documented": 13
       },
       "app/browser.py": {
         "total": 31,
@@ -80,8 +80,8 @@
         "documented": 11
       },
       "app/followup.py": {
-        "total": 7,
-        "documented": 7
+        "total": 8,
+        "documented": 8
       },
       "app/harness.py": {
         "total": 17,
@@ -256,8 +256,8 @@
         "documented": 39
       },
       "app/tools_news.py": {
-        "total": 2,
-        "documented": 2
+        "total": 6,
+        "documented": 6
       },
       "app/tools_organizer.py": {
         "total": 7,
@@ -344,8 +344,8 @@
         "documented": 4
       },
       "app/util_dates.py": {
-        "total": 12,
-        "documented": 12
+        "total": 13,
+        "documented": 13
       },
       "app/util_math.py": {
         "total": 20,
@@ -580,8 +580,8 @@
         "documented": 19
       },
       "tests/test_ask_web.py": {
-        "total": 28,
-        "documented": 28
+        "total": 31,
+        "documented": 31
       },
       "tests/test_badge.py": {
         "total": 11,
@@ -608,8 +608,8 @@
         "documented": 16
       },
       "tests/test_chat_pipe.py": {
-        "total": 19,
-        "documented": 19
+        "total": 20,
+        "documented": 20
       },
       "tests/test_code_cli.py": {
         "total": 5,
@@ -660,8 +660,8 @@
         "documented": 22
       },
       "tests/test_followup.py": {
-        "total": 32,
-        "documented": 32
+        "total": 36,
+        "documented": 36
       },
       "tests/test_gguf_parity.py": {
         "total": 1,
@@ -732,8 +732,8 @@
         "documented": 11
       },
       "tests/test_llm.py": {
-        "total": 33,
-        "documented": 33
+        "total": 35,
+        "documented": 35
       },
       "tests/test_mac_app.py": {
         "total": 7,
@@ -1010,7 +1010,7 @@
   "measured": {
     "tools": {
       "before": 0,
-      "after": 211
+      "after": 212
     },
     "actions_eval": "307/307",
     "knowledge_sweep": {

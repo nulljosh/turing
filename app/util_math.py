@@ -108,7 +108,7 @@ def convert_units(text):
         c = n if a == "c" else (n - 32) * 5 / 9 if a == "f" else n - 273.15
         out = c if b == "c" else c * 9 / 5 + 32 if b == "f" else c + 273.15
         return f"{_num(n)} {a.upper()} is {_num(round(out, 2))} {b.upper()}."
-    for table in (_LENGTH, _MASS, _VOLUME, _TIME):
+    for table in (_LENGTH, _MASS, _VOLUME, _TIME, {**_VOLUME, "oz": .0295735295625}):  # beside a cup, an ounce is a fluid one
         if a in table and b in table:
             return f"{_num(n)} {a} is {_num(round(n * table[a] / table[b], 4))} {b}."
     return f"I cannot convert {m.group(2)} to {m.group(3)}."

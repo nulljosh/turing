@@ -129,6 +129,14 @@ def local_answer(query, hands=True):
     return None, None
 
 
+_OFFICES = r"(?:Prime Minister|President|King|Queen|Chancellor|Governor|Mayor|Premier|Pope|Monarch|Emperor|First Minister|Taoiseach)\b"
+
+
+def describes_office(question, source):
+    """True when an answer to "who is the prime minister" is only the page about the job. DuckDuckGo names no page, so the question decides."""
+    return bool(re.match(rf"Wikipedia: {_OFFICES}", str(source)) or re.match(rf"who(?:'s|\s+is) (?:the )?(?:current )?{_OFFICES} of\b", question.strip(), re.I))
+
+
 def general_knowledge(query, skip_officeholder=False, hands=True):
     """Same pattern as nimble/docs/engine.js's ddg()/wiki(): DuckDuckGo's
     Instant Answer API first, Wikipedia's summary API as fallback. No API
@@ -159,6 +167,12 @@ def general_knowledge(query, skip_officeholder=False, hands=True):
         holder, src = current_officeholder(query)
         if holder:
             return holder, src
+
+    aged, src = age_of(query)
+    if aged or src is UNREACHABLE:
+        return aged, src
+    if tools_llm.LIVE.match(query.strip()):
+        return None, None  # a page found by its title has some year's winner, not the last one ("Italy", from the under-17s)
 
     normalized = normalize_query(query)
 
@@ -336,7 +350,7 @@ def ask(question):
             gk_answer, gk_source = general_knowledge(question, skip_officeholder=True)
             # the encyclopedia's page for the office describes the office, never who holds it now: with Wikidata
             # down that is a confident wrong answer, so it is the one case to decline (dogfood, 5.10.3)
-            if gk_answer and not re.match(r"Wikipedia: (?:Prime Minister|President|King|Queen|Chancellor|Governor|Mayor|Premier|Pope|Monarch|Emperor|First Minister|Taoiseach)\b", str(gk_source)):
+            if gk_answer and not describes_office(question, gk_source):
                 return gk_answer, [gk_source]
             return LOOKUP_FAILED, []
 

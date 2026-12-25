@@ -485,7 +485,7 @@
       var out = b === "c" ? c : b === "f" ? c * 9 / 5 + 32 : c + 273.15;
       return num(n) + " " + a.toUpperCase() + " is " + num(Math.round(out * 100) / 100) + " " + b.toUpperCase() + ".";
     }
-    var tables = [LENGTH, MASS, VOLUME, TIME];
+    var tables = [LENGTH, MASS, VOLUME, TIME, Object.assign({ oz: 0.0295735295625 }, VOLUME)];  // beside a cup, an ounce is a fluid one
     for (var i = 0; i < tables.length; i++) {
       var t = tables[i];
       if (t.hasOwnProperty(a) && t.hasOwnProperty(b)) return num(n) + " " + a + " is " + num(Math.round(n * t[a] / t[b] * 1e4) / 1e4) + " " + b + ".";
@@ -603,11 +603,25 @@
     var t = new Date(Date.UTC(2000, m - 1, d)); t.setUTCFullYear(y);
     return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.getTime() : null;
   }
+  function easter(y) {  // Easter Sunday, the anonymous Gregorian rule
+    var f = Math.floor, a = y % 19, b = f(y / 100), c = y % 100;
+    var h = (19 * a + b - f(b / 4) - f((b - f((b + 8) / 25) + 1) / 3) + 15) % 30;
+    var k = (((32 + 2 * (b % 4) + 2 * f(c / 4) - h - c % 4) % 7) + 7) % 7;
+    var n = h + k - 7 * f((a + 11 * h + 22 * k) / 451) + 114;
+    return mkday(y, f(n / 31), n % 31 + 1);
+  }
   function parseDay(text) {
     var t = text.toLowerCase().replace(/[,.]|\b(?:the|of)\b|(\d)(?:st|nd|rd|th)\b/g, function (x, dg) { return dg ? dg + " " : " "; }).trim().split(/\s+/);
     var key = t.join(" "), today = todayUTC(), now = new Date(today);
     if (key === "today" || key === "now") return today;
     if (key === "tomorrow" || key === "yesterday") return today + (key === "tomorrow" ? 1 : -1) * 864e5;
+    if (t[0] === "easter" && (t.length === 1 || t.length === 2 && /^\d+$/.test(t[1]))) {
+      if (t.length === 2) return easter(+t[1]);
+      var e = easter(now.getUTCFullYear());
+      return e >= today ? e : easter(now.getUTCFullYear() + 1);
+    }
+    var named = t.length > 1 && /^\d{4}$/.test(t[t.length - 1]) && HOLIDAYS[t.slice(0, -1).join(" ")];
+    if (named) return mkday(+t[t.length - 1], named[0], named[1]);
     if (HOLIDAYS[key]) {
       var h = mkday(now.getUTCFullYear(), HOLIDAYS[key][0], HOLIDAYS[key][1]);
       return h >= today ? h : mkday(now.getUTCFullYear() + 1, HOLIDAYS[key][0], HOLIDAYS[key][1]);
@@ -943,6 +957,7 @@
     [/^(?:what(?:'s| is| will be) )?(?:the )?date (?:in|after) ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?)\??$/i, function (m) { return ["date_math", m[1] + " from now"]; }],
     [/^what (?:was|is) the date ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?) ago\??$/i, function (m) { return ["date_math", m[1] + " ago"]; }],
     [/^(?:how many )?days? (?:until|till|to) (.+)$|^how long (?:until|till) (.+)$/i, function (m) { return ["days_until", (m[1] || m[2])]; }],
+    [/^when(?:'s|s| is) ((?:easter|christmas|halloween|new year'?s?|canada day|valentine'?s day)(?: (?:in )?\d{4})?)$/i, function (m) { return ["days_until", m[1].replace(" in ", " ")]; }],
     [/^(?:what(?:'s| is)(?: the date)? |what day is |when is |what date is )?((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s? (?:from(?: .+)?|ago|after .+|before .+))$/i,
      function (m) { return ["date_math", m[1]]; }],
     [/^(?:what )?day of (?:the )?week (?:is|was|will be|for) (.+)$|^what day (?:is|was|will be) ((?:\w+ \d{1,2}(?:st|nd|rd|th)?,? \d{3,4})|(?:\d{1,2} \w+ \d{3,4})|\d{4}-\d{2}-\d{2})$/i,
@@ -1100,7 +1115,9 @@
   onMac(["undo_last", "can_undo", "convert_file", "make_slides", "join_pdfs", "pdf_pages", "count_pages", "make_chart", "table_answer",
     "save_routine", "keep_steps", "list_routines", "forget_routine", "schedule_ask", "list_schedule", "cancel_schedule", "keep_chats", "temporary_chat", "delete_chats", "save_chat",
     "search_chats", "chats_on", "add_instruction", "list_instructions", "forget_instructions", "list_memories", "forget_everything", "export_memories", "import_memories",
-    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz", "compare_files", "find_duplicates", "headlines"]);
+    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz", "compare_files", "find_duplicates", "headlines", "forecast"]);
+  var SPANS = { "tonight": "today", "this week": "days", "this weekend": "days", "the next few days": "days" };
+  function WHEN(day, place) { day = (day || "today").toLowerCase(); return (SPANS[day] || day) + (place ? " in " + place : ""); }
   var KIND = "powerpoint presentation|excel spreadsheet|word document|slide deck|excel file|presentation|spreadsheet|plain text|powerpoint|slideshow|text file|html page|word file|markdown|web page|word doc|csv file|pdf file|webpage|slides|excel|docx|deck|pptx|xlsx|html|text|word|doc|pdf|csv|txt|md";
   var DOC = "([^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive)|\"[^\"]+\\.\\w{2,10}\")";
   var TABLE = "([^\\s\"']+\\.(?:csv|tsv|xlsx)|\"[^\"]+\\.(?:csv|tsv|xlsx)\")", PAGES = "(?:pdf|png|jpe?g|heic|tiff?|gif|bmp|webp)", ONE = "(?:\"[^\"]+\\." + PAGES + "\"|[^\\s\"',]+\\." + PAGES + ")";
@@ -1113,7 +1130,13 @@
     [/^(?:find|show(?: me)?|list|check for|look for)(?: all)?(?: the| my| any)? duplicates?(?: files?)? (?:in|inside|under) (?:the |my )?(?:folder )?("[^"]+"|\S+)(?: folder)?$/i, to("find_duplicates", function (m) { return unquote(m[1]); })],
     [/^(?:what(?:'s|s| is)|anything) (?:happening |going on |new |up )?(?:in |on )?(?:the |today's )?(?:(entertainment|technology|business|politics|canadian|american|european|science|health|canada|europe|africa|world|tech|asia|us) )?(?:news|headlines)(?: today| right now| this morning| tonight)?$/i, to("headlines", function (m) { return (m[1] || "").toLowerCase(); })],
     [/^what(?:'s|s| is) (?:happening|going on) in the world(?: today| right now)?$/i, to("headlines", function () { return "world"; })],
+    [/^(?:(?:what(?:'s|s| is)|any|show me|get|read)(?: me)? )?(?:the )?(?:latest )?(?:news|headlines) (?:about|on|from) (?:the )?(.+)$/i, to("headlines", function (m) { return m[1].toLowerCase(); })],
+    [/^(?:(?:what(?:'s|s| is| will)|how(?:'s| is| will)) )?(?:the )?(?:weather|forecast)(?: be)?(?: like)? (?:in|for) (.+?) (tomorrow|this week|this weekend|the next few days)$/i, to("forecast", function (m) { return WHEN(m[2], m[1]); })],
     [/^(?:(?:show|give|read|tell|get)(?: me)? )?(?:the |today's |todays |latest |the latest |top )*(?:(entertainment|technology|business|politics|canadian|american|european|science|health|canada|europe|africa|world|tech|asia|us) )?(?:news|headlines)(?: today)?$/i, to("headlines", function (m) { return (m[1] || "").toLowerCase(); })],
+    [/^(?:will it|is it (?:going to|gonna)) (?:rain|snow|be (?:hot|cold|warm|sunny|nice|windy|wet|dry))(?: (today|tonight|tomorrow))?(?: in (.+))?$/i, to("forecast", function (m) { return WHEN(m[1], m[2]); })],
+    [/^do i need (?:an umbrella|a coat|a jacket)(?: (today|tonight|tomorrow))?(?: in (.+))?$/i, to("forecast", function (m) { return WHEN(m[1], m[2]); })],
+    [/^(?:(?:what(?:'s|s| is| will)|how(?:'s| is| will)) )?(?:the )?(?:weather|forecast)(?: be)?(?: like)?(?: for)? (tomorrow|this week|this weekend|the next few days)(?: in (.+))?$/i, to("forecast", function (m) { return WHEN(m[1], m[2]); })],
+    [/^(?:(?:what(?:'s|s| is)|show me|check) )?(?:the )?(?:weather )?forecast(?: (today))?(?: (?:in|for) (.+))?$/i, to("forecast", function (m) { return WHEN(m[1] || "this week", m[2]); })],
     // undo, tools_undo.ROUTES
     [/^undo(?: (?:it|that|this|the last (?:one|thing|step|move|rename|copy|edit|change|file)|what you (?:just )?did|your last (?:step|change|edit)))?$|^put (?:it|that) back(?: (?:where it was|how it was))?$/i, to("undo_last")],
     [/^what can (?:you|i) undo$|^(?:show|list)(?: me)? (?:the )?undo (?:list|history)$/i, to("can_undo")],

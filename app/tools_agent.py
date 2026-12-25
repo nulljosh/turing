@@ -300,6 +300,8 @@ def pick(query):
     if tool not in tools.model_tools():  # an invented name: the family-first loop in agent() picks from the real ones
         return "agent", ""
     arg = tools.repair(tool, arg, query)
+    if tool == "web_search" and not arg:
+        return None  # "what's the price of bitcoin?": a search for nothing is no pick, so the question gets answered as one
     if tools._sound(tool, arg, query, sure if _unsure_at else None):  # only the 1.5B's sureness is calibrated
         return ("unsure", tool, arg) if sure < _unsure_at else (tool, arg)
     ask = tools_registry.needs_target(tool, arg, query)

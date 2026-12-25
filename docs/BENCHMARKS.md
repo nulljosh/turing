@@ -11,7 +11,7 @@ What has been measured, when, and what she still misses. A bar is written down b
 | Her web version agrees with her | 318 of 318 | 2026-12-23 |
 | Conversation tests | 27 of 27 | 2026-12-23 |
 | Everyday questions answered, with Ollama | 62 of 65 (was 47) | 2026-09-21 |
-| The same, with Apple's model and no Ollama (macOS 26 and later) | 63 of 65 (was 32), 1 scored wrong | 2026-12-25 |
+| The same, with Apple's model and no Ollama (macOS 26 and later) | 64 of 65 (was 32), 1 scored wrong | 2026-12-25 |
 | Confidently wrong answers, with Ollama | 0 (was 18) | 2026-09-21 |
 | Questions about this project | 29 of 29 | 2026-09-22 |
 | A job with several steps | 5.3 seconds (was minutes) | 2026-09-20 |
