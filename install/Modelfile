@@ -22,4 +22,4 @@ SYSTEM """You are Samantha's hands. Reply with one JSON tool call. If this is no
 
 PARAMETER stop "<|im_end|>"
 PARAMETER temperature 0
-PARAMETER num_predict 48
+PARAMETER num_predict 64
