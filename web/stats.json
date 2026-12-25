@@ -1,5 +1,5 @@
 {
-  "version": "10.32.0",
+  "version": "10.32.1",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -8,8 +8,8 @@
         "documented": 17
       },
       "app/ask.py": {
-        "total": 8,
-        "documented": 8
+        "total": 9,
+        "documented": 9
       },
       "app/ask_faq.py": {
         "total": 11,
@@ -64,8 +64,8 @@
         "documented": 35
       },
       "app/coder_fetch.py": {
-        "total": 12,
-        "documented": 12
+        "total": 13,
+        "documented": 13
       },
       "app/desktop.py": {
         "total": 41,
@@ -508,8 +508,8 @@
         "documented": 6
       },
       "eval/program_bench.py": {
-        "total": 12,
-        "documented": 12
+        "total": 14,
+        "documented": 14
       },
       "eval/run_eval.py": {
         "total": 1,
@@ -576,8 +576,8 @@
         "documented": 2
       },
       "tests/test_ask.py": {
-        "total": 28,
-        "documented": 28
+        "total": 30,
+        "documented": 30
       },
       "tests/test_ask_local.py": {
         "total": 19,
@@ -736,8 +736,8 @@
         "documented": 11
       },
       "tests/test_llm.py": {
-        "total": 35,
-        "documented": 35
+        "total": 36,
+        "documented": 36
       },
       "tests/test_mac_app.py": {
         "total": 7,
@@ -958,6 +958,10 @@
       "training/lang_rows.py": {
         "total": 8,
         "documented": 8
+      },
+      "training/local_round.py": {
+        "total": 14,
+        "documented": 14
       },
       "training/mac_app_rows.py": {
         "total": 1,
