@@ -339,7 +339,7 @@ def ask_model(messages, post=None, temperature=0):
         if post:
             return post(body)
         req = urllib.request.Request(LLM_URL, body, {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=600 + THINK // 4) as r:
+        with urllib.request.urlopen(req, timeout=600 + THINK) as r:  # a slow machine thinks at two tokens a second
             return json.load(r)["choices"][0]["message"]["content"] or ""
     except Exception as e:  # a down server is a reply in the chat, never a crash
         return f"(no local model answered at {LLM_URL}: {e}. Start one with: samantha serve)"
