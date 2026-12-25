@@ -14,6 +14,7 @@ import re
 import unicodedata
 
 import mac_apps
+from tools_apps import asked_day
 import tools_blender
 import tools_mark
 import tools_video
@@ -64,7 +65,7 @@ def install(t):
          lambda m: t.new_reminder(m.group(1) or m.group(2))),
         (re.compile(r"^(?:(?:make|create|take|write|add|new) (?:a |me a )?(?:new )?note|note)(?: that says| saying| that|:)? (.+)$", re.I), lambda m: t.new_note(m.group(1))),
         (re.compile(r"^what(?:'s| is) on (?:my |the )?(?:calendar|schedule|agenda)\b|^(?:my )?(?:calendar|schedule|agenda)(?: for)?(?: today)?$|^what do i have (?:on )?today", re.I),
-         lambda m: t.calendar_today()),
+         lambda m: t.calendar_today() if (day := asked_day(m.string)) is None else t.calendar_today(day=day)),
         (re.compile(r"^(?:check (?:my )?|do i have |is there )?(?:any )?(?:new |unread )?(?:mail|email)\??$", re.I), lambda m: t.unread_mail("")),
         (re.compile(r"^(?:is there |do i have )?anything from (.+?) in my (?:mail|email|inbox)(?: today)?\??$|^(?:mail|email) from (.+?)(?: today)?\??$", re.I),
          lambda m: t.unread_mail(m.group(1) or m.group(2))),

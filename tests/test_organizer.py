@@ -6,11 +6,13 @@ Run: python3 tests/test_organizer.py
 import os
 import sys
 import unittest
+from datetime import date, timedelta
 from unittest import mock
 
 os.environ["SAMANTHA_HEADLESS"] = "1"
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
 import tools
+import tools_apps
 import tools_organizer
 
 
@@ -95,6 +97,32 @@ class CalendarTomorrow(unittest.TestCase):
         """Nothing on the calendar tomorrow is one honest sentence."""
         with mock.patch.object(tools_organizer, "_app", return_value=""):
             self.assertEqual(tools_organizer.calendar_tomorrow(), "Nothing on the calendar tomorrow.")
+
+
+class CalendarAnyDay(unittest.TestCase):
+    """A question that names another day is never answered with today's events."""
+
+    def test_friday_reads_friday(self):
+        """The router asks Calendar for the coming Friday and says which date it read."""
+        ahead = (4 - date.today().weekday()) % 7
+        with mock.patch.object(tools_apps, "_app", return_value="2:00 PM Dentist") as m:
+            reply = tools.do("what's on my calendar on friday", confirm=lambda n, a: True)
+        self.assertEqual(m.call_args[0][1], str(ahead))
+        self.assertIn("2:00 PM Dentist", reply)
+        if ahead:
+            self.assertTrue(reply.startswith("Friday, "))
+
+    def test_which_day_was_asked(self):
+        """Today is None, a named day is its date, a span is False."""
+        self.assertIsNone(tools_apps.asked_day("what's on my calendar today"))
+        self.assertEqual(tools_apps.asked_day("what's on my calendar for tomorrow"), date.today() + timedelta(days=1))
+        self.assertEqual(tools_apps.asked_day("what's on my calendar on 2030-03-05"), date(2030, 3, 5))
+        self.assertIs(tools_apps.asked_day("what's on my calendar next week"), False)
+
+    def test_a_week_is_not_today(self):
+        """A span is an honest ask, Calendar never called."""
+        with mock.patch.object(tools_apps, "_app", side_effect=AssertionError("called")):
+            self.assertIn("one day at a time", tools_apps.calendar_today(day=False))
 
 
 class SearchNotes(unittest.TestCase):

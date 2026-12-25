@@ -217,8 +217,10 @@ def new_reminder(text):
 
 
 # ponytail: a repeating event only shows on the day it was first made, Calendar's scripting does not expand them. EventKit if that bites.
-_TODAY = '''set d0 to current date
+_EVENTS = '''on run argv
+set d0 to current date
 set time of d0 to 0
+set d0 to d0 + (item 1 of argv as integer) * days
 set d1 to d0 + 1 * days
 set out to ""
 tell application "Calendar"
@@ -228,12 +230,44 @@ set out to out & (time string of (get start date of e)) & " " & (summary of e) &
 end repeat
 end repeat
 end tell
-return out'''
+return out
+end run'''
 
 
-def calendar_today():
+def asked_day(command):
+    """The day a calendar question names, when it is not today: a date; False for a time she cannot read as
+    one day ("next week", "the 28th"); None when it asks about today or names no time at all."""
+    from datetime import date, timedelta
+    from util_dates import _MONTHS, _day
+    q, today = command.lower(), date.today()
+    if re.search(r"\b(?:weeks?|weekend|months?|year|last|day after|day before)\b|\d/\d", q):
+        return False
+    month = "(?:" + "|".join(_MONTHS) + ")"
+    number = r"\d{1,2}(?:st|nd|rd|th)?"
+    said = re.search(rf"\b(\d{{4}}-\d\d-\d\d|{month} {number}(?:,? \d{{4}})?|{number} (?:of )?{month}(?:,? \d{{4}})?"
+                     r"|tomorrow|yesterday|christmas)\b", q)
+    if said:
+        d = _day(said.group(1)) or False
+    else:
+        weekday = re.search(rf"\b(next )?({'|'.join(_WEEKDAYS)})\b", q)
+        if not weekday:
+            return False if re.search(r"\b\d{1,2}(?:st|nd|rd|th)\b|\bin \w+ days\b", q) else None
+        ahead = (_WEEKDAYS.index(weekday.group(2)) - today.weekday()) % 7
+        d = today + timedelta(days=ahead or (7 if weekday.group(1) else 0))
+    return None if d == today else d
+
+
+def calendar_today(*, day=None):
     """What is on the calendar today."""
-    return _app(_TODAY) or "Nothing on the calendar today."
+    # day is keyword only, from the router: a model still picks this tool with no argument
+    from datetime import date
+    if day is None:
+        return _app(_EVENTS, "0") or "Nothing on the calendar today."
+    if day is False:
+        return "I can read one day at a time. Ask like this: what's on my calendar on Friday."
+    name = f"{day:%A, %B} {day.day}, {day.year}"
+    out = _app(_EVENTS, str((day - date.today()).days))
+    return f"{name}:\n{out}" if out else f"Nothing on the calendar on {name}."
 
 
 _UNREAD_MAIL = '''on run argv
