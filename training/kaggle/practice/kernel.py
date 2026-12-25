@@ -29,6 +29,7 @@ THINK = int(os.environ.get("THINK", "0"))
 TASKS = int(os.environ.get("TASKS", "5000"))  # more than the clock allows; a round stops at PRACTICE_MIN
 SHELL_TASKS = int(os.environ.get("SHELL_TASKS", "0" if THINK else "900"))  # terminal jobs among them, training/shell_practice.py
 TRIES = int(os.environ.get("TRIES", "4"))
+SEQS = int(os.environ.get("SEQS", "16" if THINK else "48"))  # answers written at once on a T4: the default of 256 kept throwing half-written ones away
 TEST_MIN = float(os.environ.get("TEST_MIN", "50"))  # testing may run this long after the answering stops, then the rest go untested
 TEST_UNTIL = [float("inf")]
 WORK = "/kaggle/working"
@@ -41,10 +42,11 @@ from vllm import LLM, SamplingParams
 tasks, out, minutes, tries, seed = json.load(open(sys.argv[1])), sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 think = int(sys.argv[7])  # reasoning tokens before the answer
 llm = LLM(model=sys.argv[6], dtype="half", max_model_len=max(6144, think + 4096), gpu_memory_utilization=0.92, seed=seed, enable_prefix_caching=True,
-          max_num_seqs=16 if think else 48)  # about what a T4 can hold: the default of 256 kept throwing half-written answers away
+          max_num_seqs=int(sys.argv[8]))
 until, tokens, began = time.time() + minutes * 60, 0, time.time()
-params = SamplingParams(n=tries, max_tokens=1536 + think, **({"temperature": 0.6, "top_p": 0.95, "top_k": 20} if think else {"temperature": 0.8, "top_p": 0.95}))
-end, step = llm.get_tokenizer().convert_tokens_to_ids("</think>"), 32 if think else 64
+token = llm.get_tokenizer().convert_tokens_to_ids
+params = SamplingParams(n=tries, max_tokens=1536 + think, stop_token_ids=[token("<|im_end|>")], **({"temperature": 0.6, "top_p": 0.95, "top_k": 20} if think else {"temperature": 0.8, "top_p": 0.95}))
+end, step = token("</think>"), 32 if think else 64
 def done(o):
     """Whether an answer ended by itself, its reasoning inside the budget."""
     return o.finish_reason == "stop" and (not think or end in list(o.token_ids)[:think])
@@ -118,7 +120,7 @@ def answer(python, tasks, gpus):
         out = f"{SCRATCH}/out-{k}.jsonl"
         files.append(open(out, "w+"))
         log = open(f"{WORK}/worker-{k}.txt", "w")
-        procs.append(subprocess.Popen([python, f"{SCRATCH}/worker.py", f"{SCRATCH}/tasks-{k}.json", out, str(PRACTICE_MIN), str(TRIES), str(SEED), BASE, str(THINK)],
+        procs.append(subprocess.Popen([python, f"{SCRATCH}/worker.py", f"{SCRATCH}/tasks-{k}.json", out, str(PRACTICE_MIN), str(TRIES), str(SEED), BASE, str(THINK), str(SEQS)],
                                       env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(k), PYTHONPATH=""), stdout=log, stderr=subprocess.STDOUT))
     rests = [""] * gpus
     TEST_UNTIL[0] = time.time() + (PRACTICE_MIN + TEST_MIN + 8) * 60  # 8: about what the model takes to load
