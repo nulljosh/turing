@@ -24,10 +24,10 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.environ.get("BASE", "mlx-community/Qwen3-4B-Instruct-2507-4bit")
 BASE_FULL = os.environ.get("BASE_FULL", "Qwen/Qwen3-4B-Instruct-2507")
-TRIES, AT_ONCE, LONGEST = 4, int(os.environ.get("AT_ONCE", "8")), 1536
+TRIES, AT_ONCE, LONGEST = 4, int(os.environ.get("AT_ONCE", "4")), 1536  # four answers at once take about 1.2 GB beside the model
 RANK, SCALE, LR, ACCUM, MAXLEN = 16, 2.0, 2e-5, 16, 1536  # the Kaggle coder's own settings: alpha is twice the rank
 OWN_ROWS, WHOLE = 800, ("pith",)  # chunks of our code a round; these repos go in whole, not by luck of the draw
-LIMIT = float(os.environ.get("LIMIT_GB", "9")) * 1024 ** 3
+LIMIT = float(os.environ.get("LIMIT_GB", "6")) * 1024 ** 3
 
 
 def kernel(track, seed):
@@ -60,11 +60,12 @@ def lines_of(path):
         return [json.loads(line) for line in f if line.endswith("\n")]
 
 
-def load(size=None):
-    """The base model and its tokenizer, once ram_guard says there is room, under a hard memory limit."""
+def load(kind):
+    """The base model and its tokenizer, once ram_guard says there is room for that kind of run (EST_3B to answer, EST_TRAIN to
+    train), under a memory limit."""
     sys.path.insert(0, os.path.join(HERE, "..", "app"))
     import ram_guard
-    ok, why = ram_guard.room_for(size or ram_guard.EST_TRAIN, "a local training round")
+    ok, why = ram_guard.room_for(getattr(ram_guard, kind), "her coder's local round")
     if not ok:
         sys.exit(why)
     import mlx.core as mx
@@ -84,7 +85,7 @@ def answer(folder, minutes):
         f.writelines(json.dumps(x) + "\n" for x in kept)
     done = {x["i"] for x in kept}
     left = [i for i in range(len(asks)) if i not in done]
-    model, tok = load()
+    model, tok = load("EST_3B")
     from mlx_lm import batch_generate
     from mlx_lm.sample_utils import make_sampler
     began, tokens, sampler = time.time(), 0, make_sampler(temp=0.8, top_p=0.95)
@@ -157,7 +158,7 @@ def train(folder, out):
     names = subprocess.run(["gh", "repo", "list", "nulljosh", "-L", "300", "--visibility", "public", "--source", "--json", "name", "-q", ".[].name"],
                            capture_output=True, text=True, check=True, timeout=60).stdout.split()
     whole, rest = own_code(0, set(names))
-    model, tok = load()
+    model, tok = load("EST_TRAIN")
     import mlx.core as mx
     import mlx.optimizers as optim
     from mlx.utils import tree_flatten

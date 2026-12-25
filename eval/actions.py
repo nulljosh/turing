@@ -264,6 +264,8 @@ CASES = [
     ("play the playlist", None, None),
     ("what's the weather", "weather", None),
     ("how's the weather in tokyo", "weather", "tokyo"),
+    ("what's the weather in paris today", "weather", "paris"),
+    ("weather in new york right now", "weather", "new york"),
     ("weather", "weather", None),
     ("set a timer for 5 minutes", "timer", "5"),
     ("set a 10 minute timer", "timer", "10"),

@@ -57,7 +57,7 @@ def install(t):
         (re.compile(r"^play (?:the |my )?song (?:called |named )?(?!again$)(.+)$", re.I), lambda m: t.music("song\t" + m.group(1))),
         (re.compile(r"^play (?:the |my )?playlist (?:called |named )?(.+)$|^play (?:the |my )?(?!(?:the|my|a|some|this|that) playlist$)(.+?) playlist$", re.I),
          lambda m: t.music("playlist\t" + (m.group(1) or m.group(2)))),
-        (re.compile(r"^(?:what(?:'s| is) the |how(?:'s| is) the |(?:look up|check|get) the )?weather\b(?: like)?(?: today| outside| right now| now)*(?: (?:in|for) (.+))?$", re.I),
+        (re.compile(r"^(?:what(?:'s| is) the |how(?:'s| is) the |(?:look up|check|get) the )?weather\b(?: like)?(?: today| outside| right now| now)*(?: (?:in|for) (.+?))?(?: (?:today|tonight|right|now|outside|currently|at the moment|this (?:morning|afternoon|evening)))*$", re.I),
          lambda m: t.weather(m.group(1) or "")),
         (re.compile(r"^(?:set |start )?(?:a |an )?(?:timer (?:for )?(\d+(?:\.\d+)?) ?(s|m|h)\w*|(\d+(?:\.\d+)?)[ -]?(s|m|h)\w* timer)$", re.I),
          lambda m: t.timer(float(m.group(1) or m.group(3)) * _UNIT[(m.group(2) or m.group(4)).lower()])),

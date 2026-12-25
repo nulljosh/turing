@@ -57,7 +57,7 @@ The loop was stopped by a /save. In this order:
 
 - **App Store.** The iPhone app is built by `store.yml` on a `store-*` branch, signed and sent by `scripts/appstore-ios.sh`. Apple turned the first upload away for two reasons, both fixed in 10.27.1: its own Swift library has to travel in the upload, and Siri's description may not name an Apple product.
 - **Pictures of the apps.** `apps.yml` photographs and films the iPhone, Mac and Android apps. A push to main that touches `ios/`, `gui/` or `web/fonts/` cancels the run before it, so let it finish first.
-- **Training waits.** No round is running. Kaggle's free GPU hours for the week are used up.
+- **Local round 1 is running on the Mac** (started 2026-12-25): the 922 tasks of run 51754853046, seed 300, in `data/local-round-1`. Kaggle's free GPU hours for the week are used up.
 
 Read a training log with `git fetch origin train-log && git show origin/train-log:eval/kaggle-coder.log | tail -2`. While a round runs, its latest version has no output, so always pass `version` when scoring.
 
@@ -81,6 +81,8 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 
 ## What is known about her coder
 
+- **Qwen3.5-4B is not a better base** (2026-12-25, untrained, Q4_K_M, run 51751959341 stopped halfway): 184 of the first 281 JavaScript problems against 207 for untrained Qwen3-4B, 9 won and 32 lost. She stays on Qwen3-4B-Instruct-2507.
+- **Rounds can run on the Mac** (`training/local_round.py`): 4-bit MLX, four answers at a time, 110 tokens a second in 4 GB. Tasks and tests stay on GitHub (`.github/workflows/local-round.yml`).
 - **Every round starts from the base.** Nothing carries over, so repeating a recipe repeats its score.
 - **Rounds 2 to 4, other people's short code:** 369, 368 and 365 of 542 against 370 untrained. Her comments fell from 76% of answers to 3%, and with them her planning.
 - **Round 6, her own passing answers:** 386 of 542, the first round to win (33 tasks won, 17 lost, p = 0.03). It lost JavaScript, 409 to 391, because every row was Python, so it did not ship.

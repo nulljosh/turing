@@ -126,6 +126,12 @@ def resolve(query, history):
             return None
         old_q = h["q"]
         arg = args[0] if args else ""
+        m = _FORECAST.match(arg) if _tool == "forecast" else None
+        town = m.group(2) if m else arg if _tool == "weather" else None
+        if town and (day := _DAY.match(replacement)):
+            return f"weather in {town}" if day.group(1) else f"weather {replacement} in {town}"  # "and tomorrow?" keeps the town
+        if m and _PLACE.match(replacement) and not _SOON.match(replacement):
+            return f"weather {'this week' if m.group(1) == 'days' else m.group(1)} in {replacement}"  # "and tomorrow?", then "what about tokyo?": still tomorrow
         if arg and (_SOON.match(replacement) and not _SOON.match(arg) or " in " in arg and arg not in old_q):
             return None  # "and tomorrow?" after the weather in paris is a day, not another town, and "tomorrow in paris" holds both: whole() takes it
         if arg and arg in old_q:
@@ -152,6 +158,9 @@ def resolve(query, history):
 _LEANS = re.compile(r"^(?:and|or|but|what about|how about|why|how so|since when)\b|\b(?:it|its|he|him|his|she|her|hers|they|them|their|there|that|those|these|one)\b", re.I)
 _SOON = re.compile(r"^(?:today|tonight|tomorrow|yesterday|this \w+|next \w+|last \w+)$", re.I)
 _GLUE = frozenset("what when where which who whom whose does did how long much many would could should will have has had been were was are the and for from about with into than that this there far away take takes get like people person".split())
+_FORECAST = re.compile(r"^(today|tomorrow|days)(?: in (.+))?$", re.I)
+_DAY = re.compile(r"^(?:(today|tonight|now|right now)|tomorrow|this week|this weekend)$", re.I)
+_PLACE = re.compile(r"^(?!(?:the|my|your|our|a|an|if|why|how|what|when|who|it|that|this|then|later|now)\b)[^\W\d][\w'.,-]*(?: [^\W\d][\w'.,-]*){0,2}$", re.I)
 WHOLE = ("Rewrite the last question as one complete question that makes sense on its own. Use the earlier questions only to fill in what it points at. "
          "Keep its meaning and do not answer it. Reply with the question and nothing else.")
 
@@ -222,6 +231,12 @@ def demo():
 
     h_free = [{"q": "am i free", "calls": ["  [free_when()]"], "result": "Today: booked solid."}]
     assert resolve("and the week", h_free) == "am i free the week"
+
+    h_rain = [{"q": "weather in paris", "calls": ["  [weather(paris)]"], "result": "Rain."}, {"q": "and tomorrow?", "calls": ["  [forecast(tomorrow in paris)]"], "result": "Sun."}]
+    assert resolve("what about tokyo?", h_rain) == "weather tomorrow in tokyo"
+    assert resolve("and new york", h_rain) == "weather tomorrow in new york"
+    assert resolve("and today?", h_rain) == "weather in paris" and resolve("and tomorrow?", h_rain[:1]) == "weather tomorrow in paris"
+    assert resolve("and why?", h_rain) != "weather tomorrow in why" and resolve("what about the week", h_rain) is None
 
     h_find = [{"q": "find report.pdf", "calls": ["  [find_file(report.pdf)]"], "result": "~/Desktop/report.pdf"}]
     assert resolve("open it", h_find) == "reveal ~/Desktop/report.pdf in finder"
