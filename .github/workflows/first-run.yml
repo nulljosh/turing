@@ -1,0 +1,33 @@
+# The Mac app's first run on a Mac that never had it: macOS's own Python, an empty home, real packages, real questions.
+# This project's own Mac runs the dev build against its checkout, so only this sees what a stranger gets.
+name: first-run
+on:
+  push:
+    branches: [main, "first-run*"]
+    paths: ["gui/launcher.sh", "requirements.txt", "app/chat_pipe.py", "app/chat.py", "app/tools_llm.py", "app/tools_agent.py", "app/ram_guard.py", "tests/first_run_mac.py", ".github/workflows/first-run.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: first-run-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, models: "" }
+          - { os: macos-15, models: "1" }   # a Mac with room: her models load too
+          - { os: macos-26, models: "1" }
+          - { os: macos-15-intel, models: "" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: First run
+        env:
+          SAMANTHA_ALLOW_LOCAL_MODEL: ${{ matrix.models }}
+        run: |
+          sw_vers -productVersion; uname -m; sysctl -n hw.memsize; /usr/bin/python3 --version
+          python3 tests/first_run_mac.py
