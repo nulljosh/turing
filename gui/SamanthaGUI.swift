@@ -551,26 +551,29 @@ private struct TypingIndicator: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: still ? 0.6 : 1 / 30)) { t in
             let beat: Double = t.date.timeIntervalSinceReferenceDate / 0.6
-            Canvas { context, size in draw(context, size, beat) }
-                .frame(width: 92, height: 22)
+            ZStack {  // shapes, as in OldScreen.swift
+                ForEach(-3...4, id: \.self) { i in cell(i, beat) }
+                Square(x: 0, side: 17, corner: 5.5).stroke(Color.primary, lineWidth: 2)
+            }
+            .frame(width: 92, height: 22)
         }
         .accessibilityLabel("Samantha is working")
     }
 
     // Outside `body`, with the types spelled out: in one expression the compiler gives up type-checking it.
-    private func draw(_ context: GraphicsContext, _ size: CGSize, _ beat: Double) {
-        let cell: Double = floor(beat), part: Double = beat - cell
+    private func cell(_ i: Int, _ beat: Double) -> some View {
+        let whole: Double = floor(beat), part: Double = beat - whole
         let slide: CGFloat = still ? 0 : CGFloat(part * part * (3 - 2 * part))   // eases into each cell, the way the machine reads
-        let mid = CGPoint(x: size.width / 2, y: size.height / 2), step: CGFloat = 16, count: Int = Self.tape.count
-        for i in -3...4 {
-            let x: CGFloat = mid.x + (CGFloat(i) - slide) * step
-            let off: CGFloat = min(1, abs(x - mid.x) / (size.width / 2))
-            let hue: Color = Self.tape[((Int(cell) + i) % count + count) % count]
-            let square = CGRect(x: x - 5, y: mid.y - 5, width: 10, height: 10)
-            context.fill(Path(roundedRect: square, cornerRadius: 3), with: .color(hue.opacity(Double(1 - off * off))))
-        }
-        let frame = CGRect(x: mid.x - 8.5, y: mid.y - 8.5, width: 17, height: 17)
-        context.stroke(Path(roundedRect: frame, cornerRadius: 5.5), with: .color(.primary), lineWidth: 2)
+        let x: CGFloat = (CGFloat(i) - slide) * 16, count: Int = Self.tape.count
+        let off: CGFloat = min(1, abs(x) / 46)
+        let hue: Color = Self.tape[((Int(whole) + i) % count + count) % count]
+        return Square(x: x, side: 10, corner: 3).fill(hue.opacity(Double(1 - off * off)))
+    }
+
+    /// One square, this far from the middle. Drawn in place, so it slides between pixels where a moved view would jump.
+    private struct Square: Shape {
+        let x: CGFloat, side: CGFloat, corner: CGFloat
+        func path(in box: CGRect) -> Path { Path(roundedRect: CGRect(x: box.midX + x - side / 2, y: box.midY - side / 2, width: side, height: side), cornerRadius: corner) }
     }
 }
 
@@ -988,12 +991,14 @@ enum Hotkey {
 }
 extension Notification.Name { static let summoned = Notification.Name("samantha.summoned") }
 
-/// The real key press, through the window, so a test finds out if the shortcut stops working.
+/// The real key press, so a test finds out if the shortcut stops working. With another app in front this one hands a press to nobody, so the window gets it itself.
 func controlReturn() {
     guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else { return }
     for type in [NSEvent.EventType.keyDown, .keyUp] {
         if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: .control, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-                                    context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(kVK_Return)) { NSApp.sendEvent(e) }
+                                    context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(kVK_Return)) {
+            if NSApp.isActive { NSApp.sendEvent(e) } else if type == .keyDown { _ = window.performKeyEquivalent(with: e) }
+        }
     }
 }
 

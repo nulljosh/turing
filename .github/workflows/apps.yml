@@ -73,7 +73,7 @@ jobs:
             ios/shots
             ios/*.log
   mac:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # a virtual one with no graphics chip, where the app once ended as it opened. It also starts sooner: on 2026-12-25 GitHub gave up twice looking for an Apple silicon Mac
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

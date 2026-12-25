@@ -1,5 +1,5 @@
 {
-  "version": "10.34.0",
+  "version": "10.34.1",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -724,8 +724,8 @@
         "documented": 7
       },
       "tests/test_launcher.py": {
-        "total": 6,
-        "documented": 6
+        "total": 12,
+        "documented": 12
       },
       "tests/test_layout.py": {
         "total": 3,
@@ -967,9 +967,17 @@
         "total": 8,
         "documented": 8
       },
+      "training/llama_gpu.py": {
+        "total": 15,
+        "documented": 15
+      },
       "training/local_round.py": {
         "total": 14,
         "documented": 14
+      },
+      "training/looped.py": {
+        "total": 5,
+        "documented": 5
       },
       "training/mac_app_rows.py": {
         "total": 1,
