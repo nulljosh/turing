@@ -133,9 +133,6 @@ Ask her to draft something in our voice, or answer a question about one of our o
 - [ ] Painting hands (scripts/pixelmator/): paint her own screenshot at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, run the speed probes (`scripts/pixelmator/probe.py`: group layers, fill inside make) on the Mac and keep the fastest
 - [ ] Picker trick: constrained output. Tried once (round six, tool-name logits trie) and it collapsed accuracy instead of helping; worth another look feeding the prefix through the chat template's own generation-prompt path
 - [ ] Picker trick: train on her mistakes. Write new templates for the kinds of wording she misses, never copy test cases into training
-- [ ] Picker trick: teacher and student. Have the local 8B write varied phrasings per tool with labels, train on those alongside the templates
-- [ ] Picker trick: preference pairs. Every "wrong, I meant X" in ~/.samantha/feedback.jsonl is a bad pick and a good one; train on the pair with DPO (TRL) once there are 60+ rows, not just the good half
-- [ ] Outside benchmark: score her on the Berkeley Function Calling Leaderboard next to other small models, so her numbers are not only our own test sets
 - [ ] From Joshua's notebook (2026-10-04), key phrases she should handle:
   - [ ] "open app X and handle xyz": open, then drive it with click_text/type_text through the screen agent, end to end. The phrase works, with or without the word "app" (2026-12-22). Left: see it finish a real job on the Mac
   - [ ] Full app support: every app's main actions reachable by voice, not just open/switch/quit. Music plays a song or a playlist by name and shuffles (2026-12-23, not yet heard on a real Mac). "Directions to the airport" opens the route in Google Maps, in Chrome (2026-12-23, not yet seen on a real Mac). "Show me Stanley Park on the map" and "find coffee near me" open a Google Maps search the same way (2026-12-24, not yet seen on a real Mac). "Open wifi settings" opens that page of System Settings, and so do 15 other pages (2026-12-24, not yet seen on a real Mac). "Open my downloads folder" opens it in Finder, and so do documents, desktop, pictures, movies and music (2026-12-24, not yet seen on a real Mac). The applications and home folders open the same way (2026-12-24, not yet seen on a real Mac). Left: the other apps
@@ -146,20 +143,12 @@ Ask her to draft something in our voice, or answer a question about one of our o
 - [ ] Hugging Face page: publish the GGUF and the adapter with a model card (what she does, the measured numbers, the limits); needs Joshua's HF token
 - [ ] PaintBar (moved to nulljosh/paintbar): share its background setting with Samantha's own paint tool, add launch at login
 - [ ] Two-step picking: pick a family first, then a tool inside it, so no single choice is bigger than about twelve. In place for the six-step agent (app/tools_agent.py) and the planner (app/planner.py). When the named families hold more than twelve tools, the planner now asks inside each family first. Not closed: her own picker (tools_agent.pick) still chooses from every tool it learned in one go, so it needs a family-first training run on Kaggle. The picker's rotation now includes those rounds (`family_map` in `training/kaggle/nightly.py`). The app on a Mac and `eval/hands.py` now leave room for the longer reply such a picker gives (2026-12-24). So does the Ollama setup in `install/Modelfile` (not yet run). Left: let them run, read `nightly.py --compare`, and ship one only if it wins.
-- [ ] System family, the rest: brightness and turning bluetooth on or off (this Mac has no CLI for either and nothing gets installed; dark mode, running apps, quit an app, bluetooth status and Do Not Disturb via a Shortcut shipped in 4.8)
 - [ ] Sharp paintings: merge same-color neighbor cells so each layer buys more picture
-
-## Ingested 2026-10-02
-- [ ] Landing page demo should start simple and progressively take on harder tasks.
 
 ## Ingested 2026-10-19
 Source: Apple Note, screenshot `notes/attachments/2026-10-19/turing-1.png` (turing.jaybulb.com on phone).
 
-## Ingested 2026-10-30
-
 ## Ingested 2026-11-16 (Joshua, landing and direction)
-- [ ] Chat demo: answers type out fluid and quick like a typewriter, not in slow chunks.
-- [ ] Coding with a loop: "loop until the tests pass" style keywords like Claude Code, building on write_code and run_tests.
 - [ ] Always-on training: a rented GPU at $10 to $20 a month runs a picker round whenever her misses grow, recursively. Kaggle (free) is the base while the account works; Modal or RunPod is the paid fallback, CLI-driven, no browser. Needs Joshua's signup and card. Nothing runs on his Mac on a timer (house rule); a cloud job is fine.
   - [x] The free base: `training/kaggle/rotate.py` gives the picker an early round on Kaggle when 25 or more labelled misses land in `training/teacher_batches/`.
   - [ ] The paid fallback on Modal or RunPod, after Joshua's signup and card.
@@ -315,29 +304,9 @@ What Claude, ChatGPT and Gemini let a person do that Samantha can't, checked aga
 
 Notes from Joshua, ingested as they came in. Each one moves up into the plan above or gets done.
 
-### Ingested 2026-11-08
-
-### Ingested 2026-11-13
-
-### Ingested 2026-11-16
-- [ ] (Turing) Replies are too verbose. Why does she mention Cloudflare? Screenshot: "An image model on Cloudflare imagined it, and I am rebuilding it from 30,000 squares." (notes/attachments/2026-11-16/22160-1.png).
-- [ ] (Turing) What she can do does not need to be listed; the video shows it. How can we make the video more accessible? The video still needs to be uploaded to the landing page.
-- [ ] (Turing) Logo should look more like an LLM or robot, not a waveform (see the logo line above). Remove the mascot and old logo everywhere (landing, favicon, app icon): just the new logo.
-- [ ] (Turing landing) Still sucks, no hero background. Remove the Victorian princess. Use screenshots of the features with dither and scanlines. Remove the typewriter animation. Hero buttons hide their text on hover?
-
 ### Ingested 2026-11-23
 
   - Landing page demo is too fast.
-
-### Ingested 2026-12-07
-- [ ] The landing demo's paint times out and falls back: "I couldn't reach my image model, so here's one I know by heart." Asked for an all-night diner, got Chess on her Mac. notes/attachments/2026-12-07/23883-1.png
-- [ ] Refresh icon and logo using Higgs (goes with the logo line above).
-- [ ] Make a book like Joshua Tree.
-
-## Ingested 2026-12-13
-
-## Ingested 2026-12-19
-- [ ] (Note "Turing") Create a Kaggle shortcut. Set it up to run forever. On a Cloudflare server? Goes with the always-on training item (2026-11-16).
 
 ## Ingested 2026-12-25
 - [ ] (Note "Turing") Landing page screenshots need a refresh, and they should be gifs.

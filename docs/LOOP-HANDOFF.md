@@ -128,7 +128,7 @@ The trailer, its gif and the demo are black and white since 2026-12-24. Still in
 - **Everyday questions, on a Mac with no Ollama and no Apple Intelligence** (Intel, or macOS before 26): still 32 of 65, because nothing there can read the article she finds. On macOS 26 and later Apple's own model reads it (`gui/helpers/mind.swift`, 2026-12-25). Next: her own 1.5B picker, or the 1.5B it was trained from, as the reader.
 - `eval/basic_questions.py` gets rate-limited by Wikipedia on a cold cache. Never shorten its pause. Run it twice and keep the second score.
 - Security, all low: the cost of scanning a chat's body in worker.js, the image word blocklist, inline styles in `web/_headers`.
-- Landing: issues 141 (stop listing what the video shows) and 123 (a demo that starts simple).
+- Landing: Joshua noted that the demo is too fast (2026-11-23), and that the screenshots need a refresh, as GIFs (issue 275).
 - Nobody has tried these yet: pairing on a real iPhone, "Ask Samantha" spoken to Siri, the voice screen with real speech. They need Joshua's phone.
 
 ## Pace and stops
