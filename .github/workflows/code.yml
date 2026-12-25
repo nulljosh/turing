@@ -24,15 +24,15 @@ on:
         required: false
         default: ""
       think:
-        description: "Tokens a thinking model may use before it answers (0: none). Slow, so js asks a quarter of its problems and programs half"
+        description: "Tokens a thinking model may use before it answers (0: none). Slow, so js asks a quarter of its problems, programs half and evo a third"
         required: false
         default: "0"
       set:
-        description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; terminal: eval/terminal_tasks.py's 10 jobs done with commands; mutants: eval/mutants.py's fix tasks; js: 558 public JavaScript problems, the model alone; programs: about 200 public whole programs and classes, the model alone; coder40: the SEALED set, 11.0 bar 2, read once"
+        description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; terminal: eval/terminal_tasks.py's 10 jobs done with commands; mutants: eval/mutants.py's fix tasks; js: 558 public JavaScript problems, the model alone; programs: about 200 public whole programs and classes, the model alone; evo: EvoEval's 500 trickier functions, the model alone; coder40: the SEALED set, 11.0 bar 2, read once"
         required: false
         default: basic
         type: choice
-        options: [basic, harder, terminal, mutants, js, programs, coder40, terminal30]
+        options: [basic, harder, terminal, mutants, js, programs, evo, coder40, terminal30]
   schedule:
     - cron: "43 10 * * *"
   push:
@@ -113,10 +113,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: ${{ fromJSON(inputs.set == 'coder40' && '["coder40"]' || inputs.set == 'terminal30' && '["t30-0","t30-1","t30-2","t30-3","t30-4","t30-5","t30-6","t30-7","t30-8","t30-9","t30-10","t30-11","t30-12","t30-13","t30-14","t30-15","t30-16","t30-17","t30-18","t30-19","t30-20","t30-21","t30-22","t30-23","t30-24","t30-25","t30-26","t30-27","t30-28","t30-29"]' || inputs.set == 'js' && '["js-0","js-1","js-2","js-3","js-4","js-5","js-6","js-7","js-8","js-9","js-10","js-11"]' || inputs.set == 'programs' && '["prog-0","prog-1","prog-2","prog-3","prog-4","prog-5","prog-6","prog-7","prog-8","prog-9","prog-10","prog-11"]' || inputs.set == 'mutants' && '["mut-grades","mut-lists","mut-numbers","mut-search","mut-stack","mut-textutil"]' || inputs.set == 'terminal' && '["term_errors","term_rename","term_archive","term_twins","term_totals","term_port","term_repo","term_runnable","term_biggest","term_build"]' || inputs.set == 'harder' && '["harder_inventory","harder_csv","harder_json","harder_due","harder_rename"]' || '["fix_median","fix_slugify","fix_cart","app_todo","app_wordfreq","app_temp","hard_config","hard_flags","hard_guess","hard_wc","hard_bank"]') }}
-        run: ${{ fromJSON((inputs.set == 'mutants' || inputs.set == 'js' || inputs.set == 'programs' || inputs.set == 'coder40' || inputs.set == 'terminal30') && '[0]' || '[1,2,3]') }}
+        task: ${{ fromJSON(inputs.set == 'coder40' && '["coder40"]' || inputs.set == 'terminal30' && '["t30-0","t30-1","t30-2","t30-3","t30-4","t30-5","t30-6","t30-7","t30-8","t30-9","t30-10","t30-11","t30-12","t30-13","t30-14","t30-15","t30-16","t30-17","t30-18","t30-19","t30-20","t30-21","t30-22","t30-23","t30-24","t30-25","t30-26","t30-27","t30-28","t30-29"]' || inputs.set == 'js' && '["js-0","js-1","js-2","js-3","js-4","js-5","js-6","js-7","js-8","js-9","js-10","js-11"]' || inputs.set == 'programs' && '["prog-0","prog-1","prog-2","prog-3","prog-4","prog-5","prog-6","prog-7","prog-8","prog-9","prog-10","prog-11"]' || inputs.set == 'evo' && '["evo-0","evo-1","evo-2","evo-3","evo-4","evo-5","evo-6","evo-7","evo-8","evo-9","evo-10","evo-11"]' || inputs.set == 'mutants' && '["mut-grades","mut-lists","mut-numbers","mut-search","mut-stack","mut-textutil"]' || inputs.set == 'terminal' && '["term_errors","term_rename","term_archive","term_twins","term_totals","term_port","term_repo","term_runnable","term_biggest","term_build"]' || inputs.set == 'harder' && '["harder_inventory","harder_csv","harder_json","harder_due","harder_rename"]' || '["fix_median","fix_slugify","fix_cart","app_todo","app_wordfreq","app_temp","hard_config","hard_flags","hard_guess","hard_wc","hard_bank"]') }}
+        run: ${{ fromJSON((inputs.set == 'mutants' || inputs.set == 'js' || inputs.set == 'programs' || inputs.set == 'evo' || inputs.set == 'coder40' || inputs.set == 'terminal30') && '[0]' || '[1,2,3]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150  # one run of a task, with up to six tries; a 9B needs twice the time of a 4B
+    timeout-minutes: ${{ inputs.think && inputs.think != '0' && 340 || 150 }}  # one run of a task, with up to six tries; a 9B needs twice the time of a 4B, and thinking takes about ten minutes a problem
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -162,6 +162,7 @@ jobs:
             [ -f "$l/lora.gguf" ] || { echo "her adapter was asked for and is missing"; ls -laR "$GITHUB_WORKSPACE" | head -40; exit 1; }
             lora="--lora $l/lora.gguf"; echo "her adapter over $(cat "$l/lora-base.txt")"
           fi
+          [ "$SAMANTHA_THINK" = 0 ] || lora="$lora --reasoning on"  # Qwen3.5's small models only think when told to
           nohup "$srv" -m ~/models/"$FILE" $lora --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --reasoning-budget "$SAMANTHA_THINK" --reasoning-budget-message "Time is short, so I will give the solution now, based on the thinking so far." --alias coder > ~/server.log 2>&1 &
           for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && { echo "up after ${i}x2 s"; exit 0; }; sleep 2; done
           tail -40 ~/server.log; exit 1
@@ -171,7 +172,7 @@ jobs:
           RUN: ${{ matrix.run }}
           SAMANTHA_THINK: ${{ inputs.think || '0' }}
         run: |
-          js=12 prog=12; [ "$SAMANTHA_THINK" = 0 ] || { js=48 prog=24; }  # the same first problems of every block, whoever is asked
+          js=12 prog=12 evo=12; [ "$SAMANTHA_THINK" = 0 ] || { js=48 prog=24 evo=36; }  # the same first problems of every block, whoever is asked
           if [ "$TASK" = coder40 ]; then  # the sealed set: only by hand (workflow_dispatch), scored once per candidate
             python3 eval/coder40.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --out bench-out
             exit 0
@@ -181,6 +182,10 @@ jobs:
             exit 0 ;;
           prog-*)
             python3 eval/program_bench.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#prog-}/$prog" --out bench-out
+            exit 0 ;;
+          evo-*)  # its tests import numpy
+            pip install -q numpy && export OPENBLAS_NUM_THREADS=1
+            python3 eval/program_bench.py --evo --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#evo-}/$evo" --out bench-out
             exit 0 ;;
           t30-*)  # 12.0's sealed set: only by hand, scored once per candidate, ids and passes only
             python3 eval/terminal30.py --url http://127.0.0.1:8000/v1/chat/completions --model coder --shard "${TASK#t30-}/30" --out bench-out
