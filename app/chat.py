@@ -14,6 +14,7 @@ from ask import search, try_extract, faq_match, general_knowledge, describes_off
 from util_words import memory_context
 import ram_guard
 import tools_about
+import urgent
 
 HISTORY_TURNS = 3  # how many prior exchanges to keep as short-term memory
 
@@ -220,6 +221,8 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
     exact, _exact_source = local_answer(question)
     if exact:
         return exact, topic_active, last_subject
+    if urgent.told(history):
+        return urgent.stay(question, history[-4:]), topic_active, last_subject
 
     project_scoped, _ = project_scope(question, topic_active)
     # resolve "he/she/it" against the last general-knowledge subject before

@@ -1,7 +1,9 @@
 """Writes web/macapps.js from app/mac_apps.py (what each Apple app is, and which one does a job), and web/langs.js from the tables in app/langs.py, so the landing page's demo understands the same Spanish, French,
-German, Portuguese and Italian as she does, and knows which tools Windows and Linux lack. Run it after a change to the tables; --check fails when the file is old."""
+German, Portuguese and Italian as she does, and knows which tools Windows and Linux lack. The rows of app/urgent.py go into web/samantha.js, between two marks, because the phones carry only that file.
+Run it after a change to the tables; --check fails when a file is old."""
 import json
 import os
+import re
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -9,6 +11,7 @@ sys.path.insert(0, os.path.join(REPO, "app"))
 import desktop  # noqa: E402
 import langs  # noqa: E402
 import mac_apps  # noqa: E402
+import urgent  # noqa: E402
 
 CODE = """
   function word(g) { var low = (g || '').toLowerCase(); return D.words[low] || D.words[low.replace(new RegExp('^' + D.article), '')] || g || ''; }
@@ -124,8 +127,19 @@ def build():
             + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";" + CODE)
 
 
+def build_urgent():
+    """web/samantha.js with the rows of app/urgent.py between its two marks."""
+    with open(os.path.join(REPO, "web", "samantha.js"), encoding="utf-8") as f:
+        old = f.read()
+    rows = json.dumps([[p.pattern, said] for p, said in urgent.ROWS], ensure_ascii=False, separators=(",", ":"))
+    new, n = re.subn(r"(?<=// URGENT, from app/urgent\.py\n).*?(?=\n  // URGENT ends)", lambda m: f"  var URGENT = {rows};", old, flags=re.S)
+    if n != 1:
+        sys.exit("web/samantha.js has lost the marks around URGENT")
+    return new
+
+
 if __name__ == "__main__":
-    for name, text in (("langs.js", build()), ("macapps.js", build_apps())):
+    for name, text in (("langs.js", build()), ("macapps.js", build_apps()), ("samantha.js", build_urgent())):
         path = os.path.join(REPO, "web", name)
         if "--check" in sys.argv:
             with open(path, encoding="utf-8") as f:

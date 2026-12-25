@@ -188,7 +188,7 @@ def with_chat(question, chat):
     import followup
     import untrusted
     chat = [(q, untrusted.fence(a[:1500]) if a and untrusted.is_untrusted(a) else a[:1500]) for q, a in chat]
-    if followup.about_reply(question, [{"q": chat[-1][0]}]) and chat[-1][1]:
+    if chat[-1][1] and (followup.about_reply(question, [{"q": chat[-1][0]}]) or followup.about_code(question, [{"q": chat[-1][0], "result": chat[-1][1]}])):
         return (f"The user asked: {chat[-1][0]}\nYou answered:\n{chat[-1][1]}\n\nThe user now says: {question}\n"
                 "Do what they say to your answer, or carry on from it, and reply with the new text only.")
     said = "\n".join(f"User: {q}" + (f"\nYou: {a}" if a else "") for q, a in chat)

@@ -193,12 +193,24 @@ def teach_me(topic):
 TOOLS = (explain_codebase, teach_me)
 
 _I = re.I
+
+
+class _Project:
+    """"explain turing", which only counts when you have a project called that. "explain gravity" goes on to the next route."""
+    shape = re.compile(r"^explain (?:the |my )?([\w-]+(?: [\w-]+)?)(?: project| app| code)?(?: to me)?$", _I)
+
+    def match(self, q):
+        """The match, or None when no folder with that name holds a project."""
+        m = self.shape.match(q)
+        return m if m and os.path.isdir(os.path.join(os.path.expanduser("~/Documents/Code"), m[1], ".git")) else None
+
+
 # (pattern, tool name, what to hand it)
 ROUTES = (
     (re.compile(r"^(?:explain|walk me through) (?:the |this )?codebase(?: (?:of|for) (.+?))?(?:\s+to me)?$", _I),
      "explain_codebase", lambda m: m.group(1) or ""),
-    (re.compile(r"^explain (?:the |this )?([a-z0-9_-]+(?: [a-z0-9_-]+)?)(?: codebase)?$", _I),
-     "explain_codebase", lambda m: m.group(1)),
+    (re.compile(r"^explain (?:the |my )?([\w-]+(?: [\w-]+)?) (?:codebase|repo)(?: to me)?$", _I), "explain_codebase", lambda m: m.group(1)),
+    (_Project(), "explain_codebase", lambda m: m.group(1)),
     (re.compile(r"^(?:teach me|give me a lesson on|teach me about) (.+)$", _I),
      "teach_me", lambda m: m.group(1)),
 )

@@ -278,6 +278,23 @@ class Leaning(unittest.TestCase):
             self.assertFalse(followup.about_reply(q, poem), q)
         self.assertTrue(followup.undone("send it to my mom") and followup.undone("delete that") and not followup.undone("why is it blue?"))
 
+    def test_more_about_the_code_she_just_wrote(self):
+        """After a reply with code in it, a change to the code carries it along; a real command or a new subject does not."""
+        code = [{"q": "write a python function that reverses text", "calls": [], "result": "```python\ndef r(t):\n    return t[::-1]\n```"}]
+        for q in ("now in javascript", "add comments", "what if the list is empty?", "make it faster", "use a loop instead", "ignore the capital letters", "without slicing", "what does r do?", "why the minus one?", "don't use slicing"):
+            self.assertTrue(followup.about_code(q, code), q)
+            self.assertFalse(followup.about_code(q, [{"q": "tell me a joke", "calls": [], "result": "Knock knock."}]), q)
+        for q in ("add milk to my shopping list", "who wrote dune?", "thanks", "what's the weather tomorrow", "good morning"):
+            self.assertFalse(followup.about_code(q, code), q)
+        self.assertFalse(followup.about_code("add comments", []) or followup.about_code("add comments", [{**code[0], "calls": ["[read_file(a.py)]"]}]))
+
+    def test_that_which_says_which(self):
+        """The "that" in "a function that reverses text" points at nothing earlier; the one in "that country" does."""
+        for q in ("a python function that reverses text", "write a story that ends badly", "give me a word that rhymes with orange"):
+            self.assertFalse(followup.leans(q), q)
+        for q in ("write a function that sorts it", "what's the capital of that country?", "is a mile longer than that one?", "any idea when that was built?", "a poem that is shorter than that"):
+            self.assertTrue(followup.leans(q), q)
+
     def test_what_the_model_is_shown(self):
         """The last four turns, without her "I can't tell", without the line naming a model, and what she read stays marked."""
         history = [{"q": "a", "calls": [], "result": "one\n(Answered by Apple's model on this Mac.)"}, {"q": "send it", "calls": [], "result": followup.WHOLE_THING},

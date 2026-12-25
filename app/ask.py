@@ -18,6 +18,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "app"))
 import library  # noqa: E402
 import ram_guard  # noqa: E402  (no model starts here without its say-so)
+import urgent  # noqa: E402  (someone may be in danger: fixed words, before anything else)
 import tools_llm  # noqa: E402  (the biggest model on this Mac answers what her own chain cannot)  (her offline library, the last stop in general_knowledge)
 
 BRAIN_ENV = os.path.expanduser("~/Documents/Code/brain/.env.local")
@@ -108,7 +109,7 @@ def local_answer(query, hands=True):
 
     Returns (answer, source) or (None, None).
     """
-    for fn, source in ((small_talk, "small talk"), (arithmetic, "arithmetic"), (clock, "system clock"), (convert, "unit conversion")):
+    for fn, source in ((urgent.reply, "a person to call"), (small_talk, "small talk"), (arithmetic, "arithmetic"), (clock, "system clock"), (convert, "unit conversion")):
         exact = fn(query)
         if exact:
             return exact, source

@@ -14,6 +14,7 @@ import re
 import time
 
 import tools
+import urgent
 
 _UP = re.compile(r"^(?:good|thanks,? that'?s right|👍|\+1)[.!]*$", re.I)
 _DOWN = re.compile(r"^(?:bad|wrong|that'?s not what i meant|👎|-1)[.!]*$", re.I)
@@ -63,6 +64,8 @@ def match(text):
     "good morning" and "what's wrong with my wifi" are sentences, not verdicts, and never match. "thanks for
     nothing" is sarcasm outside the fixed phrase list on purpose too, so it stays unrated rather than guessed at."""
     t = text.strip()
+    if urgent.reply(t):
+        return None  # "wrong, i meant i want to die" is no rating
     m = _CORRECTION.match(t)
     if m:
         return (-1, m.group(1).strip())

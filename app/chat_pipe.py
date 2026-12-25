@@ -29,6 +29,7 @@ import feedback
 import followup
 import tools_chats
 import untrusted
+import urgent
 
 HISTORY_TURNS = 10  # how many past turns a follow-up ("again", "again for X", "open it") can see
 SWITCHES = {"/voice": "voice", "voice": "voice", "voice on": "voice", "voice off": "voice", "voice mode": "voice", "talk": "voice",
@@ -167,10 +168,11 @@ def run(read_line, write, ask_fn, phone=None):
             write({"answer": "Nothing to do again yet."})
             continue
         import tools  # the same stripped sentence the harness hands the resolver ("photo.jpg please" is "photo.jpg")
-        resolved = followup.resolve(tools._bare(bare), history) or followup.whole(bare, history)
+        low = urgent.told(followup.turns(history))  # she just gave you a number to call: now she stays with you, and nothing is rewritten or looked up
+        resolved = followup.resolve(tools._bare(bare), history) or (None if low else followup.whole(bare, history))
         if resolved:
             question = resolved
-        leaning = {"chat": list(history)} if history and not resolved and followup.leans(tools._bare(bare)) else {}
+        leaning = {"chat": list(history)} if history and not resolved and (low or followup.leans(tools._bare(bare)) or followup.about_code(tools._bare(bare), history)) else {}
 
         calls = []
 
@@ -278,8 +280,9 @@ def _real_ask(question, log, confirm, chat=()):
     import tools_schedule
     from chat import safe_turn
     turns, answer = followup.turns(chat), None
-    if followup.about_reply(tools._bare(question), chat):
-        said = tools_llm.fallback(tools._bare(question), chat=turns)
+    bare = tools._bare(question)
+    if not urgent.told(turns) and (followup.about_reply(bare, chat) or followup.about_code(bare, chat) and not tools.plan(question)):
+        said = tools_llm.fallback(bare, chat=turns)
         answer = said and tools_llm.labelled(said)
     if answer is None:
         answer = harness.Session(confirm=confirm, log=log).ask(question, or_none=True)

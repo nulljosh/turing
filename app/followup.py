@@ -191,13 +191,14 @@ _LEANS = re.compile(r"^(?:and|or|but|what about|how about|why|how so|since when)
 _GENERIC = frozenset(("a an i me my we us our to in of on at by so no not and or but if as is be am do did does was were are has had have been can could would should will than then too also just "
                       "what what's whats when where why how which who who's whom whose the this that these those there it more most less least much many long far old big tall often hard easy good bad "
                       "bigger smaller larger older younger taller shorter longer faster slower better worse best worst cheaper nicer closer further higher lower difference same people person thing "
+                      "warmer colder hotter cooler heavier lighter safer safe dangerous enough okay normal bad free legal healthy healthier stronger smarter richer nearer farther earlier later "
                       "things one ones two both else other another next first last before after again still now ago happen happens happened died die killed survived won win lost left start started "
                       "begin began end ended stop take takes took get gets make made mean means cost costs called named name number part point reason example examples synonym synonyms antonym "
                       "opposite sentence word movie film book song show story author writer director actor singer band winner captain directed wrote written played sang give tell use try keep "
                       "practice learn work works true real sure really exactly you about for with from into like up down out over ok okay oh please").split())
 # about the words of her last reply, not about the world or the Mac: "shorter", "make it about snow", "translate that to french", "tell me more"
 _CHANGE = re.compile(r"^(?:now |but |ok(?:ay)?,? )?(?:(?:make|say|write|do|redo|rewrite|rephrase|reword|translate|explain|repeat|shorten|simplify|expand|summari[sz]e|turn|put) (?:it|that|this|one)\b(?! (?:up|down|off|on|louder|quieter|brighter|darker|bigger|smaller|full ?screen)\b)"
-                     r"|(?:give me |write |write me |tell me )?(?:another(?: one)?|one more|an example|more)(?: please)?$|(?:a (?:bit|little|lot) |much |even )?(?:shorter|longer|simpler|funnier|nicer|clearer|(?:more|less) \w+)$"
+                     r"|(?:give me |write |write me |tell me )?(?:another(?: one)?|one more|an example|more)(?: please)?$|(?:a (?:bit|little|lot) |much |even |something |anything )?(?:shorter|longer|simpler|funnier|nicer|clearer|(?:more|less) \w+)$|something (?:else|different)$"
                      r"|in (?:english|french|spanish|german|italian|portuguese|japanese|chinese|korean|one (?:line|sentence|word)|a sentence|plain english|simple (?:words|terms))$|go on$|continue$|elaborate$|explain$)", re.I)
 _SOON = re.compile(r"^(?:today|tonight|tomorrow|yesterday|this \w+|next \w+|last \w+)$", re.I)
 _GLUE = frozenset("what when where which who whom whose does did how long much many would could should will have has had been were was are the and for from about with into than that this there far away take takes get like people person "
@@ -217,10 +218,14 @@ def stands(bare):
     return bool(tools.plan(bare) and not re.search(r"\bthere\b", bare, re.I) or answers.local_answer(bare, hands=False)[0])
 
 
+# "a function that reverses text": this "that" says which one, it points at nothing earlier ("a mile longer than that one" does)
+_RELATIVE = re.compile(r"\b((?:an?|some|any|every|something|anything|someone|everything)(?: (?!(?:of|in|to|for|about|with|like|than|on|at|from|by|as|and|or|when|where|why|how|what|who|if|is|was|are|were|does|did|do) )[\w-]+){0,4}) that (?=\w)", re.I)
+
+
 def leans(text):
     """True when a message makes sense only after the one before it: it points ("he", "there"), names no topic of its own
     ("how many people died?"), or is about what was just said ("make it about snow", "shorter")."""
-    text = text.strip().rstrip("?.!").replace("\u2019", "'")
+    text = _RELATIVE.sub(r"\1", text.strip().rstrip("?.!").replace("\u2019", "'"))
     words = re.findall(r"[^\W\d_]+(?:'[a-z]+)?", text.lower())
     if not words or len(words) > 14 or re.match(r"(?:who|what|how|where) (?:are|can|do|were|made|is) you\b", text, re.I):
         return False
@@ -242,6 +247,18 @@ def about_reply(bare, history):
     """True for "shorter", "make it about snow" or "translate that to french" after a reply that no tool gave: it is about her own
     words, so the model that answers takes it before any tool sees "it". After a tool, that tool's own follow-ups come first."""
     return bool(history) and not history[-1].get("calls") and bool(_CHANGE.match(bare.strip().rstrip("?.!")))
+
+
+_CODE = re.compile(r"^(?:(?:now|also|and|but|then|ok(?:ay)?|can you|please),? )*(?:(?:add|use|using|without|with|rename|handle|remove|drop|fix|optimi[sz]e|refactor|comment|document|test|convert|port|rewrite|support|return|accept|allow|print|do|make|write|ignore|skip|include|exclude|keep|sort|count|check|change|raise|throw|log|wrap|split|combine|replace|only|don't|it|"
+                   r"in|as|for|what about|how about|what if|why|how does|what does|is|does|will|explain|give|show) .+|faster|cleaner|again)$", re.I)
+
+
+def about_code(bare, history):
+    """True for "now in javascript", "add comments" or "what if the list is empty?" right after a reply with code in it. Looser than
+    about_reply, so whoever asks lets a real command ("add milk to my list") go to its tool first."""
+    bare = bare.strip().rstrip("?.!")
+    return bool(history) and not history[-1].get("calls") and "```" in (history[-1].get("result") or "") and len(bare.split()) <= 14 \
+        and bool(_CODE.match(bare)) and not re.search(r"\b(?:my|today|tomorrow|weather|news)\b", bare, re.I)
 
 
 def turns(history):
@@ -280,6 +297,9 @@ def whole(query, history, ask=None):
     strange = [w for w in re.findall(r"\b[a-z]\w{3,}", new) if w not in _GLUE and w[:4] not in typed]
     if not _QUESTION.match(new) or len(new) > 200 or len(strange) > (2 if own & stems(new) else 0):
         return None  # two words of its own pass ("when the Titanic sank") only while it still asks what was asked
+    points = [len(re.findall(r"\b(?:it|he|him|his|she|her|they|them|their|there|that|those|these)\b", t, re.I)) for t in (bare, new)]
+    if points[0] and points[1] >= points[0]:
+        return None  # "how many pancakes does that make?" points as much as before: the chat goes along instead
     return new if new.rstrip("?").lower() != bare.rstrip("?").lower() else None
 
 

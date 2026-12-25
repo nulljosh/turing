@@ -247,6 +247,8 @@ export const joshuaTalk = q => {
 // ("10 plus 10 is 20."). The clock is left out on purpose: the Worker's is not the visitor's.
 const spoken = e => e.replace(/(?<=[\d)])([+*\/-])(?=[\d(])/g, (_, op) => ` ${{ "+": "plus", "*": "times", "/": "divided by", "-": "minus" }[op]} `).replace(/ = /, " is ").replace(/(?<![.!?])$/, ".");
 export const exactAnswer = q => {
+  const help = globalThis.Samantha && globalThis.Samantha.urgent(q);   // someone may be in danger: said as it is, a phone number is no sum
+  if (help) return help;
   if (/\b(?:time|date|day|today)\b/i.test(q)) return null;
   const e = globalThis.Samantha && globalThis.Samantha.exact(q);
   return e ? spoken(e) : null;
@@ -782,6 +784,11 @@ async function ask(env, query, surely = false) {   // surely: the talker already
 const NO_HANDS = "I can't do that one from here. On your own computer I can.";
 const personal = body => Response.json(body, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 async function converse(env, ctx, q, turns, hands, seen) {
+  const help = S.urgent(q);   // fixed words for an emergency; a crisis she answers herself, and they stand in when she can't or leaves the number out
+  if (help) {
+    const say = /findahelpline/.test(help) ? (await talk(env, q, turns))?.say : "";
+    return personal({ answer: say && /\b988\b/.test(say) ? say : help, talk: true });
+  }
   if (!turns.length && (MATH_CONCEPT.test(q) || MATH_EXPRESSION.test(q)) && QUESTIONISH.test(S.bare(q))) return cached(ctx, "ask", q, () => ask(env, q), seen);
   const turn = await talk(env, q, turns);
   if (turn?.say) return personal({ answer: turn.say, talk: true });   // said to one person, never kept for the next

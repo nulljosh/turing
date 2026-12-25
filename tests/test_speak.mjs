@@ -95,4 +95,7 @@ for (const [q, want] of [["10+10", "10 plus 10 is 20."], ["what is ten plus ten"
                          ["convert 10 miles to km", "10 miles is 16.0934 km."], ["what's a hundred minus one", "100 minus 1 is 99."], ["what is half of forty", "Half of 40 is 20."], ["what is 1/0", "You can't divide by zero."], ["what time is it", null], ["what is the capital of France", null]]) {
   if (exactAnswer(q) !== want) { console.log("FAIL exact", q, exactAnswer(q)); process.exit(1); }
 }
+// someone may be in danger: her fixed words, with the numbers as they are dialled ("1-844" is no sum), on the Pi and in his voice too
+for (const [q, number] of [["my kid swallowed a battery", "1-844-764-7669"], ["i want to kill myself", "988"], ["my dog ate chocolate, what do i do?", "1-855-764-7661"]])
+  if (!(exactAnswer(q) || "").includes(number)) { console.log("FAIL urgent", q, exactAnswer(q)); process.exit(1); }
 console.log("PASS: exact answers");

@@ -805,6 +805,9 @@
   function picture(plain) { var m = PICTURE.exec(plain); return m ? m[1].trim() : ''; }
 
   function answer(q) {
+    // someone may be in danger: before anything else reads the words. She answers a crisis herself, and when she can't, or leaves the number out, the fixed words are here
+    var help = S.urgent(q);
+    if (help) return /findahelpline/.test(help) ? lookup(q).then(function (a) { return /\b988\b/.test(a.text) ? a : { text: help }; }) : Promise.resolve({ text: help });
     var bareQ = S.bare(q);
     if (AGAIN.test(bareQ))
       return lastCommand ? answer(lastCommand) : Promise.resolve({ text: 'Nothing to do again yet.' });

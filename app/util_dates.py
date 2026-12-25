@@ -22,18 +22,18 @@ _ZONE_SHORT = {"nyc": "America/New_York", "new york city": "America/New_York", "
                "miami": "America/New_York", "atlanta": "America/New_York", "philadelphia": "America/New_York", "houston": "America/Chicago",
                "dallas": "America/Chicago", "austin": "America/Chicago", "montreal": "America/Toronto", "ottawa": "America/Toronto", "calgary": "America/Edmonton",
                "barcelona": "Europe/Madrid", "milan": "Europe/Rome", "munich": "Europe/Berlin", "frankfurt": "Europe/Berlin", "geneva": "Europe/Zurich",
-               "edinburgh": "Europe/London", "manchester": "Europe/London", "kyiv": "Europe/Kiev", "osaka": "Asia/Tokyo", "kyoto": "Asia/Tokyo",
+               "edinburgh": "Europe/London", "manchester": "Europe/London", "kyiv": "Europe/Kyiv", "osaka": "Asia/Tokyo", "kyoto": "Asia/Tokyo",
                "bangalore": "Asia/Kolkata", "kolkata": "Asia/Kolkata", "abu dhabi": "Asia/Dubai", "tel aviv": "Asia/Jerusalem", "hanoi": "Asia/Bangkok",
-               "ho chi minh city": "Asia/Saigon", "bali": "Asia/Makassar", "kathmandu": "Asia/Katmandu", "shenzhen": "Asia/Shanghai", "cape town": "Africa/Johannesburg",
-               "rio": "America/Sao_Paulo", "rio de janeiro": "America/Sao_Paulo", "buenos aires": "America/Buenos_Aires", "wellington": "Pacific/Auckland",
+               "ho chi minh city": "Asia/Ho_Chi_Minh", "bali": "Asia/Makassar", "kathmandu": "Asia/Kathmandu", "shenzhen": "Asia/Shanghai", "cape town": "Africa/Johannesburg",
+               "rio": "America/Sao_Paulo", "rio de janeiro": "America/Sao_Paulo", "buenos aires": "America/Argentina/Buenos_Aires", "wellington": "Pacific/Auckland",
                "hawaii": "Pacific/Honolulu", "california": "America/Los_Angeles", "texas": "America/Chicago", "florida": "America/New_York",
                # countries on one clock
                "japan": "Asia/Tokyo", "india": "Asia/Kolkata", "china": "Asia/Shanghai", "south korea": "Asia/Seoul", "korea": "Asia/Seoul", "uk": "Europe/London",
                "england": "Europe/London", "scotland": "Europe/London", "ireland": "Europe/Dublin", "france": "Europe/Paris", "germany": "Europe/Berlin",
                "italy": "Europe/Rome", "spain": "Europe/Madrid", "greece": "Europe/Athens", "turkey": "Europe/Istanbul", "netherlands": "Europe/Amsterdam",
                "belgium": "Europe/Brussels", "switzerland": "Europe/Zurich", "austria": "Europe/Vienna", "sweden": "Europe/Stockholm", "norway": "Europe/Oslo",
-               "denmark": "Europe/Copenhagen", "finland": "Europe/Helsinki", "poland": "Europe/Warsaw", "ukraine": "Europe/Kiev", "egypt": "Africa/Cairo",
-               "israel": "Asia/Jerusalem", "thailand": "Asia/Bangkok", "vietnam": "Asia/Saigon", "philippines": "Asia/Manila", "pakistan": "Asia/Karachi",
+               "denmark": "Europe/Copenhagen", "finland": "Europe/Helsinki", "poland": "Europe/Warsaw", "ukraine": "Europe/Kyiv", "egypt": "Africa/Cairo",
+               "israel": "Asia/Jerusalem", "thailand": "Asia/Bangkok", "vietnam": "Asia/Ho_Chi_Minh", "philippines": "Asia/Manila", "pakistan": "Asia/Karachi",
                "nigeria": "Africa/Lagos", "kenya": "Africa/Nairobi", "south africa": "Africa/Johannesburg", "iceland": "Atlantic/Reykjavik"}
 
 

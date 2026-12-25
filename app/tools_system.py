@@ -172,7 +172,7 @@ TOOLS = (dark_mode, running_apps, quit_app, do_not_disturb, set_brightness, set_
 # (pattern, tool name, what to hand it), same shape as tools_organizer.ROUTES. tools.py splices these in AHEAD of
 # the base router: "close the app slack" needs the "app" word so it never steals "close the github tab" (close_tab),
 # and "what apps are running" needs to land here, not fall through to agent().
-_QUIT_RE = re.compile(r"^(?:quit|kill) (.+)$|^close the app (.+)$", _I)
+_QUIT_RE = re.compile(r"^(?:quit|kill(?! (?:(?:my|your|his|her|our|their|him|them|it)(?: ?sel(?:f|ves))?|me|us|you|some\w*|every\w*|people|time)\b)) (.+)$|^close the app (.+)$", _I)  # "kill my boss" is no app
 
 ROUTES = (
     (re.compile(r"^turn on dark mode$|^dark mode on$|^switch to dark mode$", _I), "dark_mode", lambda m: "on"),
