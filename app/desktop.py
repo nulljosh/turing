@@ -453,7 +453,7 @@ def _needs_mac(name, fn):
             """Say it needs a Mac."""
             return said
     else:
-        def missing():
+        def missing(**_):
             """Say it needs a Mac."""
             return said
     missing.__name__, missing.__doc__ = name, fn.__doc__
