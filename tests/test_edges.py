@@ -193,6 +193,17 @@ class Dates(unittest.TestCase):
         self.assertEqual(u.convert_units("1,000 lbs to kg"), "1000 lb is 453.5924 kg.")  # thousands commas
         self.assertTrue(u.convert_units("1,00 lbs to kg").startswith("Say it"))  # a broken comma is not a number
 
+    def test_money(self):
+        """Money uses the looked-up rate, never sends the amount, and says so when the rates cannot be reached."""
+        import io
+        import tools_util as u
+        reply = io.BytesIO(b'{"base":"USD","date":"2026-12-24","rates":{"CAD":1.5}}')
+        with mock.patch("urllib.request.urlopen", return_value=reply) as got:
+            self.assertEqual(u.convert_units("1,000 usd to cad"), "1,000.00 USD is 1,500.00 CAD at the rate for 2026-12-24.")
+        self.assertNotIn("1000", got.call_args[0][0].full_url)
+        with mock.patch("urllib.request.urlopen", side_effect=OSError("offline")):
+            self.assertTrue(u.convert_units("5 euros to yen").startswith("I couldn't reach the money rates"))
+
     def test_routes(self):
         """What people type reaches date_math, and "what day is it" still reaches the clock."""
         self.assertEqual(tools.plan("what is 100 days from now"), [("date_math", ("100 days from",))])
