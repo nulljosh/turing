@@ -64,6 +64,16 @@ class MacApps(unittest.TestCase):
         with mock.patch.object(tools, "installed_apps", lambda: {}):  # no System Settings here: looked for, as before
             self.assertEqual(tools.plan("open wifi settings"), [("open_url", ("wifi settings",))])
 
+    def test_open_a_folder(self):
+        """"Open my downloads folder" opens it in Finder. "Open music" is still the app."""
+        ran = []
+        with mock.patch.object(tools, "installed_apps", lambda: HERE), mock.patch.object(tools, "_run", lambda argv: ran.append(argv) or ""):
+            self.assertEqual(tools.plan("open my downloads folder"), [("open_app", ("my downloads folder",))])
+            self.assertEqual(tools.open_app("my downloads folder"), "Opened Downloads in Finder.")
+            self.assertEqual(tools.open_app("music folder"), "Opened Music in Finder.")
+            self.assertEqual(tools.open_app("music"), "Opened Music.")
+        self.assertEqual(ran, [["open", os.path.expanduser("~/Downloads")], ["open", os.path.expanduser("~/Music")], ["open", "-a", "Music"]])
+
     def test_answers(self):
         """Plain sentences, true dates."""
         self.assertEqual(tools.TOOLS["about_app"]("itunes"), "iTunes played music and films, ran the store and synced iPods and iPhones. It was on the Mac from 2001 to 2019. Use Music now.")
