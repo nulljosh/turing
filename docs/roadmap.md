@@ -338,3 +338,6 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 
 ## Ingested 2026-12-19
 - [ ] (Note "Turing") Create a Kaggle shortcut. Set it up to run forever. On a Cloudflare server? Goes with the always-on training item (2026-11-16).
+
+## Ingested 2026-12-25
+- [ ] (Note "Turing") Landing page screenshots need a refresh, and they should be gifs.
