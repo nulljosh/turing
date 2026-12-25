@@ -42,6 +42,16 @@ Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-tal
 Black and white since v10.27.2, colour only in her tape and icon: tokens in `web/landing.css` and `brand/tokens.css`, same values in the iPhone, Mac and Android code.
 The trailer, its gif and the demo are black and white since 2026-12-24. Still in the old colours: the icon and the book.
 
+## 11.0's coder, this week's plan (2026-12-25)
+
+A base that reasons first, taught by its own shortest right answers. Everything is written and rehearsed on free Kaggle CPU machines; the GPU hours come back on Saturday at 00:00 UTC.
+
+1. **Pick the base** by the rule under "What is known about her coder". The scores are three `code.yml` runs named there.
+2. **Fill `SETTINGS`** in `training/kaggle/track.py` and push main before the hours are back. For Nanbeige: practice `BASE Nanbeige/Nanbeige4.3-3B, GGUF <its Q4_K_M link>, THINK 4096, TASKS 3500, TRIES 3, PRACTICE_MIN 420`; score the same `GGUF` with `THINK "4096 8192", WHO base`; coder the same `BASE` with `REVISION 1839e48bbb22c1991b1b7ff53122a26d981fc82d, THINK 4096, MICRO 1, BUDGET_MIN 420, LR 5e-5`.
+3. **At 00:00 UTC:** `gh workflow run train.yml --ref main -f track=practice -f again=true` (8 hours), beside it a short try of the coder's kernel with made-up long rows (memory, speed, no NaN), then `-f track=score` (the base on every dev problem, 4096 tokens to think against 8192). Kaggle runs two GPU sessions at once and gives about 30 hours a week.
+4. **When practice is done:** `-f track=coder -f again=true`, then `score` with `WHO tuned`, then `code.yml` with `set=basic` and `adapter=kaggle`. The bars are below; the sealed set is read once, for a coder that meets them.
+5. `rotate.py` pushes nothing by itself before 2026-12-29 (`HOLD`), so the week's hours go here.
+
 ## Pick up here (2026-12-24, 14:05)
 
 The loop was stopped by a /save. In this order:
@@ -88,7 +98,7 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 - **Nanbeige can be trained and read back** (2026-12-25, on a free Kaggle CPU session with the coder kernel's own code). transformers has no code for its design, so `training/looped.py` runs Llama's layers twice: it agrees with llama.cpp on 148 of 160 next words, and its biggest number is a tenth of what half precision holds. A LoRA trained that way, converted with `--base FOLDER` (by name alone the converter refuses) and run by llama.cpp gave back the sentence it was taught. Two cards end with the same weights and match one, also when a batch runs out of memory or the clock runs out on one of them.
 - **Bars for the first coder trained on a thinking base (2026-12-25, before any training):** both answer the same 300 problems with 4096 tokens to think (76 whole programs, 144 JavaScript, 80 EvoEval). Trained has to get more right than the same base untrained, no one of the three sets may drop by more than 3, and the app bench stays at 28 of 33 or more. Then the sealed set, once. `_reason` in `app/tools_llm.py` was checked with a real model: thinking cut at the budget and carried on from the cache gives the same words as one long prompt.
 - **A think limit needs a mark.** llama.cpp drops `--reasoning-budget` without a word when a model's chat format never shows `</think>`. VibeThinker's does not: pass `-f template=Qwen-Qwen3-0.6B.jinja`.
-- **The reasoning round is written and off.** `THINK` in `training/practice.py` and both Kaggle kernels: only answers whose reasoning ended inside the budget count, the tests read what follows it, her shortest right one is learned, and the loss is taken a slice at a time so a 5,000-token row fits a T4 (checked against the plain loss on a tiny model: same loss, same gradients). To turn it on, fill `SETTINGS` in `training/kaggle/track.py`: practice `BASE Qwen/Qwen3-4B-Thinking-2507, THINK 4096, TASKS 2000, TRIES 3, PRACTICE_MIN 330`, coder the same `BASE` and `THINK` with `MICRO 1, BUDGET_MIN 420, LR 5e-5`. A reasoning trainer refuses practice rows without reasoning, so practice goes first.
+- **The reasoning round is written and off.** `THINK` in `training/practice.py` and both Kaggle kernels: only answers whose reasoning ended inside the budget count, the tests read what follows it, her shortest right one is learned, and the loss is taken a slice at a time so a 5,000-token row fits a T4 (checked against the plain loss on a tiny model: same loss, same gradients). To turn it on, fill `SETTINGS` in `training/kaggle/track.py`: the plan for this week is at the top of this file. A reasoning trainer refuses practice rows without reasoning, so practice goes first.
 - **Rounds can run on the Mac** (`training/local_round.py`): 4-bit MLX, four answers at a time, about 40 seconds a task and 7.6 GB at its peak, then about 10 seconds a row to train. Tasks and tests stay on GitHub (`.github/workflows/local-round.yml`).
 - **Every round starts from the base.** Nothing carries over, so repeating a recipe repeats its score.
 - **Rounds 2 to 4, other people's short code:** 369, 368 and 365 of 542 against 370 untrained. Her comments fell from 76% of answers to 3%, and with them her planning.
