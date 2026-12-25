@@ -44,9 +44,11 @@ The trailer, its gif and the demo are black and white since 2026-12-24. Still in
 
 ## 11.0's coder, this week's plan (2026-12-25)
 
-A base that reasons first, taught by its own shortest right answers. Everything is written and rehearsed on free Kaggle CPU machines; the GPU hours come back on Saturday at 00:00 UTC.
+**Her base is Joshua's call.** He said on 2026-12-25: "our model is samantha", and that he never asked for others. She stays on Qwen3-4B until he says yes to another base; he was asked that day. Nothing below that names one runs before his yes, and tests cancelled from his account are not started again.
 
-1. **Pick the base** by the rule under "What is known about her coder". The scores are three `code.yml` runs named there.
+If he says yes: a base that reasons first, taught by its own shortest right answers. Everything is written, and is being rehearsed on free Kaggle CPU machines; the GPU hours come back on Saturday at 00:00 UTC.
+
+1. **The base he said yes to**, if it also passes the rule under "What is known about her coder". The scores are the `code.yml` runs named there.
 2. **Fill `SETTINGS`** in `training/kaggle/track.py` and push main before the hours are back. For Nanbeige: practice `BASE Nanbeige/Nanbeige4.3-3B, GGUF <its Q4_K_M link>, THINK 4096, TASKS 3500, TRIES 3, PRACTICE_MIN 420`; score the same `GGUF` with `THINK "4096 8192", WHO base`; coder the same `BASE` with `REVISION 1839e48bbb22c1991b1b7ff53122a26d981fc82d, THINK 4096, MICRO 1, BUDGET_MIN 420, LR 5e-5`.
 3. **At 00:00 UTC:** `gh workflow run train.yml --ref main -f track=practice -f again=true` (8 hours), beside it a short try of the coder's kernel with made-up long rows (memory, speed, no NaN), then `-f track=score` (the base on every dev problem, 4096 tokens to think against 8192). Kaggle runs two GPU sessions at once and gives about 30 hours a week.
 4. **When practice is done:** `-f track=coder -f again=true`, then `score` with `WHO tuned`, then `code.yml` with `set=basic` and `adapter=kaggle`. The bars are below; the sealed set is read once, for a coder that meets them.
