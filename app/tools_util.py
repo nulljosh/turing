@@ -397,6 +397,10 @@ ROUTES = (
     # a time in one zone to another: ahead of convert_units, so "convert 3pm pst to tokyo" is a time, not a unit
     (re.compile(r"^(?:what(?:'s| is)(?: the time)?|what time is|when is|convert)?\s*((?:noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm|a\.m\.|p\.m\.))?|\d{1,2}\s*(?:am|pm|a\.m\.|p\.m\.))\s+.*\b(?:in|to)\s+.+)$", _I),
      "convert_time", lambda m: m.group(1)),
+    (re.compile(r"^(?:if|when) (?:it(?:'s|s| is) )?(noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))(?: (?:in |at )?([a-z .]+?))?,? (?:then )?what(?:'s|s| is)?(?: the)? time (?:is it |would it be |will it be |is )?in (.+)$", _I),
+     "convert_time", lambda m: f"{m.group(1)} {m.group(2) or ''} to {m.group(3)}".replace("  ", " ")),  # "if it's 3pm in vancouver what time is it in tokyo"
+    (re.compile(r"^what(?:'s|s| is)?(?: the)? time (?:is it |would it be |will it be |is )?in (.+?),? (?:if|when) (?:it(?:'s|s| is) )?(noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))(?: (?:in |at )?([a-z .]+?))?$", _I),
+     "convert_time", lambda m: f"{m.group(2)} {m.group(3) or ''} to {m.group(1)}".replace("  ", " ")),
     (re.compile(r"^(?:calc(?:ulate)?|compute|work out|math)[: ]+(.+)$", _I), "calculate", lambda m: m.group(1)),
     (re.compile(r"^(?:convert )?(-?\d+) (?:to|in|into) roman(?: numerals?)?$", _I), "roman_numeral", lambda m: m.group(1)),
     (re.compile(r"^convert (.+)$", _I), "convert_units", lambda m: m.group(1)),

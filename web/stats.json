@@ -1,5 +1,5 @@
 {
-  "version": "10.31.0",
+  "version": "10.32.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -270,6 +270,10 @@
       "app/tools_pdf.py": {
         "total": 6,
         "documented": 6
+      },
+      "app/tools_pith.py": {
+        "total": 5,
+        "documented": 5
       },
       "app/tools_profile.py": {
         "total": 5,
@@ -791,6 +795,10 @@
         "total": 22,
         "documented": 22
       },
+      "tests/test_pith.py": {
+        "total": 7,
+        "documented": 7
+      },
       "tests/test_planner.py": {
         "total": 49,
         "documented": 49
@@ -1010,7 +1018,7 @@
   "measured": {
     "tools": {
       "before": 0,
-      "after": 212
+      "after": 214
     },
     "actions_eval": "307/307",
     "knowledge_sweep": {

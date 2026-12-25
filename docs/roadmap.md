@@ -2,7 +2,7 @@
 
 > Priority tier 5 (2026-10-17): exploratory, this year. Order: live blockers, ship pushes, active features, portfolio, exploratory. See ~/Documents/Code/LOOP-HANDOFF.md.
 
-Samantha is a small local model with hands: she opens apps, browses, reads your files, answers from your notes and acts on your Mac, offline, with no account. v10.31 is live (2026-12-25): 212 tools, websites and apps worked from one sentence, six languages, conversation and pictures, a Mac app, an iPhone app on its way to the App Store and an Android app, all of which pair by pointing a camera at a code, installers for Windows, Linux and Homebrew with three sizes of her picker, `samantha code` in the terminal, and a home inside Joshua Tree on a Raspberry Pi 4. What is running right now is in [LOOP-HANDOFF.md](LOOP-HANDOFF.md), what shipped is in [PROGRESS.md](PROGRESS.md), and how her models compare is in [TRAINING.md](TRAINING.md).
+Samantha is a small local model with hands: she opens apps, browses, reads your files, answers from your notes and acts on your Mac, offline, with no account. v10.31 is live (2026-12-25): 214 tools, websites and apps worked from one sentence, six languages, conversation and pictures, a Mac app, an iPhone app on its way to the App Store and an Android app, all of which pair by pointing a camera at a code, installers for Windows, Linux and Homebrew with three sizes of her picker, `samantha code` in the terminal, and a home inside Joshua Tree on a Raspberry Pi 4. What is running right now is in [LOOP-HANDOFF.md](LOOP-HANDOFF.md), what shipped is in [PROGRESS.md](PROGRESS.md), and how her models compare is in [TRAINING.md](TRAINING.md).
 
 ### Where the next two majors stand (2026-12-18)
 

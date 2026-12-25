@@ -68,6 +68,7 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `app/tools_study.py` | Flashcards (one page, no script) and a quiz in the chat, from pairs already in your notes. Notes with no pairs, or a bare topic, need a local model, and she says one wrote them. |
 | `app/pdfkit.py` | macOS PDFKit through osascript, so nothing is compiled: the words in a PDF, its page count, joining and cutting. It also reads PDFs for tools_docs.py when there is no built helper, where swift could take 90 seconds and fail. |
 | `app/tools_compare.py` | compare_files (the lines that differ between two files) and find_duplicates (files in a folder that hold exactly the same thing). Both only read. |
+| `app/tools_pith.py` | pith_file and unpith_file: a file or folder packed with Pith, Joshua's own compressor, and unpacked again. Both ask first, keep the original and run the `pith` command. |
 | `app/tools_news.py` | headlines: today's news from BBC News' public feeds, all of it or one section, and forecast: the next three days, here or in a place you name. Both fetched only when you ask. |
 | `app/tools_pdf.py` | join_pdfs (PDFs and pictures into one, or a whole folder of scans), pdf_pages (take pages out) and count_pages. The first two ask first and make a new file; the originals are never touched. Mac only. |
 | `app/tools_table.py` | table_answer: totals, averages, medians, groups by name or month, top rows, counts and filters from a .csv, .tsv or .xlsx, worked out by Python with no model. It says how many cells had no number. |
@@ -303,7 +304,8 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `web/footer.js` | The footer's Turing machine, one WebGL shader in one ink: the tape steps through the head, written cells turn solid, arcs reach back to what it pays attention to, dots lean from the pointer. Draws only on screen; one still picture with reduced motion. |
 | `web/display.js` | Her display: the one window under the headline. It runs the film of her until she does something, then shows that: a live page, a picture, a logo, a list, code or an answer. Nothing on it opens or drags. `web/demo.js` decides what goes on it. Checked by `on_display` in `eval/web_demo.py`. |
 | `docs/BENCHMARKS.md` | Every measured score, with its date, and the bars not met yet. The README links here instead of carrying a table. |
-| `docs/trailer.gif` | The README's moving picture: 26 seconds cut from `web/reel/trailer.mp4`. |
+| `docs/trailer.gif` | The README's moving picture: the top of the landing page at work, made by `scripts/readme_gif.mjs`. |
+| `scripts/readme_gif.mjs` | Films the landing page's own window and chat a frame at a time in Chrome and writes `docs/trailer.gif`. Run it again when the page, its film or her lines change. |
 | `docs/architecture.svg` | The one picture of how a request travels, at the top of this file and in the README. |
 | `web/reel/` | hero-loop.mp4 and its poster: the trailer with the title cards and captions cut and only her screen kept, so no video text sits under the headline, which lies over it. trailer.mp4 is the whole film, played in the same place. |
 | `trailer/film/` | The trailer as code: `film.js` draws every frame, `record.py` films her using real websites, `score.py` makes the music and lays in her voice, `render.py` renders it. `shots/` are real captures; `art/` is CC0 museum art and pictures she drew. |

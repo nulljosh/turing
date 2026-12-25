@@ -10,7 +10,7 @@ Turing is a pipeline for building small language models on consumer hardware.
 
 ## What is Samantha?
 
-Samantha is the first assistant Turing produced: a small AI that lives on your computer, picks one of 212 tools for what you ask, and says yes or no with you before anything changes. Two small models are hers: a chat model, a LoRA fine-tune of `Qwen2.5-0.5B-Instruct-4bit`, and a 1.5B model that picks the tool. Neither was pretrained from scratch; each starts from an already-trained open model and adjusts it.
+Samantha is the first assistant Turing produced: a small AI that lives on your computer, picks one of 214 tools for what you ask, and says yes or no with you before anything changes. Two small models are hers: a chat model, a LoRA fine-tune of `Qwen2.5-0.5B-Instruct-4bit`, and a 1.5B model that picks the tool. Neither was pretrained from scratch; each starts from an already-trained open model and adjusts it.
 
 ## What is the relationship between Turing and Samantha?
 
@@ -183,6 +183,18 @@ Yes, every app Apple has put on a Mac since Mac OS X came out in 2001. Ask what 
 ## What computers does Samantha run on?
 
 Mac (13 or later), Windows, Linux, iPhone, Android and Joshua Tree. Her tool picker comes in three sizes, chosen by the computer's memory: one for 4 GB or more, one for 2 GB, and one that runs in 500 MB. The phone apps answer simple things by themselves and pair with your Mac for the rest.
+
+## What is Pith?
+
+Pith is Joshua Trommel's own file compressor, written in C++. It starts at the middle of a file and works outward both ways at once, guessing each byte from the ones it has just written. Nothing is lost, and every packed file carries a checksum of the original. Samantha can use it: say "compress ~/book.txt with pith", and later "unpack ~/book.txt.pith". She asks first and keeps the original. It is free, at github.com/nulljosh/pith, or `brew install nulljosh/tap/pith`.
+
+## How does Pith work?
+
+Pith starts in the middle of a file and works outward both ways at once. It guesses each byte from the ones it has just written, and a good guess takes almost no room to store. Unpacking makes the same guesses in the same order, so every byte comes back, and a checksum proves it.
+
+## Is Pith better than zip or gzip?
+
+It packs smaller and takes longer. On the Canterbury corpus, a standard set of test files, Pith makes them 7.42 times smaller, or 8.08 with its smallest setting. gzip, the same method a zip uses, manages 3.84, bzip2 5.18 and xz 5.71. gzip is still far quicker.
 
 ## What is Joshua Tree?
 
