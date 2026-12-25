@@ -92,7 +92,7 @@ uvx kaggle datasets version -p /tmp/samantha-hands -m "add rated turns"
 ```
 The last line uploads them. The next picker round trains on them.
 
-To check that a round really used them, read its line in the nightly log: `ratings=12 misses=30` counts the rows it finished training on. Before a round ships, neither should be 0. Save labelled misses in `training/teacher_batches/` under a name that starts with `misses` (like `misses_1.jsonl`), or they train but are not counted. A labelled miss replaces an older row that gives the same sentence another answer, unless you rated that sentence yourself. Ratings uploaded before 2026-12-23 are counted once you run the steps above again. No round has run with these counts yet.
+To check that a round really used them, read its line in the nightly log: `ratings=12 misses=30` counts the rows it finished training on. Before a round ships, neither may be 0. To check the round that ran as version 58 (`v=58` on its line), run `git fetch origin train-log`, then `git show FETCH_HEAD:eval/kaggle-nightly.log | python3 training/kaggle/nightly.py --used 58`: it fails and says why when the round did not finish or trained on none of either. Save labelled misses in `training/teacher_batches/` under a name that starts with `misses` (like `misses_1.jsonl`), or they train but are not counted. A labelled miss replaces an older row that gives the same sentence another answer, unless you rated that sentence yourself. Ratings uploaded before 2026-12-23 are counted once you run the steps above again. No round has run with these counts yet.
 
 ### Back on the Mac
 ```
