@@ -40,7 +40,7 @@ fi
 
 get_uv() {
     [ ! -x "$APPSUP/uv-$UV" ] || return 0
-    T="$APPSUP/uv.part"; rm -rf "$T"; mkdir -p "$T"
+    T="$APPSUP/uv.part.$$"; mkdir -p "$T"
     # gives up on a dead or crawling network instead of waiting for ever
     curl -fsSL --retry 2 --connect-timeout 20 --speed-limit 1000 --speed-time 60 -o "$T/uv.tgz" "${SAMANTHA_UV_URL:-https://github.com/astral-sh/uv/releases/download/$UV/uv-$ARCH-apple-darwin.tar.gz}" || return 1
     echo "$SUM  $T/uv.tgz" | shasum -a 256 -c - || return 1
@@ -48,9 +48,10 @@ get_uv() {
 }
 
 setup() {
+    rm -rf "$APPSUP"/env.new.* "$APPSUP"/uv.part.*  # left by a setup that was quit; each makes its own, so two never share one
     say "getting Python (1 of 2)"
     get_uv || return 1
-    NEW="$APPSUP/env.new"; rm -rf "$NEW"
+    NEW="$APPSUP/env.new.$$"
     "$APPSUP/uv-$UV" venv --quiet --relocatable --managed-python --python "$PYTHON" "$NEW" || return 1
     say "getting her packages (2 of 2). This can take a few minutes"
     "$APPSUP/uv-$UV" pip install --quiet --only-binary :all: --exclude-newer "$FROZEN" --python "$NEW/bin/python3" -r "$NEEDS" || return 1

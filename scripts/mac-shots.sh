@@ -49,6 +49,7 @@ for T in light dark; do
   shot code 5 --demo "write a python function that checks for a palindrome"
   shot confirm 5 --demo "remind me to call dad at 5pm"
   shot working 4 --demo "take it slow"
+  MOCK_SETUP=1 shot setup 6 --demo "what time is it in tokyo|+how many days until christmas|!find my lease"
   shot pair 3 --pair
   shot welcome 3 -welcomed NO
   film

@@ -30,6 +30,9 @@ def say(**line):
 def main():
     """Read asks, play the script. A 'remind' or 'trash' asks first, as the real one does."""
     say(mode={"voice": False, "face": False})
+    if os.environ.get("MOCK_SETUP"):  # the picture of a question asked during setup
+        say(working="Setting up Samantha: getting her packages (2 of 2). This can take a few minutes")
+        time.sleep(60)
     for raw in sys.stdin:
         msg = json.loads(raw)
         if "yes" in msg:

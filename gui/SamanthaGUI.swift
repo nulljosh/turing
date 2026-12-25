@@ -184,6 +184,8 @@ final class Samantha: ObservableObject {
     @Published var busy = false
     /// What you said while she was answering: sent in order, one after each answer.
     @Published var queued: [String] = []
+    /// How many at the front of that line you sent with Control-Return: they already stand in the chat (sendNow).
+    @Published var said = 0
     @Published var pending: (name: String, args: [String], note: String)?
     @Published var status = "Starting…"
     @Published var voiceOn = false
@@ -302,7 +304,8 @@ final class Samantha: ObservableObject {
             transcript.append("Samantha: \(text)")
             busy = false
             saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))
-            next()
+            // an answer during setup is setup giving up: what waits stays there until you say something, or each would set up and fail again
+            if !status.hasPrefix("Setting up") { next() }
         }
     }
 
@@ -327,21 +330,29 @@ final class Samantha: ObservableObject {
     /// The next thing you said while she was busy. One that starts no turn (/clear) lets the one after it go too.
     private func next() {
         while !busy, pending == nil, let first = queued.first {
-            queued.removeFirst()
-            if !send(first) { queued.insert(first, at: 0); return }
+            let was = said
+            unqueue(0)
+            if !send(first) { queued.insert(first, at: 0); said = was; return }
         }
     }
 
-    /// Control-Return: this goes now. It ends the answer she is on, and jumps the queue; with an empty field, the first in the queue goes.
-    /// During setup, or while she waits for a yes or no, it only goes to the front.
+    /// Control-Return: this is said now. It stands in the chat at once and is answered before anything else that waits, and the answer
+    /// she is on (or setup) goes on to its end: only Stop ends one. With an empty field, the first that waits is said.
     /// False when it could not be sent, so the words stay in the field.
     @discardableResult
     func sendNow(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard busy || pending != nil else { return send(text) }
-        if !text.isEmpty { queued.insert(text, at: 0) }
-        if !queued.isEmpty { halt() }
+        if !text.isEmpty { queued.insert(text, at: said) }
+        if said < queued.count { said += 1 }
         return true
+    }
+
+    /// Take one that waits back out of the line.
+    func unqueue(_ i: Int) {
+        guard queued.indices.contains(i) else { return }
+        queued.remove(at: i)
+        if i < said { said -= 1 }
     }
 
     /// Open ("on"), close ("off") or re-key ("new") the iPhone's door. Never in the middle of a turn.
@@ -509,7 +520,7 @@ private struct QueuedRow: View {
                 Text(line).font(Typeface.sized(14)).lineSpacing(2).padding(.horizontal, 14).padding(.vertical, 9)
                     .foregroundStyle(.primary).background(Look.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
-            if first { Text("Next, when she is done. \u{2303}\u{21A9} sends it now.").font(Typeface.sized(12)).foregroundStyle(Look.muted) }
+            if first { Text("Next, when she is done. \u{2303}\u{21A9} puts it in the chat now.").font(Typeface.sized(12)).foregroundStyle(Look.muted) }
         }
         .padding(.top, 6)
     }
@@ -676,6 +687,7 @@ private struct ChatList: View {
 
 struct ChatView: View {
     @ObservedObject var samantha: Samantha
+    @ObservedObject var updater: Updater
     @State private var text = ""
     @FocusState private var fieldFocused: Bool  // a disabled field drops focus; it comes back when she is done (QA 2026-10-11)
     private var inputDisabled: Bool { samantha.busy || samantha.pending != nil }
@@ -699,19 +711,23 @@ struct ChatView: View {
         .animation(calm(.spring(duration: 0.35)), value: samantha.pending == nil)
         .onAppear {
             samantha.start(); Hotkey.register()
+            if CommandLine.arguments.contains("--update") {  // for QA: the menu item and the button, pressed
+                Task { await updater.check(asked: true); if case .found(let v) = updater.state { await updater.install(v) }; print(updater.state); fflush(stdout) }
+            } else if !scripted { Task { await updater.check(asked: false) } }
             NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { samantha.quit() } }
             let welcomed: Bool? = UserDefaults.standard.object(forKey: "welcomed") == nil ? nil : UserDefaults.standard.bool(forKey: "welcomed")
             // the brief waits for the welcome to close: it can make macOS ask for things she has not explained yet
             if !scripted, welcomeDue(welcomed: welcomed, hasChats: !samantha.transcript.isEmpty || !samantha.saved.isEmpty) { samantha.welcoming = true } else { samantha.morningBrief() }
             if CommandLine.arguments.contains("--pair") { samantha.pairing = true }  // for screenshots
             // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing. "/stop" presses Stop
-            // while she is busy, "+words" is said while she is busy, "/now" presses Control-Return, and the whole chat is printed at the end, so tests/test_mac_app.py can read what a person would see
+            // while she is busy, "+words" is said while she is busy, "!words" is said with Send Now, "/now" presses Control-Return, and the whole chat is printed at the end, so tests/test_mac_app.py can read what a person would see
             if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
                 let queue = DemoQueue(CommandLine.arguments[i + 1].split(separator: "|").map(String.init))
                 Timer.scheduledTimer(withTimeInterval: CommandLine.arguments.contains("--film") ? 3.2 : 1.5, repeats: true) { t in
                     Task { @MainActor in
                         if queue.items.first == "/stop" { queue.items.removeFirst(); samantha.halt(); return }
                         if let q = queue.items.first, q.hasPrefix("+") { queue.items.removeFirst(); samantha.send(String(q.dropFirst())); return }   // typed while she is busy
+                        if let q = queue.items.first, q.hasPrefix("!") { queue.items.removeFirst(); samantha.sendNow(String(q.dropFirst())); return }
                         if queue.items.first == "/now" { queue.items.removeFirst(); controlReturn(); return }
                         guard !samantha.busy, samantha.pending == nil else { return }
                         if queue.items.isEmpty { t.invalidate(); print(samantha.transcript); fflush(stdout); return }
@@ -726,6 +742,7 @@ struct ChatView: View {
         VStack(spacing: 0) {
             if samantha.transcript.isEmpty && !samantha.busy { emptyState } else { transcriptView }
             if let pending = samantha.pending { ConfirmCard(pending: pending, reply: samantha.reply) }
+            UpdateBar(updater: updater, busy: samantha.busy || samantha.pending != nil || samantha.status.hasPrefix("Setting up"))
             inputBar
             // Only while something is worth saying: setup, or a stopped process. "Ready" says nothing, so it shows nothing.
             if samantha.status != "Ready" && !samantha.status.hasPrefix("Setting up") { Text(samantha.status).font(Typeface.sized(12)).foregroundStyle(Look.muted).padding(.bottom, 10) }
@@ -791,7 +808,8 @@ struct ChatView: View {
                     }
                     if samantha.busy && samantha.pending == nil { TypingIndicator(status: samantha.status).transition(.opacity) }
                     ForEach(Array(samantha.queued.enumerated()), id: \.offset) { i, line in
-                        QueuedRow(line: line, first: i == 0) { if samantha.queued.indices.contains(i) { samantha.queued.remove(at: i) } }
+                        if i < samantha.said { MessageRow(line: "You: \(line)", isLast: false, again: samantha.again) }
+                        else { QueuedRow(line: line, first: i == samantha.said) { samantha.unqueue(i) } }
                     }
                     Color.clear.frame(height: 8).id("end")  // what a scroll aims for, so the last line never sits under the input
                 }
@@ -837,10 +855,10 @@ struct ChatView: View {
                 .onChange(of: inputDisabled) { disabled in if !disabled { fieldFocused = true } }
                 .background(Button("Send Now") { if samantha.sendNow(text) { text = "" } }.keyboardShortcut(.return, modifiers: .control).disabled(samantha.pending != nil).opacity(0).accessibilityHidden(true))
             if samantha.busy && samantha.pending == nil {
-                round("stop.fill", "Stop", on: empty, samantha.halt).keyboardShortcut(.cancelAction)
+                round("stop.fill", "Stop", on: empty, samantha.halt).keyboardShortcut(.cancelAction).disabled(samantha.status.hasPrefix("Setting up"))
             }
             if !(samantha.busy && samantha.pending == nil && empty) {
-                round("arrow.up", samantha.busy ? "Send after this answer (Control-Return sends it now)" : "Send", on: !empty, submit).disabled(empty || samantha.pending != nil)
+                round("arrow.up", samantha.busy ? "Send after this answer (Control-Return puts it in the chat now)" : "Send", on: !empty, submit).disabled(empty || samantha.pending != nil)
             }
         }
         .padding(.leading, 18).padding(.trailing, 7).frame(height: 44)
@@ -949,6 +967,7 @@ func runSelfCheck() -> Never {
     precondition(parseLine("{\"working\": \"open_app(chrome)\"}") == .working("open_app(chrome)"))
     precondition(setupStatus("Setting up Samantha, about two minutes...") == "Setting up Samantha, about two minutes...")
     precondition(waitNote(status: "Setting up Samantha: getting Python (1 of 2)", waited: 0) == "Setting up Samantha: getting Python (1 of 2). Your question is next.")
+    precondition(updateSelfTest(), "version numbers (gui/Update.swift) failed their self-test")
     precondition(waitNote(status: "Ready", waited: 3) == nil && waitNote(status: "Ready", waited: 16) != nil)
     precondition(startsAgain(stopped: true, exit: 15, after: 1) && startsAgain(stopped: false, exit: 3, after: 60))
     precondition(!startsAgain(stopped: false, exit: 3, after: 1) && !startsAgain(stopped: false, exit: 75, after: 60))
@@ -1037,6 +1056,7 @@ final class DemoQueue { var items: [String]; init(_ items: [String]) { self.item
 @main
 struct SamanthaGUIApp: App {
     @StateObject private var samantha = Samantha()
+    @StateObject private var updater = Updater()
 
     init() {
         signal(SIGPIPE, SIG_IGN)  // a line written to her after she stopped is an error to handle, not the end of the app
@@ -1045,10 +1065,11 @@ struct SamanthaGUIApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Samantha") { ChatView(samantha: samantha) }
+        WindowGroup("Samantha") { ChatView(samantha: samantha, updater: updater) }
             .defaultSize(width: 1000, height: 680)
             .commands {
                 CommandGroup(replacing: .newItem) { Button("New Chat") { samantha.newChat() }.keyboardShortcut("n") }
+                CommandGroup(after: .appInfo) { Button("Check for Updates...") { Task { await updater.check(asked: true) } } }
                 CommandGroup(after: .newItem) {
                     Button("Pair iPhone...") { samantha.pairing = true }
                     Button("Welcome...") { samantha.welcoming = true }
