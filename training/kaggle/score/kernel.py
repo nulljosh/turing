@@ -93,7 +93,8 @@ def lora():
     from huggingface_hub import snapshot_download
     adapter = os.path.dirname(glob.glob("/kaggle/input/**/coder-adapter/adapter_config.json", recursive=True)[0])
     with open(os.path.join(adapter, "adapter_config.json")) as f:
-        base = snapshot_download(json.load(f)["base_model_name_or_path"], allow_patterns=["*.json"])
+        # its settings without the list of its weight files: with that list there, the converter opens them
+        base = snapshot_download(json.load(f)["base_model_name_or_path"], allow_patterns=["*.json"], ignore_patterns=["*.index.json"])
     unpack(f"https://github.com/ggml-org/llama.cpp/archive/refs/tags/{LLAMA}.tar.gz", "/tmp/src")  # noqa: F821
     subprocess.run([sys.executable, "/tmp/src/convert_lora_to_gguf.py", adapter, "--base", base, "--outtype", "f16", "--outfile", "/tmp/lora.gguf"],
                    check=True, timeout=900, env=dict(os.environ, PYTHONPATH="/tmp/src/gguf-py"))
