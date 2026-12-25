@@ -80,8 +80,8 @@
         "documented": 11
       },
       "app/followup.py": {
-        "total": 14,
-        "documented": 14
+        "total": 15,
+        "documented": 15
       },
       "app/harness.py": {
         "total": 17,
@@ -224,8 +224,8 @@
         "documented": 18
       },
       "app/tools_learn.py": {
-        "total": 6,
-        "documented": 6
+        "total": 8,
+        "documented": 8
       },
       "app/tools_llm.py": {
         "total": 16,
@@ -347,6 +347,10 @@
         "total": 4,
         "documented": 4
       },
+      "app/urgent.py": {
+        "total": 4,
+        "documented": 4
+      },
       "app/util_dates.py": {
         "total": 16,
         "documented": 16
@@ -384,8 +388,8 @@
         "documented": 13
       },
       "scripts/gen_langs_js.py": {
-        "total": 2,
-        "documented": 2
+        "total": 3,
+        "documented": 3
       },
       "scripts/stats.py": {
         "total": 7,
@@ -664,8 +668,8 @@
         "documented": 22
       },
       "tests/test_followup.py": {
-        "total": 41,
-        "documented": 41
+        "total": 43,
+        "documented": 43
       },
       "tests/test_gguf_parity.py": {
         "total": 1,
@@ -879,6 +883,10 @@
         "total": 25,
         "documented": 25
       },
+      "tests/test_urgent.py": {
+        "total": 17,
+        "documented": 17
+      },
       "tests/test_video.py": {
         "total": 65,
         "documented": 65
@@ -976,8 +984,8 @@
         "documented": 1
       },
       "training/practice.py": {
-        "total": 19,
-        "documented": 19
+        "total": 20,
+        "documented": 20
       },
       "training/prep_data.py": {
         "total": 5,
