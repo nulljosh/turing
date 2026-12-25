@@ -184,8 +184,10 @@ class AskLLM(unittest.TestCase):
                 mock.patch("ram_guard.require"):
             for think, second in ((0, None), (100, [8]), (2, Tok().encode(tools_llm.WRAP_UP + "</think>\n\n"))):
                 calls.clear()
-                with mock.patch.object(coder_fetch, "THINK", think):
+                told = []
+                with mock.patch.object(coder_fetch, "THINK", think), mock.patch.object(tools_llm, "SAY", [told.append]):
                     self.assertEqual(tools_llm._ask_own([{"role": "user", "content": "q"}]), ("def f(): ...", False))
+                self.assertEqual(len(told), 1 if think else 0)  # the chat says she is thinking, once
                 self.assertEqual([c[0] for c in calls], ["<chat>"] + ([second] if think else []))
                 self.assertEqual([c[1] for c in calls], ([think] if think else []) + [tools_llm.OWN_MAX])
                 self.assertTrue(all(c[2] is calls[0][2] for c in calls))

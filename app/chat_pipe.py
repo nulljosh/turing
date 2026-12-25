@@ -280,6 +280,7 @@ def _real_ask(question, log, confirm, chat=()):
     import tools_schedule
     from chat import safe_turn
     turns, answer = followup.turns(chat), None
+    tools_llm.SAY[0] = log
     bare = tools._bare(question)
     if not urgent.told(turns) and (followup.about_reply(bare, chat) or followup.about_code(bare, chat) and not tools.plan(question)):
         said = tools_llm.fallback(question.strip(), chat=turns)  # as typed: `bare` has no line breaks, and pasted code needs them
@@ -297,6 +298,8 @@ def _real_ask(question, log, confirm, chat=()):
 
 def _check():
     """No model, no harness: a fake host drives one answered turn and one confirmed-then-refused turn."""
+    import os
+    os.environ["SAMANTHA_HEADLESS"] = "1"  # on a Mac with Apple's own model the "no coder here" case below would not be one
     sent = iter([json.dumps({"ask": "hello"}), json.dumps({"ask": "delete everything"}), json.dumps({"yes": False})])
     got = []
 

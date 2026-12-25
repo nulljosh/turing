@@ -25,6 +25,7 @@ OWN = "Samantha's coder"  # her own LoRA, trained on our code (training/coder_da
 OWN_MAX = 2048  # tokens of answer, as in eval/coder40.py
 WRAP_UP = "\n\nTime is short, so I will give the solution now, based on the thinking so far.\n"  # .github/workflows/code.yml scores her with the same words
 _own = {}
+SAY = [None]  # app/chat_pipe.py's log, for one line in the chat before an answer that takes minutes
 CODING = re.compile(r"\b(?:write|make|build|create|code|give me|show me|fix|debug|finish)\b.*\b(?:program|function|script|code|class|method|algorithm|regex|snippet)s?\b", re.I | re.S)
 WONT = "I can't answer that one. The model on this Mac is Apple's, and its safety rules stopped it."
 REFUSED = []  # why ram_guard last said no to a model this module was about to start (empty when it did not); never filled by a test or headless run
@@ -116,6 +117,8 @@ def _ask_own(messages, model=OWN):
     m, t = _own["m"], _own["t"]
     prompt, cache = t.apply_chat_template(messages, add_generation_prompt=True, tokenize=False), make_prompt_cache(m)
     if coder_fetch.THINK:
+        if SAY[0]:
+            SAY[0]("thinking it through first, up to a few minutes")
         prompt = _reason(m, t, prompt, cache, coder_fetch.THINK)
     text = "".join(r.text for r in stream_generate(m, t, prompt, max_tokens=OWN_MAX, prompt_cache=cache))
     return text, len(t.encode(text)) >= OWN_MAX
