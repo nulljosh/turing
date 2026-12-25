@@ -22,9 +22,11 @@ MODEL = os.environ.get("SAMANTHA_BIG_MODEL", "Qwen3.5-9B-OptiQ-4bit")
 OLLAMA_MODEL = os.environ.get("SAMANTHA_OLLAMA_MODEL", "qwen3:8b")
 LIMIT = 20000  # characters; a longer question is refused, never silently cut
 OWN = "Samantha's coder"  # her own LoRA, trained on our code (training/coder_data.py), run in this process: app/coder_fetch.py has the files
-OWN_MAX = 1500  # tokens
+OWN_MAX = 2048  # tokens of answer, as in eval/coder40.py
+WRAP_UP = "\n\nTime is short, so I will give the solution now, based on the thinking so far.\n"  # .github/workflows/code.yml scores her with the same words
 _own = {}
 CODING = re.compile(r"\b(?:write|make|build|create|code|give me|show me|fix|debug|finish)\b.*\b(?:program|function|script|code|class|method|algorithm|regex|snippet)s?\b", re.I | re.S)
+WONT = "I can't answer that one. The model on this Mac is Apple's, and its safety rules stopped it."
 REFUSED = []  # why ram_guard last said no to a model this module was about to start (empty when it did not); never filled by a test or headless run
 # names that mean "whichever big model you have": frontier names she cannot reach, so the biggest local one answers
 ANY = re.compile(r"^(?:claude|chatgpt|gpt[\w.-]*|gemini|(?:an? |the )?(?:llm|ai|(?:bigger|big) model))$", re.I)
@@ -107,12 +109,29 @@ def _ask_own(messages, model=OWN):
     import coder_fetch
     if "m" not in _own:
         ram_guard.require(ram_guard.file_bytes(coder_fetch.ADAPTER, 0) + ram_guard.EST_3B, "her coder")  # before mlx_lm is even imported
-    from mlx_lm import generate, load
+    from mlx_lm import load, stream_generate
+    from mlx_lm.models.cache import make_prompt_cache
     if "m" not in _own:
         _own["m"], _own["t"] = load(coder_fetch.base_path(), adapter_path=coder_fetch.ADAPTER)
     m, t = _own["m"], _own["t"]
-    text = generate(m, t, prompt=t.apply_chat_template(messages, add_generation_prompt=True, tokenize=False), max_tokens=OWN_MAX)
+    prompt, cache = t.apply_chat_template(messages, add_generation_prompt=True, tokenize=False), make_prompt_cache(m)
+    if coder_fetch.THINK:
+        prompt = _reason(m, t, prompt, cache, coder_fetch.THINK)
+    text = "".join(r.text for r in stream_generate(m, t, prompt, max_tokens=OWN_MAX, prompt_cache=cache))
     return text, len(t.encode(text)) >= OWN_MAX
+
+
+def _reason(m, t, prompt, cache, budget):
+    """Let a base that reasons first do so, for at most budget tokens. Returns the tokens her answer starts after: the
+    cache holds everything before them, and none of her reasoning reaches the chat."""
+    from mlx_lm import stream_generate
+    end = t.convert_tokens_to_ids("</think>")
+    after = lambda text: t.encode(text, add_special_tokens=False)  # noqa: E731
+    for r in stream_generate(m, t, prompt, max_tokens=budget, prompt_cache=cache):
+        if r.token == end:
+            rest = after("</think>\n\n")  # encoded with its mark: some tokenizers put a space before a bare line break
+            return rest[rest.index(end) + 1:]
+    return after(WRAP_UP + "</think>\n\n")
 
 
 def _ollama_default():
@@ -204,6 +223,10 @@ def fallback(question, system=SYSTEM, chat=()):
         return None
     if LIVE.match(question.strip()):
         return STALE, None
+    import util_words
+    word = util_words.made_up(question)
+    if word:
+        return f"I don't know the word {word}. It isn't in any dictionary I can check, so I won't guess.", None
     why = None
     REFUSED.clear()
     if _get(OLLAMA + "/api/tags") is None:
@@ -230,6 +253,7 @@ def fallback(question, system=SYSTEM, chat=()):
             continue
         except (urllib.error.URLError, OSError, KeyError, IndexError, ValueError, TimeoutError, RuntimeError, MemoryError, ImportError) as e:
             sys.stderr.write(f"local model {model}: {type(e).__name__}: {e}\n")
+            why = (WONT, None) if "unsafe content" in str(e) else why  # gui/helpers/mind.swift passes on Apple's own words
             continue
         text = re.sub(r"(?s)<think>.*?</think>", "", text).strip()
         if text.rstrip(".").upper() == "UNKNOWN":  # noise, not a question: her own honest decline, never a "please clarify"

@@ -6,7 +6,9 @@ import json
 import os
 import re
 import sys
-
+import urllib.error
+import urllib.parse
+import urllib.request
 
 
 def _mac_definition(word):
@@ -51,6 +53,25 @@ def define_word(word):
         return f"The dictionary on this Mac has no entry for {word}."
     # ponytail: first sense only, the word's history (ORIGIN) and phrases dropped; a --full flag if people ask
     return " ".join(out.split(" ORIGIN ")[0].split(" PHRASES ")[0].split())[:400]
+
+
+MEANS = re.compile(r"^(?:so )?(?:what(?:'s| is) the (?:meaning|definition) of|what does|what is meant by) (?:the word )?[\"']?([a-z][a-z'-]{2,})[\"']?(?: mean| stand for)?\??$", re.I)
+
+
+def made_up(question, opener=urllib.request.urlopen):
+    """The word a question asks the meaning of, when neither this Mac's dictionary nor Wiktionary has it, else None. A small model
+    explains such a word anyway: it called flurbix a drug for depression. No answer from Wiktionary is never a no."""
+    word = MEANS.match(question.strip())
+    word = word and word.group(1)
+    try:
+        if not word or sys.platform == "darwin" and _mac_definition(word):
+            return None
+        opener(urllib.request.Request("https://en.wiktionary.org/api/rest_v1/page/definition/" + urllib.parse.quote(word), headers={"User-Agent": "Samantha"}), timeout=6).close()
+    except urllib.error.HTTPError as e:
+        return word if e.code == 404 else None
+    except (OSError, AttributeError):
+        pass
+    return None
 
 
 def _memory_path():

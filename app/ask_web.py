@@ -116,8 +116,8 @@ _WHO_PREFIX = re.compile(r"^who(?:'s|\s+(?:is|are|was|were))\s+", re.I)
 
 UNREACHABLE = "__lookup_unreachable__"  # source marker, not a real source
 OUT_OF_SCOPE = (
-    "I couldn't find anything on that, and it's outside what I know about "
-    "this project, so I'm not going to make something up."
+    "I don't know that one, and I couldn't find it either, so I won't "
+    "make something up."
 )
 
 NETWORK_DOWN = (

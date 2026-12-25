@@ -153,6 +153,67 @@ class AskLLM(unittest.TestCase):
             start.assert_not_called()
             self.assertEqual(tools_llm.fallback("write a function that adds")[0], "theirs\n(Downloading.)")
 
+    def test_a_base_that_reasons_first_is_given_room_and_only_its_answer_is_shown(self):
+        """She reasons up to coder_fetch.THINK tokens, then answers from the same cache; out of room, she is told to answer now."""
+        import types
+        import coder_fetch
+        ids, calls = {"</think>": 7, "\n\n": 8}, []
+
+        class Tok:
+            """The few tokenizer calls she makes: a character is a token, but for </think> and a blank line."""
+            def apply_chat_template(self, messages, **_):
+                """The prompt, as one mark."""
+                return "<chat>"
+
+            def convert_tokens_to_ids(self, mark):
+                """A mark's number."""
+                return ids[mark]
+
+            def encode(self, text, **_):
+                """Numbers for the marks, the characters themselves for the rest."""
+                return [ids.get(part, part) for part in re.findall(r"</think>|\n\n|.|\n", text)]
+
+        def stream(m, t, prompt, max_tokens, prompt_cache):
+            """Reasons for three tokens and closes, or answers."""
+            calls.append((prompt, max_tokens, prompt_cache))
+            script = [(1, "hm"), (2, " so"), (7, "</think>"), (3, "never read")][:max_tokens] if prompt == "<chat>" and coder_fetch.THINK else [(4, "def f"), (5, "(): ...")]
+            return (types.SimpleNamespace(token=n, text=s) for n, s in script)
+        mlx, models, cache = types.ModuleType("mlx_lm"), types.ModuleType("mlx_lm.models"), types.ModuleType("mlx_lm.models.cache")
+        mlx.load, mlx.stream_generate, cache.make_prompt_cache = lambda *_, **__: ("m", Tok()), stream, lambda m: []
+        with mock.patch.dict(sys.modules, {"mlx_lm": mlx, "mlx_lm.models": models, "mlx_lm.models.cache": cache}), mock.patch.dict(tools_llm._own, clear=True), \
+                mock.patch("ram_guard.require"):
+            for think, second in ((0, None), (100, [8]), (2, Tok().encode(tools_llm.WRAP_UP + "</think>\n\n"))):
+                calls.clear()
+                with mock.patch.object(coder_fetch, "THINK", think):
+                    self.assertEqual(tools_llm._ask_own([{"role": "user", "content": "q"}]), ("def f(): ...", False))
+                self.assertEqual([c[0] for c in calls], ["<chat>"] + ([second] if think else []))
+                self.assertEqual([c[1] for c in calls], ([think] if think else []) + [tools_llm.OWN_MAX])
+                self.assertTrue(all(c[2] is calls[0][2] for c in calls))
+
+    def test_apples_model_refusing_is_said_as_that(self):
+        """Its safety rules saying no is not "I couldn't find it": she says whose rules they are, unless another model answers."""
+        with mock.patch("tools_llm._get", return_value=None), mock.patch("tools_llm.start_local"), mock.patch("coder_fetch.start", return_value=None), \
+                mock.patch("tools_llm.ask_apple", side_effect=OSError("May contain unsafe content")) as apple:
+            self.assertEqual(tools_llm.fallback("a dark question"), (tools_llm.WONT, None))
+            apple.side_effect = OSError("Apple's model took too long")
+            self.assertIsNone(tools_llm.fallback("a plain question"))
+
+    def test_a_word_no_dictionary_has_is_not_explained(self):
+        """A small model gives any word a meaning, so it is asked only for words some dictionary knows, or when none can be reached."""
+        import util_words
+        says = lambda code: mock.Mock(side_effect=urllib.error.HTTPError("u", code, "", {}, None)) if code != 200 else mock.Mock()  # noqa: E731
+        with mock.patch("util_words._mac_definition", return_value=""):
+            for q in ("what does flurbix mean", "what is the meaning of flurbix?", "what's the meaning of the word flurbix"):
+                self.assertEqual([util_words.made_up(q, says(code)) for code in (404, 429, 200)], ["flurbix", None, None], q)
+            self.assertIsNone(util_words.made_up("what does flurbix mean", mock.Mock(side_effect=OSError("offline"))))
+            for q in ("what's the meaning of life in this book", "what does it all mean", "why does flurbix hurt", "what is a flurbix"):
+                never = says(404)
+                self.assertIsNone(util_words.made_up(q, never), q)
+                never.assert_not_called()
+        with mock.patch("util_words.made_up", return_value="flurbix"), mock.patch("tools_llm.ask_apple") as apple:
+            self.assertIn("I don't know the word flurbix", tools_llm.fallback("what does flurbix mean")[0])
+            apple.assert_not_called()
+
     def test_cut_and_empty(self):
         """A cut answer says so, an empty one is not passed off as an answer."""
         self.assertIn("cut short", self.ask("q", omlx=omlx("partial", finish="length"))[0])

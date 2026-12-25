@@ -34,6 +34,7 @@ FILES = {"config.json": 938, "generation_config.json": 238, "tokenizer_config.js
 SHA256 = {"model.safetensors": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
           "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"}
 SIZE = sum(FILES.values())
+THINK = 0              # tokens this base may reason before it answers: 4096 for one that reasons first, 0 for one that answers at once
 SPARE = 1024 ** 3      # disk left free after the base lands
 BLOCK = 1024 * 1024
 
