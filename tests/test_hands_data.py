@@ -55,6 +55,17 @@ class HandsData(unittest.TestCase):
                 refused.append((m[1]["content"], call))
         self.assertEqual(refused[:10], [], f"{len(refused)} rows the guard refuses")
 
+    def test_one_step_site_asks_are_read_page(self):
+        """"what's on x.com" is one step: the templates teach read_page, and the teacher's own rows for it are kept."""
+        import extra_to_data
+        asks = {m[1]["content"].lower().replace("'", ""): json.loads(m[2]["content"])["tool"] for m in self.rows}
+        tools_taught = {tool for text, tool in asks.items() if "whats on x.com" in text and "then" not in text and "after that" not in text}
+        self.assertLessEqual(tools_taught, {"read_page"})
+        with open(os.path.join(REPO, "training", "teacher_batches", "b6.jsonl")) as f:
+            rows = {r["text"]: r for r in map(json.loads, f)}
+        for text in ("read example.com", "whats on wikipedia.org", "fetch hacker news", "read the bbc news page"):
+            self.assertEqual(extra_to_data.keep(rows[text], set())[1], "kept", text)
+
 
 class FeedbackRows(unittest.TestCase):
     """Her rated turns (hands-data/feedback.jsonl) reach the next retrain's train set, never its test set or an eval's."""

@@ -27,6 +27,9 @@ from tools import HANDS_SYSTEM as SYSTEM  # the exact prompt tools.pick() sends
 
 from hands_pools import *  # noqa: F401,F403  (the filler pools, re-exported: SPEC below and anything importing them by this module's name)
 
+# the guard never opens a name longer than three words ("remote install mac os x"), so those are never taught as open_app
+OPENABLE = tuple([a for a in pool if tools._sound("open_app", a, "open " + a)] for pool in MAC_APPS)
+
 # tool: (train templates, held-out templates, fillers, arg). arg None copies the filler, a string is fixed.
 # A filler that is a (spoken, arg) pair carries its own arg.
 SPEC = [
@@ -34,7 +37,7 @@ SPEC = [
                   "i want {} open", "get {} open", "load up {}"],
      ["boot up {}", "pop open {}", "switch to {}", "let's use {}"], APPS, None),
     ("open_app", ["open {}", "launch {}", "start {}", "open up {}", "i want {} open", "can you open {}", "bring up {}"],
-     ["boot up {}", "let's use {}", "pop open {}"], MAC_APPS, None),
+     ["boot up {}", "let's use {}", "pop open {}"], OPENABLE, None),
     ("about_app", ["what is the {} app", "what is {} for on a mac", "what does {} do on my mac", "tell me about the {} app", "what's the {} app for", "explain the {} app",
                    "what happened to the {} app", "what replaced the {} app", "do i need the {} app"],
      ["why do i have the {} app", "is there still a {} app", "what would i use the {} app for"], MAC_APPS, None),
@@ -190,6 +193,9 @@ SPEC = [
      ["open {} in the finder"], DIRS, None),
     ("read_page", ["read this page", "what does this page say", "read the current page"],
      ["what's on this page"], NONE, ""),
+    ("read_page", ["what's on {}", "what's new on {}"],  # one step, so never agent; full addresses only, the guard's cue for a site
+     ["what does {} say today"], (["github.com", "x.com", "news.ycombinator.com", "apple.com", "wikipedia.org", "heyitsmejosh.com",
+                                   "nytimes.com", "amazon.ca", "stackoverflow.com"], ["bbc.com", "espn.com", "arxiv.org"]), None),
     ("list_tabs", ["list my tabs", "what tabs do i have", "show my chrome tabs", "what tabs are open"],
      ["show me all my tabs"], NONE, ""),
     ("switch_tab", ["switch to the {} tab", "jump to the {} tab", "open the {} tab", "head to the {} tab", "flip to the {} tab"],
@@ -382,7 +388,7 @@ SPEC = [
     # more than one step, or reading a page and saying what it says: that is agent() work
     ("agent", ["poke around {} and tell me what's up", "go to {} and summarize it", "open {} and tell me the top story",
                "read {} and tell me what's new", "check {} and tell me if anything is interesting",
-               "look at {} then give me the gist", "what's on {}", "what's new on {}"],
+               "look at {} then give me the gist"],
      ["skim {} for me and report back", "dig through {} and find something good"], SITES, ""),
     ("agent", ["read this page and summarize it",  # "summarize this page" is summarize's and "what does this page say" is read_page's (the router agrees): one phrase, one tool
                "take a screenshot and then tell me my battery", "open notes and read my clipboard",
