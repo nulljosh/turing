@@ -27,6 +27,9 @@ from tools import HANDS_SYSTEM as SYSTEM  # the exact prompt tools.pick() sends
 
 from hands_pools import *  # noqa: F401,F403  (the filler pools, re-exported: SPEC below and anything importing them by this module's name)
 
+# the guard never opens a name longer than three words ("remote install mac os x"), so those are never taught as open_app
+OPENABLE = tuple([a for a in pool if tools._sound("open_app", a, "open " + a)] for pool in MAC_APPS)
+
 # tool: (train templates, held-out templates, fillers, arg). arg None copies the filler, a string is fixed.
 # A filler that is a (spoken, arg) pair carries its own arg.
 SPEC = [
@@ -34,7 +37,7 @@ SPEC = [
                   "i want {} open", "get {} open", "load up {}"],
      ["boot up {}", "pop open {}", "switch to {}", "let's use {}"], APPS, None),
     ("open_app", ["open {}", "launch {}", "start {}", "open up {}", "i want {} open", "can you open {}", "bring up {}"],
-     ["boot up {}", "let's use {}", "pop open {}"], MAC_APPS, None),
+     ["boot up {}", "let's use {}", "pop open {}"], OPENABLE, None),
     ("about_app", ["what is the {} app", "what is {} for on a mac", "what does {} do on my mac", "tell me about the {} app", "what's the {} app for", "explain the {} app",
                    "what happened to the {} app", "what replaced the {} app", "do i need the {} app"],
      ["why do i have the {} app", "is there still a {} app", "what would i use the {} app for"], MAC_APPS, None),
