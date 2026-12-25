@@ -20,10 +20,11 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-TRACKS = {"coder": "CODER", "practice": "PRACTICE", "agent": "AGENT", "talk": "TALK"}
+TRACKS = {"coder": "CODER", "practice": "PRACTICE", "score": "SCORE", "agent": "AGENT", "talk": "TALK"}
 PARTS = {  # files from training/ put above a track's kernel, in this order: each uses names from the ones before it
-    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "heldout.py"),
-    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "shell_practice.py"),
+    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "heldout.py", "looped.py"),
+    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "shell_practice.py", "llama_gpu.py"),
+    "score": ("js_rows.py", "llama_gpu.py"),
     "agent": ("../eval/bfcl.py", "shell_rows.py"),
     "talk": ("talk_rows.py",),
 }
@@ -174,6 +175,9 @@ def demo():
     compile(drill, "kernel.py", "exec")
     assert "def practice_chats(" in script and "def load_tasks(" in drill and "WORKER = " in drill and "def heldout(" not in drill
     assert script.index("def fix_chats(") < script.index("def self_check(") and "fix_rows ok" in script
+    scorer = bundle("score", 205)
+    compile(scorer, "kernel.py", "exec")
+    assert scorer.index("def on_cards(") < scorer.index("def questions(") and scorer.count('if __name__ == "__main__":') == 1
     tools = bundle("agent", 205)
     compile(tools, "kernel.py", "exec")
     assert tools.index("def match_one(") < tools.index("def decide(") and tools.count('if __name__ == "__main__":') == 1

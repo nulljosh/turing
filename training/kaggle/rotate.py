@@ -27,6 +27,7 @@ import track as tracks
 ROTATION = ("coder", "picker", "agent", "coder", "picker", "agent", "coder")  # Monday first
 HOURS = {"coder": 4.0, "picker": 5.2, "agent": 3.7}  # picker: 01:51 to 07:04 on 2026-12-09; the others are estimates
 WEEKLY_GPU_HOURS = 30
+HOLD = datetime.date(2026, 12, 29)  # before this day nothing is pushed by itself: the week's hours go to 11.0's coder, sent by hand (docs/LOOP-HANDOFF.md)
 STATE = os.path.join(nightly.ROOT, "eval", "kaggle-rotation.log")
 BATCHES = os.path.join(nightly.ROOT, "training", "teacher_batches")
 GREW = 25  # new labelled rows that earn an early picker round; fewer wait for its day
@@ -107,10 +108,10 @@ def main(force=None, again=False):
     date = datetime.datetime.now(datetime.timezone.utc).date()
     lines, rows = read_state(), labelled_rows()
     planned = want_track(date, lines, rows)
-    want = force or planned
+    want = force or (planned if date >= HOLD else None)
     done = pushed_on(lines, date.isoformat())
-    print(f"{date} is {planned}'s day" + (f" (swapped with {today_track(date)})" if planned != today_track(date) else "") + (f", {force} forced" if force else "") + (f"; pushed today: {', '.join(sorted(done))}" if done else ""))
-    for name in ("picker", "practice", "coder", "agent", "talk"):
+    print(f"{date} is {planned}'s day" + (", held for 11.0's coder" if date < HOLD else "") + (f" (swapped with {today_track(date)})" if planned != today_track(date) else "") + (f", {force} forced" if force else "") + (f"; pushed today: {', '.join(sorted(done))}" if done else ""))
+    for name in ("picker", "practice", "coder", "score", "agent", "talk"):
         if run(name, may_push(name, want, done, again), again and name == force):
             lines.append(f"{date.isoformat()} {name}")
             if name == "picker":
@@ -128,7 +129,7 @@ def demo():
     assert pushed_on(["2026-12-09 coder", "2026-12-08 picker", "junk"], "2026-12-09") == {"coder"}
     assert pushed_on([], "2026-12-09") == set()
     assert may_push("coder", "coder", set()) and not may_push("coder", "coder", {"coder"}) and not may_push("agent", "coder", set(), True)
-    assert may_push("coder", "coder", {"coder"}, again=True)
+    assert may_push("coder", "coder", {"coder"}, again=True) and not may_push("agent", None, set())  # held: nobody's day
     assert week_hours() <= WEEKLY_GPU_HOURS, week_hours()
     day = lambda n: wed + datetime.timedelta(days=n)  # noqa: E731
     tue = ["2026-12-08 picker", "2026-12-08 rows 100"]

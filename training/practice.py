@@ -47,9 +47,10 @@ if "as_chat" not in globals():  # run or imported on its own, not bundled above 
     from self_rows import as_chat
 
 THINK = int(os.environ.get("THINK", "0"))  # reasoning tokens before an answer, for a base that reasons first (Qwen3-4B-Thinking-2507); 0 is a base that answers at once
-SHARES = {"contest": 0.25, "class": 0.08, "python": 0.20, "js": 0.17, "lang": 0.30} if THINK else \
+SHARES = {"contest": 0.25, "class": 0.20, "python": 0.15, "js": 0.20, "lang": 0.20} if THINK else \
     {"contest": 0.09, "class": 0.09, "python": 0.13, "js": 0.09, "lang": 0.60}  # of the tasks asked: reasoning costs ten times the tokens, so it goes where it helps
-KEEP = {"contest": 250, "class": 250, "python": 300, "js": 250, "lang": 2000, "shell": 450}  # at most this many rows of a kind
+KEEP = dict.fromkeys(("contest", "class", "python", "js", "lang", "shell"), 600) if THINK else \
+    {"contest": 250, "class": 250, "python": 300, "js": 250, "lang": 2000, "shell": 450}               # at most this many rows of a kind
 FIXES, FIXES_A_TASK = 1500, 4                                          # fix rows made from her right python answers
 MAX_RATING, MAX_CASES, MAX_ASK, MAX_REPLY = 1400, 12, 2400, 3800       # a longer row would not fit the trainer's window
 LANG_RATING, LANGS_A_PROBLEM = 1200, 4                                  # she is learning the language, not the puzzle
@@ -182,7 +183,8 @@ def right(task, code):
 def choose_rows(tried, rng):
     """Rows from [(task, [(reply, finished, passed), ...])]. A task she gets right only sometimes teaches most, so those
     come first, then at most as many she always gets right. Of a task's right answers the middle one by length is kept,
-    among those with comments when there are any. With reasoning it is the shortest: what she has to learn is to be done inside THINK."""
+    among those with comments when there are any. With reasoning it is the shortest, of every task she solved: what she has
+    to learn is to be done inside THINK, and a task she always gets right teaches that as well as any."""
     rows = []
     for kind, most in KEEP.items():
         some, always = [], []
@@ -194,7 +196,7 @@ def choose_rows(tried, rng):
         rng.shuffle(some)
         rng.shuffle(always)
         some = some[:most]
-        rows += some + always[:min(len(some), most - len(some))]
+        rows += some + always[:most - len(some) if THINK else min(len(some), most - len(some))]
     return rows
 
 
@@ -409,6 +411,7 @@ def check():
         assert said(long).startswith("```python") and said("still going ```python\nx = 1\n```") == ""
         picked = choose_rows([(dress(py, 3), [(long, True, True), (short, True, True), ("no", True, False)])], random.Random(0))
         assert picked[0][1] == short and not dress(sums, 1)["plan"]
+        assert len(choose_rows([(dress(py, 3), [(short, True, True)])], random.Random(0))) == 1  # always right, learned all the same
         thought = chat_for("Root {root}, files:\n{files}", *picked[0], 1)
         assert thought[-1]["content"] == short and "samantha code" not in thought[0]["content"], thought
         with tempfile.TemporaryDirectory() as d:  # rows of a round without reasoning are never fed to a base that reasons

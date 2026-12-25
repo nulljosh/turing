@@ -90,6 +90,9 @@ jobs:
       - run: python3 training/self_rows.py --check
       - run: python3 training/practice.py --check
       - run: python3 training/kaggle/practice/kernel.py --check
+      # llama.cpp on Kaggle's GPUs: stand-in servers that die once, the practice round and the scorer around them
+      - run: python3 training/llama_gpu.py --check && python3 training/kaggle/score/kernel.py --check && python3 tests/test_llama_practice.py
+      - run: python3 training/looped.py --check
       - run: python3 tests/test_code_pipes.py
       - run: python3 training/shell_practice.py --check
       - run: sudo "$(which python3)" training/shell_practice.py --check  # as root, as on Kaggle: the commands then run as nobody

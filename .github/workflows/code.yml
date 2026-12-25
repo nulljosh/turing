@@ -102,7 +102,9 @@ jobs:
           src=$(find ~/src -maxdepth 1 -name 'llama.cpp-*' | head -1)
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q transformers safetensors sentencepiece numpy "$src/gguf-py"
-          python3 "$src/convert_lora_to_gguf.py" "$ADAPTER" --base-model-id "$(cat ~/base.txt)" --outtype f16 --outfile "$GITHUB_WORKSPACE/lora/lora.gguf"
+          # the base's settings as files: by name alone the converter refuses a design that transformers has no code for (Nanbeige)
+          base=$(python3 -c "import sys; from huggingface_hub import snapshot_download as get; print(get(sys.argv[1], allow_patterns=['*.json']))" "$(cat ~/base.txt)")
+          python3 "$src/convert_lora_to_gguf.py" "$ADAPTER" --base "$base" --outtype f16 --outfile "$GITHUB_WORKSPACE/lora/lora.gguf"
           cp ~/base.txt "$GITHUB_WORKSPACE/lora/lora-base.txt"; ls -la "$GITHUB_WORKSPACE/lora"
       - uses: actions/upload-artifact@v4
         with:

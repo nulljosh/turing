@@ -228,7 +228,7 @@ def shell_right(task, reply, allow=False):
         for command in commands:
             try:
                 p = subprocess.run(argv_for(command), cwd=box, stdin=subprocess.DEVNULL, capture_output=True, timeout=COMMAND_SECONDS,
-                                   env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": box, "LC_ALL": "C"}, **as_nobody)
+                                   env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": box, "LC_ALL": "C", "COPYFILE_DISABLE": "1"}, **as_nobody)  # no ._ files from a Mac's tar
             except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
                 return False
             if p.returncode:

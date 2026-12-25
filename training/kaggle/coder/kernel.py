@@ -60,7 +60,7 @@ trains fewer rows instead of passing 5 hours. SCORE_BASE=0 skips the base pass (
 
 Settings come from the environment. A script kernel has none of its own, so a launcher prepends os.environ.setdefault
 lines, as training/kaggle/nightly.py does for the picker:
-    BASE (Qwen/Qwen3-4B-Instruct-2507, Apache-2.0)   SEED (0)    ROWS (0)    MAXLEN (1536)   LR (2e-5)   RANK (16)
+    BASE (Qwen/Qwen3-4B-Instruct-2507, Apache-2.0)   REVISION (the newest)   SEED (0)    ROWS (0)    MAXLEN (1536)   LR (2e-5)   RANK (16)
     THINK (0; reasoning tokens, for a base that reasons first)   MICRO (2)   ACCUM (8)   EVAL_N (0 = full)   GEN_BATCH (16)   GEN_MAX (512)   BUDGET_MIN (285)   SCORE_BASE (1)
     COMPUTE (fp16; fp32 if fp16 goes NaN)   OUT (/kaggle/working/coder-adapter)
 
@@ -76,12 +76,14 @@ import math
 import os
 import random
 import re
+import shutil
 import sys
 import time
 
 # Qwen3-4B-Instruct-2507 since 2026-12-09: on eval/app_bench.py, the test of coding in her own harness, it passed 9 of 10
 # against Phi-4-mini's 5 of 11 (Qwen2.5-Coder-3B, what she ships today: 6 to 8). Round 1 trained Phi-4-mini.
 BASE = os.environ.get("BASE", "Qwen/Qwen3-4B-Instruct-2507")
+REVISION = os.environ.get("REVISION") or None
 SEED = int(os.environ.get("SEED", "0"))
 ROWS = int(os.environ.get("ROWS", "0"))  # other models' answers, 3,000 a round until round 5: rounds 2 to 4 came out flat
 # (HumanEval+ down 8 to 11 tasks, MBPP+ up 6 or 7): their terse code taught her to drop her comments and edge cases, so training/self_rows.py's own passing answers take their place
@@ -404,12 +406,9 @@ def load_model(torch):
     dtype = torch.float32 if COMPUTE == "fp32" else torch.float16
     quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
                                bnb_4bit_compute_dtype=dtype)
-    kw = {"quantization_config": quant, "device_map": {"": 0}}
-    try:
-        model = AutoModelForCausalLM.from_pretrained(BASE, dtype=dtype, **kw)
-    except TypeError:  # transformers before 4.56 calls it torch_dtype
-        model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=dtype, **kw)
-    tok = AutoTokenizer.from_pretrained(BASE)
+    kw = {"revision": REVISION, "quantization_config": quant, "device_map": {"": 0}, "dtype": dtype}
+    model = "looped" in globals() and looped(torch, BASE, **kw) or AutoModelForCausalLM.from_pretrained(BASE, **kw)  # noqa: F821, training/looped.py
+    tok = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
     tok.pad_token = tok.pad_token or tok.eos_token
     tok.padding_side = "left"
     return model, tok
@@ -540,22 +539,34 @@ def long_loss(model, t, torch):
     return sum(checkpoint(part, a, b, use_reentrant=False) for a, b in zip(h.split(512), y.split(512))) / max(1, len(y))
 
 
-def train(model, tok, examples, torch, deadline):
+def add_up(params, counts, torch):
+    """Every card's gradients summed into all of them, and the same for counts, whose sums are returned. The cards then
+    hold the same numbers, so they take the same step, skip the same overflow and stop at the same moment."""
+    flat = torch.cat([(torch.zeros_like(p) if p.grad is None else p.grad).flatten() for p in params] + [params[0].new_tensor(counts)]).cpu()
+    torch.distributed.all_reduce(flat)
+    for p, part in zip(params, flat.split([p.numel() for p in params] + [len(counts)])):
+        p.grad = part.view_as(p).to(p.device)
+    return flat[-len(counts):].tolist()
+
+
+def train(model, tok, examples, torch, deadline, card=0, cards=1):
     """One pass of QLoRA SFT over examples: AdamW on the LoRA weights, cosine schedule with warmup, fp16 autocast with a
-    loss scaler, clipped gradients. Returns (stop, stats); stop is "nan" at the first non-finite loss, "deadline" when
-    time runs out, else "done". A micro-batch that runs out of memory is skipped with its accumulation group."""
+    loss scaler, clipped gradients. With several cards each takes its share of every step's micro-batches. Returns (stop,
+    stats); stop is "nan" at the first non-finite loss, "deadline" when time runs out, else "done". A micro-batch that
+    runs out of memory is skipped with what its card had gathered for that step."""
     from transformers import get_cosine_schedule_with_warmup
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=LR, weight_decay=0.0)
     batches = length_batches([len(e["input_ids"]) for e in examples], MICRO, SEED)
-    total = max(1, math.ceil(len(batches) / ACCUM))
+    batches, each = batches[:max(1, len(batches) // cards) * cards][card::cards], max(1, ACCUM // cards)
+    total = max(1, math.ceil(len(batches) / each))
     sched = get_cosine_schedule_with_warmup(opt, min(WARMUP, total // 10 + 1), total)
     scaler = torch.amp.GradScaler("cuda", enabled=COMPUTE != "fp32")  # bitsandbytes 0.50 needs torch 2.4+, which has it
-    stats = {"rows": 0, "steps": 0, "total": total, "tokens": 0, "oom": 0, "start": time.time()}
+    stats, mine = {"rows": 0, "steps": 0, "total": total, "tokens": 0, "oom": 0, "start": time.time()}, [0, 0, 0]  # rows, tokens and skipped batches: all cards', this card's
     run_loss, run_n = 0.0, 0
     model.train()
     for i, batch in enumerate(batches):
-        t = {k: torch.tensor(v, device="cuda:0") for k, v in pad_batch([examples[j] for j in batch], tok.pad_token_id).items()}
+        t = {k: torch.tensor(v, device=params[0].device) for k, v in pad_batch([examples[j] for j in batch], tok.pad_token_id).items()}
         try:
             with autocast(torch):
                 loss = long_loss(model, t, torch) if THINK else model(**t).loss
@@ -565,17 +576,21 @@ def train(model, tok, examples, torch, deadline):
                 print(f"CODER stopped: loss went {kind} at step {stats['steps']} (micro-batch {i}); nothing saved, "
                       "rerun with COMPUTE=fp32", flush=True)
                 return "nan", stats
-            scaler.scale(loss / ACCUM).backward()
+            scaler.scale(loss / each / cards).backward()
+            mine[0] += len(batch)
+            mine[1] += int(t["attention_mask"].sum())
+            run_loss, run_n = run_loss + value, run_n + 1
         except torch.cuda.OutOfMemoryError:
-            stats["oom"] += 1
+            mine[2] += 1
             opt.zero_grad(set_to_none=True)
             torch.cuda.empty_cache()
+        if (i + 1) % each and i + 1 != len(batches):
             continue
-        stats["rows"] += len(batch)
-        stats["tokens"] += int(t["attention_mask"].sum())
-        run_loss, run_n = run_loss + value, run_n + 1
-        if (i + 1) % ACCUM and i + 1 != len(batches):
-            continue
+        counts = [float(time.time() > deadline), *map(float, mine)]
+        late, *sums = add_up(params, counts, torch) if cards > 1 else counts
+        stats.update(zip(("rows", "tokens", "oom"), map(int, sums)))
+        if all(p.grad is None for p in params):
+            continue  # everything since the last step ran out of memory
         scaler.unscale_(opt)
         norm = float(torch.nn.utils.clip_grad_norm_(params, 1.0))
         scaler.step(opt)
@@ -589,7 +604,7 @@ def train(model, tok, examples, torch, deadline):
                   f"lr {sched.get_last_lr()[0]:.2e} rows {stats['rows']} tok/s {stats['tokens'] / max(1.0, elapsed):.0f} "
                   f"min {elapsed / 60:.1f} oom {stats['oom']}", flush=True)
             run_loss, run_n = 0.0, 0
-        if time.time() > deadline:
+        if late:
             return "deadline", stats
     return "done", stats
 
@@ -604,17 +619,48 @@ def save(model, record):
 
 
 def main():
-    """One round: install, benchmarks and data, base score, train, tuned score, save. Every heavy import lives in here or
-    in the functions it calls, so importing this file and --check need only the standard library."""
-    start = time.time()
+    """The round, on every GPU here when the base reasons first: its rows are three times as long, and Kaggle counts the
+    hours of two T4s as it does one's. One process a card, each seeing only its own; when one fails the others are stopped."""
     install()
+    import subprocess
+    seen = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.count("GPU ") if THINK and shutil.which("nvidia-smi") else 1
+    if seen < 2:
+        return one_round()
+    from multiprocessing import get_context
+    cards = [get_context("fork").Process(target=one_round, args=(k, seen)) for k in range(seen)]
+    for p in cards:
+        p.start()
+    while any(p.is_alive() for p in cards):
+        time.sleep(3)
+        if any(p.exitcode for p in cards):  # it would wait for the failed one's gradients for ever
+            for p in cards:
+                p.terminate()
+    if any(p.exitcode for p in cards):
+        sys.exit(f"a card failed: {[p.exitcode for p in cards]}")
+
+
+def one_round(card=0, cards=1):
+    """One round: benchmarks and data, base score, train, tuned score, save. Of several cards the first one talks, scores
+    and saves, the others only train. Every heavy import lives in here or in the functions it calls, so importing this
+    file and --check need only the standard library."""
+    start = time.time()
+    if cards > 1:
+        os.environ["CUDA_VISIBLE_DEVICES"] = str(card)
+        if card:
+            sys.stdout = open(os.path.join(WORK, f"card-{card}.txt"), "w", buffering=1)
     import torch
+    if cards > 1:
+        torch.distributed.init_process_group("gloo", init_method="tcp://127.0.0.1:29511", rank=card, world_size=cards)
     if not torch.cuda.is_available():
         sys.exit("No GPU. On Kaggle: verify your phone in Settings, then Accelerator: GPU T4 x2.")
     sys.modules.setdefault("torchao", None)  # Kaggle's torchao is too old for its peft; hidden, peft skips it (kaggle_train.py)
     from peft import LoraConfig, get_peft_model
     print("versions", versions(["torch", "transformers", "peft", "bitsandbytes", "datasets", "evalplus"]), flush=True)
+    if card:
+        torch.distributed.barrier()  # the first card downloads the benchmarks, the others find them there
     problems = load_problems()
+    if cards > 1 and not card:
+        torch.distributed.barrier()
     grams = set().union(*(ngrams(p["prompt"]) for probs in problems.values() for p in probs.values()))
     chats, report = fetch_rows(SEED, ROWS, grams)
     taken = {p["entry_point"].replace("_", "").lower() for probs in problems.values() for p in probs.values()}
@@ -645,7 +691,7 @@ def main():
         sys.exit("no training rows: every source failed or every row was dropped")
     began = time.time()
     base = score("base", model, tok, problems, torch) if SCORE_BASE else None
-    held = globals().get("heldout") and heldout("base", model, tok, torch)  # noqa: F821, 11.0 bar 3 (training/heldout.py)
+    held = not card and globals().get("heldout") and heldout("base", model, tok, torch)  # noqa: F821, 11.0 bar 3 (training/heldout.py)
     deadline = train_deadline(start, BUDGET_MIN, time.time() - began if SCORE_BASE else 45 * 60)
     print(f"training may run {max(0.0, deadline - time.time()) / 60:.0f} min (BUDGET_MIN={BUDGET_MIN:.0f})", flush=True)
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -658,11 +704,13 @@ def main():
         if p.requires_grad:
             p.data = p.data.float()  # the loss scaler refuses fp16 gradients; LoRA weights train in fp32
     model.print_trainable_parameters()
-    stop, stats = train(model, tok, examples, torch, deadline)
+    stop, stats = train(model, tok, examples, torch, deadline, card, cards)
     summary = train_line(stats, stop)
     print(summary, flush=True)
     if stop == "nan":
         sys.exit(f"loss went NaN on {BASE}: stopped early, nothing saved")
+    if card:
+        return
     tuned, held = score("tuned", model, tok, problems, torch), [held, globals().get("heldout") and heldout("tuned", model, tok, torch)]  # noqa: F821
     save(model, {"base_model": BASE, "seed": SEED, "rows": len(examples), "maxlen": MAXLEN, "lr": LR, "rank": RANK,
                  "eval_n": EVAL_N, "train": parse_log(summary)["train"], "base": parse_score_line(base) if base else None,

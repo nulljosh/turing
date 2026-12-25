@@ -4,14 +4,16 @@
 The coder kernel's own sampler wrote 1,088 answers in 70 minutes. vLLM batches far better, so each T4 runs one here, and
 training/practice.py (put above this file by training/kaggle/track.py, with fix_rows.py, js_rows.py and self_rows.py)
 makes the tasks, runs the tests and picks the rows. vLLM wants its own torch, so it lives in a separate environment
-built by uv and resolved as of EXCLUDE_NEWER: the last versions known to run on a T4 with Qwen3.
+built by uv and resolved as of EXCLUDE_NEWER: the last versions known to run on a T4 with Qwen3. With GGUF set, llama.cpp
+answers instead (training/llama_gpu.py), from the same 4-bit file her scores come from.
 
     gh workflow run train.yml -f track=practice        # push a round; the coder's next round reads its output
 
 Output: practice-rows.jsonl ({kind, entry, messages}) and practice-report.txt. Lines starting with PRACTICE reach the log.
-Settings from the environment: SEED, PRACTICE_MIN (answering minutes), TASKS, TRIES, and THINK, the reasoning tokens a
-base that reasons first may write before its answer (track.py's SETTINGS): an answer counts only when its reasoning ended
-inside them, and only what follows is tested. Needs a GPU, so only --check runs anywhere else:
+Settings from the environment: SEED, PRACTICE_MIN (answering minutes), TASKS, TRIES, GGUF (a link to the base's 4-bit file)
+and THINK, the reasoning tokens a base that reasons first may write before its answer (track.py's SETTINGS). Only what
+follows them is tested. vLLM drops an answer whose reasoning ran past them; llama.cpp ends it there in WRAP_UP's words, as
+the scorer and the Mac do. Needs a GPU, so only --check runs anywhere else:
 
     python3 training/kaggle/practice/kernel.py --check
 """
@@ -29,7 +31,8 @@ THINK = int(os.environ.get("THINK", "0"))
 TASKS = int(os.environ.get("TASKS", "5000"))  # more than the clock allows; a round stops at PRACTICE_MIN
 SHELL_TASKS = int(os.environ.get("SHELL_TASKS", "0" if THINK else "900"))  # terminal jobs among them, training/shell_practice.py
 TRIES = int(os.environ.get("TRIES", "4"))
-SEQS = int(os.environ.get("SEQS", "16" if THINK else "48"))  # answers written at once on a T4: the default of 256 kept throwing half-written ones away
+GGUF = os.environ.get("GGUF", "")
+SEQS = int(os.environ.get("SEQS", "24" if GGUF else "16" if THINK else "48"))  # answers written at once on a T4: vLLM's default of 256 kept throwing half-written ones away
 TEST_MIN = float(os.environ.get("TEST_MIN", "50"))  # testing may run this long after the answering stops, then the rest go untested
 TEST_UNTIL = [float("inf")]
 WORK = "/kaggle/working"
@@ -99,7 +102,6 @@ def drop_untested(tried):
 def install():
     """vLLM in its own environment; returns its Python. Raises when it cannot be built."""
     env = f"{SCRATCH}/env"
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv", "nodejs-wheel-binaries==22.20.0"], check=True, timeout=600)
     uv = [sys.executable, "-m", "uv"]
     subprocess.run(uv + ["venv", "--python", "3.11", env], check=True, timeout=600)
     subprocess.run(uv + ["pip", "install", "-q", "--python", f"{env}/bin/python", "--exclude-newer", EXCLUDE_NEWER, VLLM,
@@ -139,6 +141,45 @@ def answer(python, tasks, gpus):
         return drop_untested([(task, [(r, ok, job.result()) for r, ok, job in answers]) for task, answers in jobs])
 
 
+def answer_llama(tasks, at):
+    """The same from llama.cpp's servers at these addresses (training/llama_gpu.py): SEQS answers at once on each GPU. What
+    the clock or a dead server stopped is left out."""
+    from concurrent.futures import ThreadPoolExecutor
+    began, tokens, done = time.time(), [], []
+    until = began + PRACTICE_MIN * 60
+    TEST_UNTIL[0] = until + TEST_MIN * 60
+    how = {"max_tokens": 1536 + THINK, "top_p": 0.95, **({"temperature": 0.6, "top_k": 20} if THINK else {"temperature": 0.8})}
+
+    def tries(job, address):
+        """(task, her answers to it), each already on its way to the tests."""
+        i, task = job
+        answers = []
+        for k in range(TRIES):
+            if time.time() > until:
+                break
+            try:
+                reply, ended, n = answer_one(address, task["ask"], THINK, seed=SEED * 1_000_003 + i * TRIES + k, **how)  # noqa: F821, training/llama_gpu.py
+            except (OSError, ValueError, KeyError) as e:
+                print(f"no answer: {type(e).__name__}: {str(e)[:120]}", flush=True)
+                up(address, 300)  # noqa: F821
+                continue
+            answers.append((reply, ended, testing.submit(tested, task, reply, ended)))
+            tokens.append(n)
+        done.append(i)
+        if len(done) % 64 == 0:
+            print(f"{len(done)} tasks, {len(tokens)} answers, {sum(tokens) / (time.time() - began):.0f} tok/s, {(time.time() - began) / 60:.0f} min", flush=True)
+        return task, answers
+    with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) - 1)) as testing:
+        tried = on_cards(at, SEQS, tries, list(enumerate(tasks)))  # noqa: F821
+        return drop_untested([(task, [(r, ok, job.result()) for r, ok, job in answers]) for task, answers in tried if answers])
+
+
+def out_of_time(tried):
+    """The report's line on answers whose thinking had to be ended: how many, and how many were right all the same."""
+    cut = [ok for _, answers in tried for reply, _, ok in answers if reply.partition("</think>")[0].rstrip().endswith(WRAP_UP)]  # noqa: F821
+    return f"PRACTICE self out of thinking time {len(cut)} of {sum(len(a) for _, a in tried)} answers, {sum(cut)} of them right"
+
+
 def main():
     """Install, read the tasks, answer, test, pick, write."""
     from concurrent.futures import ThreadPoolExecutor
@@ -147,16 +188,20 @@ def main():
     gpus = len([x for x in subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.splitlines() if x.startswith("GPU")])
     if not gpus:
         sys.exit("No GPU. On Kaggle: Accelerator: GPU T4 x2.")
-    python = install()
-    print(f"vLLM in after {(time.time() - began) / 60:.1f} min, {gpus} GPUs", flush=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv", "nodejs-wheel-binaries==22.20.0"], check=True, timeout=600)
+    engine = start_cards(*get_llama(GGUF), gpus, SEQS, THINK) if GGUF else install()  # noqa: F821, the servers' addresses, or vLLM's Python
+    print(f"{'llama.cpp' if GGUF else 'vLLM'} in after {(time.time() - began) / 60:.1f} min, {gpus} GPUs", flush=True)
     langs = lang_install(list(LANG_WEIGHTS))  # noqa: F821, training/lang_rows.py: only what builds here is practised
     print(f"PRACTICE self languages {len(langs)}: {' '.join(langs)}, ready after {(time.time() - began) / 60:.1f} min", flush=True)
     tasks = load_tasks(SEED, TASKS, langs=langs) + shell_tasks(CODE_SYSTEM, HANDS, SEED, SHELL_TASKS)  # noqa: F821, training/practice.py and shell_practice.py
     random.Random(SEED).shuffle(tasks)
-    from huggingface_hub import snapshot_download
-    snapshot_download(BASE)
+    if not GGUF:
+        from huggingface_hub import snapshot_download
+        snapshot_download(BASE)
     print(f"tasks and model in after {(time.time() - began) / 60:.1f} min", flush=True)
-    tried = answer(python, tasks, gpus)
+    tried = answer_llama(tasks, engine) if GGUF else answer(engine, tasks, gpus)
+    if GGUF:
+        stop_cards()  # noqa: F821
     print(f"answered and tested after {(time.time() - began) / 60:.1f} min", flush=True)
     rows = choose_rows(tried, random.Random(SEED))  # noqa: F821
     if not rows:
@@ -167,7 +212,7 @@ def main():
         with ThreadPoolExecutor(max_workers=4) as pool:
             fixes = [] if THINK else fix_rows_of(CODE_SYSTEM, tried, SEED, pool)  # noqa: F821, a fix row has no reasoning to learn
         f.writelines(json.dumps({"kind": "fix", "entry": entry, "messages": chat}) + "\n" for entry, chat in fixes)
-    lines = report(tried, rows) + [f"PRACTICE rows fix {len(fixes)}", f"PRACTICE train minutes={(time.time() - began) / 60:.0f}"]  # noqa: F821
+    lines = report(tried, rows) + [out_of_time(tried)] * bool(GGUF) + [f"PRACTICE rows fix {len(fixes)}", f"PRACTICE train minutes={(time.time() - began) / 60:.0f}"]  # noqa: F821
     print("\n".join(lines), flush=True)
     with open(f"{WORK}/practice-report.txt", "w") as f:
         f.write("\n".join(lines) + "\n")
