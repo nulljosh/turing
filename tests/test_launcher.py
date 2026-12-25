@@ -89,7 +89,7 @@ class Update(unittest.TestCase):
         self.write(self.ready, "")
         out, pips, code = self.launch()
         self.assertEqual((pips, code), (1, 0))
-        self.assertIn("Updating Samantha", out)
+        self.assertIn('{"working": "Setting up the update, about a minute..."}', out)
         self.assertIn("started", out)
         self.assertEqual(self.launch(), ("started\n", 1, 0))
 

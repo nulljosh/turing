@@ -29,7 +29,7 @@ if [ ! -x "$VENV/bin/python3" ] || { [ "$CHECK" -eq 0 ] && [ ! -f "$VENV/.ready"
     python3 -m venv "$VENV"
 fi
 if [ "$CHECK" -eq 0 ] && ! cmp -s "$NEEDS" "$VENV/.ready"; then
-    [ ! -f "$VENV/.ready" ] || echo '{"working": "Updating Samantha, up to a minute..."}'
+    [ ! -f "$VENV/.ready" ] || echo '{"working": "Setting up the update, about a minute..."}'  # the app shows "Setting up" as progress, anything else as a chat line
     if "$VENV/bin/pip" install --quiet --disable-pip-version-check -r "$NEEDS"; then
         cp "$NEEDS" "$VENV/.ready"
     elif [ ! -f "$VENV/.ready" ]; then
