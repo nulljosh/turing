@@ -1,10 +1,57 @@
-# Turing loop handoff (2026-12-24, v10.27, the loop runs to 11.0 and then 12.0)
+# Turing loop handoff (2026-12-25, afternoon, v10.34.1)
 
-The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 further down the same page, what shipped in [PROGRESS.md](PROGRESS.md). This file says what is running, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md`.
+The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 further down the same page, what shipped in [PROGRESS.md](PROGRESS.md). This file says where things stand, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle, the week of 2026-12-18) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md` and `git show 9af697a:docs/LOOP-HANDOFF.md`.
+
+## What the loop is
+
+One session works through "Next, in order" until the three bars of 11.0 are met, then those of 12.0, and releases as it goes. Joshua stopped it on 2026-12-25 to wrap up. Nothing of it runs on his Mac, and it starts again only when he pastes the prompt at the end of this file.
 
 ## This Mac (read first)
 
 The iMac has 8 GB of RAM and a Fusion disk. A local model froze it twice on 2026-12-08. Never train here and never start llama.cpp, Ollama or MLX here: training runs on Kaggle, the benches on GitHub. `app/ram_guard.py` refuses model loads and law 14 keeps every loader behind it. Local checks: `./gate.sh` (never `--full`), unit tests, `--check` modes. One subagent at a time, and only when Joshua asks.
+
+That is the shared iMac. The Mac Mini (`/Users/joshua`, 16 GB) may answer and train with `training/local_round.py`; Joshua called a local round ideal on 2026-12-25. Code that a model or a dataset wrote still runs only on Kaggle or GitHub. On either Mac: one background task at a time, one script watching every job (Joshua, that day, after counting seven).
+
+## Where things stand
+
+- **v10.34.1 is out everywhere**: GitHub, the site, the notarized Mac download, Hugging Face and Homebrew. `test`, `release` and `deploy` are green. In `apps` (51842165993) the Mac app passes on an Intel Mac with no graphics chip, where 10.34.0 crashed as it opened. The iPhone job found no Apple silicon Mac to run on and was asked for again; the drawing it shares with the Mac app type-checks for the iPhone.
+- **Her base is Joshua's call.** He said on 2026-12-25: "our model is samantha", and that he never asked for others. She stays on Qwen3-4B-Instruct-2507 until he says yes to another base. He was asked that day and has not answered; do not ask again in every update. Nothing in this file that names one runs before his yes, and tests cancelled from his account are not started again.
+- **Two tests of planning first are finishing on GitHub**, untrained, on the coder she has now. 51843331609 adds practice's own sentence (a short plan in words, then the code) to all 149 whole programs. 51843352533 adds a longer one (work it out in words, follow an example by hand, then the code) and 2,048 more tokens, for the 76 the reasoning models answered. They run from the branch `plan-words`, which is for nothing else: delete it when both are done.
+- **No training starts by itself before 2026-12-29** (`HOLD` in `training/kaggle/rotate.py`). Kaggle's 30 GPU hours a week come back on Saturday 2026-12-26 at 00:00 UTC, 17:00 on Friday on Joshua's Mac. Round 10 was to start then. The loop was stopped first, so it did not.
+- **Local round 1** stopped at 492 of its 922 tasks, in `data/local-round-1` on the Mac Mini (tasks run 51754853046, seed 300). `python3 training/local_round.py answer data/local-round-1 MINUTES` goes on from there.
+- **Open pull requests.** 253 (`click-by-sight`): she clicks what she sees on a real Mac, then uses a real browser there. Read the Mac job's log and pictures, since a missing permission prints SKIP and still passes, then merge; issue 114 is then down to voice with a microphone. 277 to 282 are Trippy's.
+- **Two old branches** hold work that never reached main: `apps-mac-intel` (another first welcome for the Mac app; main has its own since, and issue 245 is down to cloud accounts: who pays for those is Joshua's call) and `coder-js-rows` (JavaScript practice, written before `training/js_rows.py`). Look at each before deleting it.
+- **The iPhone app** is built by `store.yml` on a `store-*` branch, signed and sent by `scripts/appstore-ios.sh`. Apple turned the first upload away for two reasons, both fixed in 10.27.1: its own Swift library has to travel in the upload, and Siri's description may not name an Apple product. Its picture on the site is the old recording turned grey: film it again when an Apple silicon Mac is free. `apps.yml` photographs and films all three apps, and a push that touches `ios/`, `gui/` or `web/fonts/` cancels the run before it, so let it finish.
+- **Scripts from this week**, in `~/Documents/Code/runs/2026-12-25-samantha` on the Mac Mini: `ci_local.py` runs all 91 checks of `test.yml` in under two minutes (`tests/test_make.py` fails on that Mac only), `ship.sh` builds, notarizes and publishes a release, `watch.sh` is the one watcher, `rehearse.py` and `push_probe.py` try a Kaggle kernel on a free CPU session. Each has a folder path at its top to change.
+
+## Next, in order
+
+1. **Read the two tests.** `gh run download 50379468976 -D before`, `gh run download 51843331609 -D after`, then `python3 eval/program_bench.py --compare before after`, which compares the problems both answered; the same with 51843352533. The rule, written before either score was in: a sentence is worth teaching when it beats asking plainly (46 of 149, and 20 of those 76) problem by problem with p under 0.05. It then becomes `PLAN` in `training/practice.py`, for every contest and class task. She learns those answers without the sentence, so the tests stay as they are. The longer one also needs room: `max_tokens` in both places in `training/kaggle/practice/kernel.py`, `MAX_REPLY` in `training/practice.py`, and the coder's `MAXLEN`. If neither wins, leave practice alone.
+2. **Round 10, on her own base, with fresh practice.** `gh workflow run train.yml --ref main -f track=practice -f again=true`, about 75 minutes, now with the terminal jobs, 26 languages and all of Pith. Then `-f track=coder -f again=true`, 4 to 5 hours. Then `gh workflow run code.yml --ref main -f adapter=kaggle -f gguf=https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf -f set=js`, and the same with `set=programs` and `set=basic`; Python is scored by the round itself. Change one thing a round, so a score has one cause. Read a training log with `git fetch origin train-log && git show origin/train-log:eval/kaggle-coder.log | tail -2`. While a round runs its newest version has no output, so pass `-f version=N` when scoring an older one.
+
+   | Meter | Untrained | Round 6 | The next round needs |
+   | --- | --- | --- | --- |
+   | Python, HumanEval+ and MBPP+ | 370 of 542 | 386 | 370 or more, HumanEval+ 77% or more |
+   | JavaScript, `set=js` | 409 of 558 | 391 | 409 or more |
+   | App bench, `set=basic` | 28 of 33 runs | 25 | 28 or more |
+   | Whole programs, `set=programs` | 46 of 149 | 47 | 46 or more |
+
+   Rounds 7, 8 and 9 are judged and none ships: HumanEval+ 75.6, 75.6 and 76.8 against a bar of 77 (untrained 77.4). Rounds 8 and 9 learned from the same practice rows as round 7, so they repeated its score.
+   A round that passes: read the sealed set once for it (`set=coder40`, eight runners, because a model that reasons first is too slow for one), then put her coder in the Mac download: `python3 training/local_round.py app <its peft adapter folder> models/samantha-coder`, `./gui/package.sh`, upload to the `mac-app` release.
+3. **The picker round with the Mac apps** (1,226 new rows, `training/mac_app_rows.py`). It starts by itself, or with `gh workflow run train.yml --ref main -f track=picker -f again=true`. A refusal now prints Kaggle's own words. Score `eval/heldout_macapps.jsonl` by itself: it is never part of the fixed 500 row hard set.
+4. **The tools model** against 12.0 bars 1 and 2: When2Call 75% (round 4: 72.2, round 5: 66.8), BFCL 65% and 5 points over the untrained model (round 5: 88.3, but untrained is 89.7, so not met), and shell commands no worse than the untrained 17.3% (round 5: 19.0). The shell filter is read in `nl2sh`, the new when-to-call rows in `when2call`. If shell still loses, train a round without NL2SH.
+5. **The sealed 30 terminal tasks** for 12.0 bar 3 are written (2026-12-24): score them once per candidate good enough to ship. The rule for a sealed set: a writer who has seen neither her transcripts nor `eval/terminal_tasks.py`. The scorer is `eval/terminal30.py` (`code.yml` set=terminal30), and its docstring has the format. A first set was written on 2026-12-24 and set aside unread and unscored, because its writer had been told to read `eval/terminal_tasks.py`. Do not use it (commit b6c76b3). The checks were proved on a Mac with Python 3.12, not yet on Ubuntu.
+6. **While training runs:** the small list at the end of this file.
+
+## If her base changes (only after Joshua's yes)
+
+A base that reasons first, taught by its own shortest right answers. Everything is written, and was rehearsed end to end on free Kaggle CPU machines: practice, scoring with and without an adapter, and a LoRA trained on two cards. Nothing of it has run on a GPU yet.
+
+1. **The base he said yes to**, if it also passes the rule under "What is known about her coder". The scores are the `code.yml` runs named there.
+2. **Fill `SETTINGS`** in `training/kaggle/track.py` and push main first. For Nanbeige: practice `BASE Nanbeige/Nanbeige4.3-3B, GGUF <its Q4_K_M link>, THINK 4096, TASKS 3500, TRIES 3, PRACTICE_MIN 420`; score the same `GGUF` with `THINK "4096 8192", WHO base`; coder the same `BASE` with `REVISION 1839e48bbb22c1991b1b7ff53122a26d981fc82d, THINK 4096, MICRO 1, BUDGET_MIN 420, LR 5e-5`.
+3. `gh workflow run train.yml --ref main -f track=practice -f again=true` (8 hours), beside it a short try of the coder's kernel with made-up long rows (memory, speed, no NaN), then `-f track=score` (the base on every dev problem, 4096 tokens to think against 8192). Kaggle runs two GPU sessions at once and gives about 30 hours a week.
+4. **When practice is done:** `-f track=coder -f again=true`, then `score` with `WHO tuned`, then `code.yml` with `set=basic` and `adapter=kaggle`. The bars are below; the sealed set is read once, for a coder that meets them.
+5. `rotate.py` pushes nothing by itself before 2026-12-29 (`HOLD`).
 
 ## Every language, and the coding terminal (2026-12-24)
 
@@ -42,61 +89,12 @@ Handed over from the "Turing +" session. Its worktree is `~/Documents/turing-tal
 Black and white since v10.27.2, colour only in her tape and icon: tokens in `web/landing.css` and `brand/tokens.css`, same values in the iPhone, Mac and Android code.
 The trailer, its gif and the demo are black and white since 2026-12-24. Still in the old colours: the icon and the book.
 
-## 11.0's coder, this week's plan (2026-12-25)
-
-**Her base is Joshua's call.** He said on 2026-12-25: "our model is samantha", and that he never asked for others. She stays on Qwen3-4B until he says yes to another base; he was asked that day. Nothing below that names one runs before his yes, and tests cancelled from his account are not started again.
-
-If he says yes: a base that reasons first, taught by its own shortest right answers. Everything is written, and was rehearsed end to end on free Kaggle CPU machines (practice, scoring with and without an adapter, and a LoRA trained on two cards); the GPU hours come back on Saturday at 00:00 UTC.
-
-1. **The base he said yes to**, if it also passes the rule under "What is known about her coder". The scores are the `code.yml` runs named there.
-2. **Fill `SETTINGS`** in `training/kaggle/track.py` and push main before the hours are back. For Nanbeige: practice `BASE Nanbeige/Nanbeige4.3-3B, GGUF <its Q4_K_M link>, THINK 4096, TASKS 3500, TRIES 3, PRACTICE_MIN 420`; score the same `GGUF` with `THINK "4096 8192", WHO base`; coder the same `BASE` with `REVISION 1839e48bbb22c1991b1b7ff53122a26d981fc82d, THINK 4096, MICRO 1, BUDGET_MIN 420, LR 5e-5`.
-3. **At 00:00 UTC:** `gh workflow run train.yml --ref main -f track=practice -f again=true` (8 hours), beside it a short try of the coder's kernel with made-up long rows (memory, speed, no NaN), then `-f track=score` (the base on every dev problem, 4096 tokens to think against 8192). Kaggle runs two GPU sessions at once and gives about 30 hours a week.
-4. **When practice is done:** `-f track=coder -f again=true`, then `score` with `WHO tuned`, then `code.yml` with `set=basic` and `adapter=kaggle`. The bars are below; the sealed set is read once, for a coder that meets them.
-5. `rotate.py` pushes nothing by itself before 2026-12-29 (`HOLD`), so the week's hours go here.
-
-## Pick up here (2026-12-24, 14:05)
-
-The loop was stopped by a /save. In this order:
-
-1. **10.29.0 is out** and on Hugging Face. Homebrew was still testing it at this save: check with `gh run list -R nulljosh/homebrew-tap`. Three fixes merged since (#255, #256, #257) are not in a release yet.
-2. **PR 253** (`click-by-sight`): she clicks what she sees on a real Mac, then uses a real browser there (it takes in #254). Read the Mac job's log and pictures, since a missing permission prints SKIP and still passes. Then merge. Issue 114 is then down to voice with a microphone. The six painting styles (`painting.yml`) and TextEdit on a Mac passed and were looked at on 2026-12-24.
-3. **Branch `apps-mac-intel`** (worktree `~/Documents/turing-apps-wt`, `apps.yml` run 51654464019, queued for hours): the Mac app builds on an Intel Mac, plus a first-run welcome (`gui/Welcome.swift`) that type-checks but has not run. Look at the welcome and the film, make `web/reel/on-mac.gif` in grey, swap the Mac still on the page, merge. That closes issue 249 and half of 245. Cloud accounts are not built: who pays is Joshua's call.
-4. **The iPhone picture on the page** is the old recording turned grey. Film it again when an Apple silicon Mac is free.
-5. **The sealed 30 terminal jobs** are in `eval/sealed/terminal30`, written blind and never opened. Their checks were proved on a Mac with Python 3.12, not yet on Ubuntu.
-6. Branch `coder-js-rows` holds JavaScript practice from her own answers that never reached main. It conflicts; decide before the next coder round.
-
-## Running now (2026-12-24)
-
-- **App Store.** The iPhone app is built by `store.yml` on a `store-*` branch, signed and sent by `scripts/appstore-ios.sh`. Apple turned the first upload away for two reasons, both fixed in 10.27.1: its own Swift library has to travel in the upload, and Siri's description may not name an Apple product.
-- **Pictures of the apps.** `apps.yml` photographs and films the iPhone, Mac and Android apps. A push to main that touches `ios/`, `gui/` or `web/fonts/` cancels the run before it, so let it finish first.
-- **Local round 1 is running on the Mac** (started 2026-12-25): the 922 tasks of run 51754853046, seed 300, in `data/local-round-1`. Kaggle's free GPU hours for the week are used up.
-
-Read a training log with `git fetch origin train-log && git show origin/train-log:eval/kaggle-coder.log | tail -2`. While a round runs, its latest version has no output, so always pass `version` when scoring.
-
-## Next, in order
-
-1. **The picker round with the Mac apps** (1,226 new rows, `training/mac_app_rows.py`). It starts by itself, or with `gh workflow run train.yml --ref main -f track=picker -f again=true`. A refusal now prints Kaggle's own words. Score `eval/heldout_macapps.jsonl` by itself: it is never part of the fixed 500 row hard set.
-2. **Rounds 7, 8 and 9 are judged: none ships.** HumanEval+ 75.6, 75.6 and 76.8 against a bar of 77 (untrained 77.4). Rounds 8 and 9 learned from the same practice rows as round 7, so they repeated its score. The bars for the next round are the same:
-
-   | Meter | Untrained | Round 6 | The next round needs |
-   | --- | --- | --- | --- |
-   | Python, HumanEval+ and MBPP+ | 370 of 542 | 386 | 370 or more, HumanEval+ 77% or more |
-   | JavaScript, `set=js` | 409 of 558 | 391 | 409 or more |
-   | App bench, `set=basic` | 28 of 33 runs | 25 | 28 or more |
-   | Whole programs, `set=programs` | 46 of 149 | 47 | 46 or more |
-
-   A round that passes: read the sealed set once for it (`set=coder40`, eight runners, because a model that reasons first is too slow for one), then put her coder in the Mac download: `python3 training/local_round.py app <its peft adapter folder> models/samantha-coder`, `./gui/package.sh`, upload to the `mac-app` release.
-3. **Round 10, with fresh practice.** `gh workflow run train.yml --ref main -f track=practice -f again=true`, about 75 minutes, now with the terminal jobs. Then `-f track=coder -f again=true`, about 4 to 5 hours. Change one thing a round, so a score has one cause.
-4. **The tools model** against 12.0 bars 1 and 2: When2Call 75% (round 4: 72.2, round 5: 66.8), BFCL 65% and 5 points over the untrained model (round 5: 88.3, but untrained is 89.7, so not met), and shell commands no worse than the untrained 17.3% (round 5: 19.0). The shell filter is read in `nl2sh`, the new when-to-call rows in `when2call`. If shell still loses, train a round without NL2SH.
-5. **The sealed 30 terminal tasks** for 12.0 bar 3 are written (2026-12-24): score them once per candidate good enough to ship. The rule for a sealed set: a writer who has seen neither her transcripts nor `eval/terminal_tasks.py`. The scorer is `eval/terminal30.py` (`code.yml` set=terminal30), and its docstring has the format. A first set was written on 2026-12-24 and set aside unread and unscored, because its writer had been told to read `eval/terminal_tasks.py`. Do not use it (commit b6c76b3).
-6. **While training runs:** the small list at the end of this file.
-
 ## What is known about her coder
 
 - **Qwen3.5-4B is not a better base** (2026-12-25, untrained, Q4_K_M, run 51751959341 stopped halfway): 184 of the first 281 JavaScript problems against 207 for untrained Qwen3-4B, 9 won and 32 lost. She stays on Qwen3-4B-Instruct-2507.
 - **Twice the size does not help either** (2026-12-25, untrained, Q4_K_M, thinking off): Qwen3.5-9B passes 394 of the 558 JavaScript problems and Qwen2.5-Coder-7B 419, against 409 for untrained Qwen3-4B (42 won, 32 lost, p = 0.30). Not worth double the download.
 - **Reasoning first is the lever** (2026-12-25). Every score before this had it off (`--reasoning-budget 0`); `code.yml -f think=4096` gives a model that many tokens to reason before it answers, then makes it answer. Qwen3-4B-Thinking-2507, untrained and the same size as her base, passes 30 of 76 whole programs where Qwen3-4B-Instruct passes 20 (won 15, lost 5, p = 0.04), and 17 against 8 of the 33 contest problems. JavaScript is level (107 of 144 against 111) and so is EvoEval (61 of the 80 problems both answered, against 59). It does 10 of the 11 app jobs, one run each (51812803622), where Qwen3-4B-Instruct does 28 of 33. On all of EvoEval untrained Qwen3-4B-Instruct passes 167 of 240 (difficult 6 of 10, creative 29 of 42, combine 51 of 86, subtle 76 of 92, tool use 5 of 10).
-- **Three newer small models are being measured** (2026-12-25, untrained, Q4_K_M, `set=programs think=4096`, the same 76 problems): Nanbeige4.3-3B (run 51797769085, Apache-2.0, out on Dec 8, 22 layers run twice, 2.8 GB), Spark-X2.6-4B (51797785414, Apache-2.0, 3.5 GB) and VibeThinker-3B (51793064870, MIT, Qwen2.5-Coder-3B underneath, 1.9 GB). Spark passes 28 and is out. VibeThinker passes 29, with 100 of 144 JavaScript and 63 of 80 EvoEval, and is out. Nanbeige passes 40 of the 76, where Qwen3-4B-Thinking-2507 passes 30 (won 12, lost 2, p = 0.01) and Qwen3-4B-Instruct 20 (won 24, lost 4, p = 0.0002). JavaScript is level: 106 of 144 (51820154122), against 107 and 111. Its EvoEval and app jobs were cancelled from Joshua's account and not started again.Nanbeige's card claims 80 on LiveCodeBench v6 and gives Spark 79; VibeThinker's claims 123 of 128 recent LeetCode contest problems. Those are the makers' numbers, so only these runs count. The rule, written before any score came back: the new base has to beat Qwen3-4B-Thinking-2507's 30 of 76, problem by problem, with p under 0.05, and then lose nothing to it on the same JavaScript and EvoEval problems. Two that are level: the one that is quicker on a Mac. llama.cpp b13107 and mlx-lm 0.32.2 run all three. If one wins, it is the "better open base" of rule 4 and tonight's practice round is made with it.
+- **Three newer small models were measured, and one is stronger at whole programs** (2026-12-25, untrained, Q4_K_M, `think=4096`, the same 76 problems). Nanbeige4.3-3B (Apache-2.0, 22 layers run twice, 2.8 GB) passes 40, where Qwen3-4B-Thinking-2507 passes 30 (won 12, lost 2, p = 0.01) and Qwen3-4B-Instruct 20 (won 24, lost 4, p = 0.0002). JavaScript is level: 106 of 144 (51820154122), against 107 and 111. llama.cpp b13107 and mlx-lm 0.32.2 run it. Its EvoEval and app jobs were cancelled from Joshua's account and not started again. Spark-X2.6-4B passes 28 and VibeThinker-3B 29 (with 100 of 144 JavaScript and 63 of 80 EvoEval): both are out. The rule, written before any score came back: a new base has to beat Qwen3-4B-Thinking-2507's 30 of 76, problem by problem, with p under 0.05, and lose nothing to it on the same JavaScript and EvoEval problems.
 - **Nanbeige loses more on a Mac than in the scorer** (2026-12-25, one text of 6,789 tokens on a Kaggle CPU). llama.cpp's Q4_K_M, which every score above uses, has the full model's loss (3.291 against 3.293). MLX's 4-bit builds, which the Mac app would run, do not: 3.394 for the plain one (2.36 GB, the same next word as the full model 71% of the time) and 3.366 for MLX's 4 and 6 bit mix (2.58 GB, 78%). A coder on it needs its scores read again on the Mac's own build before it ships. The app's code runs it, with an adapter, as it is.
 - **Nanbeige knows our code worse** (2026-12-25, untrained, 40 of the 293 held-out chunks on a Kaggle CPU): 1.956 a token and 0.627 a byte, where bar 3 allows 1.83 and 0.503 over the same bytes. Qwen3-4B untrained is at 1.662 and 0.476, so it passes before any training. Training took Qwen down by a tenth; Nanbeige would have to come down by a fifth, so a round on it needs many more rows of our own code.
 - **Nanbeige can be trained and read back** (2026-12-25, on a free Kaggle CPU session with the coder kernel's own code). transformers has no code for its design, so `training/looped.py` runs Llama's layers twice: it agrees with llama.cpp on 148 of 160 next words, and its biggest number is a tenth of what half precision holds. A LoRA trained that way, converted with `--base FOLDER` (by name alone the converter refuses) and run by llama.cpp gave back the sentence it was taught. Two cards end with the same weights and match one, also when a batch runs out of memory or the clock runs out on one of them.
@@ -130,7 +128,7 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 - **Everyday questions, on a Mac with no Ollama and no Apple Intelligence** (Intel, or macOS before 26): still 32 of 65, because nothing there can read the article she finds. On macOS 26 and later Apple's own model reads it (`gui/helpers/mind.swift`, 2026-12-25). Next: her own 1.5B picker, or the 1.5B it was trained from, as the reader.
 - `eval/basic_questions.py` gets rate-limited by Wikipedia on a cold cache. Never shorten its pause. Run it twice and keep the second score.
 - Security, all low: the cost of scanning a chat's body in worker.js, the image word blocklist, inline styles in `web/_headers`.
-- Landing: issues 141 (stop listing what the video shows) and 123 (a demo that starts simple).
+- Landing: Joshua noted that the demo is too fast (2026-11-23), and that the screenshots need a refresh, as GIFs (issue 275).
 - Nobody has tried these yet: pairing on a real iPhone, "Ask Samantha" spoken to Siri, the voice screen with real speech. They need Joshua's phone.
 
 ## Pace and stops
@@ -142,5 +140,5 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 ## Restart prompt
 
 ```
-/loop Turing to 11.0, then 12.0, in the turing repo. Read CLAUDE.md and docs/LOOP-HANDOFF.md first and follow "This Mac" exactly: no models, no local training, ./gate.sh never --full. Each wake: git pull --rebase, gh run list (fix red first), usage, then do the first open step of "Next, in order" and update this file. TL;DR to Joshua.
+/loop Turing to 11.0, then 12.0, in the turing repo. Read CLAUDE.md and docs/LOOP-HANDOFF.md first and follow "This Mac" exactly. Each wake: git pull --rebase, gh run list (fix red first), usage, then do the first open step of "Next, in order" and update this file. One background task at most. Talk about Samantha, not about other people's models. TL;DR to Joshua.
 ```
