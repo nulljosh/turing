@@ -82,7 +82,7 @@ Read a training log with `git fetch origin train-log && git show origin/train-lo
 ## What is known about her coder
 
 - **Qwen3.5-4B is not a better base** (2026-12-25, untrained, Q4_K_M, run 51751959341 stopped halfway): 184 of the first 281 JavaScript problems against 207 for untrained Qwen3-4B, 9 won and 32 lost. She stays on Qwen3-4B-Instruct-2507.
-- **Rounds can run on the Mac** (`training/local_round.py`): 4-bit MLX, four answers at a time, 110 tokens a second in 4 GB. Tasks and tests stay on GitHub (`.github/workflows/local-round.yml`).
+- **Rounds can run on the Mac** (`training/local_round.py`): 4-bit MLX, four answers at a time, about 40 seconds a task and 7.6 GB at its peak, then about 10 seconds a row to train. Tasks and tests stay on GitHub (`.github/workflows/local-round.yml`).
 - **Every round starts from the base.** Nothing carries over, so repeating a recipe repeats its score.
 - **Rounds 2 to 4, other people's short code:** 369, 368 and 365 of 542 against 370 untrained. Her comments fell from 76% of answers to 3%, and with them her planning.
 - **Round 6, her own passing answers:** 386 of 542, the first round to win (33 tasks won, 17 lost, p = 0.03). It lost JavaScript, 409 to 391, because every row was Python, so it did not ship.

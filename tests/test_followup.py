@@ -224,9 +224,13 @@ class Whole(unittest.TestCase):
     """A question that leans on the one before it, made whole."""
 
     def test_a_day_is_not_a_town(self):
-        """Neither swap is safe to do by rule, so the rule leaves both to whole()."""
-        self.assertIsNone(followup.resolve("and tomorrow?", [{"q": "what's the weather in paris?", "calls": ["[weather(paris)]"], "result": ""}]))
-        self.assertIsNone(followup.resolve("what about london?", [{"q": "what's the weather in paris tomorrow?", "calls": ["[forecast(tomorrow in paris)]"], "result": ""}]))
+        """A new day keeps the town and a new town keeps the day; after anything but the weather, a day is left to whole()."""
+        paris = {"q": "what's the weather in paris?", "calls": ["[weather(paris)]"], "result": ""}
+        tomorrow = {"q": "what's the weather in paris tomorrow?", "calls": ["[forecast(tomorrow in paris)]"], "result": ""}
+        clock = {"q": "what time is it in paris?", "calls": ["[time_in(paris)]"], "result": ""}
+        self.assertEqual(followup.resolve("and tomorrow?", [paris]), "weather tomorrow in paris")
+        self.assertEqual(followup.resolve("what about london?", [tomorrow]), "weather tomorrow in london")
+        self.assertIsNone(followup.resolve("and tomorrow?", [clock]))
 
     def test_only_from_what_you_typed(self):
         """The rewrite sees your questions and never a reply, and counts only when its words are yours."""
