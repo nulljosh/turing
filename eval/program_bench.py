@@ -135,9 +135,16 @@ def tasks_for(k, n, evo=False):
     return [t for t in every[k::n] if fair(t)]
 
 
+# a try, never for main: the same model asked to use words before code. First the sentence practice uses (training/practice.py's
+# PLAN), in the usual 2,048 tokens; with -f think=2048 a longer one, with that much more room.
+WORDS = ("\n\nFirst write a short plan, at most six lines of plain words. Then write the whole thing in one code block, with short comments, and finish it.",
+         "\n\nFirst work it out in words, before any code: say what is really being asked, pick a method, follow it by hand on an example, and look for a case that breaks it. "
+         "If it breaks, change the method. Do not think inside the code. When you are sure, write the whole thing in one code block, and finish it.")
+
+
 def run_one(task, post=None):
     """Ask for one program and run its tests. The reply is kept: a dev set's failures are there to read."""
-    chat = [{"role": "system", "content": coder40.SYSTEM}, {"role": "user", "content": task["ask"]}]
+    chat = [{"role": "system", "content": coder40.SYSTEM}, {"role": "user", "content": task["ask"] + WORDS[bool(coder40.code_cli.THINK)]}]
     reply = coder40.code_cli.ask_model(chat, post) or ""
     if reply.startswith("(no local model answered"):
         sys.exit(f"the model server stopped answering at {task['id']}: no score")
