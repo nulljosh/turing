@@ -35,7 +35,7 @@ cp "$ROOT"/app/*.py "$APP/Contents/Resources/app/app/"
 if [ -f "$ROOT/models/samantha-coder-lora.gguf" ]; then
   mkdir -p "$APP/Contents/Resources/app/models" && cp "$ROOT/models/samantha-coder-lora.gguf" "$APP/Contents/Resources/app/models/"
 fi
-for H in ocr ax pdf hands; do  # without them she can't read the screen, a button or a PDF; codesign --deep signs this folder
+for H in ocr ax pdf hands mind; do  # without them she can't read the screen, a button or a PDF, or ask Apple's model; codesign --deep signs this folder
   [ -x "$DEV_APP/Contents/Helpers/$H" ] || { echo "error: $DEV_APP has no Helpers/$H, build it with gui/build.sh" >&2; exit 1; }
 done
 mkdir -p "$APP/Contents/Helpers" && cp "$DEV_APP"/Contents/Helpers/* "$APP/Contents/Helpers/"

@@ -1,7 +1,7 @@
 """Samantha asks another LLM: for the questions a 0.5B model cannot think through, she hands them to a bigger model
 running on this Mac. Name one ("ask qwen ...", "ask hermes ...", "ask llama ...", "ask gemma ...") and she finds it on oMLX (:8000) or
 Ollama (:11434); say "ask claude", "ask gpt" or "ask an llm" and she uses the biggest one, oMLX's Qwen3.5-9B first,
-then Ollama's qwen3:8b. Nothing leaves the Mac and no API key is needed. Only by name, and every answer names the model.
+then Ollama's qwen3:8b, then the one Apple puts on the Mac (gui/helpers/mind.swift). Nothing leaves the Mac and no API key is needed. Only by name, and every answer names the model.
 
 SAMANTHA_BIG_MODEL and SAMANTHA_OLLAMA_MODEL pick the default models.
 """
@@ -53,6 +53,41 @@ def _get(url):
             return json.load(r)
     except (urllib.error.URLError, OSError, ValueError):
         return None
+
+
+APPLE = "Apple's model"  # on a Mac with Apple Intelligence, macOS 26 and later: no server, no download
+_apple = {}
+
+
+def apple_ready():
+    """True when Apple's own model is on this Mac and turned on. macOS holds it and its memory, so ram_guard has nothing to
+    measure, but its off switches count: a test, a headless run and a no-models file never reach it. Asked once."""
+    if sys.platform != "darwin" or os.environ.get("SAMANTHA_NO_LLM") or os.environ.get("SAMANTHA_HEADLESS") or ram_guard.switched_off():
+        return False
+    if "ready" not in _apple:
+        import subprocess
+        from mac_helper import mac_helper
+        try:
+            _apple["ready"] = subprocess.run([*mac_helper("mind"), "--check"], capture_output=True, text=True, timeout=60).stdout.strip() == "yes"
+        except (OSError, subprocess.SubprocessError):
+            _apple["ready"] = False
+    return _apple["ready"]
+
+
+def ask_apple(messages, model=APPLE):
+    """Apple's model: (text, cut). An OSError when it is not here or will not answer, so the next model gets its turn."""
+    if not apple_ready():
+        raise OSError("Apple's model is not on this Mac")
+    import subprocess
+    from mac_helper import mac_helper
+    ask = {m["role"]: m["content"] for m in messages}
+    try:
+        got = subprocess.run(mac_helper("mind"), input=json.dumps({"system": ask.get("system", ""), "prompt": ask["user"]}), capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        raise OSError("Apple's model took too long") from None
+    if got.returncode:
+        raise OSError(got.stderr.strip()[:300])
+    return got.stdout.strip(), False
 
 
 def _own_ready():
@@ -169,7 +204,7 @@ def fallback(question, system=SYSTEM):
     import tools_about
     system += tools_about.for_prompt()  # "from now on, answer in one sentence": here and not in ask_llm, whose jobs need an exact format
     own = [(_ask_own, OWN, None)] if _own_ready() else []  # hers first; the local servers only when she has no coder
-    for ask, model, probe in own + [(_ask_omlx, MODEL, OMLX + "/v1/models"), (_ask_ollama, OLLAMA_MODEL, OLLAMA + "/api/tags")]:
+    for ask, model, probe in own + [(_ask_omlx, MODEL, OMLX + "/v1/models"), (_ask_ollama, OLLAMA_MODEL, OLLAMA + "/api/tags"), (ask_apple, APPLE, None)]:
         if probe and _get(probe) is None:
             continue
         model = _ollama_default() if ask is _ask_ollama else model
@@ -219,7 +254,7 @@ def ask_llm(request):
     if len(q) > LIMIT:
         return f"That is too long to send in one go: {len(q):,} characters, and the limit is {LIMIT:,}. Ask about one part at a time."
     if not name or ANY.match(name):
-        tries = ([(_ask_own, OWN)] if _own_ready() else []) + [(_ask_omlx, MODEL), (_ask_ollama, None)]  # None: Ollama's model is looked up only if oMLX fails
+        tries = ([(_ask_own, OWN)] if _own_ready() else []) + [(_ask_omlx, MODEL), (_ask_ollama, None), (ask_apple, APPLE)]  # None: Ollama's model is looked up only if oMLX fails
     else:
         models = installed()
         tries = [(ask, m) for ask, m in models if name.lower() in m.lower()]

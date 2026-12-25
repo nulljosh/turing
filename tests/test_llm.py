@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import urllib.error
@@ -105,6 +106,20 @@ class AskLLM(unittest.TestCase):
         self.assertEqual(f.chats(), [])
         reply, _ = self.ask("gemma\tq", omlx_models=None, ollama_models=None)
         self.assertIn("Start oMLX or Ollama first", reply)
+
+    def test_apples_model_is_last_and_can_be_switched_off(self):
+        """No server up: the one macOS brings answers and is named. Never in a test, a headless run or where models are off."""
+        done = subprocess.CompletedProcess([], 0, stdout="Rayleigh scattering.\n", stderr="")
+        with mock.patch.object(tools_llm, "apple_ready", return_value=True), mock.patch("subprocess.run", return_value=done) as run:
+            reply, _ = self.ask("an llm\twhy is the sky blue", omlx_models=None, ollama_models=None)
+            self.assertEqual(reply, "Rayleigh scattering.\n(Answered by Apple's model on this Mac, not by me.)")
+            self.assertEqual(json.loads(run.call_args.kwargs["input"])["prompt"], "why is the sky blue")
+            run.return_value = subprocess.CompletedProcess([], 3, stdout="", stderr="guardrail")
+            self.assertRaises(OSError, tools_llm.ask_apple, [{"role": "user", "content": "q"}])
+        with mock.patch.dict(os.environ, {"SAMANTHA_NO_LLM": "1"}), mock.patch("subprocess.run", side_effect=AssertionError("asked")):
+            self.assertFalse(tools_llm.apple_ready())
+        with mock.patch.object(tools_llm.ram_guard, "switched_off", return_value=True), mock.patch("subprocess.run", side_effect=AssertionError("asked")):
+            self.assertFalse(tools_llm.apple_ready())
 
     def test_ollama_when_omlx_is_down(self):
         """No oMLX, or oMLX erroring: Ollama's default answers and is named."""

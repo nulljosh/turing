@@ -1,5 +1,5 @@
 """Her small Swift helpers: gui/helpers/ocr.swift reads the screen's text, gui/helpers/ax.swift lists what can be clicked, gui/helpers/pdf.swift
-reads a PDF. The Mac download carries them compiled (gui/build.sh); a source checkout runs the scripts with swift."""
+reads a PDF, gui/helpers/mind.swift asks Apple's own model. The Mac download carries them compiled (gui/build.sh); a source checkout runs the scripts with swift."""
 import os
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the checkout, or Samantha.app/Contents/Resources/app

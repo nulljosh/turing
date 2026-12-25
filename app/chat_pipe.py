@@ -233,9 +233,12 @@ def _hosted_code(question, log, where=None, chat=None, here=_local_coder_here):
     if not CODING.search(question):
         return None
     import code_cloud
+    import tools_llm
     if here():
         return None
     where = where or code_cloud.settings()
+    if not where and tools_llm.apple_ready():
+        return None  # tools_llm.fallback gets it: a small model that says its name beats a no
     if not where:
         return "This Mac can't run my coding model. A model in the cloud can write this instead, once it is set up on this Mac: in the app, open the File menu and choose Welcome."
     name = code_cloud.NAMES["quick"]

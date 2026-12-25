@@ -86,7 +86,7 @@ jobs:
       - name: Her readers work in the app, with no swift
         run: |
           H=gui/build/Samantha.app/Contents/Helpers
-          for B in ocr ax pdf hands; do [ "$(otool -arch all -l $H/$B | grep -c 'minos 13.0')" = 2 ]; done
+          for B in ocr ax pdf hands mind; do [ "$(otool -arch all -l $H/$B | grep -c 'minos 13.0')" = 2 ]; done
           $H/ocr web/shots/on-iphone.webp | tee ocr.txt | head -3; grep -qi samantha ocr.txt
           echo "The otter reads this page." > page.txt; cupsfilter page.txt > page.pdf 2>/dev/null; $H/pdf page.pdf | grep "otter reads"
           $H/ax | grep -x AX

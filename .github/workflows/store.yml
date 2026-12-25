@@ -42,7 +42,7 @@ jobs:
         run: |
           ARCHS="arm64 x86_64" ./gui/build.sh
           [ "$(otool -arch all -l gui/build/Samantha.app/Contents/MacOS/SamanthaGUI | grep -c 'minos 13.0')" = 2 ]
-          for B in ocr ax pdf hands; do [ "$(otool -arch all -l gui/build/Samantha.app/Contents/Helpers/$B | grep -c 'minos 13.0')" = 2 ]; done
+          for B in ocr ax pdf hands mind; do [ "$(otool -arch all -l gui/build/Samantha.app/Contents/Helpers/$B | grep -c 'minos 13.0')" = 2 ]; done
           [ -f gui/build/Samantha.app/Contents/Resources/Assets.car ]
           ditto -c -k --keepParent gui/build/Samantha.app Samantha-unsigned.zip
       - uses: actions/upload-artifact@v4

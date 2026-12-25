@@ -274,16 +274,20 @@ def read_article(query, title):
     text = next(iter(pages.values()), {}).get("extract", "")[:7000]
     if not text or "may refer to" in text[:300]:  # a disambiguation page is a list of names, never an answer
         return None
-    body = json.dumps({"model": READER_MODEL, "stream": False, "think": False, "options": {"temperature": 0},
-                       "messages": [
+    messages = [
         {"role": "system", "content": "Answer the question in one short sentence using ONLY the text. If the text does not contain the answer, reply exactly UNKNOWN."},
-        {"role": "user", "content": f"Text:\n{text}\n\nQuestion: {query}"}]}).encode()
+        {"role": "user", "content": f"Text:\n{text}\n\nQuestion: {query}"}]
+    body = json.dumps({"model": READER_MODEL, "stream": False, "think": False, "options": {"temperature": 0}, "messages": messages}).encode()
     try:
         req = urllib.request.Request(READER_URL, body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=120) as r:
             answer = json.load(r)["message"]["content"]
     except Exception:
-        return None  # no Ollama: fall back to the old behaviour, do not cache
+        import tools_llm
+        try:
+            answer = tools_llm.ask_apple(messages)[0]  # no Ollama: the reader every Mac with Apple Intelligence has
+        except OSError:
+            return None  # nothing here can read it: fall back to the old behaviour, do not cache
     answer = re.sub(r"(?s)<think>.*?</think>", "", answer).strip()
     # grounding: every number and every capitalised name in the answer has to
     # be in the page. A reader that says something the page never said is a
