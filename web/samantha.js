@@ -490,6 +490,9 @@
       var t = tables[i];
       if (t.hasOwnProperty(a) && t.hasOwnProperty(b)) return num(n) + " " + a + " is " + num(Math.round(n * t[a] / t[b] * 1e4) / 1e4) + " " + b + ".";
     }
+    var MONEY = "aud brl cad chf cny czk dkk eur gbp hkd huf idr ils inr isk jpy krw mxn myr nok nzd php pln ron sek sgd thb try usd zar".split(" ");
+    var WORD = { euro: "eur", euros: "eur", yen: "jpy" };
+    if (MONEY.indexOf(WORD[a] || a) >= 0 && MONEY.indexOf(WORD[b] || b) >= 0) return "I look up money rates on a real Mac, not on this page.";
     return "I cannot convert " + m[2] + " to " + m[3] + ".";
   };
 
