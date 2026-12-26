@@ -5,3 +5,5 @@
 2026-12-19 02:54 launched seed=202 v=3
 2026-12-19 04:32 complete self contest tasks 125 answers 500 finished 318 passed 228 solved 74 | self contest plan tasks 477 answers 1908 finished 1650 passed 968 solved 324 | self class tasks 202 answers 808 finished 783 passed 447 solved 122 | self class plan tasks 274 answers 1096 finished 1091 passed 603 solved 167 | self python tasks 749 answers 2996 finished 2984 passed 2510 solved 656 | self js tasks 477 answers 1908 finished 1889 passed 1479 solved 397 | rows=718 contest 378 class 102 python 120 js 118 | rows fix 1500 | train minutes=91
 2026-12-26 00:06 launched seed=203 v=4
+2026-12-26 00:08 error no scores (llama.cpp saw no GPU: its library path hid the driver, fixed in training/llama_gpu.py)
+2026-12-26 00:25 launched seed=204 v=5
