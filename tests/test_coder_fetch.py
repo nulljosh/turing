@@ -66,7 +66,7 @@ assert not cf.ready()
 # with the adapter: the first need starts one background process and says so; the chat never waits
 os.makedirs(cf.ADAPTER)
 open(os.path.join(cf.ADAPTER, "adapters.safetensors"), "wb").write(b"lora")
-for config, mine in (({}, False), ({"base": "microsoft/Phi-4-mini-instruct"}, False), ({"base": "Qwen/" + os.path.basename(cf.REPO).removesuffix("-4bit")}, True)):
+for config, mine in (({}, False), ({"base": "microsoft/Phi-4-mini-instruct"}, False), ({"base": cf.BASE}, True)):
     with open(os.path.join(cf.ADAPTER, "adapter_config.json"), "w") as f:
         json.dump(config, f)
     assert cf.have_adapter() is mine, config  # an adapter for another base is not hers to load
@@ -83,7 +83,7 @@ os.makedirs(cf.base_path())
 for name, size in cf.FILES.items():
     assert not cf.ready() and cf.missing()[0] == name
     with open(os.path.join(cf.base_path(), name), "wb") as f:
-        f.truncate(size)  # sparse: no real 2.3 GB written
+        f.truncate(size)  # sparse: no real 4.4 GB written
 assert cf.ready() and list(cf.FILES)[-1] == "model.safetensors" and set(cf.SHA256) <= set(cf.FILES)
 assert cf.start(spawn=spawn, env={}, memsize=big, free_disk=100 * GB, engine=True) is None and len(spawned) == 1
 assert "base here" in cf.status()

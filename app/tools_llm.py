@@ -102,14 +102,14 @@ def _own_ready():
     """True when her coder and its base are on this Mac (coder_fetch.start() brings the base, never mid-chat) and
     ram_guard says it fits: with no room it is not on the menu, and the reason waits in REFUSED for the chat."""
     import coder_fetch
-    return coder_fetch.ready() and ("m" in _own or _room("her coder", ram_guard.file_bytes(coder_fetch.ADAPTER, 0) + ram_guard.EST_3B))  # a loaded coder is already paid for
+    return coder_fetch.ready() and ("m" in _own or _room("her coder", ram_guard.file_bytes(coder_fetch.ADAPTER, 0) + coder_fetch.NEED))  # a loaded coder is already paid for
 
 
 def _ask_own(messages, model=OWN):
     """Her own coder through MLX in this process, no server: (text, cut). Loaded once, on first use."""
     import coder_fetch
     if "m" not in _own:
-        ram_guard.require(ram_guard.file_bytes(coder_fetch.ADAPTER, 0) + ram_guard.EST_3B, "her coder")  # before mlx_lm is even imported
+        ram_guard.require(ram_guard.file_bytes(coder_fetch.ADAPTER, 0) + coder_fetch.NEED, "her coder")  # before mlx_lm is even imported
     from mlx_lm import load, stream_generate
     from mlx_lm.models.cache import make_prompt_cache
     if "m" not in _own:

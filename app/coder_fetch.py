@@ -2,7 +2,7 @@
 background, the first time she needs it, never mid-chat.
 
 The adapter is an MLX LoRA folder (models/samantha-coder, made by `training/local_round.py app`, put in the app by
-gui/package.sh, never committed), and the base is a 4-bit MLX model: mlx-lm is the one engine the download installs
+gui/package.sh, never committed), and the base is an MLX model: mlx-lm is the one engine the download installs
 (requirements.txt), so tools_llm._ask_own runs both in this process, with no server. The base is pinned to one Hugging
 Face revision and checked by size, its weights by SHA-256 too, and saved in ~/Library/Application Support/Samantha/models.
 A fetch runs as its own process, so a chat never waits on it; until it lands she answers with what this Mac already has.
@@ -27,14 +27,17 @@ import ram_guard  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 ADAPTER = os.environ.get("SAMANTHA_CODER_LORA") or os.path.join(ROOT, "models", "samantha-coder")
-REPO, REVISION = "mlx-community/Qwen3-4B-Instruct-2507-4bit", "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b"  # Apache-2.0
-FILES = {"config.json": 938, "generation_config.json": 238, "tokenizer_config.json": 5440, "chat_template.jinja": 4040, "added_tokens.json": 707,
-         "special_tokens_map.json": 613, "merges.txt": 1671853, "vocab.json": 2776833, "tokenizer.json": 11422654,
-         "model.safetensors.index.json": 63964, "model.safetensors": 2263022417}  # bytes, the big one last
-SHA256 = {"model.safetensors": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
-          "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"}
+BASE = "Nanbeige/Nanbeige4.3-3B"  # the model her adapter is trained on (training/kaggle/track.py), by the name peft records
+REPO, REVISION = "mlx-community/Nanbeige4.3-3B-oQ8e", "cd9625f370381244ce95937add04ee2fbd9d3290"  # Apache-2.0. 8 bits: the 4-bit builds lose to the GGUF her scores come from
+FILES = {"config.json": 1037, "generation_config.json": 187, "tokenizer_config.json": 11033, "added_tokens.json": 174,
+         "special_tokens_map.json": 623, "tokenizer.model": 2782298, "tokenizer.json": 18450979,
+         "model.safetensors": 4430601434}  # bytes, the big one last
+SHA256 = {"model.safetensors": "27d04b09e2d026d7c4446bf583714f3b9e68aec60bc6a66b3375cab3a3617ad3",
+          "tokenizer.json": "1d858a0fc007f22af6ae18bfa1ae52d30e398aa9cd1ea06e7777176869346a3f",
+          "tokenizer.model": "fb41d04798b714520a9b075727b0226538b7330254299062742c50ec8374bc36"}
 SIZE = sum(FILES.values())
-THINK = 0              # tokens this base may reason before it answers: 4096 for one that reasons first, 0 for one that answers at once
+NEED = SIZE + 1024 ** 3  # memory to run her coder: the weights, and a gigabyte for what she holds while she reasons
+THINK = 4096           # tokens this base may reason before it answers: 4096 for one that reasons first, 0 for one that answers at once
 SPARE = 1024 ** 3      # disk left free after the base lands
 BLOCK = 1024 * 1024
 
@@ -62,7 +65,7 @@ def have_adapter():
             base = os.path.basename(json.load(f).get("base", ""))
     except (OSError, ValueError):
         return False
-    return REPO.endswith(f"/{base}-4bit") and os.path.isfile(os.path.join(ADAPTER, "adapters.safetensors"))
+    return base == os.path.basename(BASE) and os.path.isfile(os.path.join(ADAPTER, "adapters.safetensors"))
 
 
 def ready():
