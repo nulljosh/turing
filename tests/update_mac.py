@@ -48,12 +48,16 @@ def update(base, limit=90):
             lines.put(line.strip())
         lines.put("")
     threading.Thread(target=read, daemon=True).start()
-    try:
-        return lines.get(timeout=limit), p
-    except queue.Empty:
-        sh("screencapture", "-x", "stuck.png")
-        print(sh("sample", str(p.pid), "1")[1][:4000], flush=True)
-        return f"no answer in {limit}s", p
+    end = time.time() + limit
+    while time.time() < end:
+        try:
+            return lines.get(timeout=1), p
+        except queue.Empty:
+            if p.poll() is not None:  # this also lets go of her: until then she still counts as running, and the new one waits
+                return "", p
+    sh("screencapture", "-x", "stuck.png")
+    print(sh("sample", str(p.pid), "1")[1][:4000], flush=True)
+    return f"no answer in {limit}s", p
 
 
 def stop(p):
