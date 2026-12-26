@@ -1,10 +1,10 @@
-# Turing loop handoff (2026-12-25, late afternoon, v10.34.2)
+# Turing loop handoff (2026-12-25, evening, v10.34.2)
 
 The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 further down the same page, what shipped in [PROGRESS.md](PROGRESS.md). This file says where things stand, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle, the week of 2026-12-18) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md` and `git show 9af697a:docs/LOOP-HANDOFF.md`.
 
 ## What the loop is
 
-One session works through "Next, in order" until the three bars of 11.0 are met, then those of 12.0, and releases as it goes. Joshua stopped it on 2026-12-25 to wrap up. Nothing of it runs on his Mac, and it starts again only when he pastes the prompt at the end of this file.
+One session works through "Next, in order" until the three bars of 11.0 are met, then those of 12.0, and releases as it goes. Joshua stopped it at 13:31 on 2026-12-25 and turned it back on at 17:00. If the session that runs it is gone, the prompt at the end of this file starts it again.
 
 ## This Mac (read first)
 
@@ -15,9 +15,9 @@ That is the shared iMac. The Mac Mini (`/Users/joshua`, 16 GB) may answer and tr
 ## Where things stand
 
 - **v10.34.2 is the newest release** on GitHub and on the site: the Mac app brings her own Python and sets itself up on any Mac. 10.34.1 went everywhere before it: the notarized Mac download, Hugging Face and Homebrew. In `apps` (51842165993) the Mac app passes on an Intel Mac with no graphics chip, where 10.34.0 crashed as it opened. The iPhone job found no Apple silicon Mac to run on and was asked for again; the drawing it shares with the Mac app type-checks for the iPhone.
-- **Her base is Joshua's call.** He said on 2026-12-25: "our model is samantha", and that he never asked for others. She stays on Qwen3-4B-Instruct-2507 until he says yes to another base. He was asked that day and has not answered; do not ask again in every update. Nothing in this file that names one runs before his yes, and tests cancelled from his account are not started again.
+- **Her coder starts from Nanbeige4.3-3B since 2026-12-25, 17:00.** Joshua said yes to that base, and only that one: another needs a new yes. He also said "our model is samantha", so the talk is about her and her scores, never about a new model. The base before it was Qwen3-4B-Instruct-2507. The Mac app is unchanged until a trained coder passes.
 - **Planning first does not win** (2026-12-25, untrained, on the coder she has now; the rule was p under 0.05, written before the scores). Practice's own sentence, a short plan in words and then the code: 50 of 149 whole programs against 46 (won 15, lost 11, p = 0.56; run 51843331609). The longer one, with an example followed by hand and 2,048 more tokens: 26 of 76 against 20 (won 11, lost 5, p = 0.21; run 51843352533). Practice stays as it is. The branch `plan-words` was only for these two and can be deleted.
-- **No training starts by itself before 2026-12-29** (`HOLD` in `training/kaggle/rotate.py`). Kaggle's 30 GPU hours a week come back on Saturday 2026-12-26 at 00:00 UTC, 17:00 on Friday on Joshua's Mac. Round 10 was to start then. The loop was stopped first, so it did not.
+- **Kaggle's 30 GPU hours a week** came back on 2026-12-25 at 17:00 on Joshua's Mac (Saturday 00:00 UTC) and come back next on 2027-01-01 at 17:00. One full try on this base takes about 20, so there is one a week. Nothing starts by itself before 2026-12-29 (`HOLD` in `training/kaggle/rotate.py`).
 - **Local round 1** stopped at 492 of its 922 tasks, in `data/local-round-1` on the Mac Mini (tasks run 51754853046, seed 300). `python3 training/local_round.py answer data/local-round-1 MINUTES` goes on from there.
 - **Open pull requests.** 253 (`click-by-sight`): she clicks what she sees on a real Mac, then uses a real browser there. Read the Mac job's log and pictures, since a missing permission prints SKIP and still passes, then merge; issue 114 is then down to voice with a microphone. Trippy's 280 is open too.
 - **Two old branches** hold work that never reached main: `apps-mac-intel` (another first welcome for the Mac app; main has its own since, and issue 245 is down to cloud accounts: who pays for those is Joshua's call) and `coder-js-rows` (JavaScript practice, written before `training/js_rows.py`). Look at each before deleting it.
