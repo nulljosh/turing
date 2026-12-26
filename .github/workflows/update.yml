@@ -8,6 +8,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: update-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mac:
     strategy:
@@ -26,5 +29,7 @@ jobs:
         if: always()
         with:
           name: updated-${{ matrix.os }}
-          path: updated.png
+          path: |
+            updated.png
+            stuck.png
           if-no-files-found: ignore

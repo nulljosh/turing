@@ -36,9 +36,10 @@ def running():
     return set(sh("/usr/bin/pgrep", "-f", BIN)[1].split())
 
 
-def update(base, limit=150):
-    """Press the menu item, then the button. What she said (nothing when the app closed itself to update), and her process."""
-    p = subprocess.Popen([BIN, "--update", "-updateFrom", base, "-welcomed", "YES"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+def update(base, limit=90):
+    """Press the menu item, then the button. What she said (nothing when the app closed itself to update), and her process.
+    --update goes last: before "-updateFrom URL", macOS takes the URL for a file to open and shows no window."""
+    p = subprocess.Popen([BIN, "-updateFrom", base, "-welcomed", "YES", "--update"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     lines = queue.Queue()
 
     def read():
@@ -50,6 +51,8 @@ def update(base, limit=150):
     try:
         return lines.get(timeout=limit), p
     except queue.Empty:
+        sh("screencapture", "-x", "stuck.png")
+        print(sh("sample", str(p.pid), "1")[1][:4000], flush=True)
         return f"no answer in {limit}s", p
 
 
