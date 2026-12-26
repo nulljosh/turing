@@ -34,7 +34,7 @@ SETTINGS = {  # {track: {name: value}} baked above its kernel: a Kaggle script k
     "practice": {"BASE": "Nanbeige/Nanbeige4.3-3B", "GGUF": GGUF, "THINK": 4096, "TASKS": 3500, "TRIES": 3, "PRACTICE_MIN": 420},
     "score": {"GGUF": GGUF, "THINK": "4096 8192", "WHO": "base"},
     "coder": {"BASE": "Nanbeige/Nanbeige4.3-3B", "REVISION": "1839e48bbb22c1991b1b7ff53122a26d981fc82d", "THINK": 4096, "MICRO": 1, "BUDGET_MIN": 420, "LR": "5e-5",
-              "OWN_ROWS": 3000},  # this base starts further from our code (bar 3), and a row now takes a quarter second a card
+              "OWN_ROWS": 3000},  # this base starts further from our code (bar 3); a 1,500-token chunk takes about 6 s a card
 }
 REFUSED = " (next round refused, retrying)"
 
