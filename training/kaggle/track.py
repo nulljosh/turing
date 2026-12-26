@@ -28,7 +28,13 @@ PARTS = {  # files from training/ put above a track's kernel, in this order: eac
     "agent": ("../eval/bfcl.py", "shell_rows.py"),
     "talk": ("talk_rows.py",),
 }
-SETTINGS = {}  # {track: {name: value}} baked above its kernel: a Kaggle script kernel has no environment of its own
+GGUF = "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf"
+SETTINGS = {  # {track: {name: value}} baked above its kernel: a Kaggle script kernel has no environment of its own
+    # Joshua said yes to this base on 2026-12-25 (docs/LOOP-HANDOFF.md): it reasons before it answers
+    "practice": {"BASE": "Nanbeige/Nanbeige4.3-3B", "GGUF": GGUF, "THINK": 4096, "TASKS": 3500, "TRIES": 3, "PRACTICE_MIN": 420},
+    "score": {"GGUF": GGUF, "THINK": "4096 8192", "WHO": "base"},
+    "coder": {"BASE": "Nanbeige/Nanbeige4.3-3B", "REVISION": "1839e48bbb22c1991b1b7ff53122a26d981fc82d", "THINK": 4096, "MICRO": 1, "BUDGET_MIN": 420, "LR": "5e-5"},
+}
 REFUSED = " (next round refused, retrying)"
 
 
