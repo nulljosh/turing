@@ -1,5 +1,5 @@
 {
-  "version": "10.34.2",
+  "version": "10.35.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -256,8 +256,8 @@
         "documented": 39
       },
       "app/tools_news.py": {
-        "total": 6,
-        "documented": 6
+        "total": 7,
+        "documented": 7
       },
       "app/tools_organizer.py": {
         "total": 7,
@@ -608,8 +608,8 @@
         "documented": 49
       },
       "tests/test_character.py": {
-        "total": 26,
-        "documented": 26
+        "total": 27,
+        "documented": 27
       },
       "tests/test_chat.py": {
         "total": 28,
@@ -656,8 +656,8 @@
         "documented": 12
       },
       "tests/test_edges.py": {
-        "total": 38,
-        "documented": 38
+        "total": 39,
+        "documented": 39
       },
       "tests/test_face.py": {
         "total": 3,
@@ -748,8 +748,8 @@
         "documented": 44
       },
       "tests/test_mac_app.py": {
-        "total": 7,
-        "documented": 7
+        "total": 10,
+        "documented": 10
       },
       "tests/test_mac_apps.py": {
         "total": 7,
@@ -915,6 +915,10 @@
         "total": 25,
         "documented": 25
       },
+      "tests/update_mac.py": {
+        "total": 8,
+        "documented": 8
+      },
       "training/coder_data.py": {
         "total": 5,
         "documented": 5
@@ -972,8 +976,8 @@
         "documented": 8
       },
       "training/llama_gpu.py": {
-        "total": 15,
-        "documented": 15
+        "total": 16,
+        "documented": 16
       },
       "training/local_round.py": {
         "total": 14,
