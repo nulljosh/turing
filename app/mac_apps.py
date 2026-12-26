@@ -252,11 +252,12 @@ def page(name):
 def folder(name):
     """(title, path) of the folder a name means, such as "my downloads folder", or None. Pictures, movies, music,
     applications and home need the word "folder", so "open music" still opens the app."""
-    m = re.fullmatch(r"(downloads|documents|desktop)(?: folder)?|(pictures|movies|music|applications|home) folder", _key(name))
+    m = re.fullmatch(r"(downloads|documents|desktop|trash|icloud drive)(?: folder)?|(pictures|movies|music|applications|home) folder", _key(name))
     if not m:
         return None
-    title = (m[1] or m[2]).title()
-    path = {"Applications": "/Applications", "Home": "~"}.get(title, "~/" + title)
+    title = (m[1] or m[2]).title().replace("Icloud", "iCloud")
+    path = {"Applications": "/Applications", "Home": "~", "Trash": "~/.Trash",
+            "iCloud Drive": "~/Library/Mobile Documents/com~apple~CloudDocs"}.get(title, "~/" + title)
     return title, os.path.expanduser(path)
 
 

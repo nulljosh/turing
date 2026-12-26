@@ -133,10 +133,13 @@ class Converse(unittest.TestCase):
         record.assert_not_called()
 
     def test_ctrl_c_stops_quietly(self):
-        """Ctrl+C while she listens or speaks ends the loop and keeps the count, never a crash."""
+        """Ctrl+C while she listens, thinks, speaks or says goodbye ends the loop and keeps the count, never a crash."""
         stop = mock.Mock(side_effect=KeyboardInterrupt)
         self.assertEqual(voice.converse(listen=stop, say=mock.Mock(), show=mock.Mock(), turns=1), 0)
         self.assertEqual(voice.converse(listen=lambda: "what is 2 plus 2", say=stop, show=mock.Mock(), turns=2), 1)
+        self.assertEqual(voice.converse(listen=lambda: "goodbye", say=stop, show=mock.Mock(), turns=1), 0)
+        with mock.patch("harness.Session.ask", stop):
+            self.assertEqual(voice.converse(listen=lambda: "what is 2 plus 2", say=mock.Mock(), show=mock.Mock(), turns=1), 0)
 
     def test_record_without_sox(self):
         """No rec binary: record says so by returning False."""

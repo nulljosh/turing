@@ -221,6 +221,15 @@ class UseCharacter(unittest.TestCase):
             self.assertEqual(os.environ["SAMANTHA_CHARACTER"], folder)
             self.assertTrue(folder.endswith("characters/ada"))
 
+    def test_an_unknown_name_lists_only_saved_characters(self):
+        """No characters folder yet is a plain reply, not a crash, and a stray file is not a character."""
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home}):
+            self.assertEqual(tc.use_character("ada"), (None, "I have no character called ada. Saved ones: none."))
+            saved = os.path.join(home, ".samantha", "characters")
+            os.makedirs(os.path.join(saved, "joshua"))
+            open(os.path.join(saved, ".DS_Store"), "w").close()
+            self.assertEqual(tc.use_character("ada"), (None, "I have no character called ada. Saved ones: joshua."))
+
 
 if __name__ == "__main__":
     unittest.main()
