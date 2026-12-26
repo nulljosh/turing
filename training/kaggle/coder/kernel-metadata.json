@@ -15,7 +15,8 @@
     "joshuatrommel/turing-own-code"
   ],
   "kernel_sources": [
-    "joshuatrommel/samantha-coder-practice"
+    "joshuatrommel/samantha-coder-practice",
+    "joshuatrommel/samantha-coder-practice-b"
   ],
   "competition_sources": [],
   "model_sources": [],
