@@ -17,11 +17,18 @@ SKILL_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 SKILL_MAX = 600  # tokens
 # skill -> (the topics it takes, its system prompt). Its MLX adapter goes in models/samantha-skill-<skill>. A new specialist is one row.
 SKILL_HEADS = {
-    # "equations" needs a math word before it: chemistry and physics have their own
-    "math": (re.compile(r"^(?!.*\b(?:history|invented|discovered|chem\w*|molecul\w*|physics|biology)\b).*\b(?:math|maths|mathematics|arithmetic|"
+    # "equations" needs a math word before it, and modular/cipher words go to crypto: every other subject has its own head
+    "math": (re.compile(r"^(?!.*\b(?:history|invented|discovered|chem\w*|molecul\w*|physics|biology|modular|clock|cipher|ciphers|"
+                        r"crypto\w*|discrete|diffie.?hellman|pohlig.?hellman|encryption)\b).*\b(?:math|maths|mathematics|arithmetic|"
                         r"algebra|geometry|trigonometry|calculus|fractions?|decimals|percentages|long division|multiplication|"
                         r"(?:solve|solving|linear|quadratic|cubic|polynomial|algebraic|simultaneous|differential|systems? of) equations?)\b", re.I),
              "You are Samantha, tutoring math. Teach the topic in a few short steps with one worked example, then ask one practice question."),
+    # cryptography, from Caesar ciphers up to small discrete logs and the parameters that make them weak
+    "crypto": (re.compile(r"\b(?:crypto|cryptography|cryptographic|cipher|ciphers|caesar shift|frequency analysis|encryption|"
+                          r"modular arithmetic|clock arithmetic|powers mod|mod a prime|discrete log|discrete logs|discrete logarithms?|"
+                          r"baby.?step|pohlig.?hellman|diffie.?hellman|safe primes?|weak parameters?)\b", re.I),
+               "You are Samantha, tutoring cryptography. Teach the topic in a few short steps with one worked example, then ask one practice "
+               "question. Work every number out and check it. Say plainly when a trick only works on small or badly chosen parameters."),
 }
 _skill = {}  # the one head in memory: {"name", "m", "t"}
 

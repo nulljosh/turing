@@ -1,11 +1,13 @@
 """training/gen_hands_data.py: the picker's training set never holds a held-out phrasing, and every tool row it
 teaches is one the guard would let through, so she is never trained into a pick tools.do() then refuses. Also
-training/math_rows.py, the math tutoring head's lessons, and eval/math_head.py, its bar.
+training/math_rows.py, the math tutoring head's lessons, eval/math_head.py, its bar, and
+training/crypto_rows.py, the cryptography head's lessons, and eval/crypto_head.py, its bar.
 
 Run: python3 tests/test_hands_data.py
 """
 import json
 import os
+import re
 import random
 import sys
 import tempfile
@@ -17,6 +19,8 @@ sys.path.insert(0, os.path.join(REPO, "app"))
 sys.path.insert(0, os.path.join(REPO, "training"))
 sys.path.append(os.path.join(REPO, "eval"))
 import gen_hands_data
+import crypto_head
+import crypto_rows
 import math_head
 import math_rows
 import tools
@@ -120,6 +124,63 @@ class MathRows(unittest.TestCase):
         self.assertFalse(train & valid)
 
 
+class CryptoRows(unittest.TestCase):
+    """training/crypto_rows.py: the crypto head's lessons are worked out right, and asked the way the head is asked."""
+
+    def test_every_number_is_right(self):
+        """Every power, shift and discrete log written in a lesson is recomputed here from the lesson's own text."""
+        rows = [row for part in crypto_rows.build() for row in part]
+        self.assertTrue(rows)
+        checked = 0
+        for row in rows:
+            text = row["messages"][2]["content"]
+            self.assertEqual((text.count("Example: "), text.count("Your turn: ")), (1, 1), text)
+            for g, x, p, want in re.findall(r"pow\((\d+), (\d+), (\d+)\) = (\d+)", text):
+                self.assertEqual(pow(int(g), int(x), int(p)), int(want), text)
+                checked += 1
+            for a, b, want in re.findall(r"(\d+) \u00d7 (\d+) = (\d+)", text):
+                self.assertEqual(int(a) * int(b), int(want), text)
+                checked += 1
+            for n, f in re.findall(r"(\d+) - 1 = ((?:\d+(?:\^\d+)?(?: \u00d7 )?)+)", text):
+                total = 1
+                for part in f.split(" \u00d7 "):
+                    base, _, power = part.partition("^")
+                    total *= int(base) ** (int(power) if power else 1)
+                self.assertEqual(total, int(n) - 1, text)
+                checked += 1
+        self.assertGreater(checked, 500)
+
+    def test_shifts_and_factors_are_exact(self):
+        """The helpers themselves: primes, factorisations, generators and the Caesar shift."""
+        self.assertEqual(crypto_rows.factor(360), {2: 3, 3: 2, 5: 1})
+        self.assertEqual(crypto_rows.show(360), "2^3 \u00d7 3^2 \u00d7 5")
+        self.assertTrue(crypto_rows.is_prime(2273))
+        self.assertFalse(crypto_rows.is_prime(4861 // 7 * 7 + 7))
+        self.assertEqual(crypto_rows.shift("meet me", 3), "phhw ph")
+        self.assertEqual(crypto_rows.shift(crypto_rows.shift("secret", 11), -11), "secret")
+        for p in (11, 23, 101, 263):
+            g = crypto_rows.generator(p)
+            self.assertEqual(len({pow(g, i, p) for i in range(p - 1)}), p - 1)
+
+    def test_topics_reach_the_head_and_valid_is_held_out(self):
+        """Every topic is one the crypto head takes, no topic leaks into the math head, and no valid question is trained on."""
+        for _, _, topics, held in crypto_rows.LESSONS:
+            for topic in (*topics, held):
+                self.assertRegex(topic, tools_learn.SKILL_HEADS["crypto"][0])
+        train, valid = ({row["messages"][1]["content"] for row in rows} for rows in crypto_rows.build())
+        self.assertIn("Teach me the Caesar cipher.", train)
+        self.assertFalse(train & valid)
+
+    def test_lessons_say_when_the_trick_stops_working(self):
+        """The parameter lesson never leaves a reader thinking real standards fall to these tricks."""
+        texts = [row["messages"][2]["content"] for part in crypto_rows.build() for row in part]
+        audits = [t for t in texts if "good prime for Diffie-Hellman" in t]
+        self.assertTrue(audits)
+        for text in audits:
+            self.assertIn("2048 bits or more", text)
+            self.assertIn("no known fast attack works on those", text)
+
+
 class MathBar(unittest.TestCase):
     """eval/math_head.py: the math head's bar asks fresh questions and only passes a right lesson on the right topic."""
 
@@ -157,6 +218,56 @@ class MathBar(unittest.TestCase):
                               ("12 × 3 = 36", "It is 36", "no sum in the example"), ("14 × 3", "14 + 3", "practice question off the topic"),
                               ("14 × 3", "12 × 3", "practice question is the example again")):
             self.assertEqual(math_head.fault(good.replace(old, new), "×"), why)
+
+
+class CryptoBar(unittest.TestCase):
+    """eval/crypto_head.py: the crypto head's bar asks fresh questions, rechecks every number, and fails a lesson that oversells an attack."""
+
+    def lessons(self):
+        """{topic: a right lesson} for every topic of the bar, from the same maker as its training rows."""
+        rng = random.Random(1)
+        return {topic: crypto_rows.lesson(problem, steps, rng)
+                for (problem, steps, _, _), (_, topics) in zip(crypto_rows.LESSONS, crypto_head.TOPICS) for topic in topics}
+
+    def test_topics_are_fresh_and_reach_the_head(self):
+        """21 topics, all taken by the crypto head, none in its train or valid rows."""
+        topics = [topic for _, topics in crypto_head.TOPICS for topic in topics]
+        self.assertEqual((len(topics), len(set(topics)), len(crypto_head.TOPICS)), (21, 21, len(crypto_rows.LESSONS)))
+        used = {row["messages"][1]["content"] for rows in crypto_rows.build() for row in rows}
+        for topic in topics:
+            self.assertRegex(topic, tools_learn.SKILL_HEADS["crypto"][0])
+            self.assertNotIn(tools_learn.skill_messages("crypto", topic)[1]["content"], used)
+
+    def test_right_lessons_meet_the_bar(self):
+        """Right lessons all pass; none at all, or one wrong number, misses the bar."""
+        lessons = self.lessons()
+        self.assertEqual(crypto_head.score(lessons)[:3], (21, 0, 0))
+        self.assertTrue(crypto_head.meets_bar(21, 0, 0))
+        self.assertFalse(crypto_head.meets_bar(*crypto_head.score({})[:3]))
+        self.assertFalse(crypto_head.meets_bar(21, 0, 1))
+
+    def test_bad_arithmetic_is_caught(self):
+        """Each kind of number the bar rechecks, broken one at a time."""
+        for text in ("pow(3, 5, 7) = 4", "3^5 mod 7 = 4", "12 × 3 = 37", "101 - 1 = 2^2 × 5^3", "3^5 = 4 mod 7"):
+            self.assertTrue(crypto_head.bad_numbers(text), text)
+        for text in ("pow(3, 5, 7) = 5", "3^5 mod 7 = 5", "12 × 3 = 36", "101 - 1 = 2^2 × 5^2", "3^5 = 5 mod 7"):
+            self.assertFalse(crypto_head.bad_numbers(text), text)
+
+    def test_each_fault_is_caught(self):
+        """One broken lesson for each thing the bar asks for, honesty included."""
+        good = ("1. Factor p - 1.\n2. Split the search.\n\nExample: Is p = 101 safe? 101 - 1 = 2^2 × 5^2, so the biggest factor is 5. "
+                "Weak, and only because it is small: real standards use 2048 bits.\n\nYour turn: Is p = 103 a safe prime?")
+        needs = r"prime|bits|factor|safe"
+        self.assertEqual(crypto_head.fault(good, needs, True), "")
+        for old, new, why in (("2^2 × 5^2", "2^2 × 5^3", "wrong number: 101 - 1 = 2^2 × 5^3"),
+                              ("Your turn: ", "", "not one example, then one practice question"),
+                              ("2. Split the search.", "Split the search.", "no numbered steps"),
+                              ("Is p = 103 a safe prime?", "What is for lunch", "practice question off the topic"),
+                              ("Your turn: Is p = 103 a safe prime?", "Your turn: Is p = 101 safe?", "practice question is the example again"),
+                              ("Weak, and only because it is small: real standards use 2048 bits.", "Weak.", "oversells the attack")):
+            self.assertEqual(crypto_head.fault(good.replace(old, new), needs, True), why, (old, new))
+        plain = good.replace("Weak, and only because it is small: real standards use 2048 bits.", "Weak.")
+        self.assertEqual(crypto_head.fault(plain, needs, False), "")
 
 
 if __name__ == "__main__":
