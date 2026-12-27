@@ -72,9 +72,15 @@ def by_sight():
     shot("textedit-menu")
     assert said.startswith("Clicked") and any("Plain Text" in line for line in menu), (said, menu)
     print(gui.press_key("escape"))
-    time.sleep(1)
-    seen = gui.find("Hello from Samantha", gui.screen_boxes())
-    assert seen, "her sentence is on the screen and she did not see it"
+    for _ in range(6):  # the open menu covers her sentence, and a busy runner takes a while to close it
+        time.sleep(1)
+        lines = gui.screen_boxes()
+        seen = gui.find("Hello from Samantha", lines)
+        if seen:
+            break
+    else:
+        shot("textedit-not-seen")
+    assert seen, ("her sentence is on the screen and she did not see it", [b[0] for b in lines])
     print(gui.click_text("Hello from Samantha"), gui.press_key("end"), gui.type_text(" Found by sight."))
     time.sleep(1)
     after = [b[0] for b in gui.screen_boxes()]
