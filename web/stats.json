@@ -600,8 +600,8 @@
         "documented": 3
       },
       "tests/live_apps.py": {
-        "total": 4,
-        "documented": 4
+        "total": 6,
+        "documented": 6
       },
       "tests/mock_pipe.py": {
         "total": 2,
