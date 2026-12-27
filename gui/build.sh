@@ -21,7 +21,6 @@ if [ ! -f "$APP/Contents/Resources/Samantha.icns" ]; then
 fi
 [ -f "$APP/Contents/Resources/Samantha.icns" ] || echo "warning: her icon did not compile"
 rm -f "$APP/Contents/Resources/icon.plist"
-mkdir -p "$APP/Contents/Resources/Fonts" && cp ../web/fonts/*.ttf "$APP/Contents/Resources/Fonts/"
 # The target is spelled out: without it swiftc stamps the building Mac's own macOS as the oldest it runs on, and the
 # download from 2026-11-26 opened on macOS 27.3 only. ARCHS="arm64 x86_64" builds for both kinds of Mac (the download does).
 BINS=""

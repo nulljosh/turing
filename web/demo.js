@@ -108,7 +108,7 @@
     }
     if (flower) { root.appendChild(svg('circle', { cx: 512, cy: 512, r: 80, fill: ink })); drawn++; }
     return { svg: root, text: 'I went with palette ' + palette + ', cells ' + cells + ', shape ' + shape + ', style ' + style + (flower ? '' : ', lit ' + lit) + '. ' + drawn +
-             ' layers, no text. Here a hash of your words turns the dials. On the Mac her 1.7B picks them.' };
+             ' layers, no text. Here a hash of your words turns the dials. On the Mac her model picks them.' };
   }
   // Default: a glyph that means the subject (tools_glyphs, drawn from web/glyphs.js, which is generated from it). The keywords pick it here;
   // on the Mac her model can too. No keyword means no glyph, and the spiral draws instead.
@@ -139,7 +139,7 @@
     var root = svg('svg', { viewBox: '0 0 1024 1024', role: 'img', 'aria-label': 'A logo: a ' + name + ' glyph, no text' });
     root.appendChild(svg('rect', { x: 72, y: 72, width: 880, height: 880, rx: 200, fill: G.palettes[palette][1] }));
     glyphShapes(root, G, name, null);
-    return { svg: root, text: 'I went with glyph ' + name + ', palette ' + palette + '. ' + (G.glyphs[name].layers.length + 1) + ' layers, no text. Here the words pick the glyph. On the Mac her 1.7B does too.' };
+    return { svg: root, text: 'I went with glyph ' + name + ', palette ' + palette + '. ' + (G.glyphs[name].layers.length + 1) + ' layers, no text. Here the words pick the glyph. On the Mac her model does too.' };
   }
   // Symbol: the glyph alone in its accent, no tile. No keyword means her flower, as on the Mac.
   var NAME = /^[A-Za-z0-9][A-Za-z0-9 .&'-]{0,23}$/;
@@ -246,7 +246,7 @@
               ', orbit_dots ' + orbit + ', star_points ' + points;
       layers = 1 + rays + rings + orbit + 3;
     }
-    return { svg: root, text: 'I went with ' + chose + '. ' + layers + ' layers, no text. Here a hash of your words turns the dials. On the Mac her 1.7B picks them.' };
+    return { svg: root, text: 'I went with ' + chose + '. ' + layers + ' layers, no text. Here a hash of your words turns the dials. On the Mac her model picks them.' };
   }
 
   // ---- a small home folder, with the same rules as tools._inside_home ----
@@ -664,7 +664,7 @@
   var SMALLTALK = [
     [/^(?:hi|hello|hey|yo|good (?:morning|evening|afternoon))\b/i, "Hi. Ask me something, or tell me to do something and watch the display."],
     [/^(?:thanks|thank you|cheers|nice|cool)\b/i, 'Any time.'],
-    [/^(?:who are you|what are you)\b/i, "I'm Samantha, a 0.5B model fine-tuned on one Mac Mini. I look facts up instead of guessing, and I have hands for the Mac I live on."],
+    [/^(?:who are you|what are you)\b/i, "I'm Samantha, a few small models trained to run your computer. I look facts up instead of guessing, and I have hands for the Mac I live on."],
     [/^(?:what can you do|help|what do you do)\b/i, 'Open apps and sites, search, set the volume, play and skip music, timers, notes, reminders, weather, screenshots, logos, arithmetic, and look things up. Try "set a timer for 1 minute" or "who painted the mona lisa".']
   ];
   var faq = null;
@@ -765,7 +765,7 @@
     });
   }
 
-  // multi-step: on the Mac a 1.7B drives this. Here, steps that each route on their own run in order.
+  // multi-step: on the Mac her model drives this. Here, steps that each route on their own run in order.
   function agent(q) {
     if (/\b(?:hacker news|hn)\b/i.test(q)) {
       return fetch('https://hacker-news.firebaseio.com/v0/topstories.json').then(function (r) { return r.json(); }).then(function (ids) {

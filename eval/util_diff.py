@@ -22,7 +22,7 @@ import tools
 
 FIXED = [
     "caesar hello by 3", "shift attack at dawn by 5", "unshift khoor by 3", "caesar back phhw ph by 3",
-    "break the cipher: phhw ph dw qrrq lq wkh jdughq ehklqg wkh krxvh", "crack this code: wkh vhfuhw lv lq wkh gudzhu",
+    "break the cipher: phhw ph dw qrrq lq wkh jdughq ehklqg wkh krxvh", "crack this code: wkh vhfuhw lv lq wkh gudzhu", "decode this caesar cipher: wkh txlfn eurzq ira", "decrypt the cipher: phhw ph dw qrrq lq wkh jdughq",
     "break the cipher: abc", "3^x = 13 mod 17", "discrete log of 5^x = 1213 mod 2063", "find 2^x = 70 mod 101",
     "is 4861 a good prime for diffie-hellman", "is 4547 a safe prime", "check the dh prime: 2063", "is 4859 a good prime",
     "what is itunes", "what happened to iPhoto?", "what does the console app do", "what is system preferences", "what is grapher", "what replaced aperture", "what happened to idvd", "tell me about audio midi setup",

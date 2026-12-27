@@ -50,16 +50,12 @@ struct WelcomeSheet: View {
             }
             HStack {
                 Spacer()
-                Button(action: start) {
-                    Text("Start").font(Typeface.sized(13, weight: .semibold)).foregroundStyle(Look.onAccent)
-                        .padding(.horizontal, 18).frame(height: 32).background(Look.accent, in: Capsule())
-                }
-                .buttonStyle(Press()).keyboardShortcut(.defaultAction)
+                Button("Start", action: start).buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
             }
             .padding(.top, 20)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(24).frame(width: 460).background(Look.paper)
+        .padding(24).frame(width: 460)
     }
 
     @ViewBuilder private var choices: some View {

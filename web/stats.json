@@ -1,5 +1,5 @@
 {
-  "version": "10.35.0",
+  "version": "10.36.2",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -150,6 +150,10 @@
       "app/serve.py": {
         "total": 9,
         "documented": 9
+      },
+      "app/tape_vm.py": {
+        "total": 8,
+        "documented": 8
       },
       "app/tools.py": {
         "total": 34,
@@ -398,6 +402,10 @@
       "scripts/stats.py": {
         "total": 7,
         "documented": 7
+      },
+      "scripts/tape_boot.py": {
+        "total": 40,
+        "documented": 40
       },
       "scripts/pixelmator/arc_text.py": {
         "total": 3,

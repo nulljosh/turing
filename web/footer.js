@@ -101,7 +101,7 @@ void main() {
   function loop(now) { if (now - last > 30) { last = now; draw(now); } if (seen && !still) raf = requestAnimationFrame(loop); }
   function repaint() { colours(); draw(performance.now()); }
   new IntersectionObserver(function (e) { seen = e[0].isIntersecting; cancelAnimationFrame(raf); if (seen) { colours(); raf = requestAnimationFrame(loop); } }).observe(box);
-  box.addEventListener('pointermove', function (e) { var r = box.getBoundingClientRect(); mouse[0] = (e.clientX - r.left) / SIDE; mouse[1] = canvas.height - (e.clientY - r.top) / SIDE; want = 1; });
+  box.addEventListener('pointermove', function (e) { var r = box.getBoundingClientRect(); var k = box.clientWidth / r.width / SIDE; mouse[0] = (e.clientX - r.left) * k; mouse[1] = canvas.height - (e.clientY - r.top) * k; want = 1; });
   box.addEventListener('pointerleave', function () { want = 0; });
   // a theme switch or a resize repaints the still picture too
   new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
