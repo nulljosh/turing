@@ -269,7 +269,7 @@ function piOpens(t) {   // the app "open my calendar" or "play chess" names, or 
 // "hey sam, could you please open notes for me?" is "open notes"
 export const piLead = q => {   // only the front: "remind me to call Sam" keeps Sam
   let t = q.trim().replace(/[.!?]+$/, ""), was;
-  do { was = t; t = t.replace(/^(?:hey|hi|ok(?:ay)?|sam(?:antha)?|please|can you|could you|would you|will you|can we|i want you to|i need you to|i(?:'d| would) like you to|go ahead and|just)\b[,:]?\s+(?=\S)/i, ""); } while (t !== was);
+  do { was = t; t = t.replace(/^(?:hey|hi|ok(?:ay)?|sam(?:antha)?|please|can you|could you|would you|will you|can we|i want you to|i need you to|i(?:'d| would) like you to|go ahead and|let'?s|just)\b[,:]?\s+(?=\S)/i, ""); } while (t !== was);
   return t.trim();
 };
 export const piPlain = q => {
@@ -302,7 +302,7 @@ export function piAction(q, sys = "") {
   const clip = x => x.replace(/[\[\]\n]/g, "").trim().slice(0, 70);
   let m;
   if (/\b(?:blink|flash)\b.*\b(?:light|led)\b|\b(?:light|led)\b.*\bblink/i.test(t)) return "Blinking the light.\n[[led blink]]";
-  if ((m = whole.match(/^(?:take a note|make a note|note|jot down|write down)(?: that)?[:,]?\s+(.+)$/i))) return (sys.includes(PI_KEEPS) ? "Noted.\n" : "Here it is, but this version can't keep it in Notes yet. Type update install to get the one that does.\n") + "[[note " + clip(m[1]) + "]]";
+  if ((m = whole.match(/^(?:(?:take|make|save) a note|note|jot down|write down|(?:jot|write) (?:this|that) down(?=[:,]))(?: that| saying)?[:,]?\s+(.+)$/i))) return (sys.includes(PI_KEEPS) ? "Noted.\n" : "Here it is, but this version can't keep it in Notes yet. Type update install to get the one that does.\n") + "[[note " + clip(m[1]) + "]]";
   if ((m = whole.match(/^(?:remind me(?: to| about| that)?|add a reminder(?: to)?|set a reminder(?: to)?)[:,]?\s+(.+)$/i))) return sys.includes("[[remind TEXT]]") ? "I'll keep that in Reminders.\n[[remind " + clip(m[1]).slice(0, 47) + "]]" : "Add it here.\n[[open Reminders]]";
   if ((m = whole.match(/^say\s+(?!(?:that|this|it)\b)(.+)$/i))) return "[[say " + clip(m[1]) + "]]";
   if (/^(?:set|start) (?:a |an |the |me a )?(?:.{1,20} )?(?:timer|alarm|countdown)\b/i.test(t)) return !sys.includes(PI_KEEPS) ? "This version has no timer yet. Type update install to get the one that does." : /alarm/i.test(t) ? "I can't do alarms yet, but I can do a timer. Say: set a timer for 10 minutes." : "Say it like this: set a timer for 10 minutes.";   // a 16.2.0 Pi sets the ones it understands itself
@@ -345,7 +345,11 @@ const PI_SETS = /^(?:wallpaper|theme|accent|glass|dock|magnify|screen ?saver|poi
 const PI_SET_ASKED = /\b(?:theme|dark(?:er)?|bright(?:er)?|light(?:er)? mode|wallpaper|background|desktop|accent|colou?rs?|glass|dock|icons?|magnif\w+|zoom|screen ?saver|pointer|cursor|mouse|trackpad|scroll\w*|alerts?|notifications?|focus|disturb\w*|interrupt\w*|distract\w*|language|eyes|hard to (?:read|see)|menu bar|top bar|settings?|look of)\b/i;
 const PI_EYES = "[[screen]]", PI_HANDS = "[[click N]]";
 const PI_LOOK = /\b(?:screen|window|button)\b|\bwhere(?:'s| is| do i| are)\b|\b(?:which|what) (?:one|do i (?:press|click|tap|pick))\b|\b(?:show|help|teach|walk) me\b|\bhow (?:do|can) i\b|\bwhat(?:'s| is) this\b|\bi can'?t find\b/i;
-const PI_DRIVE = /\b(?:click|press|tap|type|scroll|tick|check off|select|pick|fill|screen|window|button|finish|add|move|put|rename|change|tidy|clean up|mark|cross off|play)\b|\bwhere(?:'s| is| do i| are)\b|\b(?:show|teach|help|walk) me\b|\bhow (?:do|can) i\b/i;
+const PI_POINTS = /\b(?:this|that|these|those|here)\b|\b(?:which|what) app\b|\bis open\b/i;   // the window in front, without the word for it
+const PI_HOLLOW = /^(?:let me (?:look|see|check)[^\n]{0,20}|ok(?:ay)?)?[.!]?$/i;   // nothing said, or only that she would look
+const PI_LISTING = /^(?:what(?:'s| is| do i have| have i got)|is there anything|show me what(?:'s| is))(?: saved| there)? (?:on|in) (?:my |the |this )?(?:sd )?(?:card|files?|folder)$/i;   // the names are the whole answer
+const PI_TO_DO = /\b(?:i(?:'ve got| have| need| want| must| should)(?: to)?|help me) remember to\b/i;   // a thing to do, not a fact to keep
+const PI_DRIVE =/\b(?:click|press|tap|type|scroll|tick|check off|select|pick|fill|screen|window|button|finish|add|move|put|rename|change|tidy|clean up|mark|cross off|play)\b|\bwhere(?:'s| is| do i| are)\b|\b(?:show|teach|help|walk) me\b|\bhow (?:do|can) i\b/i;
 const PI_WRITES = /\b(?:code|program|script|poem|haiku|story|essay|python|plank|https?:|\w+\.(?:com|org|ca|net|c|py|txt|js))\b/i;   // words to write or a page to read, not a window to work
 const PI_HAND_KINDS = new Set(["screen", "click", "type", "key", "close", "show"]);
 const PI_FOLLOW = /\b(?:it|its|that|this|those|these|they|them|their|he|him|his|she|her|there|again|instead|shorter|longer|simpler)\b|^(?:and|but|what about|how about|tell me more|go on|continue|yes|no|ok(?:ay)?)\b|^(?:why|how so|more)[?.!]*$/i;
@@ -414,7 +418,9 @@ export function piGuard(text, messages, sys = "") {
   const hands = sys.includes(PI_HANDS), eyes = sys.includes(PI_EYES), looking = eyes && PI_LOOK.test(asked0(messages));
   const { asked, said, done } = piTask(messages), low = asked.toLowerCase(), seen = new Set(done.map(a => a.toLowerCase()));
   const results = done.length ? String(messages.at(-1)?.content || "") : "", finished = /^(?:save|app) [^\n:]*: (?:saved|built)/m.test(results);
-  let code = false, hint = "", steps = 0, blind = false;
+  let code = false, hint = "", steps = 0, blind = false, stray = false, opened = false;
+  const sees = hands || looking || PI_POINTS.test(asked);   // a Pi that only sees looks when they asked about what is there, not after every app it opens
+  const listing = done.at(-1) === "[[list]]" && PI_LISTING.test(piPlain(asked)) ? results.match(/^list: ([^\n]+)/m)?.[1] : "";
   const seenWindow = results.includes("The front window is ");   // the list came back with the last step, so its numbers are good
   // "read NOTES" for the NOTES.TXT a listing just showed: the model drops the ending, the card needs it
   const whole = n => n.includes(".") ? n : (messages.map(m => String(m?.content || "")).join("\n").match(new RegExp("\\b" + n.replace(/[^\w-]/g, "") + "\\.[a-z0-9]{1,3}\\b", "i")) || [n])[0];
@@ -422,6 +428,7 @@ export function piGuard(text, messages, sys = "") {
   const names = asked.match(/\b[\w-]{1,8}\.[a-z]{1,4}\b/gi) || [], mine = names.length === 1 && !/\b(?:read|copy|summar\w*|from)\b/i.test(asked) && asked.match(/\b(?:as|called|named)\s+"?([\w-]{1,8}\.[a-z]{1,4})\b/i)?.[1];
   const stem = n => n.trim().toLowerCase().replace(/\.\w+$/, "");
   const out = text.split("\n").map(l => l.replace(/^\[\[save ([^\[\]]+)\]\]$/, (a, n) => mine && stem(n) === stem(mine) ? `[[save ${mine}]]` : a)
+    .replace(/^\[\[remember ([^\[\]]+)\]\]$/, (a, f) => sys.includes("[[remind TEXT]]") && PI_TO_DO.test(asked) ? `[[remind ${f.replace(/^.*\bremember to\s+/i, "")}]]` : a)
     .replace(/^\[\[read ([^\[\]]+)\]\]$/, (_, n) => `[[read ${whole(n.trim())}]]`)
     .replace(/^\[\[read ((?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|org|net|ca|io|dev|edu|gov)(?:\/[^\s\[\]]*)?)\]\]$/i, (_, at) => `[[browse ${/^http/i.test(at) ? at : "https://" + at}]]`)   // "read me example.org/about" is a page, not a file on the card
     .replace(/^\[\[open ([^\[\]]+)\]\]$/, (a, n) => PI_NAMES.has(n.trim().toLowerCase()) ? `[[open ${PI_NAMES.get(n.trim().toLowerCase())}]]` : a)).filter(l => {
@@ -430,6 +437,8 @@ export function piGuard(text, messages, sys = "") {
     if (!m) return true;
     const [, kind, arg] = m, key = l.toLowerCase();
     if (eyes && !hands && PI_HAND_KINDS.has(kind) && kind !== "screen" && kind !== "show") return false;   // a Pi that only sees is never told to click
+    if (eyes && !sees && !seenWindow && PI_HAND_KINDS.has(kind)) { stray = true; return false; }
+    if (listing && kind === "read") { opened = true; return false; }   // they asked what is there, not what one of them says
     if (eyes && PI_HAND_KINDS.has(kind)) {   // the window changes under her, so the same key or look can be right again, three times at most; the same words are never typed twice
       if (kind === "type" ? seen.has(key) : done.filter(a => a.toLowerCase() === key).length >= 3) return false;
       if (kind !== "screen" && kind !== "close" && !seenWindow) { blind = true; return false; }   // she typed before she looked, and into the wrong place
@@ -475,13 +484,15 @@ export function piGuard(text, messages, sys = "") {
     return true;
   }).join("\n").trim();
   if (blind && !/^\[\[(?:screen|open)\b/m.test(out)) return "Let me look.\n[[screen]]";
+  if (opened) return `On the card: ${listing.replace(/ \d+(?=,|\s*$)/g, "").replace(/[\[\]]/g, "").trim()}.`;
+  if (stray && !done.length && PI_HOLLOW.test(out)) return "I can't do that from here.";   // the look was all she had, and it would not have helped
   // "I've taken note of that" and no action keeps nothing: the fact is their own sentence, so it goes with the claim
   if (!done.length && !actsIn(out).length && sys.includes(PI_NEWER.remember) && PI_ONLY_IF.remember.test(asked) && !asked.includes("?") && /\b(?:noted?|remember|keep (?:that|it|this|hold)|got it|keep .{0,12}in mind)\b/i.test(out)) {
     const fact = asked.match(/\b(?:my|i|i'm|i've|our|we)\b[^\[\]\n]*$/i)?.[0].replace(/[.!\s]+$/, "");
     if (fact && fact.length > 8 && fact.length <= 66) return `${out}\n[[remember ${fact}]]`;
   }
   if (eyes && !hands && !done.length && /^\[\[screen\]\]$/m.test(out)) return ["Let me look.", ...(out.match(/^\[\[open [^\[\]]+\]\]$/m) || []), "[[screen]]"].join("\n");   // she answered before she had seen it: only the look goes out
-  if (seenWindow && !hands && /^(?:let me (?:look|see|check)[^\n]{0,20}|ok(?:ay)?)?[.!]?$/i.test(out)) {   // all she had was something the window told her to do
+  if (seenWindow && !hands && PI_HOLLOW.test(out)) {   // all she had was something the window told her to do
     const app = results.match(/The front window is ([^\n.]+)/)?.[1], words = [...results.matchAll(/^\d+ (.+)$/gm)].slice(0, 8).map(m => m[1]);
     return app ? `${app} is in front. ${words.length ? "It says: " + words.join(", ") + "." : ""}`.trim() : "I can't see a window.";
   }
