@@ -180,7 +180,11 @@ Source: Apple Note, screenshot `notes/attachments/2026-10-19/turing-1.png` (turi
       that repeats a letter (`class MusicRows` and `class MusicBar` in `tests/test_hands_data.py`). Its trigger needed care: "chord",
       "sharps" and "flats" alone took vocal chords, sharp knives, a flat tyre and flat earth theory, so a loose word now needs a music
       word beside it, and "intervals" stands down on anything statistical. Not trained: it waits on the same run as the other two.
-    - [ ] Regular expressions: the lesson's own pattern is run against its own examples, so a wrong one cannot pass.
+    - [x] Regular expressions (2026-12-27): `training/regex_rows.py` writes 560 lessons and 56 held out over 7 topics, and every pattern
+      is run against the lesson's own examples, so a wrong one cannot be kept. `eval/regex_head.py` is its bar, 21 fresh topics, 19 to
+      pass, nothing that fails when run, and no lesson that teaches a pattern which backtracks forever (`risky()` refuses a quantified
+      group holding its own quantifier before anything is compiled, so a model's pattern can never hang the scorer). Writing it found a
+      real hole: the greedy lesson's claims ended in a comma, so the checker had never been running them.
     - [ ] Statistics: mean, spread, a t-test. The numbers are recomputed the way `math_rows.py` recomputes its sums.
     - [ ] Units and stoichiometry: a chemistry or physics problem whose units have to cancel, checked by cancelling them.
     - [ ] Conjugation in a real language: Latin or Spanish tables are finite and exhaustive, so the checker is the table.

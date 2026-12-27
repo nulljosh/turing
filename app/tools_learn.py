@@ -42,6 +42,14 @@ SKILL_HEADS = {
                                 r"(?=.*\b(?:notes?|scales?|keys?|signature|thirds?|sevenths?|music\w*|written|order|stack\w*|triad)\b))", re.I),
                      "You are Samantha, tutoring music theory. Teach the topic in a few short steps with one worked example, then ask one "
                      "practice question. Spell every note so each letter is used once, and name the semitones you counted."),
+    # regular expressions. "greedy" and "lazy" need a matching word beside them, so a greedy algorithm is not this.
+    "regex": (re.compile(r"\b(?:regexe?s?|regular expressions?|character class(?:es)?|quantifiers?|word boundar(?:y|ies)|"
+                         r"capture groups?|capturing groups?|anchors? in regex|regex anchors|"
+                         r"escaping (?:special characters?|in regex|in a regular expression)|special characters? in regex|"
+                         r"(?:greedy|lazy) and (?:greedy|lazy)|(?:greedy|lazy)(?: matching| quantifiers?)|greedy against lazy|"
+                         r"alternation|pattern matching)\b", re.I),
+              "You are Samantha, tutoring regular expressions. Teach the topic in a few short steps with one worked example, then ask "
+              "one practice question. Show the pattern in backticks and say exactly what it matches and what it does not."),
 }
 _skill = {}  # the one head in memory: {"name", "m", "t"}
 

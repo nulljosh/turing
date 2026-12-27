@@ -2,7 +2,8 @@
 teaches is one the guard would let through, so she is never trained into a pick tools.do() then refuses. Also
 training/math_rows.py, the math tutoring head's lessons, eval/math_head.py, its bar, and
 training/crypto_rows.py and eval/crypto_head.py, the cryptography head's lessons and bar, and
-training/music_rows.py and eval/music_head.py, the music theory head's.
+training/music_rows.py and eval/music_head.py, the music theory head's, and
+training/regex_rows.py and eval/regex_head.py, the regular expression head's.
 
 Run: python3 tests/test_hands_data.py
 """
@@ -24,6 +25,8 @@ import crypto_head
 import crypto_rows
 import music_head
 import music_rows
+import regex_head
+import regex_rows
 import math_head
 import math_rows
 import tools
@@ -367,6 +370,93 @@ class MusicBar(unittest.TestCase):
                               ("2. Count the semitones.", "Count the semitones.", "no numbered steps"),
                               ("Your turn: What note is a major third above G?", "Your turn: What is for lunch", "practice question off the topic")):
             self.assertEqual(music_head.fault(good.replace(old, new), needs), why, (old, new))
+
+
+class RegexRows(unittest.TestCase):
+    """training/regex_rows.py: every pattern a lesson shows is run against the lesson's own examples."""
+
+    def test_the_backtracking_guard(self):
+        """A quantified group holding its own quantifier is refused before anything is compiled."""
+        for pattern in ("(a+)+b", "(a*)*c", "([a-z]+)+$", "x" * 200):
+            self.assertTrue(regex_rows.risky(pattern), pattern)
+        for pattern in (r"\d\d\d", "(cat|dog)s?", r"v(\d+)", "<.*?>", r"\d+\.\d\d", r"\bcat\b"):
+            self.assertFalse(regex_rows.risky(pattern), pattern)
+        self.assertIsNone(regex_rows.check("(a+)+b", "a" * 40, "fullmatch"))
+        self.assertTrue(regex_rows.wrong_patterns('`(a+)+b` matches "' + "a" * 30 + '" and "aab", but not "x" or "y".'))
+
+    def test_a_claim_is_run_whatever_follows_it(self):
+        """A claim that carries on after a comma is still run: the greedy lesson's did not used to be."""
+        self.assertEqual(regex_rows.wrong_patterns('`<.*>` finds "<a><b>" in "<a><b>", swallowing both tags.'), [])
+        self.assertEqual(regex_rows.wrong_patterns('`<.*>` finds "<a>" in "<a><b>", stopping early.'),
+                         ['`<.*>` finds "<a>" in "<a><b>".'])
+
+    def test_every_pattern_does_what_it_says(self):
+        """The checker catches a wrong claim of each shape, and no lesson holds one."""
+        self.assertTrue(regex_rows.wrong_patterns(r'`\d\d` matches "12" and "34", but not "56" or "78".'))
+        self.assertTrue(regex_rows.wrong_patterns(r'`v(\d+)` takes "v10" out of "v10.2.0".'))
+        self.assertEqual(regex_rows.wrong_patterns(r'`v(\d+)` takes "10" out of "v10.2.0".'), [])
+        for rows in regex_rows.build():
+            for row in rows:
+                text = row["messages"][2]["content"]
+                self.assertEqual(regex_rows.wrong_patterns(text), [], text)
+                self.assertEqual((text.count("Example: "), text.count("Your turn: ")), (1, 1), text)
+
+    def test_topics_reach_the_head_and_valid_is_held_out(self):
+        """Every topic is one the regex head takes, and no valid question is trained on."""
+        for _, _, topics, held in regex_rows.LESSONS:
+            for topic in (*topics, held):
+                self.assertRegex(topic, tools_learn.SKILL_HEADS["regex"][0])
+        train, valid = ({row["messages"][1]["content"] for row in rows} for rows in regex_rows.build())
+        self.assertIn("Teach me quantifiers.", train)
+        self.assertFalse(train & valid)
+
+    def test_the_trigger_leaves_other_subjects_alone(self):
+        """A greedy algorithm, a prison escape and a sewing pattern are not regular expressions."""
+        words = tools_learn.SKILL_HEADS["regex"][0]
+        for topic in ("a greedy algorithm", "lazy sunday", "the pattern on the rug", "sewing patterns", "anchors aweigh",
+                      "escaping from prison", "alternating current", "group therapy", "character development"):
+            self.assertNotRegex(topic, words)
+
+
+class RegexBar(unittest.TestCase):
+    """eval/regex_head.py: the regex head's bar runs the lesson's pattern and refuses one that backtracks forever."""
+
+    def lessons(self):
+        """{topic: a right lesson} for every topic of the bar, from the same maker as its training rows."""
+        rng = random.Random(1)
+        return {topic: regex_rows.lesson(problem, steps, rng)
+                for (problem, steps, _, _), (_, topics) in zip(regex_rows.LESSONS, regex_head.TOPICS) for topic in topics}
+
+    def test_topics_are_fresh_and_reach_the_head(self):
+        """21 topics, all taken by the regex head, none in its train or valid rows."""
+        topics = [topic for _, topics in regex_head.TOPICS for topic in topics]
+        self.assertEqual((len(topics), len(set(topics)), len(regex_head.TOPICS)), (21, 21, len(regex_rows.LESSONS)))
+        used = {row["messages"][1]["content"] for rows in regex_rows.build() for row in rows}
+        for topic in topics:
+            self.assertRegex(topic, tools_learn.SKILL_HEADS["regex"][0])
+            self.assertNotIn(tools_learn.skill_messages("regex", topic)[1]["content"], used)
+
+    def test_right_lessons_meet_the_bar(self):
+        """Right lessons all pass; none at all misses it."""
+        self.assertEqual(regex_head.score(self.lessons())[:3], (21, 0, 0))
+        self.assertTrue(regex_head.meets_bar(21, 0, 0))
+        self.assertFalse(regex_head.meets_bar(*regex_head.score({})[:3]))
+        self.assertFalse(regex_head.meets_bar(21, 0, 1))
+
+    def test_each_fault_is_caught(self):
+        """One broken lesson for each thing the bar asks for, a dangerous pattern included."""
+        good = ('1. A class stands for a set.\n2. Repeat it.\n\nExample: Write a pattern for two digits. '
+                '`\\d\\d` matches "12" and "34", but not "1a" or "123".\n\nYour turn: Write a pattern for three digits.')
+        needs = r"match|digit|letter|character|class|exactly"
+        self.assertEqual(regex_head.fault(good, needs), "")
+        self.assertEqual(regex_head.fault(good.replace('not "1a"', 'not "34"'), needs)[:24], "the pattern does not do ")
+        self.assertEqual(regex_head.fault(good.replace(r"`\d\d`", "`(a+)+b`"), needs)[:38], "teaches a pattern that backtracks fore")
+        self.assertEqual(regex_head.fault(good.replace("Your turn: ", ""), needs), "not one example, then one practice question")
+        self.assertEqual(regex_head.fault(good.replace("2. Repeat it.", "Repeat it."), needs), "no numbered steps")
+        self.assertEqual(regex_head.fault(good.replace('`\\d\\d` matches "12" and "34", but not "1a" or "123".',
+                                                       "Use two of them."), needs), "no claim about the pattern that can be run")
+        self.assertEqual(regex_head.fault(good.replace("Your turn: Write a pattern for three digits.",
+                                                       "Your turn: What is for lunch"), needs), "practice question off the topic")
 
 
 if __name__ == "__main__":
