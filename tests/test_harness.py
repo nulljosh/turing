@@ -385,6 +385,11 @@ class AgentGrounding(unittest.TestCase):
         for q in ("mark the call mom reminder as done", "mark my reminder to call mom complete", "what reminders about call mom did i set"):
             self.assertFalse(tools._sound("new_reminder", "call mom", q), q)
         self.assertFalse(tools._sound("new_note", "eggs to my groceries note", "add a note saying eggs to my groceries note"))
+        # 2026-12-27: "tell me to" and "look online for" lead into her words the same way.
+        self.assertTrue(tools._sound("new_reminder", "call Mark", "tell me to call Mark"))
+        for q in ("look online for bluetooth headphones", "look on the web for bluetooth headphones"):
+            self.assertTrue(tools._sound("web_search", "bluetooth headphones", q), q)
+        self.assertFalse(tools._sound("web_search", "bluetooth headphones", "look for bluetooth headphones"))
         self.assertIn("Which project", tools.needs_target("open_in_editor", "this code project", "open this code project in my IDE"))
         with mock.patch.object(tools, "pick", return_value=("ask", "Which file? Name it.")):
             self.assertEqual(tools.do("trash this file"), "Which file? Name it.")

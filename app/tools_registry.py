@@ -277,11 +277,12 @@ _AGAINST = {"say": r"\bset\b.*\bvoice\b|\bvoice\b.*\bset\b|morse|clock say|how (
 # A sentence that ends by naming a note to add to is append_note's, so it gets no pass.
 _CONTENT_AFTER = {"new_reminder": r"\b(?:remind|nudge|ping) me (?:(?:at|in|on|by|after|before|this|next|later|today|tonight|tomorrow)\b[\w:' ]{0,30}? )?(?:to|about|that)\b"
                                   r"|\b(?:set|add|create|make|need|give) (?:me |up )?(?:a|a new|another) reminder(?:(?: (?:at|for|in|on|tomorrow|tonight)\b[\w:' ]{0,30}?)? (?:to|about|that)\b|:)"
-                                  r"|^new reminder\b|\bdon'?t let me forget (?:to|about)\b",
+                                  r"|^new reminder\b|\bdon'?t let me forget (?:to|about)\b|\btell me to\b",
                   "new_note": r"(?:\b(?:new|make|take|add|write|save|start|leave) (?:a |a new )?note(?: saying\b| that\b| about\b|:)|\b(?:make|take|write) a (?:new )?note to\b(?! (?:my|the|this|that|it)\b)|\bnote to self\b|\bjot down\b|\bwrite down that\b)"
                               r"(?!.*\b(?:to|in) (?:my|the) [\w ]{1,30} notes?\b)",
                   # "search the web for bluetooth headphones" says where to look, so what follows is only the search
                   "web_search": r"\bsearch (?:the web|the internet|online|google) for\b|\bweb search for\b"
+                                r"|\blook (?:online|on the web|on the internet) for\b"
                                 r"|^(?:please |can you |could you )?google (?!maps\b|calendar\b|docs\b|drive\b|sheets\b|photos\b|chrome\b)"}
 
 
