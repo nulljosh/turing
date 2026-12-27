@@ -185,7 +185,11 @@ Source: Apple Note, screenshot `notes/attachments/2026-10-19/turing-1.png` (turi
       pass, nothing that fails when run, and no lesson that teaches a pattern which backtracks forever (`risky()` refuses a quantified
       group holding its own quantifier before anything is compiled, so a model's pattern can never hang the scorer). Writing it found a
       real hole: the greedy lesson's claims ended in a comma, so the checker had never been running them.
-    - [ ] Statistics: mean, spread, a t-test. The numbers are recomputed the way `math_rows.py` recomputes its sums.
+    - [x] Statistics (2026-12-27): `training/stats_rows.py` writes 480 lessons and 48 held out over 6 topics (mean and median, standard
+      deviation, correlation, probability, a t-test, a confidence interval), every number recomputed; `eval/stats_head.py` is its bar, 18
+      fresh topics, 16 to pass, no wrong number, and the caveat said or the lesson fails: correlation disowns causation, a t-test is not
+      proof, an interval says what it covers. The trigger learned the hard way that "mean" is the word everyone uses for "signify": it
+      now needs a statistics word beside it, and "what do you mean" is a test (`class StatsRows` in `tests/test_hands_data.py`).
     - [ ] Units and stoichiometry: a chemistry or physics problem whose units have to cancel, checked by cancelling them.
     - [ ] Conjugation in a real language: Latin or Spanish tables are finite and exhaustive, so the checker is the table.
     - [ ] Small formal proofs, once `plank` and Z3 are to hand: she writes a proof, the prover marks it, nobody has to.

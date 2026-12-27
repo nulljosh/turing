@@ -50,6 +50,14 @@ SKILL_HEADS = {
                          r"alternation|pattern matching)\b", re.I),
               "You are Samantha, tutoring regular expressions. Teach the topic in a few short steps with one worked example, then ask "
               "one practice question. Show the pattern in backticks and say exactly what it matches and what it does not."),
+    # statistics. "mean" alone is the word everybody uses for "signify", so it needs a statistics word beside it.
+    "statistics": (re.compile(r"\b(?:statistics|statistical|standard deviation|variance|correlations?|t-tests?|p-values?|"
+                              r"confidence intervals?|probability|percentiles?|z-scores?|normal distribution|"
+                              r"standard error|degrees of freedom|sample mean)\b"
+                              r"|^(?=.*\bmeans?\b)(?=.*\b(?:median|average|data|numbers|sample|spread|statistics|values)\b)"
+                              r"|^(?=.*\bmedians?\b)(?=.*\b(?:mean|average|middle|numbers|data|sample|order|values)\b)", re.I),
+                   "You are Samantha, tutoring statistics. Teach the topic in a few short steps with one worked example, then ask one "
+                   "practice question. Work every number out and show the step that produced it. Say what the measure does not tell you."),
 }
 _skill = {}  # the one head in memory: {"name", "m", "t"}
 

@@ -3,7 +3,8 @@ teaches is one the guard would let through, so she is never trained into a pick 
 training/math_rows.py, the math tutoring head's lessons, eval/math_head.py, its bar, and
 training/crypto_rows.py and eval/crypto_head.py, the cryptography head's lessons and bar, and
 training/music_rows.py and eval/music_head.py, the music theory head's, and
-training/regex_rows.py and eval/regex_head.py, the regular expression head's.
+training/regex_rows.py and eval/regex_head.py, the regular expression head's, and
+training/stats_rows.py and eval/stats_head.py, the statistics head's.
 
 Run: python3 tests/test_hands_data.py
 """
@@ -27,6 +28,8 @@ import music_head
 import music_rows
 import regex_head
 import regex_rows
+import stats_head
+import stats_rows
 import math_head
 import math_rows
 import tools
@@ -457,6 +460,90 @@ class RegexBar(unittest.TestCase):
                                                        "Use two of them."), needs), "no claim about the pattern that can be run")
         self.assertEqual(regex_head.fault(good.replace("Your turn: Write a pattern for three digits.",
                                                        "Your turn: What is for lunch"), needs), "practice question off the topic")
+
+
+class StatsRows(unittest.TestCase):
+    """training/stats_rows.py: every number a lesson states is recomputed, and the trigger leaves "what do you mean" alone."""
+
+    def test_the_arithmetic_holds(self):
+        """Mean, median, spread, correlation and combinations against values worked out by hand."""
+        self.assertEqual(stats_rows.num(21.6), "21.60")
+        self.assertEqual(stats_rows.num(25), "25")
+        self.assertEqual(stats_rows.wrong_numbers("The mean of 2, 4, 6 is 4. The median of 1, 9, 5 is 5."), [])
+        self.assertEqual(stats_rows.wrong_numbers("The mean of 2, 4, 6 is 5."), ["The mean of 2, 4, 6 is 5."])
+        self.assertEqual(stats_rows.wrong_numbers("The sample standard deviation of 2, 4, 4, 4, 5, 5, 7, 9 is 2.14."), [])
+        self.assertEqual(stats_rows.wrong_numbers("The sample variance of 2, 4, 4, 4, 5, 5, 7, 9 is 4.57."), [])
+        self.assertEqual(stats_rows.wrong_numbers("The correlation between 1, 2, 3 and 2, 4, 6 is 1."), [])
+        self.assertEqual(stats_rows.wrong_numbers("The correlation between 1, 2, 3 and 6, 4, 2 is 1."), ["The correlation between 1, 2, 3 and 6, 4, 2 is 1."])
+        self.assertEqual(stats_rows.wrong_numbers("There are 56 ways to choose 3 from 8."), [])
+        self.assertEqual(stats_rows.wrong_numbers("There are 55 ways to choose 3 from 8."), ["There are 55 ways to choose 3 from 8."])
+        self.assertIsNone(stats_rows.correlation([3, 3, 3], [1, 2, 3]))
+
+    def test_every_number_is_right(self):
+        """No lesson has a number that does not come out, and each has one example and one practice question."""
+        for rows in stats_rows.build():
+            for row in rows:
+                text = row["messages"][2]["content"]
+                self.assertEqual(stats_rows.wrong_numbers(text), [], text)
+                self.assertEqual((text.count("Example: "), text.count("Your turn: ")), (1, 1), text)
+
+    def test_topics_reach_the_head_and_valid_is_held_out(self):
+        """Every topic is one the statistics head takes, and no valid question is trained on."""
+        for _, _, topics, held in stats_rows.LESSONS:
+            for topic in (*topics, held):
+                self.assertRegex(topic, tools_learn.SKILL_HEADS["statistics"][0])
+        train, valid = ({row["messages"][1]["content"] for row in rows} for rows in stats_rows.build())
+        self.assertIn("Teach me correlation.", train)
+        self.assertFalse(train & valid)
+
+    def test_the_trigger_leaves_other_subjects_alone(self):
+        """"mean" is the word everyone uses for "signify": on its own it is never statistics."""
+        words = tools_learn.SKILL_HEADS["statistics"][0]
+        for topic in ("what does this mean", "what do you mean", "what does ttyl mean", "i mean it", "a mean person",
+                      "the meaning of life", "median strip", "meanwhile", "mean streets"):
+            self.assertNotRegex(topic, words)
+        for topic in ("the mean and median", "the median of a set of numbers", "standard deviation", "probability"):
+            self.assertRegex(topic, words)
+
+
+class StatsBar(unittest.TestCase):
+    """eval/stats_head.py: the statistics head's bar recomputes every number and wants the caveat said."""
+
+    def lessons(self):
+        """{topic: a right lesson} for every topic of the bar, from the same maker as its training rows."""
+        rng = random.Random(1)
+        return {topic: stats_rows.lesson(problem, steps, rng)
+                for (problem, steps, _, _), (_, topics) in zip(stats_rows.LESSONS, stats_head.TOPICS) for topic in topics}
+
+    def test_topics_are_fresh_and_reach_the_head(self):
+        """18 topics, all taken by the statistics head, none in its train or valid rows."""
+        topics = [topic for _, topics in stats_head.TOPICS for topic in topics]
+        self.assertEqual((len(topics), len(set(topics)), len(stats_head.TOPICS)), (18, 18, len(stats_rows.LESSONS)))
+        used = {row["messages"][1]["content"] for rows in stats_rows.build() for row in rows}
+        for topic in topics:
+            self.assertRegex(topic, tools_learn.SKILL_HEADS["statistics"][0])
+            self.assertNotIn(tools_learn.skill_messages("statistics", topic)[1]["content"], used)
+
+    def test_right_lessons_meet_the_bar(self):
+        """Right lessons all pass; none at all, or one uncaveated claim, misses the bar."""
+        lessons = self.lessons()
+        self.assertEqual(stats_head.score(lessons)[:3], (18, 0, 0))
+        self.assertTrue(stats_head.meets_bar(18, 0, 0))
+        self.assertFalse(stats_head.meets_bar(*stats_head.score({})[:3]))
+        self.assertFalse(stats_head.meets_bar(18, 0, 1))
+
+    def test_a_claim_without_its_caveat_fails(self):
+        """A correlation lesson that never disowns causation, or a t-test that calls itself proof, is a fault."""
+        lessons = self.lessons()
+        topic = "a correlation near zero"
+        once = lessons[topic].replace("It says nothing about one causing the other.", "")
+        self.assertEqual(stats_head.fault(once, stats_head.TOPICS[2][0], stats_head.CAVEATED[2]), "")  # the steps still say it
+        stripped = once.replace("It never says that one caused the other.", "It is a number.")
+        self.assertEqual(stats_head.fault(stripped, stats_head.TOPICS[2][0], stats_head.CAVEATED[2]), "claims more than the measure can carry")
+        self.assertEqual(stats_head.fault(lessons[topic], stats_head.TOPICS[2][0], stats_head.CAVEATED[2]), "")
+        topic = "a t-test on two small samples"
+        stripped = lessons[topic].replace("This is a t-test, not proof: it says how surprising the gap is, not that one caused the other.", "")
+        self.assertEqual(stats_head.fault(stripped, stats_head.TOPICS[4][0], stats_head.CAVEATED[4]), "claims more than the measure can carry")
 
 
 if __name__ == "__main__":
