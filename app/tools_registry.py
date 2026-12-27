@@ -276,9 +276,9 @@ _AGAINST = {"say": r"\bset\b.*\bvoice\b|\bvoice\b.*\bset\b|morse|clock say|how (
 # What follows one of these is the user's own words to keep, not a sign of another tool: "remind me to call mark".
 # A sentence that ends by naming a note to add to is append_note's, so it gets no pass.
 _CONTENT_AFTER = {"new_reminder": r"\b(?:remind|nudge|ping) me (?:(?:at|in|on|by|after|before|this|next|later|today|tonight|tomorrow)\b[\w:' ]{0,30}? )?(?:to|about|that)\b"
-                                  r"|\b(?:set|add|create|make|need) (?:a|a new|another) reminder(?:(?: (?:at|for|in|on|tomorrow|tonight)\b[\w:' ]{0,30}?)? (?:to|about|that)\b|:)"
+                                  r"|\b(?:set|add|create|make|need|give) (?:me |up )?(?:a|a new|another) reminder(?:(?: (?:at|for|in|on|tomorrow|tonight)\b[\w:' ]{0,30}?)? (?:to|about|that)\b|:)"
                                   r"|^new reminder\b|\bdon'?t let me forget (?:to|about)\b",
-                  "new_note": r"(?:\b(?:new|make|take|add|write|save|start|leave) (?:a |a new )?note(?: saying\b| that\b|:)|\bnote to self\b|\bjot down\b|\bwrite down that\b)"
+                  "new_note": r"(?:\b(?:new|make|take|add|write|save|start|leave) (?:a |a new )?note(?: saying\b| that\b| about\b|:)|\b(?:make|take|write) a (?:new )?note to\b(?! (?:my|the|this|that|it)\b)|\bnote to self\b|\bjot down\b|\bwrite down that\b)"
                               r"(?!.*\b(?:to|in) (?:my|the) [\w ]{1,30} notes?\b)",
                   # "search the web for bluetooth headphones" says where to look, so what follows is only the search
                   "web_search": r"\bsearch (?:the web|the internet|online|google) for\b|\bweb search for\b"

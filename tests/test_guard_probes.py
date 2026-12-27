@@ -11,7 +11,10 @@ import tools_registry as R  # noqa: E402
 STOPPED = [("rename_file", "photo.heic\tjpg", "change photo.heic to jpg"), ("roll_dice", "", "toss a coin"),
            ("move_file", "file.pdf\tfolder", "put the file to my folder"),
            ("run_tests", "", "pass the salt please"), ("trash_file", "~/Code/scratch", "my bin of scratch paper is ~/Code/scratch"), ("calculate", "the capital of 3", "what's the capital of 3"), ("summarize", "the cat", "sum of the cat"),
-           ("weather", "", "what's it like out there for new grads"), ("weather", "", "it looks like we are out of milk")]
+           ("weather", "", "what's it like out there for new grads"), ("weather", "", "it looks like we are out of milk"),
+           # 2026-12-25: a note named as the place to write is still append_note's, and finding a note is search_notes'
+           ("new_note", "the draft", "make a note about the draft in my work note"), ("new_note", "research eggs", "write a note to my groceries note saying research eggs"),
+           ("new_note", "the lease", "find my note about the lease")]
 RUNS = [("roll_dice", "", "Give me a dice roll"), ("move_file", "photo.jpg\tPictures", "Put photo.jpg in Pictures for me"),
         ("rename_file", "file.txt\tupdated_file.txt", "Change file.txt to updated_file.txt"), ("wifi_name", "", "Tell me the SSID"),
         # heldout14 (2026-10-11): right picks the evidence cues were widened for
@@ -23,7 +26,11 @@ RUNS = [("roll_dice", "", "Give me a dice roll"), ("move_file", "photo.jpg\tPict
         ("run_tests", "plaintxt", "does the plaintxt suite pass"),
         ("trash_file", "~/Code/scratch", "bin the folder ~/Code/scratch"), ("calculate", "sqrt(144) + 3", "what's sqrt(144) + 3"),
         # heldout15 (2026-12-22): asking about the weather without the word
-        ("weather", "Oslo", "whats it like out in Oslo"), ("weather", "", "How's it looking out there?")]
+        ("weather", "Oslo", "whats it like out in Oslo"), ("weather", "", "How's it looking out there?"),
+        # 2026-12-25: more ways to hand her words to keep, which are not a sign of another tool
+        ("new_note", "research heat pumps", "make a note to research heat pumps"), ("new_note", "the draft", "take a note about the draft"),
+        ("new_reminder", "call Mark", "set me a reminder to call Mark"), ("new_reminder", "call Mark", "set up a reminder for 5pm to call Mark"),
+        ("new_reminder", "call Mark", "give me a reminder to call Mark")]
 
 
 class GuardProbes(unittest.TestCase):
