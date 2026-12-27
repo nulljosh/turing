@@ -195,13 +195,13 @@ TRICKY = (["what is music theory", "who plays the next james bond", "what is the
            "can you read handwriting", "what does reverse mean in math", "what is a palindrome", "what's the opposite of shout",
            "how do you say no politely", "what is a document", "why is my downloads folder so big",
            "how do photographers edit photos", "is it safe to rename system files", "what's in a zip file",
-           "how does copy and paste work", "what's a good password manager", "what does archive mean in email"],
+           "how does copy and paste work", "what's a good password manager", "what does archive mean in email", "what is the caesar cipher", "who invented diffie-hellman", "is aes actually secure", "how long should an rsa key be", "what is a discrete logarithm", "why are safe primes called safe", "did the enigma machine use a shift cipher", "how does public key cryptography work"],
           ["what is the speed of sound", "who wrote the song yesterday", "how do noise cancelling headphones work",
            "what is a battery made of", "why do we have leap years on the calendar", "is it bad to skip breakfast",
            "what is a volume in a book series", "who opened the first mcdonalds", "what does google do with my data",
            "how long is a marathon", "what does remind mean", "what is a timer in electronics", "who plays batman",
            "what is the weather like on mars", "how do you design a good logo", "what is a web browser",
-           "what is a git repository", "who invented bluetooth"])
+           "what is a git repository", "who invented bluetooth", "what makes a cipher unbreakable", "is 2048 bits still enough for encryption"])
 
 # Round two scored 82% on unseen phrasings and most misses were the wrapper, not the command: eight tails in training
 # taught her that anything after the command is content. Many wrappers teach that a wrapper is a wrapper.
@@ -215,3 +215,12 @@ TASKS = (["write a commit message for a change to index.html in the sparkjar pro
           "draw a comparison between rust and go", "open with a joke and then introduce yourself"],
          ["write a commit message for a change to roadmap.md in the turing project", "write a sonnet about the sea", "make a list of questions for a job interview",
           "create a tagline for a bike shop", "start a poem about rain", "design a lesson plan on fractions", "play devil's advocate on remote work", "search your memory and tell me what turing is"])
+
+# cryptography (util_crypto.py). CIPHERTEXTS are English sentences shifted by 3, 7, 11, 19, 5 and 14 (held: 9 and 22), made with
+# util_crypto._shift and pasted here as literals so this file stays plain data.
+SHIFTS = (["hello by 3", "attack at dawn by 5", "meet me at noon by 7", "see you tonight by 13", "samantha by 1", "the eagle has landed by 10"],
+          ["good morning by 4", "turing by 20"])
+CIPHERTEXTS = (['phhw ph dw wkh rog eulgjh wrqljkw', 'aol rlf pz bukly aol isbl msvdly wva', 'hp wplgp qzc esp nzlde le olhy', 'ukbgz max exmmxkl mh max lmtmbhg', 'stgtid rzxy xjj ymnx rjxxflj', 'hvs doggkcfr wg kfwhhsb wb hvs fsr pccy'], ['bnwm qnuy cx cqn wxacq pjcn', 'pda iaapejc ikraz pk bnezwu arajejc'])
+DLOGS = (["3^x = 13 mod 17", "2^x = 70 mod 101", "5^x = 1213 mod 2063", "7^x = 11 mod 23", "2^x = 9 mod 11", "6^x = 50 mod 109"],
+         ["3^x = 20 mod 29", "2^x = 36 mod 59"])
+DH_PRIMES = (["4861", "2063", "4547", "1223", "3121", "7919", "1013"], ["2039", "4001", "3001"])

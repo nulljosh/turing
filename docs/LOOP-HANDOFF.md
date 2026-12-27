@@ -25,6 +25,7 @@ That is the shared iMac. The Mac Mini (`/Users/joshua`, 16 GB) may answer and tr
 - **Open pull requests.** 253 (`click-by-sight`): she clicks what she sees on a real Mac, then uses a real browser there. Read the Mac job's log and pictures, since a missing permission prints SKIP and still passes, then merge; issue 114 is then down to voice with a microphone. Trippy's 280 is open too.
 - **Two old branches** hold work that never reached main: `apps-mac-intel` (another first welcome for the Mac app; main has its own since, and issue 245 is down to cloud accounts: who pays for those is Joshua's call) and `coder-js-rows` (JavaScript practice, written before `training/js_rows.py`). Look at each before deleting it.
 - **The iPhone app** is built by `store.yml` on a `store-*` branch, signed and sent by `scripts/appstore-ios.sh`. Apple turned the first upload away for two reasons, both fixed in 10.27.1: its own Swift library has to travel in the upload, and Siri's description may not name an Apple product. Its picture on the site is the old recording turned grey: film it again when an Apple silicon Mac is free. `apps.yml` photographs and films all three apps, and a push that touches `ios/`, `gui/` or `web/fonts/` cancels the run before it, so let it finish.
+- **Cryptography (2026-12-27, Joshua: "I want to learn encryption here").** A second skill head beside math: lessons in `training/crypto_rows.py`, bar in `eval/crypto_head.py`, four exact tools in `app/util_crypto.py` with picker rows. Nothing trained. Neither head needs Kaggle: `training/run_lora_capped.py` on the Mac Mini writes the adapter where `tools_learn.skill_for()` looks (the command is in roadmap.md under niche skills). Minutes, not GPU hours, and never on the iMac.
 - **Scripts from this week**, in `~/Documents/Code/runs/2026-12-25-samantha` on the Mac Mini: `ci_local.py` runs all 91 checks of `test.yml` in under two minutes (`tests/test_make.py` fails on that Mac only), `ship.sh` builds, notarizes and publishes a release, `watch.sh` is the one watcher, `rehearse.py` and `push_probe.py` try a Kaggle kernel on a free CPU session. Each has a folder path at its top to change.
 
 ## Next, in order
@@ -114,6 +115,7 @@ The trailer, its gif and the demo are black and white since 2026-12-24. Still in
 - Landing: Joshua noted that the demo is too fast (2026-11-23), and that the screenshots need a refresh, as GIFs (issue 275).
 - Nobody has tried these yet: pairing on a real iPhone, "Ask Samantha" spoken to Siri, the voice screen with real speech. They need Joshua's phone.
 
+- Train the crypto and math heads on the Mac Mini (roadmap.md, niche skills): minutes each, no Kaggle hours, then score each with its bar.
 ## Pace and stops
 
 - Read `~/.claude/usage.json` at the top of every wake. Weekly at 85%: stop and /save. Five-hour over 90%: one light wake an hour.
