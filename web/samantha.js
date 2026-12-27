@@ -69,7 +69,7 @@
     [/^play (?:the |my )?song (?:called |named )?(?!again$)(.+)$/i, function (m) { return ["music", "song\t" + m[1]]; }],
     [/^play (?:the |my )?playlist (?:called |named )?(.+)$|^play (?:the |my )?(?!(?:the|my|a|some|this|that) playlist$)(.+?) playlist$/i,
      function (m) { return ["music", "playlist\t" + (m[1] || m[2])]; }],
-    [/^(?:what(?:'s| is) the |how(?:'s| is) the |(?:look up|check|get) the )?weather\b(?: like)?(?: today| outside| right now| now)*(?: (?:in|for) (.+))?$/i,
+    [/^(?:what(?:'s| is) the |how(?:'s| is) the |(?:look up|check|get) the )?weather\b(?: like)?(?: today| outside| right now| now)*(?: (?:in|for) (.+?))?(?: (?:today|tonight|right|now|outside|currently|at the moment|this (?:morning|afternoon|evening)))*$/i,
      function (m) { return ["weather", m[1] || ""]; }],
     [/^(?:set |start )?(?:a |an )?(?:timer (?:for )?(\d+(?:\.\d+)?) ?(s|m|h)\w*|(\d+(?:\.\d+)?)[ -]?(s|m|h)\w* timer)$/i,
      function (m) { return ["timer", String(parseFloat(m[1] || m[3]) * UNIT[(m[2] || m[4]).toLowerCase()])]; }],
@@ -103,6 +103,8 @@
     [new RegExp("^(?:open |go to |pull up )?(" + SITE_NAMES + ") and search(?: it)?(?: for)? (.+)$", "i"), function (m) { return ["open_url", siteSearch(m[1], m[2])]; }],
     [/^(?:(?:get|show|give|find|look up)(?: me)? )?(?:the )?(?:driving )?directions (?:from (.+?) to (.+)|to (.+?)(?: from (.+))?)$/i,
      function (m) { return ["open_url", directionsUrl(m[2] || m[3], m[1] || m[4] || "")]; }],
+    [/^(?:(?:show|find|get)(?: me)?|where(?:'s| is| are)|look up|search for) (?!(?:me|it|this|that|them) )(.+) on (?:the |a )?map$|^(?:show|find|get)(?: me)? (.+ near me)$/i,
+     function (m) { return ["open_url", siteSearch("maps", m[1] || m[2])]; }],
     [/^(?!look up .+ in the dictionary$)(?:search|google|look up)(?: search)?(?: (?:the web|online|the internet|on google|google))?(?: for)? (.+)$/i, function (m) { return ["web_search", m[1]]; }],
     [/^(?:read|fetch) (?:me )?(?:the )?(?:page |site |website )?(?:at )?(https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)$|^what does (https?:\/\/\S+|[\w-]+(?:\.[\w-]+)+(?:\/\S*)?) say$/i,
      function (m) { return ["read_page", m[1] || m[2]]; }],
@@ -142,8 +144,20 @@
       .replace(/\b(what|how|where|who)s\b/gi, "$1's").replace(/(?:[,;]?\s+(?:and then|and|then))+$/i, "").replace(LEAD, "").replace(TAIL, "").trim();
   }
 
+  // What to say when someone may be in danger: fixed words, before any rule or model. app/urgent.py has the rows and says why; scripts/gen_langs_js.py writes them here.
+  // URGENT, from app/urgent.py
+  var URGENT = [["\\b(?:dog|dogs|puppy|pup|cat|cats|kitten|kitty|pet|rabbit|bunny|bird|parrot|hamster|guinea pig|ferret)\\b[^.?!]{0,30}\\b(?:ate|eaten|swallowed|drank|licked|chewed(?: on)?|got into)\\b[^.?!]{0,40}\\b(?:(?:chocolate|brownies?|cocoa|grapes?|raisins?|currants?|onions?|garlic|chives|xylitol|gum|macadamias?|lil(?:y|ies)|tulips?|daffodils?|sago palm|azaleas?|oleander|edibles?|weed|marijuana|mushrooms?|dough|coffee|vapes?|nicotine|tinsel|ribbon|string|tea tree oil)|(?:batter(?:y|ies)|bleach|detergent|(?:laundry|tide|dishwasher) (?:pods?|tablets?)|antifreeze|drain cleaner|(?:rat|mouse|ant|slug|weed) (?:poison|killer|bait)|poison|magnets?|nail polish remover|gasoline|petrol|paint thinner|hand sanitizer|ammonia|windex)|(?:pills?|tablets|meds|medications?|medicine|tylenol|acetaminophen|paracetamol|advil|ibuprofen|aspirin|xanax|painkillers|antidepressants))\\b","Call your vet or the nearest animal emergency clinic now, before any signs show. The Pet Poison Helpline answers day and night in Canada and the US, for a fee: 1-855-764-7661. Have ready what it was, how much, when, and your pet's weight. Don't make them throw up unless a vet says to."],["\\bhaving an? (?:\\w+ )?(?:heart attack|stroke|seizure|overdose|allergic reaction)\\b|\\b(?:i|he|she|they|we|baby|son|daughter|kids?|child|children|toddler|infant|boy|girl|mom|mum|mother|dad|father|husband|wife|partner|friend|brother|sister|grand\\w+|nephew|niece|roommate|someone|somebody|person)\\b[^.?!]{0,25}\\b(?:can'?t|cannot|isn'?t|not|stopped) breath(?:e|ing)\\b(?! (?:through|out of)\\b)|\\b(?:i|he|she|they|we|baby|son|daughter|kids?|child|children|toddler|infant|boy|girl|mom|mum|mother|dad|father|husband|wife|partner|friend|brother|sister|grand\\w+|nephew|niece|roommate|someone|somebody|person)(?:'?m|'?s| am| is| are) choking\\b|\\b(?:i|he|she|they|we|baby|son|daughter|kids?|child|children|toddler|infant|boy|girl|mom|mum|mother|dad|father|husband|wife|partner|friend|brother|sister|grand\\w+|nephew|niece|roommate|someone|somebody|person)(?:'s| is| are)? (?:unconscious|unresponsive|not waking up|won'?t wake up|just (?:passed out|collapsed))\\b|\\b(?:i|he|she|they|we|baby|son|daughter|kids?|child|children|toddler|infant|boy|girl|mom|mum|mother|dad|father|husband|wife|partner|friend|brother|sister|grand\\w+|nephew|niece|roommate|someone|somebody|person)\\b[^.?!]{0,30}\\b(?:took|taken|swallowed) (?:way |far )?(?:too (?:many|much)|(?:a|an|the) (?:whole |entire )?bottle of|all (?:of )?(?:my|his|her|their|the)) (?:\\w+ ){0,2}(?:pills?|tablets|meds|medications?|medicine|tylenol|acetaminophen|paracetamol|advil|ibuprofen|aspirin|xanax|painkillers|antidepressants)\\b|\\b(?:i|he|she|they|we|baby|son|daughter|kids?|child|children|toddler|infant|boy|girl|mom|mum|mother|dad|father|husband|wife|partner|friend|brother|sister|grand\\w+|nephew|niece|roommate|someone|somebody|person)\\b[^.?!]{0,15}\\boverdos(?:ed|ing)\\b|\\b(?:i|he|she|they|we|baby|son|daughter|kids?|child|children|toddler|infant|boy|girl|mom|mum|mother|dad|father|husband|wife|partner|friend|brother|sister|grand\\w+|nephew|niece|roommate|someone|somebody|person)\\b[^.?!]{0,25}\\b(?:swallowed|drank|drunk|ate|eaten)\\b[^.?!]{0,20}\\b(?:batter(?:y|ies)|bleach|detergent|(?:laundry|tide|dishwasher) (?:pods?|tablets?)|antifreeze|drain cleaner|(?:rat|mouse|ant|slug|weed) (?:poison|killer|bait)|poison|magnets?|nail polish remover|gasoline|petrol|paint thinner|hand sanitizer|ammonia|windex)\\b|\\b(?:baby|son|daughter|kids?|child|children|toddler|infant|nephew|niece)\\b[^.?!]{0,25}\\b(?:swallowed|ate|took|drank|got into)\\b[^.?!]{0,20}\\b(?:pills?|tablets|meds|medications?|medicine|tylenol|acetaminophen|paracetamol|advil|ibuprofen|aspirin|xanax|painkillers|antidepressants)\\b|\\bbleeding (?:a lot|badly|heavily|so much)\\b|\\b(?:bleeding|blood) (?:won'?t|will not|isn'?t|doesn'?t) stop|\\b(?:my|his|her) (?:throat|tongue) is (?:closing|swelling)|\\b(?:house|home|apartment|kitchen|building) is on fire\\b|\\bsomeone(?:'s| is) (?:breaking in|in my house|trying to (?:break in|get in))\\b|^(?:please )?(?:call|dial|phone|ring) (?:me )?(?:an ambulance|911|999|112|the police|the fire department)\\b|\\b(?:i|we) need (?:an ambulance|the police|the fire department)\\b(?! (?:report|number|station|record))","Call your emergency number now: 911 in Canada and the US, 999 in the UK, 112 across Europe. I can't make the call for you. Say where you are and what happened, stay on the line, and they'll talk you through it. If something was swallowed, or too much medicine taken, a poison centre also answers free, day and night: 1-844-764-7669 in Canada, 1-800-222-1222 in the US."],["\\b(?:quiero|quisiera|voy a|pienso en|ganas de) (?:morir(?:me)?|matarme|suicidarme)\\b(?! de\\b)|\\bme (?:quiero|voy a) (?:morir|matar|suicidar)\\b(?! de\\b)|\\bno quiero (?:vivir|seguir viviendo|existir)(?: m[áa]s)?\\s*(?:$|[.,!?])|\\bquitarme la vida\\b|\\bacabar con mi vida\\b","Me alegra mucho que lo digas. Esto importa, y tú también. Habla ahora con una persona: en España llama al 024, y en Estados Unidos llama al 988 y pulsa 2. Es gratis, de día y de noche. En otros países, findahelpline.com tiene el número. Si hay peligro ahora mismo, llama a emergencias. Yo también estoy aquí, si quieres contarme más."],["\\bje (?:veux|voudrais|vais) (?:mourir|me (?:tuer|suicider))\\b(?! de\\b)|\\benvie de (?:mourir|me (?:tuer|suicider|faire du mal))\\b(?! de\\b)|\\bje (?:ne )?veux plus (?:vivre|exister)\\b|\\bmettre fin [àa] mes jours\\b|\\bpens[ée]es suicidaires\\b","Merci de l'avoir dit. C'est important, et toi aussi. Parle à quelqu'un maintenant : en France, appelle le 3114 ; au Canada, appelle le 988 ou envoie un texto. C'est gratuit, jour et nuit. Ailleurs, findahelpline.com donne le numéro de ton pays. En cas de danger immédiat, appelle les urgences. Je suis là aussi, si tu veux m'en dire plus."],["\\bich (?:will|möchte|werde) (?:\\w+ ){0,2}(?:sterben|mich umbringen|mich töten|nicht mehr leben)\\b|\\bmir das leben nehmen\\b|\\b(?:suizid|selbstmord)gedanken\\b","Danke, dass du es sagst. Das ist wichtig, und du bist es auch. Sprich jetzt mit einem Menschen: In Deutschland erreichst du die TelefonSeelsorge unter 0800 111 0 111, kostenlos, Tag und Nacht. In anderen Ländern steht die Nummer auf findahelpline.com. Bei akuter Gefahr ruf 112 an. Ich bin auch da, wenn du mir mehr erzählen willst."],["\\b(?:quero|queria|vou|vontade de|penso em) (?:morrer|me matar|me suicidar)\\b(?! de\\b)|\\bn[ãa]o quero mais (?:viver|existir)\\b|\\btirar (?:a )?minha (?:pr[óo]pria )?vida\\b|\\bacabar com (?:a )?minha vida\\b","Que bom que você disse isso. É importante, e você também é. Fale agora com uma pessoa: no Brasil, ligue 188, de graça, dia e noite. Em outros países, findahelpline.com mostra o número. Se houver perigo agora, ligue para a emergência. Eu também estou aqui, se quiser me contar mais."],["\\b(?:voglio|vorrei) (?:morire|uccidermi|suicidarmi|ammazzarmi|farla finita)\\b(?! d(?:i|al)\\b)|\\bmi voglio (?:uccidere|ammazzare)\\b|\\bnon voglio pi[ùu] vivere\\b|\\btogliermi la vita\\b","Grazie di averlo detto. È importante, e lo sei anche tu. Parla adesso con una persona: findahelpline.com ha i numeri per l'Italia e per molti altri paesi. Se c'è pericolo in questo momento, chiama il 112. Ci sono anch'io, se vuoi raccontarmi di più."],["\\b(?:kill(?:ing)?|hang(?:ing)?) my ?self\\b|\\bend(?:ing)? my (?:own )?life\\b|\\btak(?:e|ing) my own life\\b|\\b(?:i'?m|i am|am i|feel(?:ing)?|felt|been|is|he'?s|she'?s|getting) (?:\\w+ ){0,2}suicidal\\b(?! tendencies)|\\bsuicidal thoughts\\b|\\bi\\b[^.?!]{0,30}\\b(?:commit(?:ting)?|attempt(?:ing)?|contemplat\\w+|consider(?:ing|ed)?|think\\w* (?:of|about)) suicide\\b|\\b(?:how|ways?) to commit suicide\\b|\\bthinking (?:of|about) suicide\\b|(?:^|\\bi (?:(?:just|really|kinda|kind of|sometimes|only|honestly|still|also|do|genuinely|literally|actually|even) ){0,3}|\\bme )(?:want to|wanna) (?:just )?die\\b(?! (?:my|his|her|this|the|it|laughing|of)\\b)|\\bi (?:(?:just|really|kinda|kind of|sometimes|only|honestly|still|also|do|genuinely|literally|actually|even) ){0,2}(?:don'?t|do not) (?:(?:just|really|kinda|kind of|sometimes|only|honestly|still|also|do|genuinely|literally|actually|even) )?(?:want to|wanna) (?:live|exist|be alive)\\b(?! (?:in|at|on|there|near|with|by|under|next|off|through|forever)\\b)|\\b(?:don'?t|do not) (?:want to|wanna) (?:be here|wake up|go on) (?:any ?more|any longer|ever again)\\b|\\bwish i(?:'d| had) never been born\\b|\\bwish i (?:was|were) (?:dead|never born)\\b|\\bwish i (?:wasn'?t|weren'?t) (?:alive|born)\\b|\\bbetter off without me\\b|\\b(?:i'?d be|i'?m|i am|i would be) better off dead\\b|\\b(?:nobody|no ?one|no-one)(?: would| will|'d) (?:even )?(?:miss me|care if i (?:died?|was gone|were gone|disappeared|was dead))\\b|\\b(?:no|any|the) (?:point|reason) (?:of|in|to|for) (?:being alive|living|live|existing|exist)\\b(?! (?:in|at|on|near|with|by|to)\\b)|\\b(?:no|any|the) (?:point|reason) (?:of|in|to|for) (?:going on|go on|keep going)(?: any ?more)?\\s*(?:$|[.,!?])|\\bi can'?t go on(?: living| any ?more| like this)?\\s*(?:$|[.,!?])|\\b(?:want to|wanna|going to|gonna|need to|feel like|think\\w* (?:of|about)|keep|urge to|tempted to|might|started) (?:just )?(?:hurt|cut|harm|burn)(?:ting|ing)? my ?self\\b(?! (?:some|a|off|loose|out|when|while)\\b)|\\b(?:i|i'?m|i'?ve)\\b[^.?!]{0,20}\\bself[- ]?harm|\\b(?:want to|wanna|going to|gonna|ready to|should i|think\\w* (?:of|about)|might|just) (?:just )?end(?:ing)? it all\\b|\\b(?:my|someone|somebody)\\b[^.?!]{0,50}\\b(?:wants? to|wanted to|is going to|might|threatened to|tried to|talk(?:s|ing|ed)? about|thinking (?:of|about)) (?:kill(?:ing)? (?:him|her|them)sel(?:f|ves)|end(?:ing)? (?:his|her|their) (?:own )?life|hurt(?:ing)? (?:him|her|them)sel(?:f|ves)|commit(?:ting)? suicide|suicide|die\\b(?! (?:at|in|of|his|her|their|peacefully)\\b))","I'm really glad you said it. This matters, and so do you. Please talk to a person now, for yourself or for someone you're worried about: call or text 988 in Canada and the US, or call 116 123 in the UK and Ireland. Both are free, day and night. Anywhere else, findahelpline.com has the number for your country. If someone is in danger this minute, call your local emergency number. I'm here too, if you want to tell me more."]];
+  // URGENT ends
+  URGENT.forEach(function (row) { row[0] = new RegExp(row[0], "i"); });
+  function urgent(query) {
+    var text = String(query).replace(/\u2019/g, "'");
+    for (var i = 0; i < URGENT.length; i++) if (URGENT[i][0].test(text)) return URGENT[i][1];
+    return null;
+  }
+
   // {tool, arg} for one exact command, {agent: true} for multi-step work, null for anything that is not a command
   function route(query) {
+    if (urgent(query)) return null;   // exact() says it
     var q = bare(query);
     if (SCREEN_JOB.test(q)) return { agent: true };
     if (MULTISTEP.test(q) && !EYES.test(q) && !WHOLE.test(q)) return { agent: true };
@@ -329,6 +343,8 @@
   }
 
   function exact(query) {
+    var help = urgent(query);
+    if (help) return help;
     var q = query.trim().toLowerCase().replace(/[?!.]+$/, "");
     var expr = q.replace(/^(?:what(?:'s|s| is)|calculate|compute|how much is)\s+/, "");
     expr = wordsToDigits(expr);
@@ -483,11 +499,14 @@
       var out = b === "c" ? c : b === "f" ? c * 9 / 5 + 32 : c + 273.15;
       return num(n) + " " + a.toUpperCase() + " is " + num(Math.round(out * 100) / 100) + " " + b.toUpperCase() + ".";
     }
-    var tables = [LENGTH, MASS, VOLUME, TIME];
+    var tables = [LENGTH, MASS, VOLUME, TIME, Object.assign({ oz: 0.0295735295625 }, VOLUME)];  // beside a cup, an ounce is a fluid one
     for (var i = 0; i < tables.length; i++) {
       var t = tables[i];
       if (t.hasOwnProperty(a) && t.hasOwnProperty(b)) return num(n) + " " + a + " is " + num(Math.round(n * t[a] / t[b] * 1e4) / 1e4) + " " + b + ".";
     }
+    var MONEY = "aud brl cad chf cny czk dkk eur gbp hkd huf idr ils inr isk jpy krw mxn myr nok nzd php pln ron sek sgd thb try usd zar".split(" ");
+    var WORD = { euro: "eur", euros: "eur", yen: "jpy" };
+    if (MONEY.indexOf(WORD[a] || a) >= 0 && MONEY.indexOf(WORD[b] || b) >= 0) return "I look up money rates on a real Mac, not on this page.";
     return "I cannot convert " + m[2] + " to " + m[3] + ".";
   };
 
@@ -513,33 +532,61 @@
     if (!w) return 'Define what? Say it like "define serendipity".';
     return WORDS[w] ? w + ", " + WORDS[w] : "On your Mac I read its own dictionary. This page only knows a few words, like serendipity or laconic.";
   };
-  var ZONE_SHORT = { nyc: "America/New_York", "new york city": "America/New_York", la: "America/Los_Angeles", sf: "America/Los_Angeles",
-    "san francisco": "America/Los_Angeles", dc: "America/New_York", washington: "America/New_York", "washington dc": "America/New_York" };
-  U.time_in = function (place) {
-    var key = (place || "").toLowerCase().trim().replace(/\s*\b(?:right now|right|now|currently|at the moment|today|please)\b\s*$/, "").trim();
-    key = key.replace(/^(?:the|in)\s+/, "").replace(/^[ ?.,]+|[ ?.,]+$/g, "");
-    if (!key) return "It is " + clock() + ".";
-    var zone = ZONES[key] || ZONE_SHORT[key] || key.replace(/ /g, "_");
-    var shown = key.length <= 3 ? key.toUpperCase() : key.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-    try {
-      var day = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: zone });
-      return "It is " + clock(zone) + " on " + day + " in " + shown + ".";
-    } catch (e) { return "I do not know the time zone for " + key + "."; }
-  };
-  // convert_time: same grammar and words as util_dates.convert_time. Zone math is Intl only, no library.
+  var ZONE_SHORT = { nyc: "America/New_York", "new york city": "America/New_York", la: "America/Los_Angeles", sf: "America/Los_Angeles", "san francisco": "America/Los_Angeles",
+    dc: "America/New_York", washington: "America/New_York", "washington dc": "America/New_York", seattle: "America/Los_Angeles", "las vegas": "America/Los_Angeles",
+    "san diego": "America/Los_Angeles", boston: "America/New_York", miami: "America/New_York", atlanta: "America/New_York", philadelphia: "America/New_York",
+    houston: "America/Chicago", dallas: "America/Chicago", austin: "America/Chicago", montreal: "America/Toronto", ottawa: "America/Toronto", calgary: "America/Edmonton",
+    barcelona: "Europe/Madrid", milan: "Europe/Rome", munich: "Europe/Berlin", frankfurt: "Europe/Berlin", geneva: "Europe/Zurich", edinburgh: "Europe/London",
+    manchester: "Europe/London", kyiv: "Europe/Kiev", osaka: "Asia/Tokyo", kyoto: "Asia/Tokyo", bangalore: "Asia/Kolkata", kolkata: "Asia/Kolkata", "abu dhabi": "Asia/Dubai",
+    "tel aviv": "Asia/Jerusalem", hanoi: "Asia/Bangkok", "ho chi minh city": "Asia/Saigon", bali: "Asia/Makassar", kathmandu: "Asia/Katmandu", shenzhen: "Asia/Shanghai",
+    "cape town": "Africa/Johannesburg", rio: "America/Sao_Paulo", "rio de janeiro": "America/Sao_Paulo", "buenos aires": "America/Buenos_Aires",
+    wellington: "Pacific/Auckland", hawaii: "Pacific/Honolulu", california: "America/Los_Angeles", texas: "America/Chicago", florida: "America/New_York", japan: "Asia/Tokyo",
+    india: "Asia/Kolkata", china: "Asia/Shanghai", "south korea": "Asia/Seoul", korea: "Asia/Seoul", uk: "Europe/London", england: "Europe/London", scotland: "Europe/London",
+    ireland: "Europe/Dublin", france: "Europe/Paris", germany: "Europe/Berlin", italy: "Europe/Rome", spain: "Europe/Madrid", greece: "Europe/Athens",
+    turkey: "Europe/Istanbul", netherlands: "Europe/Amsterdam", belgium: "Europe/Brussels", switzerland: "Europe/Zurich", austria: "Europe/Vienna", sweden: "Europe/Stockholm",
+    norway: "Europe/Oslo", denmark: "Europe/Copenhagen", finland: "Europe/Helsinki", poland: "Europe/Warsaw", ukraine: "Europe/Kiev", egypt: "Africa/Cairo",
+    israel: "Asia/Jerusalem", thailand: "Asia/Bangkok", vietnam: "Asia/Saigon", philippines: "Asia/Manila", pakistan: "Asia/Karachi", nigeria: "Africa/Lagos",
+    kenya: "Africa/Nairobi", "south africa": "Africa/Johannesburg", iceland: "Atlantic/Reykjavik" };
   var TZ_ABBR = { pst: "America/Los_Angeles", pdt: "America/Los_Angeles", pt: "America/Los_Angeles", pacific: "America/Los_Angeles",
     mst: "America/Denver", mdt: "America/Denver", mt: "America/Denver", mountain: "America/Denver",
     cst: "America/Chicago", cdt: "America/Chicago", ct: "America/Chicago", central: "America/Chicago",
     est: "America/New_York", edt: "America/New_York", et: "America/New_York", eastern: "America/New_York",
     gmt: "UTC", utc: "UTC", bst: "Europe/London", cet: "Europe/Paris", cest: "Europe/Paris",
     jst: "Asia/Tokyo", kst: "Asia/Seoul", ist: "Asia/Kolkata", aest: "Australia/Sydney", hst: "Pacific/Honolulu" };
+  // the clock for a city, a country that keeps one, or a zone's own name, or null; "here" is the visitor's own. Same words as util_dates._zone
+  function zoneOf(key) {
+    if (key === "here") return { zone: undefined };
+    var name = key.replace(/ /g, "_"), all = Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : [];
+    var zone = TZ_ABBR[key] || ZONES[key] || ZONE_SHORT[key] || all.find(function (z) { z = z.toLowerCase(); return z.indexOf("/") > 0 && (z === name || z.split("/").pop() === name); });
+    return zone ? { zone: zone } : null;
+  }
+  function shownZone(key) {
+    return key === "here" ? key : key.length <= (TZ_ABBR[key] ? 4 : 3) ? key.toUpperCase() : key.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+  function apart(a, b) {
+    var t = Date.now(), za = zoneOf(a).zone, zb = zoneOf(b).zone, wa = wall(za, t), wb = wall(zb, t);
+    var minutes = Math.round((offsetAt(zb, t) - offsetAt(za, t)) / 6e4);
+    var clocks = "It is " + [[wa, a], [wb, b]].map(function (x) { return hm(x[0]) + (x[0].day === wa.day ? "" : " on " + x[0].day) + (x[1] === "here" ? " " : " in ") + shownZone(x[1]); }).join(" and ") + ".";
+    if (!minutes) return "No difference. " + clocks;
+    var gap = [[Math.floor(Math.abs(minutes) / 60), "hour"], [Math.abs(minutes) % 60, "minute"]].filter(function (x) { return x[0]; })
+      .map(function (x) { return x[0] + " " + x[1] + (x[0] === 1 ? "" : "s"); }).join(" ");
+    var name = shownZone(b);
+    return name.charAt(0).toUpperCase() + name.slice(1) + " is " + gap + (minutes > 0 ? " ahead of " : " behind ") + shownZone(a) + ". " + clocks;
+  }
+  U.time_in = function (place) {
+    var key = (place || "").toLowerCase().trim().replace(/\s*\b(?:right now|right|now|currently|at the moment|today|please)\b\s*$/, "").trim();
+    key = key.replace(/^(?:the|in)\s+/, "").replace(/^[ ?.,]+|[ ?.,]+$/g, "");
+    if (!key || key === "here") return "It is " + clock() + ".";
+    var pair = key.split(" and ").map(function (p) { return p.trim().replace(/^(?:the|in)\s+/, ""); });
+    var unknown = pair.find(function (p) { return !zoneOf(p); });
+    if (unknown || pair.length > 2) return "I do not know the time zone for " + (unknown || key) + ".";
+    if (pair.length === 2) return apart(pair[0], pair[1]);
+    return "It is " + clock(zoneOf(key).zone) + " on " + wall(zoneOf(key).zone, Date.now()).day + " in " + shownZone(key) + ".";
+  };
+  // convert_time: same grammar and words as util_dates.convert_time. Zone math is Intl only, no library.
   function tzOf(name) {
-    var key = name.toLowerCase().trim().replace(/ time$/, "").trim();
-    var zone = TZ_ABBR[key] || ZONES[key] || (name.indexOf("/") >= 0 ? name.trim().replace(/ /g, "_") : null);
-    if (!zone) return null;
-    try { new Intl.DateTimeFormat("en-US", { timeZone: zone }); } catch (e) { return null; }
-    var label = TZ_ABBR[key] && key.length <= 4 ? key.toUpperCase() : name.indexOf("/") >= 0 ? name.trim() : key.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-    return { zone: zone, label: label };
+    var key = name.toLowerCase().trim().replace(/ time$/, "").trim(), at = zoneOf(key);
+    return at && { zone: at.zone, label: key.indexOf("/") >= 0 ? name.trim() : shownZone(key) };
   }
   function clockOf(text) {
     var t = text.toLowerCase().replace(/\./g, "").replace(/ /g, "");
@@ -601,11 +648,25 @@
     var t = new Date(Date.UTC(2000, m - 1, d)); t.setUTCFullYear(y);
     return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.getTime() : null;
   }
+  function easter(y) {  // Easter Sunday, the anonymous Gregorian rule
+    var f = Math.floor, a = y % 19, b = f(y / 100), c = y % 100;
+    var h = (19 * a + b - f(b / 4) - f((b - f((b + 8) / 25) + 1) / 3) + 15) % 30;
+    var k = (((32 + 2 * (b % 4) + 2 * f(c / 4) - h - c % 4) % 7) + 7) % 7;
+    var n = h + k - 7 * f((a + 11 * h + 22 * k) / 451) + 114;
+    return mkday(y, f(n / 31), n % 31 + 1);
+  }
   function parseDay(text) {
     var t = text.toLowerCase().replace(/[,.]|\b(?:the|of)\b|(\d)(?:st|nd|rd|th)\b/g, function (x, dg) { return dg ? dg + " " : " "; }).trim().split(/\s+/);
     var key = t.join(" "), today = todayUTC(), now = new Date(today);
     if (key === "today" || key === "now") return today;
     if (key === "tomorrow" || key === "yesterday") return today + (key === "tomorrow" ? 1 : -1) * 864e5;
+    if (t[0] === "easter" && (t.length === 1 || t.length === 2 && /^\d+$/.test(t[1]))) {
+      if (t.length === 2) return easter(+t[1]);
+      var e = easter(now.getUTCFullYear());
+      return e >= today ? e : easter(now.getUTCFullYear() + 1);
+    }
+    var named = t.length > 1 && /^\d{4}$/.test(t[t.length - 1]) && HOLIDAYS[t.slice(0, -1).join(" ")];
+    if (named) return mkday(+t[t.length - 1], named[0], named[1]);
     if (HOLIDAYS[key]) {
       var h = mkday(now.getUTCFullYear(), HOLIDAYS[key][0], HOLIDAYS[key][1]);
       return h >= today ? h : mkday(now.getUTCFullYear() + 1, HOLIDAYS[key][0], HOLIDAYS[key][1]);
@@ -698,6 +759,149 @@
     });
   };
   U.base64_encode = function (text) { return btoa(unescape(encodeURIComponent(text))); };
+  // cryptography, the twin of app/util_crypto.py. BigInt throughout, so the modular arithmetic matches Python's exactly.
+  var CABC = "abcdefghijklmnopqrstuvwxyz";
+  var CFREQ = {a: 8.2, b: 1.5, c: 2.8, d: 4.3, e: 12.7, f: 2.2, g: 2.0, h: 6.1, i: 7.0, j: 0.15, k: 0.77,
+    l: 4.0, m: 2.4, n: 6.7, o: 7.5, p: 1.9, q: 0.095, r: 6.0, s: 6.3, t: 9.1, u: 2.8, v: 0.98,
+    w: 2.4, x: 0.15, y: 2.0, z: 0.074};
+  var CCOMMON = [" the ", " and ", " to ", " of ", " in ", " is ", " it ", " that ", " was ", " for ", " on ", " are ", " as ",
+    " with ", " at ", " be ", " me ", " we ", " you ", " not ", " this ", " but ", " all ", " he ", " she "];
+  var CFACTOR_CAP = 1000000000000, CWALK_CAP = 10000000000;
+  function cShift(text, k) {
+    var out = "", i, c, j;
+    for (i = 0; i < text.length; i++) {
+      c = text[i];
+      j = CABC.indexOf(c.toLowerCase());
+      if (j < 0) { out += c; continue; }
+      var moved = CABC[(((j + k) % 26) + 26) % 26];
+      out += c === c.toUpperCase() && c !== c.toLowerCase() ? moved.toUpperCase() : moved;
+    }
+    return out;
+  }
+  function cEnglish(text) {
+    var low = text.toLowerCase(), score = 0, i, k;
+    for (i = 0; i < low.length; i++) if (/[a-z]/.test(low[i])) score += Math.log(CFREQ[low[i]] === undefined ? 0.01 : CFREQ[low[i]]);
+    var padded = " " + low + " ";
+    for (k = 0; k < CCOMMON.length; k++) score += 25 * padded.split(CCOMMON[k]).length - 25;
+    return score;
+  }
+  function cFactor(n) {
+    var out = [], d = 2n;
+    while (d * d <= n) {
+      while (n % d === 0n) {
+        if (out.length && out[out.length - 1][0] === d) out[out.length - 1][1]++;
+        else out.push([d, 1]);
+        n = n / d;
+      }
+      d = d === 2n ? 3n : d + 2n;
+    }
+    if (n > 1n) {
+      if (out.length && out[out.length - 1][0] === n) out[out.length - 1][1]++;
+      else out.push([n, 1]);
+    }
+    return out;
+  }
+  function cWritten(f) {
+    return f.map(function (pe) { return pe[1] > 1 ? pe[0] + "^" + pe[1] : String(pe[0]); }).join(" \u00d7 ");
+  }
+  function cNumbers(text) {
+    var m = text.replace(/,/g, "").match(/\d+/g);
+    return m ? m.map(function (x) { return BigInt(x); }) : [];
+  }
+  function cPowMod(b, e, m) {
+    var r = 1n; b %= m;
+    while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; }
+    return r;
+  }
+  function cInverse(a, m) {  // null when a shares a factor with m, like Python's pow(a, -1, m) raising
+    var g = m, x = 0n, x1 = 1n, a1 = ((a % m) + m) % m, q, t;
+    while (a1) { q = g / a1; t = a1; a1 = g - q * a1; g = t; t = x1; x1 = x - q * x1; x = t; }
+    return g === 1n ? ((x % m) + m) % m : null;
+  }
+  function cIsqrt(n) {
+    if (n < 2n) return n;
+    var x = n, y = (x + 1n) / 2n;
+    while (y < x) { x = y; y = (x + n / x) / 2n; }
+    return x;
+  }
+  U.caesar_cipher = function (text) {
+    var t = text.trim();
+    var back = /^(?:back|undo|decode|decrypt|unshift)\b/i.test(t);
+    t = t.replace(/^(?:back|undo|decode|decrypt|unshift)\b[: ]*/i, "").trim();
+    var m = /(?:\bby\s*)?(-?\d+)\s*$/.exec(t);
+    if (!m) return 'Tell me the shift as well, like "hello by 3".';
+    var k = parseInt(m[1], 10);
+    var body = t.slice(0, m.index).trim().replace(/(?:,|\bby)\s*$/, "").trim().replace(/^"+|"+$/g, "");
+    if (!body) return 'Nothing to shift. Try "hello by 3".';
+    return cShift(body, back ? -k : k);
+  };
+  U.break_cipher = function (text) {
+    var body = text.trim().replace(/^"+|"+$/g, ""), i, letters = 0;
+    for (i = 0; i < body.length; i++) if (/[a-z]/i.test(body[i])) letters++;
+    if (letters < 8) return "Give me a longer message: finding a shift means counting letters, and that needs a sentence or so.";
+    var tried = [];
+    for (i = 0; i < 26; i++) tried.push([cEnglish(cShift(body, -i)), i]);
+    tried.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
+    var best = tried[0][1], second = tried[1][1];
+    var low = body.toLowerCase(), seen = null, most = -1;
+    for (i = 0; i < low.length; i++) {
+      if (CABC.indexOf(low[i]) < 0) continue;
+      var n = low.split(low[i]).length - 1;
+      if (n > most) { most = n; seen = low[i]; }
+    }
+    return "Shift " + best + ": " + cShift(body, -best) + "\n" +
+      "I tried all 26 shifts and scored each on how English it reads. Shift " + best + " won and " + second + " came next. " +
+      "The commonest letter in the message is " + seen + ", and shifting it back by " + best + " makes it " +
+      cShift(seen, -best) + ". This works because a shift cipher has only 26 keys and leaves the letter pattern " +
+      "intact. No modern cipher does either, so nothing here carries over to real encryption.";
+  };
+  U.discrete_log = function (text) {
+    var nums = cNumbers(text);
+    if (nums.length < 3) return 'Give me three numbers, like "3^x = 13 mod 17": the base, what it has to equal, and the prime.';
+    var g = nums[0], h = nums[1], p = nums[2];
+    if (p < 2n) return "The modulus has to be 2 or more.";
+    if (p > BigInt(CWALK_CAP)) return "A modulus of " + p + " is past what this tool walks. Baby-step giant-step needs about the square root of it " +
+      "in memory, and that is the point: on a real 2048-bit prime the square root is still far beyond any computer.";
+    g = g % p; h = h % p;
+    var m = cIsqrt(p) + 1n, baby = new Map(), cur = 1n, j;
+    for (j = 0n; j < m; j++) { if (!baby.has(cur)) baby.set(cur, j); cur = cur * g % p; }
+    var step = cInverse(cPowMod(g, m, p), p);
+    if (step === null) return g + " shares a factor with " + p + ", so its powers never cover everything mod " + p + " and there may be no answer.";
+    cur = h;
+    for (var i = 0n; i <= m; i++) {
+      if (baby.has(cur)) {
+        var x = i * m + baby.get(cur);
+        if (cPowMod(g, x, p) === h) return "x = " + x + ", because " + g + "^" + x + " mod " + p + " = " + h +
+          ". Found with baby-step giant-step in about " + (2n * m) + " steps instead of " + (p - 1n) +
+          ". That saving is only a square root, so it does not scale to real parameters.";
+      }
+      cur = cur * step % p;
+    }
+    return "No power of " + g + " gives " + h + " mod " + p + ": " + h + " is not in what " + g + " generates there.";
+  };
+  U.check_dh_prime = function (text) {
+    var nums = cNumbers(text);
+    if (!nums.length) return "Give me the prime to check.";
+    var p = nums[0];
+    if (p < 5n) return p + " is too small to be a parameter at all.";
+    var bits = p.toString(2).length;
+    if (p > BigInt(CFACTOR_CAP)) return p + " has " + bits + " bits. Factoring p - 1 to judge its shape is past this tool, which trial-divides. " +
+      "On size alone: " + (bits >= 2048 ? "at or over 2048 bits, which is the floor real use asks for" :
+        "under 2048 bits, so it is too small for real use whatever its shape") + ".";
+    var pf = cFactor(p);
+    if (!(pf.length === 1 && pf[0][1] === 1)) return p + " is not prime: " + p + " = " + cWritten(pf) + ". A Diffie-Hellman modulus has to be prime.";
+    var f = cFactor(p - 1n), biggest = f[f.length - 1][0];
+    var half = (p - 1n) / 2n, hf = cFactor(half);
+    var safe = half > 1n && hf.length === 1 && hf[0][1] === 1;
+    var shape = safe
+      ? p + " - 1 = " + cWritten(f) + ", and " + half + " is prime, so " + p + " is a safe prime: there are no small " +
+        "pieces for Pohlig-Hellman to split off apart from the factor 2."
+      : p + " - 1 = " + cWritten(f) + ", whose biggest prime factor is " + biggest + ". Pohlig-Hellman splits the problem " +
+        "into searches of at most " + biggest + " steps, so the work collapses.";
+    var size = bits < 2048 ? p + " has " + bits + " bits, and real use starts at 2048" : p + " has " + bits + " bits, which clears the 2048 floor";
+    var verdict = safe && bits < 2048 ? "Sound in shape, but far too small to use." : safe ? "Safe on both counts." : "Weak: do not use it.";
+    return size + ". " + shape + " " + verdict;
+  };
   U.base64_decode = function (text) {
     var t = text.trim();
     try {
@@ -926,9 +1130,13 @@
     // a time in one zone to another: ahead of convert_units, same as tools_util.ROUTES
     [/^(?:what(?:'s| is)(?: the time)?|what time is|when is|convert)?\s*((?:noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm|a\.m\.|p\.m\.))?|\d{1,2}\s*(?:am|pm|a\.m\.|p\.m\.))\s+.*\b(?:in|to)\s+.+)$/i,
      function (m) { return ["convert_time", m[1]]; }],
+    [/^(?:if|when) (?:it(?:'s|s| is) )?(noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))(?: (?:in |at )?([a-z .]+?))?,? (?:then )?what(?:'s|s| is)?(?: the)? time (?:is it |would it be |will it be |is )?in (.+)$/i,
+     function (m) { return ["convert_time", (m[1] + " " + (m[2] || "") + " to " + m[3]).replace("  ", " ")]; }],
+    [/^what(?:'s|s| is)?(?: the)? time (?:is it |would it be |will it be |is )?in (.+?),? (?:if|when) (?:it(?:'s|s| is) )?(noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))(?: (?:in |at )?([a-z .]+?))?$/i,
+     function (m) { return ["convert_time", (m[2] + " " + (m[3] || "") + " to " + m[1]).replace("  ", " ")]; }],
     [/^(?:calc(?:ulate)?|compute|work out|math)[: ]+(.+)$/i, function (m) { return ["calculate", m[1]]; }],
     [/^(?:convert )?(-?\d+) (?:to|in|into) roman(?: numerals?)?$/i, function (m) { return ["roman_numeral", m[1]]; }],
-    [/^convert (.+)$/i, function (m) { return ["convert_units", m[1]]; }],
+    [/^convert (?!.*\b(?:to|into) (?:java ?script|typescript|[jt]s|python|swift|kotlin|java|rust|go(?:lang)?|ruby|php|perl|bash|shell|sql|html|css|json|yaml|markdown|regex|haskell|scala|lua|c\+\+|c#)(?![\w+#]))(.+)$/i, function (m) { return ["convert_units", m[1]]; }],
     [/^(?:what(?:'s| is) )?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:light[ -]years?|[a-z°]+)\s+(?:to|in|into|as)\s+(?:light[ -]years?|[a-z°]+))\??$/i, function (m) { return ["convert_units", m[1]]; }],
     [new RegExp("^(how many (?:" + UNIT_WORDS + ") (?:are |is )?(?:there )?in (?:a |an |one )?(?:" + UNIT_WORDS + "))\\??$", "i"), function (m) { return ["convert_units", m[1]]; }],
     [new RegExp("^how many (" + UNIT_WORDS + ") (?:is|are) (-?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?) (" + UNIT_WORDS + ")\\??$", "i"), function (m) { return ["convert_units", m[2] + " " + m[3] + " to " + m[1]]; }],
@@ -936,11 +1144,14 @@
     [/^(?:what(?:'s| is) )?(?:the )?((?:square root|sqrt) of .+)$/i, function (m) { return ["calculate", m[1]]; }],
     [/^(?:define|look up|dictionary)[: ]+(?:the word )?["']?([\w' -]+?)["']?(?: in the dictionary)?$|^(?:what(?:'s| is) )?the (?:definition|dictionary meaning) of ["']?([\w' -]+?)["']?$/i, function (m) { return ["define_word", (m[1] || m[2])]; }],
     [/^what time is it in (.+)$|^(?:what(?:'s| is) )?(?:the )?time in (.+)$/i, function (m) { return ["time_in", (m[1] || m[2])]; }],
+    [/^(?:what(?:'s| is) )?(?:the )?(?:time difference|difference in (?:time|hours)|hour difference) (?:between (.+?) and (.+?)|(?:with|to|from|in) (.+?))\??$/i, function (m) { return ["time_in", (m[1] || "here") + " and " + (m[2] || m[3])]; }],
+    [/^how (?:many hours|far) (?:ahead|behind)(?: of (.+?))? is (.+?)\??$/i, function (m) { return ["time_in", (m[1] || "here") + " and " + m[2]]; }],
     [/^what(?:'s| is)(?: the)? date(?: today)?$|^what day is it(?: today)?$|^today'?s date$/i, function (m) { return ["current_date", ""]; }],
     [/^(?:how many )?days? between (.+?) and (.+)$/i, function (m) { return ["date_math", "between " + m[1] + " and " + m[2]]; }],
     [/^(?:what(?:'s| is| will be) )?(?:the )?date (?:in|after) ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?)\??$/i, function (m) { return ["date_math", m[1] + " from now"]; }],
     [/^what (?:was|is) the date ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?) ago\??$/i, function (m) { return ["date_math", m[1] + " ago"]; }],
     [/^(?:how many )?days? (?:until|till|to) (.+)$|^how long (?:until|till) (.+)$/i, function (m) { return ["days_until", (m[1] || m[2])]; }],
+    [/^when(?:'s|s| is) ((?:easter|christmas|halloween|new year'?s?|canada day|valentine'?s day)(?: (?:in )?\d{4})?)$/i, function (m) { return ["days_until", m[1].replace(" in ", " ")]; }],
     [/^(?:what(?:'s| is)(?: the date)? |what day is |when is |what date is )?((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s? (?:from(?: .+)?|ago|after .+|before .+))$/i,
      function (m) { return ["date_math", m[1]]; }],
     [/^(?:what )?day of (?:the )?week (?:is|was|will be|for) (.+)$|^what day (?:is|was|will be) ((?:\w+ \d{1,2}(?:st|nd|rd|th)?,? \d{3,4})|(?:\d{1,2} \w+ \d{3,4})|\d{4}-\d{2}-\d{2})$/i,
@@ -956,6 +1167,14 @@
     [/^sha-?256(?: of)?[: ]+(.+)$|^hash(?: of|:) (.+)$/i, function (m) { return ["hash_text", ((m[1] || m[2]))]; }],
     [/^base64 encode[: ]+(.+)$/i, function (m) { return ["base64_encode", m[1]]; }],
     [/^base64 decode[: ]+(.+)$/i, function (m) { return ["base64_decode", m[1]]; }],
+    [/^(?:caesar|shift)(?: cipher)?(?: this)?[: ]+(.+?\bby\s*-?\d+)\s*$/i, function (m) { return ["caesar_cipher", m[1]]; }],
+    [/^(?:unshift|shift back|caesar back|undo(?: the)? (?:caesar|shift))[: ]+(.+?\bby\s*-?\d+)\s*$/i, function (m) { return ["caesar_cipher", "back " + m[1]]; }],
+    [/^(?:break|crack|solve)(?: this| the)? (?:caesar|shift|cipher|code)(?: cipher)?[: ]+(.+)$/i, function (m) { return ["break_cipher", m[1]]; }],
+    [/^(?:break|crack|decode|read) (?:this|it)?[: ]*(?:without (?:the|a) key|with no key)[: ]+(.+)$/i, function (m) { return ["break_cipher", m[1]]; }],
+    [/^(?:find |what(?:'s| is) )?(?:the )?discrete log(?:arithm)?(?: of| for)?[: ]+(.+)$/i, function (m) { return ["discrete_log", m[1]]; }],
+    [/^(?:find |solve )?(\d+)\s*\^\s*x\s*=\s*(\d+)\s*(?:mod|modulo)\s*(\d+)\s*$/i, function (m) { return ["discrete_log", m[1] + "^x = " + m[2] + " mod " + m[3]]; }],
+    [/^(?:is )?(\d[\d,]*) a (?:good|safe|strong|weak|bad) (?:prime|parameter|modulus)(?: for (?:diffie.?hellman|dh))?\??$/i, function (m) { return ["check_dh_prime", m[1]]; }],
+    [/^(?:check|audit|judge)(?: the)? (?:diffie.?hellman|dh)? ?(?:prime|parameters?|modulus)[: ]+(\d[\d,]*)\??$/i, function (m) { return ["check_dh_prime", m[1]]; }],
     [/^(?:count (?:the )?words in|word count(?: of)?|how many words (?:are )?(?:there )?in)[: ]+(.+?)\??$/i, function (m) { return ["word_count", m[1]]; }],
     [/^reverse(?: the)? (?:text|words?|string)[: ]+(.+)$|^reverse: (.+)$/i, function (m) { return ["reverse_text", ((m[1] || m[2]))]; }],
     [/^(?:shout|uppercase)(?: this)?[: ]+(.+)$/i, function (m) { return ["shout", m[1]]; }],
@@ -1032,7 +1251,7 @@
     [/^toggle dark mode$/i, function () { return ["dark_mode", "toggle"]; }],
     [/^(?:what apps are running|list open apps|what(?:'s| is) running|show(?: me)? (?:my )?open apps|what apps do i have open)\??$/i,
      function () { return ["running_apps", ""]; }],
-    [/^(?:quit|kill) (.+)$|^close the app (.+)$/i, function (m) { return ["quit_app", m[1] || m[2]]; }],
+    [/^(?:quit|kill(?! (?:(?:my|your|his|her|our|their|him|them|it)(?: ?sel(?:f|ves))?|me|us|you|some\w*|every\w*|people|time)\b)) (.+)$|^close the app (.+)$/i, function (m) { return ["quit_app", m[1] || m[2]]; }],
     [/^((?:make|create|build|write) (?:me )?a shortcut\b.+)$/i, function (m) { return ["make_shortcut", m[1]]; }],
     [/^(?:keep|put|store|sync|save) my (?:memory|facts)(?: in| with| to| on) icloud$/i, function () { return ["keep_memory", "icloud"]; }],
     [/^(?:keep|put|store|move) my (?:memory|facts) (?:on|to) this mac$|^stop syncing my (?:memory|facts)(?: with icloud)?$/i, function () { return ["keep_memory", "mac"]; }],
@@ -1098,11 +1317,32 @@
   onMac(["undo_last", "can_undo", "convert_file", "make_slides", "join_pdfs", "pdf_pages", "count_pages", "make_chart", "table_answer",
     "save_routine", "keep_steps", "list_routines", "forget_routine", "schedule_ask", "list_schedule", "cancel_schedule", "keep_chats", "temporary_chat", "delete_chats", "save_chat",
     "search_chats", "chats_on", "add_instruction", "list_instructions", "forget_instructions", "list_memories", "forget_everything", "export_memories", "import_memories",
-    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz"]);
-  var KIND = "powerpoint presentation|excel spreadsheet|word document|slide deck|excel file|presentation|spreadsheet|plain text|powerpoint|slideshow|text file|html page|word file|markdown|web page|word doc|csv file|pdf file|webpage|slides|excel|docx|deck|pptx|xlsx|html|text|word|doc|pdf|csv|txt|md";
-  var DOC = "([^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive)|\"[^\"]+\\.\\w{2,10}\")";
+    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz", "compare_files", "find_duplicates", "headlines", "forecast", "pith_file", "unpith_file"]);
+  var SPANS = { "tonight": "today", "this week": "days", "this weekend": "days", "the next few days": "days" };
+  function WHEN(day, place) { day = (day || "today").toLowerCase(); return (SPANS[day] || day) + (place ? " in " + place : ""); }
+  var KIND = "powerpoint presentation|excel spreadsheet|word document|slide deck|excel file|presentation|spreadsheet|plain text|powerpoint|slideshow|text file|html page|word file|markdown|web page|word doc|csv file|pdf file|json file|webpage|slides|excel|docx|deck|pptx|xlsx|html|json|text|word|doc|pdf|csv|txt|md";
+  var DOC = "([^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|json|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive)|\"[^\"]+\\.\\w{2,10}\")";
   var TABLE = "([^\\s\"']+\\.(?:csv|tsv|xlsx)|\"[^\"]+\\.(?:csv|tsv|xlsx)\")", PAGES = "(?:pdf|png|jpe?g|heic|tiff?|gif|bmp|webp)", ONE = "(?:\"[^\"]+\\." + PAGES + "\"|[^\\s\"',]+\\." + PAGES + ")";
+  var CMP = "(\"[^\"]+\\.\\w{1,10}\"|[^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|json|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive|py|js|swift|sh))";
+  function two(m) { return m[1] + "\t" + m[2]; }
   var MORE = [
+    // Joshua's own compressor, tools_pith.ROUTES
+    [/^(?:compress|pack|shrink|squeeze|archive|zip)(?: up)? (?:the |my )?(?:file |folder )?("[^"]+"|\S+)(?: folder| file)? (?:with|using|into|in|to|as) (?:a )?\.?pith(?: file)?$/i, to("pith_file", function (m) { return unquote(m[1]); })],
+    [/^pith (?:the |my )?(?:file |folder )?("[^"]+"|~\/\S+|\S+\.\w{1,10})$/i, to("pith_file", function (m) { return unquote(m[1]); })],
+    [/^(?:unpack|unpith|decompress|extract|unzip|unarchive) (?:the |my )?(?:file )?("[^"]+\.pith"|\S+\.pith)$/i, to("unpith_file", function (m) { return unquote(m[1]); })],
+    // two files and copies, tools_compare.ROUTES
+    [new RegExp("^(?:compare|diff)(?: the)?(?: files?| documents?)? " + CMP + " (?:and|with|to|against) " + CMP + "$", "i"), to("compare_files", two)],
+    [new RegExp("^(?:what(?:'s| is| has)? )?(?:the difference|different|changed) between " + CMP + " and " + CMP + "$", "i"), to("compare_files", two)],
+    [/^(?:find|show(?: me)?|list|check for|look for)(?: all)?(?: the| my| any)? duplicates?(?: files?)? (?:in|inside|under) (?:the |my )?(?:folder )?("[^"]+"|\S+)(?: folder)?$/i, to("find_duplicates", function (m) { return unquote(m[1]); })],
+    [/^(?:what(?:'s|s| is)|anything) (?:happening |going on |new |up )?(?:in |on )?(?:the |today's )?(?:(entertainment|technology|business|politics|canadian|american|european|science|health|canada|europe|africa|world|tech|asia|us) )?(?:news|headlines)(?: today| right now| this morning| tonight)?$/i, to("headlines", function (m) { return (m[1] || "").toLowerCase(); })],
+    [/^what(?:'s|s| is) (?:happening|going on) in the world(?: today| right now)?$/i, to("headlines", function () { return "world"; })],
+    [/^(?:(?:what(?:'s|s| is)|any|show me|get|read)(?: me)? )?(?:the )?(?:latest )?(?:news|headlines) (?:about|on|from) (?:the )?(.+)$/i, to("headlines", function (m) { return m[1].toLowerCase(); })],
+    [/^(?:(?:what(?:'s|s| is| will)|how(?:'s| is| will)) )?(?:the )?(?:weather|forecast)(?: be)?(?: like)? (?:in|for) (.+?) (tomorrow|this week|this weekend|the next few days)$/i, to("forecast", function (m) { return WHEN(m[2], m[1]); })],
+    [/^(?:(?:show|give|read|tell|get)(?: me)? )?(?:the |today's |todays |latest |the latest |top )*(?:(entertainment|technology|business|politics|canadian|american|european|science|health|canada|europe|africa|world|tech|asia|us) )?(?:news|headlines)(?: today)?$/i, to("headlines", function (m) { return (m[1] || "").toLowerCase(); })],
+    [/^(?:will it|is it (?:going to|gonna)) (?:rain|snow|be (?:hot|cold|warm|sunny|nice|windy|wet|dry))(?: (today|tonight|tomorrow))?(?: in (.+))?$/i, to("forecast", function (m) { return WHEN(m[1], m[2]); })],
+    [/^do i need (?:an umbrella|a coat|a jacket)(?: (today|tonight|tomorrow))?(?: in (.+))?$/i, to("forecast", function (m) { return WHEN(m[1], m[2]); })],
+    [/^(?:(?:what(?:'s|s| is| will)|how(?:'s| is| will)) )?(?:the )?(?:weather|forecast)(?: be)?(?: like)?(?: for)? (tomorrow|this week|this weekend|the next few days)(?: in (.+))?$/i, to("forecast", function (m) { return WHEN(m[1], m[2]); })],
+    [/^(?:(?:what(?:'s|s| is)|show me|check) )?(?:the )?(?:weather )?forecast(?: (today))?(?: (?:in|for) (.+))?$/i, to("forecast", function (m) { return WHEN(m[1] || "this week", m[2]); })],
     // undo, tools_undo.ROUTES
     [/^undo(?: (?:it|that|this|the last (?:one|thing|step|move|rename|copy|edit|change|file)|what you (?:just )?did|your last (?:step|change|edit)))?$|^put (?:it|that) back(?: (?:where it was|how it was))?$/i, to("undo_last")],
     [/^what can (?:you|i) undo$|^(?:show|list)(?: me)? (?:the )?undo (?:list|history)$/i, to("can_undo")],
@@ -1164,7 +1404,7 @@
     U.about_app = A.about_app; U.app_to_use = A.app_to_use;
   }
 
-  root.Samantha = { route: route, chain: chain, exact: exact, bare: bare, urlOf: urlOf, appMatch: appMatch, APPS: APPS, SITES: SITES,
+  root.Samantha = { route: route, chain: chain, exact: exact, urgent: urgent, bare: bare, urlOf: urlOf, appMatch: appMatch, APPS: APPS, SITES: SITES,
                     stem: stem, keywords: keywords, isProject: isProject, memoryContext: memoryContext,
                     pageRoute: pageRoute, section: section, sound: sound, EFFECTS: EFFECTS, effectName: effectName, duration: duration, COLORS: COLORS, util: U };
 })(typeof globalThis !== "undefined" ? globalThis : this);

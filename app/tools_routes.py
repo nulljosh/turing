@@ -14,6 +14,7 @@ import re
 import unicodedata
 
 import mac_apps
+from tools_apps import asked_day
 import tools_blender
 import tools_mark
 import tools_video
@@ -56,7 +57,7 @@ def install(t):
         (re.compile(r"^play (?:the |my )?song (?:called |named )?(?!again$)(.+)$", re.I), lambda m: t.music("song\t" + m.group(1))),
         (re.compile(r"^play (?:the |my )?playlist (?:called |named )?(.+)$|^play (?:the |my )?(?!(?:the|my|a|some|this|that) playlist$)(.+?) playlist$", re.I),
          lambda m: t.music("playlist\t" + (m.group(1) or m.group(2)))),
-        (re.compile(r"^(?:what(?:'s| is) the |how(?:'s| is) the |(?:look up|check|get) the )?weather\b(?: like)?(?: today| outside| right now| now)*(?: (?:in|for) (.+))?$", re.I),
+        (re.compile(r"^(?:what(?:'s| is) the |how(?:'s| is) the |(?:look up|check|get) the )?weather\b(?: like)?(?: today| outside| right now| now)*(?: (?:in|for) (.+?))?(?: (?:today|tonight|right|now|outside|currently|at the moment|this (?:morning|afternoon|evening)))*$", re.I),
          lambda m: t.weather(m.group(1) or "")),
         (re.compile(r"^(?:set |start )?(?:a |an )?(?:timer (?:for )?(\d+(?:\.\d+)?) ?(s|m|h)\w*|(\d+(?:\.\d+)?)[ -]?(s|m|h)\w* timer)$", re.I),
          lambda m: t.timer(float(m.group(1) or m.group(3)) * _UNIT[(m.group(2) or m.group(4)).lower()])),
@@ -64,7 +65,7 @@ def install(t):
          lambda m: t.new_reminder(m.group(1) or m.group(2))),
         (re.compile(r"^(?:(?:make|create|take|write|add|new) (?:a |me a )?(?:new )?note|note)(?: that says| saying| that|:)? (.+)$", re.I), lambda m: t.new_note(m.group(1))),
         (re.compile(r"^what(?:'s| is) on (?:my |the )?(?:calendar|schedule|agenda)\b|^(?:my )?(?:calendar|schedule|agenda)(?: for)?(?: today)?$|^what do i have (?:on )?today", re.I),
-         lambda m: t.calendar_today()),
+         lambda m: t.calendar_today() if (day := asked_day(m.string)) is None else t.calendar_today(day=day)),
         (re.compile(r"^(?:check (?:my )?|do i have |is there )?(?:any )?(?:new |unread )?(?:mail|email)\??$", re.I), lambda m: t.unread_mail("")),
         (re.compile(r"^(?:is there |do i have )?anything from (.+?) in my (?:mail|email|inbox)(?: today)?\??$|^(?:mail|email) from (.+?)(?: today)?\??$", re.I),
          lambda m: t.unread_mail(m.group(1) or m.group(2))),
@@ -90,6 +91,8 @@ def install(t):
         (re.compile(rf"^(?:open |go to |pull up )?({t._SITE_NAMES}) and search(?: it)?(?: for)? (.+)$", re.I), lambda m: t.open_url(t.site_search(m.group(1), m.group(2)))),
         (re.compile(r"^(?:(?:get|show|give|find|look up)(?: me)? )?(?:the )?(?:driving )?directions (?:from (.+?) to (.+)|to (.+?)(?: from (.+))?)$", re.I),
          lambda m: t.open_url(t.directions_url(m.group(2) or m.group(3), m.group(1) or m.group(4) or ""))),
+        (re.compile(r"^(?:(?:show|find|get)(?: me)?|where(?:'s| is| are)|look up|search for) (?!(?:me|it|this|that|them) )(.+) on (?:the |a )?map$|^(?:show|find|get)(?: me)? (.+ near me)$", re.I),
+         lambda m: t.open_url(t.site_search("maps", m.group(1) or m.group(2)))),
         (re.compile(r"^(?!look up .+ in the dictionary$)(?:search|google|look up)(?: search)?(?: (?:the web|online|the internet|on google|google))?(?: for)? (.+)$", re.I), lambda m: t.web_search(m.group(1))),
         (re.compile(r"^(?:read|fetch) (?:me )?(?:the )?(?:page |site |website )?(?:at )?(https?://\S+|[\w-]+(?:\.[\w-]+)+(?:/\S*)?)$|^what does (https?://\S+|[\w-]+(?:\.[\w-]+)+(?:/\S*)?) say$", re.I),
          lambda m: t.read_page(m.group(1) or m.group(2))),
@@ -156,6 +159,10 @@ _SCREEN_JOB = re.compile(r"^(?:log (?:me )?(?:in|into)|sign (?:me )?(?:in|into)|
 # so "open notes and make a shopping list" reaches the screen agent, not web_search. Requires the app to exist
 # and the goal to be something the screen agent can handle, checked by _open_app_and_goal in do().
 _OPEN_APP_AND_GOAL = re.compile(r"^(?:open|launch|start) (?:up )?(.+?) (?:and|then) (.+)$", re.I)
+_CODE_LANGS = r"(?:java ?script|typescript|[jt]s|python|swift|kotlin|java|rust|go(?:lang)?|ruby|php|perl|bash|shell|sql|html|css|json|yaml|markdown|regex|haskell|scala|lua|c\+\+|c#)(?![\w+#])"
+# code to write, or to turn into another language: the model's work, never her hands' (tools.do), whatever the program is to do
+_A_PROGRAM = re.compile(r"^(?:(?:write|make|build|create|code|generate|give me) (?:me )?(?:(?!(?:qr|bar|about|called|named|for|that|to|of|with)\b)[\w+#.'-]+ ){0,4}?(?:program|function|script|algorithm|regex|class|snippet|(?<!qr )(?<!bar )code (?:to|that|for|which|in))\b"
+                        r"|(?:convert|translate|port|rewrite|turn) .*?\b(?:to|into|in) (?:an? )?" + _CODE_LANGS + ")", re.I | re.S)
 _ACTION = re.compile(r"^(?:open|launch|start|go to|visit|browse|pull up|search|google|look up|poke around|take a|grab a|screenshot|make|design|draw|paint|repaint|play|pause|skip|remind me|set a)\b", re.I)
 # People do not type commands, they ask. "can you open chrome", "hey open
 # github", "open up spotify for me please". Stripped once here so every route

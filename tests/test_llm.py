@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import urllib.error
@@ -106,6 +107,20 @@ class AskLLM(unittest.TestCase):
         reply, _ = self.ask("gemma\tq", omlx_models=None, ollama_models=None)
         self.assertIn("Start oMLX or Ollama first", reply)
 
+    def test_apples_model_is_last_and_can_be_switched_off(self):
+        """No server up: the one macOS brings answers and is named. Never in a test, a headless run or where models are off."""
+        done = subprocess.CompletedProcess([], 0, stdout="Rayleigh scattering.\n", stderr="")
+        with mock.patch.object(tools_llm, "apple_ready", return_value=True), mock.patch("subprocess.run", return_value=done) as run:
+            reply, _ = self.ask("an llm\twhy is the sky blue", omlx_models=None, ollama_models=None)
+            self.assertEqual(reply, "Rayleigh scattering.\n(Answered by Apple's model on this Mac, not by me.)")
+            self.assertEqual(json.loads(run.call_args.kwargs["input"])["prompt"], "why is the sky blue")
+            run.return_value = subprocess.CompletedProcess([], 3, stdout="", stderr="guardrail")
+            self.assertRaises(OSError, tools_llm.ask_apple, [{"role": "user", "content": "q"}])
+        with mock.patch.dict(os.environ, {"SAMANTHA_NO_LLM": "1"}), mock.patch("subprocess.run", side_effect=AssertionError("asked")):
+            self.assertFalse(tools_llm.apple_ready())
+        with mock.patch.object(tools_llm.ram_guard, "switched_off", return_value=True), mock.patch("subprocess.run", side_effect=AssertionError("asked")):
+            self.assertFalse(tools_llm.apple_ready())
+
     def test_ollama_when_omlx_is_down(self):
         """No oMLX, or oMLX erroring: Ollama's default answers and is named."""
         for down in (None, http(500)):
@@ -123,7 +138,83 @@ class AskLLM(unittest.TestCase):
         with mock.patch("tools_llm._own_ready", return_value=True), mock.patch("tools_llm._ask_own", return_value=("fn main() {}", False)):
             reply, f = self.ask("claude\tq", omlx=omlx("never"), ollama=ollama("never"))
             self.assertEqual((reply, f.chats()), ("fn main() {}\n(Answered by Samantha's coder on this Mac, not by me.)", []))
-            self.assertEqual(tools_llm.fallback("q"), ("fn main() {}", tools_llm.OWN))
+            self.assertEqual(tools_llm.fallback("write a function that adds"), ("fn main() {}", tools_llm.OWN))
+            self.assertEqual(tools_llm.fallback("q"), ("fn main() {}", tools_llm.OWN))  # nothing else here to ask
+
+    def test_code_goes_to_her_coder_and_the_rest_to_the_others_first(self):
+        """Her coder thinks in code: a plain question gets the quicker model when there is one, and the first coding question starts the download."""
+        import coder_fetch
+        with mock.patch("tools_llm._own_ready", return_value=True), mock.patch("tools_llm._ask_own", return_value=("hers", False)), \
+                mock.patch("tools_llm._get", return_value={}), mock.patch("tools_llm._ask_omlx", return_value=("theirs", False)):
+            self.assertEqual([tools_llm.fallback(q)[0] for q in ("write a function that adds", "why is the sky blue?")], ["hers", "theirs"])
+        with mock.patch("tools_llm._own_ready", return_value=False), mock.patch.object(coder_fetch, "start", return_value="Downloading.") as start, \
+                mock.patch("tools_llm._get", return_value={}), mock.patch("tools_llm._ask_omlx", return_value=("theirs", False)):
+            self.assertEqual(tools_llm.fallback("why is the sky blue?")[0], "theirs")
+            start.assert_not_called()
+            self.assertEqual(tools_llm.fallback("write a function that adds")[0], "theirs\n(Downloading.)")
+
+    def test_a_base_that_reasons_first_is_given_room_and_only_its_answer_is_shown(self):
+        """She reasons up to coder_fetch.THINK tokens, then answers from the same cache; out of room, she is told to answer now."""
+        import types
+        import coder_fetch
+        ids, calls = {"</think>": 7, "\n\n": 8}, []
+
+        class Tok:
+            """The few tokenizer calls she makes: a character is a token, but for </think> and a blank line."""
+            def apply_chat_template(self, messages, **_):
+                """The prompt, as one mark."""
+                return "<chat>"
+
+            def convert_tokens_to_ids(self, mark):
+                """A mark's number."""
+                return ids[mark]
+
+            def encode(self, text, **_):
+                """Numbers for the marks, the characters themselves for the rest."""
+                return [ids.get(part, part) for part in re.findall(r"</think>|\n\n|.|\n", text)]
+
+        def stream(m, t, prompt, max_tokens, prompt_cache):
+            """Reasons for three tokens and closes, or answers."""
+            calls.append((prompt, max_tokens, prompt_cache))
+            script = [(1, "hm"), (2, " so"), (7, "</think>"), (3, "never read")][:max_tokens] if prompt == "<chat>" and coder_fetch.THINK else [(4, "def f"), (5, "(): ...")]
+            return (types.SimpleNamespace(token=n, text=s) for n, s in script)
+        mlx, models, cache = types.ModuleType("mlx_lm"), types.ModuleType("mlx_lm.models"), types.ModuleType("mlx_lm.models.cache")
+        mlx.load, mlx.stream_generate, cache.make_prompt_cache = lambda *_, **__: ("m", Tok()), stream, lambda m: []
+        with mock.patch.dict(sys.modules, {"mlx_lm": mlx, "mlx_lm.models": models, "mlx_lm.models.cache": cache}), mock.patch.dict(tools_llm._own, clear=True), \
+                mock.patch("ram_guard.require"):
+            for think, second in ((0, None), (100, [8]), (2, Tok().encode(tools_llm.WRAP_UP + "</think>\n\n"))):
+                calls.clear()
+                told = []
+                with mock.patch.object(coder_fetch, "THINK", think), mock.patch.object(tools_llm, "SAY", [told.append]):
+                    self.assertEqual(tools_llm._ask_own([{"role": "user", "content": "q"}]), ("def f(): ...", False))
+                self.assertEqual(len(told), 1 if think else 0)  # the chat says she is thinking, once
+                self.assertEqual([c[0] for c in calls], ["<chat>"] + ([second] if think else []))
+                self.assertEqual([c[1] for c in calls], ([think] if think else []) + [tools_llm.OWN_MAX])
+                self.assertTrue(all(c[2] is calls[0][2] for c in calls))
+
+    def test_apples_model_refusing_is_said_as_that(self):
+        """Its safety rules saying no is not "I couldn't find it": she says whose rules they are, unless another model answers."""
+        with mock.patch("tools_llm._get", return_value=None), mock.patch("tools_llm.start_local"), mock.patch("coder_fetch.start", return_value=None), \
+                mock.patch("tools_llm.ask_apple", side_effect=OSError("May contain unsafe content")) as apple:
+            self.assertEqual(tools_llm.fallback("a dark question"), (tools_llm.WONT, None))
+            apple.side_effect = OSError("Apple's model took too long")
+            self.assertIsNone(tools_llm.fallback("a plain question"))
+
+    def test_a_word_no_dictionary_has_is_not_explained(self):
+        """A small model gives any word a meaning, so it is asked only for words some dictionary knows, or when none can be reached."""
+        import util_words
+        says = lambda code: mock.Mock(side_effect=urllib.error.HTTPError("u", code, "", {}, None)) if code != 200 else mock.Mock()  # noqa: E731
+        with mock.patch("util_words._mac_definition", return_value=""):
+            for q in ("what does flurbix mean", "what is the meaning of flurbix?", "what's the meaning of the word flurbix"):
+                self.assertEqual([util_words.made_up(q, says(code)) for code in (404, 429, 200)], ["flurbix", None, None], q)
+            self.assertIsNone(util_words.made_up("what does flurbix mean", mock.Mock(side_effect=OSError("offline"))))
+            for q in ("what's the meaning of life in this book", "what does it all mean", "why does flurbix hurt", "what is a flurbix"):
+                never = says(404)
+                self.assertIsNone(util_words.made_up(q, never), q)
+                never.assert_not_called()
+        with mock.patch("util_words.made_up", return_value="flurbix"), mock.patch("tools_llm.ask_apple") as apple:
+            self.assertIn("I don't know the word flurbix", tools_llm.fallback("what does flurbix mean")[0])
+            apple.assert_not_called()
 
     def test_cut_and_empty(self):
         """A cut answer says so, an empty one is not passed off as an answer."""
@@ -266,6 +357,17 @@ class OnlyWithAYes(unittest.TestCase):
         self.assertEqual(tools.do("ask qwen"), 'Ask what? Say it like "ask qwen why the sky is blue".')
         for mention in ("claude shannon invented information theory", "llamas live in the andes", "ask me a question"):
             self.assertEqual(tools.plan(mention), [])
+
+
+class OutOfDate(unittest.TestCase):
+    """What changes is never answered from a model's memory."""
+
+    def test_live_questions(self):
+        """The last winner and a price are declined; history and how-to are not."""
+        for q in ("who won the last world cup?", "who is winning the war in ukraine", "what's the price of bitcoin?", "how much is a bitcoin"):
+            self.assertTrue(tools_llm.LIVE.match(q), q)
+        for q in ("who won the 1966 world cup?", "what is a stock price index", "who won ww2", "how much is 5 plus 5", "what's the last letter of zebra"):
+            self.assertFalse(tools_llm.LIVE.match(q), q)
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "app"))
 import library  # noqa: E402
 import ram_guard  # noqa: E402  (no model starts here without its say-so)
+import urgent  # noqa: E402  (someone may be in danger: fixed words, before anything else)
 import tools_llm  # noqa: E402  (the biggest model on this Mac answers what her own chain cannot)  (her offline library, the last stop in general_knowledge)
 
 BRAIN_ENV = os.path.expanduser("~/Documents/Code/brain/.env.local")
@@ -108,7 +109,7 @@ def local_answer(query, hands=True):
 
     Returns (answer, source) or (None, None).
     """
-    for fn, source in ((small_talk, "small talk"), (arithmetic, "arithmetic"), (clock, "system clock"), (convert, "unit conversion")):
+    for fn, source in ((urgent.reply, "a person to call"), (small_talk, "small talk"), (arithmetic, "arithmetic"), (clock, "system clock"), (convert, "unit conversion")):
         exact = fn(query)
         if exact:
             return exact, source
@@ -126,6 +127,34 @@ def local_answer(query, hands=True):
         return failed([], e), "tools"
     if done:
         return done, "tools"
+    return None, None
+
+
+_OFFICES = r"(?:Prime Minister|President|King|Queen|Chancellor|Governor|Mayor|Premier|Pope|Monarch|Emperor|First Minister|Taoiseach)\b"
+
+
+def describes_office(question, source):
+    """True when an answer to "who is the prime minister" is only the page about the job. DuckDuckGo names no page, so the question decides."""
+    return bool(re.match(rf"Wikipedia: {_OFFICES}", str(source)) or re.match(rf"who(?:'s|\s+is) (?:the )?(?:current )?{_OFFICES} of\b", question.strip(), re.I))
+
+
+_LAST_WINNER = re.compile(r"^who won the (?:last|latest|most recent) (.+?)\s*\??$", re.I)
+_HOLDER = re.compile(r"\b(?:reigning|defending|current) (?:\w+ ){0,2}(?:champions?|holders?|winners?|titleholders?)\b|\bwinning the most recent\b", re.I)
+
+
+def last_winner(query):
+    """"who won the last world cup?" from the line about the reigning champions at the top of the contest's own page, or
+    (None, None): any other page has some year's winner, and a model remembers an old one."""
+    m = _LAST_WINNER.match(query.strip())
+    if not m:
+        return None, None
+    found = http_json("https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=5&prop=extracts&exintro=1"
+                      "&explaintext=1&exlimit=5&format=json&gsrsearch=" + urllib.parse.quote(m.group(1))) or {}
+    for page in sorted(found.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 0)):
+        if all(w in page["title"].lower() for w in m.group(1).lower().split()):
+            for line in re.split(r"(?<=[.!?])\s+(?=[A-Z])", page.get("extract") or ""):
+                if _HOLDER.search(line):
+                    return line.strip(), f"Wikipedia: {page['title']}"
     return None, None
 
 
@@ -159,6 +188,12 @@ def general_knowledge(query, skip_officeholder=False, hands=True):
         holder, src = current_officeholder(query)
         if holder:
             return holder, src
+
+    aged, src = age_of(query)
+    if aged or src is UNREACHABLE:
+        return aged, src
+    if tools_llm.LIVE.match(query.strip()):
+        return last_winner(query)  # a page found by its title has some year's winner, not the last one ("Italy", from the under-17s)
 
     normalized = normalize_query(query)
 
@@ -336,7 +371,7 @@ def ask(question):
             gk_answer, gk_source = general_knowledge(question, skip_officeholder=True)
             # the encyclopedia's page for the office describes the office, never who holds it now: with Wikidata
             # down that is a confident wrong answer, so it is the one case to decline (dogfood, 5.10.3)
-            if gk_answer and not re.match(r"Wikipedia: (?:Prime Minister|President|King|Queen|Chancellor|Governor|Mayor|Premier|Pope|Monarch|Emperor|First Minister|Taoiseach)\b", str(gk_source)):
+            if gk_answer and not describes_office(question, gk_source):
                 return gk_answer, [gk_source]
             return LOOKUP_FAILED, []
 

@@ -37,9 +37,11 @@ def use_character(name):
     name = str(name or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
         return None, f"A character name is one plain word, not {name or 'nothing'}."
-    folder = os.path.join(os.path.expanduser("~/.samantha/characters"), name)
+    home = os.path.expanduser("~/.samantha/characters")
+    folder = os.path.join(home, name)
     if not os.path.isdir(folder):
-        return None, f"I have no character called {name}. Saved ones: {', '.join(sorted(os.listdir(os.path.dirname(folder)))) or 'none'}."
+        saved = sorted(n for n in os.listdir(home) if os.path.isdir(os.path.join(home, n))) if os.path.isdir(home) else []
+        return None, f"I have no character called {name}. Saved ones: {', '.join(saved) or 'none'}."
     os.environ["SAMANTHA_CHARACTER"] = folder
     return folder, None
 

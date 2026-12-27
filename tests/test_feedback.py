@@ -63,10 +63,12 @@ class RecordTests(unittest.TestCase):
         """Point feedback at an empty temporary file."""
         self.path = os.path.join(tempfile.mkdtemp(), "feedback.jsonl")
         os.environ["SAMANTHA_FEEDBACK"] = self.path
+        os.environ["SAMANTHA_MISSES"] = self.path + ".misses"  # what she really missed on this Mac is no part of the test
 
     def tearDown(self):
         """Put the environment back."""
         os.environ.pop("SAMANTHA_FEEDBACK", None)
+        os.environ.pop("SAMANTHA_MISSES", None)
 
     def test_up_is_noted(self):
         """An up logs and replies plainly."""
@@ -104,10 +106,12 @@ class HarnessCatchesRatingTests(unittest.TestCase):
         """Point feedback at an empty temporary file."""
         self.path = os.path.join(tempfile.mkdtemp(), "feedback.jsonl")
         os.environ["SAMANTHA_FEEDBACK"] = self.path
+        os.environ["SAMANTHA_MISSES"] = self.path + ".misses"  # what she really missed on this Mac is no part of the test
 
     def tearDown(self):
         """Put the environment back."""
         os.environ.pop("SAMANTHA_FEEDBACK", None)
+        os.environ.pop("SAMANTHA_MISSES", None)
 
     def session(self):
         """A session that records what it was asked to confirm, and never confirms."""

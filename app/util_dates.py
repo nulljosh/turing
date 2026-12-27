@@ -2,7 +2,7 @@
 Split out of tools_util.py, which re-exports every name here, so callers and the ROUTES table are unchanged."""
 import re
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, available_timezones
 
 
 # ---------- time and dates ----------
@@ -17,22 +17,24 @@ _ZONES = {"tokyo": "Asia/Tokyo", "london": "Europe/London", "paris": "Europe/Par
 
 
 _ZONE_SHORT = {"nyc": "America/New_York", "new york city": "America/New_York", "la": "America/Los_Angeles", "sf": "America/Los_Angeles",
-               "san francisco": "America/Los_Angeles", "dc": "America/New_York", "washington": "America/New_York", "washington dc": "America/New_York"}
-
-
-def time_in(place=""):
-    """The current time in a city (Tokyo, London, New York, NYC, LA...), or here when no city is given. Trailing filler
-    ("right now", "at the moment") is ignored: dogfood 5.11.2 found "london right now" asked for a zone called "london right"."""
-    key = re.sub(r"\s*\b(?:right now|right|now|currently|at the moment|today|please)\b\s*$", "", place.lower().strip()).strip()
-    key = re.sub(r"^(?:the|in)\s+", "", key).strip(" ?.,")
-    if not key:
-        return datetime.now().strftime("It is %-I:%M %p.")
-    try:
-        zone = ZoneInfo(_ZONES.get(key) or _ZONE_SHORT.get(key) or key.replace(" ", "_"))
-    except Exception:
-        return f"I do not know the time zone for {key}."
-    shown = key.upper() if len(key) <= 3 else key.title()
-    return datetime.now(zone).strftime(f"It is %-I:%M %p on %A in {shown}.")
+               "san francisco": "America/Los_Angeles", "dc": "America/New_York", "washington": "America/New_York", "washington dc": "America/New_York",
+               "seattle": "America/Los_Angeles", "las vegas": "America/Los_Angeles", "san diego": "America/Los_Angeles", "boston": "America/New_York",
+               "miami": "America/New_York", "atlanta": "America/New_York", "philadelphia": "America/New_York", "houston": "America/Chicago",
+               "dallas": "America/Chicago", "austin": "America/Chicago", "montreal": "America/Toronto", "ottawa": "America/Toronto", "calgary": "America/Edmonton",
+               "barcelona": "Europe/Madrid", "milan": "Europe/Rome", "munich": "Europe/Berlin", "frankfurt": "Europe/Berlin", "geneva": "Europe/Zurich",
+               "edinburgh": "Europe/London", "manchester": "Europe/London", "kyiv": "Europe/Kyiv", "osaka": "Asia/Tokyo", "kyoto": "Asia/Tokyo",
+               "bangalore": "Asia/Kolkata", "kolkata": "Asia/Kolkata", "abu dhabi": "Asia/Dubai", "tel aviv": "Asia/Jerusalem", "hanoi": "Asia/Bangkok",
+               "ho chi minh city": "Asia/Ho_Chi_Minh", "bali": "Asia/Makassar", "kathmandu": "Asia/Kathmandu", "shenzhen": "Asia/Shanghai", "cape town": "Africa/Johannesburg",
+               "rio": "America/Sao_Paulo", "rio de janeiro": "America/Sao_Paulo", "buenos aires": "America/Argentina/Buenos_Aires", "wellington": "Pacific/Auckland",
+               "hawaii": "Pacific/Honolulu", "california": "America/Los_Angeles", "texas": "America/Chicago", "florida": "America/New_York",
+               # countries on one clock
+               "japan": "Asia/Tokyo", "india": "Asia/Kolkata", "china": "Asia/Shanghai", "south korea": "Asia/Seoul", "korea": "Asia/Seoul", "uk": "Europe/London",
+               "england": "Europe/London", "scotland": "Europe/London", "ireland": "Europe/Dublin", "france": "Europe/Paris", "germany": "Europe/Berlin",
+               "italy": "Europe/Rome", "spain": "Europe/Madrid", "greece": "Europe/Athens", "turkey": "Europe/Istanbul", "netherlands": "Europe/Amsterdam",
+               "belgium": "Europe/Brussels", "switzerland": "Europe/Zurich", "austria": "Europe/Vienna", "sweden": "Europe/Stockholm", "norway": "Europe/Oslo",
+               "denmark": "Europe/Copenhagen", "finland": "Europe/Helsinki", "poland": "Europe/Warsaw", "ukraine": "Europe/Kyiv", "egypt": "Africa/Cairo",
+               "israel": "Asia/Jerusalem", "thailand": "Asia/Bangkok", "vietnam": "Asia/Ho_Chi_Minh", "philippines": "Asia/Manila", "pakistan": "Asia/Karachi",
+               "nigeria": "Africa/Lagos", "kenya": "Africa/Nairobi", "south africa": "Africa/Johannesburg", "iceland": "Atlantic/Reykjavik"}
 
 
 # what people type for a zone. Pacific, Mountain, Central and Eastern follow daylight time: "3pm PST" in July means
@@ -43,19 +45,64 @@ _TZ_ABBR = {"pst": "America/Los_Angeles", "pdt": "America/Los_Angeles", "pt": "A
             "est": "America/New_York", "edt": "America/New_York", "et": "America/New_York", "eastern": "America/New_York",
             "gmt": "UTC", "utc": "UTC", "bst": "Europe/London", "cet": "Europe/Paris", "cest": "Europe/Paris",
             "jst": "Asia/Tokyo", "kst": "Asia/Seoul", "ist": "Asia/Kolkata", "aest": "Australia/Sydney", "hst": "Pacific/Honolulu"}
+
+
+def _zone(key):
+    """The clock for a city, a country that keeps one, or a zone's own name, or None. Every city the zone list names works
+    ("rome", "nairobi"), and "here" is this Mac's own."""
+    if key == "here":
+        return datetime.now().astimezone().tzinfo
+    name = key.replace(" ", "_")
+    try:
+        return ZoneInfo(_TZ_ABBR.get(key) or _ZONES.get(key) or _ZONE_SHORT.get(key) or next((z for z in sorted(available_timezones()) if "/" in z and name in (z.lower(), z.lower().split("/")[-1])), ""))
+    except Exception:
+        return None
+
+
+def _shown(key):
+    """A place the way it is written: NYC, New York, CEST, here."""
+    return key if key == "here" else key.upper() if len(key) <= (4 if key in _TZ_ABBR else 3) else key.title()
+
+
+def _apart(a, b):
+    """"Tokyo is 17 hours ahead of Vancouver. It is ...", for two places whose clocks are known."""
+    now = datetime.now(_zone(a))
+    there = now.astimezone(_zone(b))
+    minutes = int((there.utcoffset() - now.utcoffset()).total_seconds() // 60)
+    clocks = " and ".join(f"{_hm(d)}{'' if d.date() == now.date() else f' on {_DAY_NAMES[d.weekday()]}'} {'' if k == 'here' else 'in '}{_shown(k)}" for d, k in ((now, a), (there, b)))
+    if not minutes:
+        return f"No difference. It is {clocks}."
+    h, m = divmod(abs(minutes), 60)
+    gap = " ".join(f"{n} {word}{'' if n == 1 else 's'}" for n, word in ((h, "hour"), (m, "minute")) if n)
+    side = f"{'ahead of' if minutes > 0 else 'behind'} {_shown(a)}"
+    return f"{_shown(b)[:1].upper()}{_shown(b)[1:]} is {gap} {side}. It is {clocks}."
+
+
+def time_in(place=""):
+    """The current time in a city or a country on one clock (Tokyo, Rome, NYC, Japan), here when no place is given, and the time
+    difference when two are ("london and tokyo"). Trailing filler ("right now", "at the moment") is ignored: dogfood 5.11.2
+    found "london right now" asked for a zone called "london right"."""
+    key = re.sub(r"\s*\b(?:right now|right|now|currently|at the moment|today|please)\b\s*$", "", place.lower().strip()).strip()
+    key = re.sub(r"^(?:the|in)\s+", "", key).strip(" ?.,")
+    if key in ("", "here"):
+        return datetime.now().strftime("It is %-I:%M %p.")
+    pair = [re.sub(r"^(?:the|in)\s+", "", p.strip()) for p in key.split(" and ")]
+    unknown = next((p for p in pair if not _zone(p)), None)
+    if unknown or len(pair) > 2:
+        return f"I do not know the time zone for {unknown or key}."
+    if len(pair) == 2:
+        return _apart(*pair)
+    return datetime.now(_zone(key)).strftime(f"It is %-I:%M %p on %A in {_shown(key)}.")
+
+
 _CLOCK = re.compile(r"(noon|midnight|\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?)", re.I)
 
 
 def _tz(name):
     """A zone from a city, an abbreviation or an IANA name, and how to say it; None when it is not one."""
     key = name.lower().strip().removesuffix(" time").strip()
-    zone = _TZ_ABBR.get(key) or _ZONES.get(key) or (name.strip().replace(" ", "_") if "/" in name else None)
-    if not zone:
-        return None
-    try:
-        return ZoneInfo(zone), key.upper() if key in _TZ_ABBR and len(key) <= 4 else (key.title() if "/" not in key else name.strip())
-    except Exception:
-        return None
+    zone = _zone(key)
+    return (zone, name.strip() if "/" in key else _shown(key)) if zone else None
 
 
 def _clock_of(text):
@@ -125,6 +172,15 @@ _MONTHS["sept"] = 9
 _COUNT = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 
 
+def _easter(y):
+    """Easter Sunday of a year (the anonymous Gregorian rule)."""
+    a, b, c = y % 19, y // 100, y % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    n = h + k - 7 * ((a + 11 * h + 22 * k) // 451) + 114
+    return date(y, n // 31, n % 31 + 1)
+
+
 def _day(text):
     """A date from what people type: today, tomorrow, yesterday, 2026-12-25, July 4 1976, 4 July 1976, or a holiday
     (its next date). None when it is not one, or not a real day."""
@@ -135,6 +191,11 @@ def _day(text):
             return today
         if key in ("tomorrow", "yesterday"):
             return date.fromordinal(today.toordinal() + (1 if key == "tomorrow" else -1))
+        if t and t[0] == "easter" and len(t) < 3:
+            y = int(t[1]) if len(t) == 2 else today.year
+            return _easter(y + (len(t) == 1 and _easter(y) < today))
+        if len(t) > 1 and re.fullmatch(r"\d{4}", t[-1]) and " ".join(t[:-1]) in _HOLIDAYS:  # "christmas 2027"
+            return date(int(t[-1]), *_HOLIDAYS[" ".join(t[:-1])])
         if key in _HOLIDAYS:
             d = date(today.year, *_HOLIDAYS[key])
             return d if d >= today else date(today.year + 1, *_HOLIDAYS[key])

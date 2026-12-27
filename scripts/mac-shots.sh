@@ -39,6 +39,10 @@ film() {
   screencapture -v -V 20 -x -R"$("$RUNNER_TEMP/win" --box | head -1)" "$OUT/film-$T.mov"
   if [ -s "$OUT/film-$T.mov" ]; then echo "FILM $T $(stat -f %z "$OUT/film-$T.mov") bytes"; else echo "FILM $T: nothing recorded"; fi
   kill $pid 2>/dev/null; wait $pid 2>/dev/null
+  # the same recording as a grey GIF, the size the landing page shows it: look at it, then save it as web/reel/on-mac.gif
+  [ -s "$OUT/film-$T.mov" ] || return 0
+  command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg >/dev/null 2>&1
+  ffmpeg -v error -y -i "$OUT/film-$T.mov" -vf "fps=10,scale=1000:-1:flags=lanczos,format=gray,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none" "$OUT/on-mac-$T.gif" || echo "FILM $T: no gif"
 }
 for T in light dark; do
   osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $T = dark ] && echo true || echo false)"
@@ -49,7 +53,9 @@ for T in light dark; do
   shot code 5 --demo "write a python function that checks for a palindrome"
   shot confirm 5 --demo "remind me to call dad at 5pm"
   shot working 4 --demo "take it slow"
+  MOCK_SETUP=1 shot setup 6 --demo "what time is it in tokyo|+how many days until christmas|!find my lease"
   shot pair 3 --pair
+  shot welcome 3 -welcomed NO
   film
 done
 # Control-Option-Space from another app brings her to the front, and again puts her away

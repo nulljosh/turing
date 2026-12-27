@@ -27,6 +27,9 @@ from tools import HANDS_SYSTEM as SYSTEM  # the exact prompt tools.pick() sends
 
 from hands_pools import *  # noqa: F401,F403  (the filler pools, re-exported: SPEC below and anything importing them by this module's name)
 
+# the guard never opens a name longer than three words ("remote install mac os x"), so those are never taught as open_app
+OPENABLE = tuple([a for a in pool if tools._sound("open_app", a, "open " + a)] for pool in MAC_APPS)
+
 # tool: (train templates, held-out templates, fillers, arg). arg None copies the filler, a string is fixed.
 # A filler that is a (spoken, arg) pair carries its own arg.
 SPEC = [
@@ -34,7 +37,7 @@ SPEC = [
                   "i want {} open", "get {} open", "load up {}"],
      ["boot up {}", "pop open {}", "switch to {}", "let's use {}"], APPS, None),
     ("open_app", ["open {}", "launch {}", "start {}", "open up {}", "i want {} open", "can you open {}", "bring up {}"],
-     ["boot up {}", "let's use {}", "pop open {}"], MAC_APPS, None),
+     ["boot up {}", "let's use {}", "pop open {}"], OPENABLE, None),
     ("about_app", ["what is the {} app", "what is {} for on a mac", "what does {} do on my mac", "tell me about the {} app", "what's the {} app for", "explain the {} app",
                    "what happened to the {} app", "what replaced the {} app", "do i need the {} app"],
      ["why do i have the {} app", "is there still a {} app", "what would i use the {} app for"], MAC_APPS, None),
@@ -175,6 +178,18 @@ SPEC = [
      ["how do you write {} in roman numerals", "show {} as roman numerals", "give me the roman numeral for {}"], YEARS, None),
     ("morse_code", ["morse code for {}", "translate {} to morse", "write {} in morse code", "what is {} in morse", "morse {}"],
      ["say {} in morse code", "turn {} into morse", "how do you send {} in morse"], MORSE, None),
+    # cryptography tools (app/util_crypto.py), added 2026-12-27 with the crypto head. The shift tools carry the message and
+    # the shift in one argument, so the whole "hello by 3" has to be in the sentence for the guard to let the pick through.
+    ("caesar_cipher", ["caesar {}", "shift {}", "caesar cipher {}", "shift the letters of {}", "encrypt {} with a caesar shift", "caesar shift {}"],
+     ["run a caesar on {}", "shift this for me: {}", "put {} through a caesar cipher"], SHIFTS, None),
+    ("break_cipher", ["break this cipher: {}", "crack this code: {}", "crack the caesar: {}", "decode this without the key: {}",
+                      "this is a shifted message, read it: {}", "what does this scrambled message say: {}", "someone shifted this, what is it: {}"],
+     ["figure out this cipher: {}", "can you read this coded message: {}", "unscramble the shift on {}"], CIPHERTEXTS, None),
+    ("discrete_log", ["solve {}", "find x in {}", "discrete log {}", "what x makes {}", "find the discrete log of {}", "{}"],
+     ["work out x for {}", "which power gives {}", "crack {}"], DLOGS, None),
+    ("check_dh_prime", ["is {} a safe prime", "is {} a good prime for diffie-hellman", "check the dh prime {}", "is {} a weak diffie-hellman parameter",
+                        "audit the prime {}", "would {} be safe for diffie hellman", "is {} a strong prime"],
+     ["is {} ok as a diffie-hellman modulus", "rate {} as a dh prime", "how safe is the prime {}"], DH_PRIMES, None),
     # the 27 tools with picker data missing: utility, image, tab and document
     ("calculate", ["calculate {}", "what is {}", "work out {}", "compute {}", "math {}", "what's {}"],
      ["figure out {}", "solve {}"], (["17*23", "2+2", "15% of 80", "sqrt(144)", "100/4", "9*9", "7-3", "250*4"], ["81/9", "3**3", "60% of 200"]), None),
@@ -190,6 +205,9 @@ SPEC = [
      ["open {} in the finder"], DIRS, None),
     ("read_page", ["read this page", "what does this page say", "read the current page"],
      ["what's on this page"], NONE, ""),
+    ("read_page", ["what's on {}", "what's new on {}"],  # one step, so never agent; full addresses only, the guard's cue for a site
+     ["what does {} say today"], (["github.com", "x.com", "news.ycombinator.com", "apple.com", "wikipedia.org", "heyitsmejosh.com",
+                                   "nytimes.com", "amazon.ca", "stackoverflow.com"], ["bbc.com", "espn.com", "arxiv.org"]), None),
     ("list_tabs", ["list my tabs", "what tabs do i have", "show my chrome tabs", "what tabs are open"],
      ["show me all my tabs"], NONE, ""),
     ("switch_tab", ["switch to the {} tab", "jump to the {} tab", "open the {} tab", "head to the {} tab", "flip to the {} tab"],
@@ -382,7 +400,7 @@ SPEC = [
     # more than one step, or reading a page and saying what it says: that is agent() work
     ("agent", ["poke around {} and tell me what's up", "go to {} and summarize it", "open {} and tell me the top story",
                "read {} and tell me what's new", "check {} and tell me if anything is interesting",
-               "look at {} then give me the gist", "what's on {}", "what's new on {}"],
+               "look at {} then give me the gist"],
      ["skim {} for me and report back", "dig through {} and find something good"], SITES, ""),
     ("agent", ["read this page and summarize it",  # "summarize this page" is summarize's and "what does this page say" is read_page's (the router agrees): one phrase, one tool
                "take a screenshot and then tell me my battery", "open notes and read my clipboard",

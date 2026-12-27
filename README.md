@@ -1,4 +1,4 @@
-<img src="web/samantha-logo.png" width="96" alt="The Turing icon: a tape of coloured cells and a head reading one, which together make a T">
+<img src="web/icon-192.png" width="96" alt="The Turing icon: a tape of coloured cells and a head reading one, which together make a T">
 
 # Turing
 
@@ -9,14 +9,15 @@ A small, private AI that lives on your computer and does things for you. You cal
 [![model](https://img.shields.io/badge/model-samantha--hands--1.5b-14508f?logo=huggingface&logoColor=white)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
 [![license](https://img.shields.io/badge/license-Apache%202.0-14508f)](LICENSE)
 
-[![Samantha looks up Alan Turing on Wikipedia, finds the latest Python, types in Notepad, asks before deleting a file, draws, answers in six languages and builds seven programs](docs/trailer.gif)](https://turing.jaybulb.com)
+[![Say the word. In a chat, Samantha is asked to look up Alan Turing, find the latest Python, type in Notepad, draw a fox and a reef, and build a Rubik's cube and fireworks. A window beside it shows her doing each one](docs/trailer.gif)](https://turing.jaybulb.com)
 
 **[Try her in your browser](https://turing.jaybulb.com)**
 
 ## What she does
 
 - **Uses websites and apps for you.** "Open python.org, click Downloads and tell me the latest version." You see the plan, say yes once, and she stops at the first surprise.
-- **Runs your computer.** Apps, files, reminders, music, mail and notes: 208 tools, each one a plain Python function.
+- **Runs your computer.** Apps, files, reminders, music, mail and notes: 218 tools, each one a plain Python function.
+- **Works things out exactly.** Sums, units, dates and primes, and since 2026-12-27 cryptography: she reads a shifted message without its key, finds a discrete logarithm, and says whether a Diffie-Hellman prime is safe or weak and why. Arithmetic, not guesswork, and every answer says where the method stops working.
 - **Writes code.** `samantha code` opens a coding terminal in a folder: she reads, edits and runs things, and shows every change first.
 - **Speaks six languages.** English, Spanish, French, German, Portuguese and Italian.
 - **Stays with you.** Her models run on your computer. Nothing leaves it unless you ask for the web.

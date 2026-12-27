@@ -147,6 +147,21 @@ class GeneralKnowledge(unittest.TestCase):
         with web(duckduckgo={}, **{"list=search": hit, "page/summary": {"type": "disambiguation", "extract": "Mercury may refer to"}}):
             self.assertEqual(ask.general_knowledge("what is mercury"), (None, None))
 
+    def test_the_last_winner_is_the_reigning_champion(self):
+        """Only the line about who holds it now, on a page named after the contest; anything else stays unanswered."""
+        def pages(*pairs):
+            """A search answer holding these (title, opening paragraph) pages, best match first."""
+            return {"query": {"pages": {str(i): {"index": i, "title": t, "extract": x} for i, (t, x) in enumerate(pairs)}}}
+        cup = "It is held every four years. The reigning champion is Spain, who won their second title in 2026. It began in 1930."
+        found = pages(("Italy", "Italy won in 2006. The reigning champion is Italy."), ("FIFA World Cup", cup))
+        with mock.patch.object(ask, "http_json", return_value=found):
+            self.assertEqual(ask.last_winner("who won the last world cup?"), ("The reigning champion is Spain, who won their second title in 2026.", "Wikipedia: FIFA World Cup"))
+            self.assertEqual(ask.last_winner("who won the world cup in 1998?"), (None, None))
+        with mock.patch.object(ask, "http_json", return_value=pages(("Super Bowl", "Its halftime shows feature top artists, the most recent of which being Bad Bunny."))):
+            self.assertEqual(ask.last_winner("who won the last super bowl?"), (None, None))
+        with mock.patch.object(ask, "http_json", return_value=None):
+            self.assertEqual(ask.last_winner("who won the last world cup?"), (None, None))
+
     def test_opensearch_fallback_and_shelf(self):
         """No fulltext hit: opensearch names the page; and the shelf answers when the web has nothing."""
         with web(duckduckgo={}, **{"list=search": {"query": {"search": []}}, "opensearch": ["q", ["Ada Lovelace"]], "page/summary": {"extract": "Ada Lovelace was a mathematician."}}):

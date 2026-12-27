@@ -91,6 +91,7 @@ class Officeholder(unittest.TestCase):
         """Anything but "who is/who's" is not this lookup's business, no request made."""
         with mock.patch.object(ask_web, "http_json", side_effect=AssertionError("fetched")):
             self.assertEqual(ask_web.current_officeholder("prime minister of canada"), (None, None))
+            self.assertEqual(ask_web.current_officeholder("Who was the president in 1995"), (None, None))
 
     def test_outages_are_unreachable_not_absent(self):
         """A failed request at any of the three steps says UNREACHABLE, never "no such office"."""
@@ -213,6 +214,33 @@ class Patience(unittest.TestCase):
         self.assertEqual(self.ask(3, 2, b'{"a": 1}'), ({"a": 1}, [3.5, 2.5]))
         self.assertEqual(self.ask(1, 1, 1), ("failed", [1.5, 1.5]))
         self.assertEqual(self.ask(600), ("failed", []))
+
+
+class Ages(unittest.TestCase):
+    """An age is worked out from the birth date, never remembered."""
+
+    def test_age(self):
+        """Before and after this year's birthday, someone who died, and a thing with no birthday."""
+        def web(claims):
+            """Wikidata with one entity that has these claims."""
+            return lambda url, **k: {"search": [{"id": "Q1", "label": "Keanu Reeves"}]} if "wbsearch" in url else {"entities": {"Q1": {"claims": claims}}}
+        date = lambda t: [{"mainsnak": {"datavalue": {"value": {"time": f"+{t}T00:00:00Z", "precision": 11}}}}]
+        ask = "how old is keanu reeves?"
+        with mock.patch.object(ask_web, "http_json", web({"P569": date("1964-09-02")})):
+            self.assertEqual(ask_web.age_of(ask, (2026, 12, 25))[0], "Keanu Reeves is 62, born September 2, 1964.")
+            self.assertIn("is 61", ask_web.age_of(ask, (2026, 9, 1))[0])
+            self.assertEqual(ask_web.age_of("how old is the sun?"), (None, None))
+            with mock.patch.object(ask_web, "current_officeholder", return_value=("Keanu Reeves (President of Zed).", "Wikidata")) as holder:
+                self.assertEqual(ask_web.age_of("how old is the president of zed?", (2026, 12, 25))[0], "Keanu Reeves is 62, born September 2, 1964.")
+                holder.assert_called_once_with("who is the president of zed")
+            with mock.patch.object(ask_web, "current_officeholder", return_value=(None, ask_web.UNREACHABLE)):
+                self.assertEqual(ask_web.age_of("how old is the president of zed?"), (None, ask_web.UNREACHABLE))
+        with mock.patch.object(ask_web, "http_json", web({"P569": date("1964-09-02"), "P570": date("2000-01-01")})):
+            self.assertIn("died at 35, in 2000", ask_web.age_of(ask)[0])
+        with mock.patch.object(ask_web, "http_json", web({})):
+            self.assertEqual(ask_web.age_of(ask), (None, None))
+        with mock.patch.object(ask_web, "http_json", lambda url, on_error=None: on_error):
+            self.assertEqual(ask_web.age_of(ask), (None, ask_web.UNREACHABLE))
 
 
 if __name__ == "__main__":

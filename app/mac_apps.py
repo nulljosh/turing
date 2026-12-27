@@ -249,6 +249,18 @@ def page(name):
     return PAGES.get(m[1]) if m else None
 
 
+def folder(name):
+    """(title, path) of the folder a name means, such as "my downloads folder", or None. Pictures, movies, music,
+    applications and home need the word "folder", so "open music" still opens the app."""
+    m = re.fullmatch(r"(downloads|documents|desktop|trash|icloud drive)(?: folder)?|(pictures|movies|music|applications|home) folder", _key(name))
+    if not m:
+        return None
+    title = (m[1] or m[2]).title().replace("Icloud", "iCloud")
+    path = {"Applications": "/Applications", "Home": "~", "Trash": "~/.Trash",
+            "iCloud Drive": "~/Library/Mobile Documents/com~apple~CloudDocs"}.get(title, "~/" + title)
+    return title, os.path.expanduser(path)
+
+
 def today(name):
     """Every name to try, best first, when an app is asked for by a name this Mac may not use: iTunes tries Music."""
     app = find(name)

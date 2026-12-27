@@ -14,7 +14,8 @@ import subprocess
 import sys
 
 ROOT = os.environ.get("CODER_ROOT") or os.path.expanduser("~/Documents/Code")  # CI: .github/workflows/own-code.yml
-EXT = {".py", ".swift", ".js", ".mjs", ".ts", ".html", ".css", ".c", ".h", ".sh", ".rs", ".go", ".kt"}
+EXT = {".py", ".swift", ".js", ".mjs", ".ts", ".html", ".css", ".c", ".h", ".sh", ".rs", ".go", ".kt", ".cpp", ".hpp"}
+TRAIN_ONLY = (".cpp", ".hpp")  # added 2026-12-25 (Pith is almost all .hpp): the held-out files bar 3 is measured on stay the same ones
 SKIP_DIRS = re.compile(r"(^|/)(vault|_attic|_external|node_modules|build|dist|vendor|\.venv|third_party|sealed)(/|$)")
 SKIP_FILES = re.compile(r"(\.min\.(js|css)$|lock|_weights\.h$|_golden\.h$|generated|\.pb\.)", re.I)
 SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|\bghp_[A-Za-z0-9]{30,}"
@@ -68,6 +69,8 @@ def chunks(text):
 
 def split(name):
     """train, valid or test for a file, fixed by its path so reruns agree."""
+    if name.lower().endswith(TRAIN_ONLY):
+        return "train"
     h = int(hashlib.sha1(name.encode()).hexdigest(), 16) % 100
     return "test" if h < 5 else "valid" if h < 10 else "train"
 

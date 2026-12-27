@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import phone_bridge  # noqa: E402
 
 
-def answer(question, log, confirm):
+def answer(question, log, confirm, chat=()):
     """Three scripted turns: one that must ask first, one with code, and a plain one with a model's name on it."""
     if "trash" in question:
         log("trash_file(~/Downloads/old.zip)")

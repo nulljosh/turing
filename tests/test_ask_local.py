@@ -24,6 +24,9 @@ class Arithmetic(unittest.TestCase):
         self.assertEqual(ask_local.arithmetic("what is 10 times 7"), "10 * 7 = 70")
         self.assertEqual(ask_local.arithmetic("square root of 16"), "The square root of 16 is 4.")
         self.assertEqual(ask_local.arithmetic("2 ** 3"), "2 ** 3 = 8")
+        self.assertEqual(ask_local.arithmetic("0.1+0.2"), "0.1+0.2 = 0.3")
+        for huge in ("9**9**9**9", "((9**999)**999)**999", "10 to the power of 100000000"):  # each one ran for ever and took her with it
+            self.assertIn("too big", ask_local.arithmetic(huge))
         self.assertIn("divide by zero", ask_local.arithmetic("what is 1/0"))
         self.assertIsNone(ask_local.arithmetic("what is 7"))
 

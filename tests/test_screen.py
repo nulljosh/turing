@@ -24,7 +24,8 @@ class ScreenTests(unittest.TestCase):
             sent.append(argv[0])
             return ocr if argv[0] == "swift" else ""
 
-        with mock.patch.object(u, "HEADLESS", False), mock.patch.object(u, "_sh", side_effect=fake):
+        with mock.patch.object(u, "HEADLESS", False), mock.patch.object(u, "_sh", side_effect=fake), \
+                mock.patch.object(u, "mac_helper", return_value=["swift", "ocr.swift"]):  # a Mac that ran the app has it compiled
             return u.read_screen(query), sent
 
     def test_headless_never_captures(self):

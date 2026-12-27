@@ -116,8 +116,8 @@ _WHO_PREFIX = re.compile(r"^who(?:'s|\s+(?:is|are|was|were))\s+", re.I)
 
 UNREACHABLE = "__lookup_unreachable__"  # source marker, not a real source
 OUT_OF_SCOPE = (
-    "I couldn't find anything on that, and it's outside what I know about "
-    "this project, so I'm not going to make something up."
+    "I don't know that one, and I couldn't find it either, so I won't "
+    "make something up."
 )
 
 NETWORK_DOWN = (
@@ -148,7 +148,9 @@ def current_officeholder(query):
     Wikidata's own `rank: preferred` is, that is exactly how its editors
     flag which value among several historical ones is current.
     """
-    if not _WHO_PREFIX.match(query.strip()):
+    # "who was" is history: today's holder is the wrong answer to "who was the president in 1995", and a slow Wikidata made
+    # "who was the first person on the moon" a decline
+    if not _WHO_PREFIX.match(query.strip()) or re.match(r"who\s+(?:was|were)\b", query.strip(), re.I):
         return None, None
     # normalize_query's own prefix regex expects a second verb after "who's"
     # ("who's is"), which never happens for a contraction, so strip the
@@ -210,6 +212,55 @@ def current_officeholder(query):
         return None, None
     return f"{label} ({hits[0]['label']}).", "Wikidata"
 
+
+
+_HOW_OLD = re.compile(r"^how old (?:is|was) (?!(?:the|my|your|our|this|that|it|he|she|they|a|an)\b)(.+?)\??$", re.I)
+
+
+_OFFICE = re.compile(r"^how old (?:is|was) ((?:the )?(?:current |present )?(?:vice[ -]president|president|prime minister|king|queen|pope|chancellor|premier|governor|mayor|emperor)\b.*?)\??$", re.I)
+
+
+def age_of(query, today=None):
+    """"how old is keanu reeves": worked out from the birth date on Wikidata, never remembered. (answer, source), or (None, None)
+    when it is not that question, or the name has no birth date to the day (a city, a tree, a legend). "The president of France" is
+    whoever holds the office today."""
+    office = _OFFICE.match(query.strip())
+    if office:
+        holder, src = current_officeholder(f"who is {office.group(1)}")
+        if not holder:
+            return None, src
+        query = f"how old is {holder.split(' (')[0]}"
+    m = _HOW_OLD.match(query.strip())
+    if not m:
+        return None, None
+    hits = http_json(f"https://www.wikidata.org/w/api.php?action=wbsearchentities&search={urllib.parse.quote(m.group(1))}&language=en&format=json&limit=1", on_error=FETCH_FAILED)
+    if hits is FETCH_FAILED:
+        return None, UNREACHABLE  # never on to a model: it said 63, then 64
+    hits = (hits or {}).get("search", [])
+    if not hits:
+        return None, None
+    got = http_json(f"https://www.wikidata.org/w/api.php?action=wbgetentities&ids={hits[0]['id']}&props=claims&format=json", on_error=FETCH_FAILED)
+    if got is FETCH_FAILED:
+        return None, UNREACHABLE
+    claims = (got or {}).get("entities", {}).get(hits[0]["id"], {}).get("claims", {})
+
+    def day(prop):
+        """The claim as (year, month, day), or None when it is not known to the day."""
+        for c in sorted(claims.get(prop, []), key=lambda c: c.get("rank") != "preferred"):
+            v = c.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+            if v.get("precision") == 11 and v["time"].startswith("+"):
+                return tuple(int(n) for n in v["time"][1:11].split("-"))
+        return None
+
+    born = day("P569")
+    died = day("P570")
+    if not born or (claims.get("P570") and not died):
+        return None, None
+    end = died or today or time.localtime()[:3]
+    age = end[0] - born[0] - (end[1:] < born[1:])
+    said = f"{time.strftime('%B', (2000, born[1], 1, 0, 0, 0, 0, 1, 0))} {born[2]}, {born[0]}"
+    name = hits[0].get("label") or m.group(1)
+    return f"{name} died at {age}, in {died[0]} (born {said})." if died else f"{name} is {age}, born {said}.", "Wikidata"
 
 
 def fetch_text(url, limit=3000):
@@ -274,16 +325,20 @@ def read_article(query, title):
     text = next(iter(pages.values()), {}).get("extract", "")[:7000]
     if not text or "may refer to" in text[:300]:  # a disambiguation page is a list of names, never an answer
         return None
-    body = json.dumps({"model": READER_MODEL, "stream": False, "think": False, "options": {"temperature": 0},
-                       "messages": [
+    messages = [
         {"role": "system", "content": "Answer the question in one short sentence using ONLY the text. If the text does not contain the answer, reply exactly UNKNOWN."},
-        {"role": "user", "content": f"Text:\n{text}\n\nQuestion: {query}"}]}).encode()
+        {"role": "user", "content": f"Text:\n{text}\n\nQuestion: {query}"}]
+    body = json.dumps({"model": READER_MODEL, "stream": False, "think": False, "options": {"temperature": 0}, "messages": messages}).encode()
     try:
         req = urllib.request.Request(READER_URL, body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=120) as r:
             answer = json.load(r)["message"]["content"]
     except Exception:
-        return None  # no Ollama: fall back to the old behaviour, do not cache
+        import tools_llm
+        try:
+            answer = tools_llm.ask_apple(messages)[0]  # no Ollama: the reader every Mac with Apple Intelligence has
+        except OSError:
+            return None  # nothing here can read it: fall back to the old behaviour, do not cache
     answer = re.sub(r"(?s)<think>.*?</think>", "", answer).strip()
     # grounding: every number and every capitalised name in the answer has to
     # be in the page. A reader that says something the page never said is a

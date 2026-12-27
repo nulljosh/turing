@@ -20,12 +20,21 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-TRACKS = {"coder": "CODER", "practice": "PRACTICE", "agent": "AGENT", "talk": "TALK"}
+TRACKS = {"coder": "CODER", "practice": "PRACTICE", "score": "SCORE", "agent": "AGENT", "talk": "TALK"}
 PARTS = {  # files from training/ put above a track's kernel, in this order: each uses names from the ones before it
-    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "heldout.py"),
-    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "shell_practice.py"),
+    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "heldout.py", "looped.py"),
+    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "shell_practice.py", "llama_gpu.py"),
+    "score": ("js_rows.py", "llama_gpu.py"),
     "agent": ("../eval/bfcl.py", "shell_rows.py"),
     "talk": ("talk_rows.py",),
+}
+GGUF = "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf"
+SETTINGS = {  # {track: {name: value}} baked above its kernel: a Kaggle script kernel has no environment of its own
+    # Joshua said yes to this base on 2026-12-25 (docs/LOOP-HANDOFF.md): it reasons before it answers
+    "practice": {"BASE": "Nanbeige/Nanbeige4.3-3B", "GGUF": GGUF, "THINK": 4096, "TASKS": 3500, "TRIES": 3, "PRACTICE_MIN": 420},
+    "score": {"GGUF": GGUF, "THINK": "4096 8192", "WHO": "base"},
+    "coder": {"BASE": "Nanbeige/Nanbeige4.3-3B", "REVISION": "1839e48bbb22c1991b1b7ff53122a26d981fc82d", "THINK": 4096, "MICRO": 1, "BUDGET_MIN": 420, "LR": "5e-5",
+              "OWN_ROWS": 2000},  # bar 3 had room with 3000 (0.397 a byte against 0.524), so more of the round is her own answers
 }
 REFUSED = " (next round refused, retrying)"
 
@@ -63,7 +72,7 @@ def resume(lines):
 
 def head(track, seed):
     """The lines put above the kernel: Kaggle script kernels have no environment of their own."""
-    return f'import os\nos.environ.setdefault("SEED", "{seed}")\nos.environ.setdefault("TRACK", "{track}")\n'
+    return "import os\n" + "".join(f'os.environ.setdefault("{k}", "{v}")\n' for k, v in {"SEED": seed, "TRACK": track, **SETTINGS.get(track, {})}.items())
 
 
 def bundle(track, seed):
@@ -173,6 +182,9 @@ def demo():
     compile(drill, "kernel.py", "exec")
     assert "def practice_chats(" in script and "def load_tasks(" in drill and "WORKER = " in drill and "def heldout(" not in drill
     assert script.index("def fix_chats(") < script.index("def self_check(") and "fix_rows ok" in script
+    scorer = bundle("score", 205)
+    compile(scorer, "kernel.py", "exec")
+    assert scorer.index("def on_cards(") < scorer.index("def questions(") and scorer.count('if __name__ == "__main__":') == 1
     tools = bundle("agent", 205)
     compile(tools, "kernel.py", "exec")
     assert tools.index("def match_one(") < tools.index("def decide(") and tools.count('if __name__ == "__main__":') == 1

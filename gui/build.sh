@@ -26,13 +26,13 @@ mkdir -p "$APP/Contents/Resources/Fonts" && cp ../web/fonts/*.ttf "$APP/Contents
 # download from 2026-11-26 opened on macOS 27.3 only. ARCHS="arm64 x86_64" builds for both kinds of Mac (the download does).
 BINS=""
 for A in ${ARCHS:-$(uname -m)}; do
-  swiftc -O -parse-as-library -target "$A-apple-macos13.0" SamanthaGUI.swift Highlight.swift Typeface.swift RichText.swift OldScreen.swift -o "build/gui-$A"
+  swiftc -O -parse-as-library -target "$A-apple-macos13.0" SamanthaGUI.swift Highlight.swift Typeface.swift RichText.swift OldScreen.swift Welcome.swift Update.swift -o "build/gui-$A"
   BINS="$BINS build/gui-$A"
 done
 lipo -create $BINS -output "$APP/Contents/MacOS/SamanthaGUI" && rm -f $BINS
 # Her screen, button and PDF readers, compiled: the download has no scripts, and most Macs have no swift (app/mac_helper.py)
 mkdir -p "$APP/Contents/Helpers"
-for H in ocr ax pdf hands; do
+for H in ocr ax pdf hands mind; do
   BINS=""
   for A in ${ARCHS:-$(uname -m)}; do swiftc -O -target "$A-apple-macos13.0" "helpers/$H.swift" -o "build/$H-$A"; BINS="$BINS build/$H-$A"; done
   lipo -create $BINS -output "$APP/Contents/Helpers/$H" && rm -f $BINS

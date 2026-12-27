@@ -1,4 +1,4 @@
-"""Samantha's pure utility tools: math, unit conversion, chance and text. No app, no network, no side effects.
+"""Samantha's pure utility tools: math, unit conversion, chance and text. No app, no side effects, and no network except for money rates.
 Split out of tools_util.py, which re-exports every name here, so callers and the ROUTES table are unchanged."""
 import ast
 import base64
@@ -39,7 +39,8 @@ def _eval(node):
         return v if isinstance(node.op, ast.UAdd) else -v
     if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
         a, b = _eval(node.left), _eval(node.right)
-        if isinstance(node.op, ast.Pow) and abs(b) > 1000:
+        # by the size of the answer, not only the power: ((9**999)**999)**999 never came back. 14,000 bits is as long as Python will print
+        if isinstance(node.op, ast.Pow) and (abs(b) > 1000 or isinstance(a, int) and abs(b) * a.bit_length() > 14000):
             raise ValueError("that power is too big")
         return _OPS[type(node.op)](a, b)
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _FUNCS and len(node.args) == 1 and not node.keywords:
@@ -69,7 +70,7 @@ def calculate(expression):
         return "You cannot divide by zero."
     except ValueError as e:
         return f"Cannot work that out: {e}."
-    except (SyntaxError, OverflowError, TypeError):
+    except (SyntaxError, OverflowError, TypeError, RecursionError, MemoryError):
         return "Cannot work that out: I only do plain arithmetic."
 
 
@@ -88,6 +89,8 @@ _UNIT_ALIASES = {
     "hr": "h", "hrs": "h", "days": "day", "weeks": "week",
     "celsius": "c", "centigrade": "c", "fahrenheit": "f", "kelvin": "k", "°c": "c", "°f": "f"}
 _TEMPS = ("c", "f", "k")
+_MONEY = set("aud brl cad chf cny czk dkk eur gbp hkd huf idr ils inr isk jpy krw mxn myr nok nzd php pln ron sek sgd thb try usd zar".split())
+_MONEY_WORDS = {"euro": "eur", "euros": "eur", "yen": "jpy"}  # "dollars" and "pounds" could mean several things, so they need the code
 
 
 def convert_units(text):
@@ -107,9 +110,13 @@ def convert_units(text):
         c = n if a == "c" else (n - 32) * 5 / 9 if a == "f" else n - 273.15
         out = c if b == "c" else c * 9 / 5 + 32 if b == "f" else c + 273.15
         return f"{_num(n)} {a.upper()} is {_num(round(out, 2))} {b.upper()}."
-    for table in (_LENGTH, _MASS, _VOLUME, _TIME):
+    for table in (_LENGTH, _MASS, _VOLUME, _TIME, {**_VOLUME, "oz": .0295735295625}):  # beside a cup, an ounce is a fluid one
         if a in table and b in table:
             return f"{_num(n)} {a} is {_num(round(n * table[a] / table[b], 4))} {b}."
+    old, new = _MONEY_WORDS.get(a, a), _MONEY_WORDS.get(b, b)
+    if old in _MONEY and new in _MONEY:
+        import tools_news  # the one conversion that needs the network
+        return tools_news.money(n, old.upper(), new.upper())
     return f"I cannot convert {m.group(2)} to {m.group(3)}."
 
 

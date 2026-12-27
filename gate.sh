@@ -31,6 +31,11 @@ python3 eval/laws.py || { echo "FAIL a law in docs/SAFETY.md is broken"; exit 1;
 # a workflow that does not parse fails every CI run silently (v10.8.3 to v10.10.0 never deployed): parse them all
 ruby -ryaml -e 'Dir[".github/workflows/*.yml"].each { |f| YAML.load_file(f) }' || { echo "FAIL a workflow in .github/workflows does not parse"; exit 1; }
 
+# The test that goes with each app file changed since main: the follow-up rules went red on main because only GitHub ran theirs.
+for T in $(git diff --name-only origin/main -- app 2>/dev/null | sed -n 's|^app/\(.*\)\.py$|tests/test_\1.py|p'); do
+	[ ! -f "$T" ] || python3 "$T" >"$W/own" 2>&1 || { tail -20 "$W/own"; echo "FAIL $T"; exit 1; }
+done
+
 wait $P1 || true; wait $P2 || true; wait $P3 || true; wait $P4 || true   # the counts below are what decides
 CHAT=$(tail -1 "$W/chat" | cut -d/ -f1)
 ACTIONS=$(tail -1 "$W/actions" | cut -d/ -f1)

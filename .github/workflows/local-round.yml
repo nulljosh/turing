@@ -1,0 +1,89 @@
+name: local-round
+
+# The GitHub half of a coder round trained on Joshua's Mac (training/local_round.py). `tasks` makes the practice tasks;
+# `grade` takes her answers from the draft release "local-round" and runs them here, on a throwaway machine, never on the Mac.
+#
+#   gh workflow run local-round.yml -f step=tasks -f seed=300
+#   gh workflow run local-round.yml -f step=grade -f tasks_run=<the run that made the tasks>
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        type: choice
+        options: [tasks, grade]
+      seed:
+        description: "tasks: which part of the datasets"
+        default: "300"
+      count:
+        description: "tasks: how many"
+        default: "2000"
+      tasks_run:
+        description: "grade: the run id that made the tasks"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  tasks:
+    if: inputs.step == 'tasks'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pyarrow huggingface_hub && python3 training/local_round.py --check
+      - env:
+          SEED: ${{ inputs.seed }}
+          COUNT: ${{ inputs.count }}
+        run: python3 training/local_round.py tasks "$SEED" "$COUNT" round
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tasks
+          path: round/
+
+  answers:
+    # A draft release is only visible to a token that can write, so this job gets one and runs nothing but the download.
+    if: inputs.step == 'grade'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download local-round -R "$GITHUB_REPOSITORY" -p answers.jsonl -D answers && wc -l answers/answers.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: answers
+          path: answers/
+
+  grade:
+    needs: answers
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04   # what the compilers in training/lang_rows.py are proved on
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - run: apt-get update -qq && apt-get install -qq -y python3 python3-pip git curl ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - run: pip install -q nodejs-wheel-binaries==22.20.0 evalplus==0.3.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: tasks
+          path: round
+          run-id: ${{ inputs.tasks_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: answers
+          path: round
+      - run: python3 -u training/local_round.py grade round
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rows
+          path: round/rows.jsonl

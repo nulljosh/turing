@@ -181,6 +181,16 @@ class Directions(unittest.TestCase):
         for said in ("directions from the airport to stanley park", "can you get directions to stanley park from the airport"):
             self.assertEqual(tools.plan(said), [("open_url", (url + "&origin=the+airport",))])
 
+    def test_places(self):
+        """A place on the map, or something near me, opens a Google Maps search. "Google ... near me" stays a web search."""
+        url = "https://www.google.com/maps/search/"
+        self.assertEqual(tools.plan("can you show me stanley park on the map"), [("open_url", (url + "stanley+park",))])
+        self.assertEqual(tools.plan("where's lisbon on the map?"), [("open_url", (url + "lisbon",))])
+        self.assertEqual(tools.plan("find me coffee near me"), [("open_url", (url + "coffee+near+me",))])
+        self.assertEqual(tools.plan("google best pizza near me"), [("web_search", ("best pizza near me",))])
+        for said in ("show me that on the map", "where is lisbon"):
+            self.assertEqual(tools.plan(said), [])
+
 
 if __name__ == "__main__":
     unittest.main()

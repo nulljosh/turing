@@ -193,6 +193,17 @@ class Dates(unittest.TestCase):
         self.assertEqual(u.convert_units("1,000 lbs to kg"), "1000 lb is 453.5924 kg.")  # thousands commas
         self.assertTrue(u.convert_units("1,00 lbs to kg").startswith("Say it"))  # a broken comma is not a number
 
+    def test_money(self):
+        """Money uses the looked-up rate, never sends the amount, and says so when the rates cannot be reached."""
+        import io
+        import tools_util as u
+        reply = io.BytesIO(b'{"base":"USD","date":"2026-12-24","rates":{"CAD":1.5}}')
+        with mock.patch("urllib.request.urlopen", return_value=reply) as got:
+            self.assertEqual(u.convert_units("1,000 usd to cad"), "1,000.00 USD is 1,500.00 CAD at the rate for 2026-12-24.")
+        self.assertNotIn("1000", got.call_args[0][0].full_url)
+        with mock.patch("urllib.request.urlopen", side_effect=OSError("offline")):
+            self.assertTrue(u.convert_units("5 euros to yen").startswith("I couldn't reach the money rates"))
+
     def test_routes(self):
         """What people type reaches date_math, and "what day is it" still reaches the clock."""
         self.assertEqual(tools.plan("what is 100 days from now"), [("date_math", ("100 days from",))])
@@ -236,6 +247,14 @@ class TimeZones(unittest.TestCase):
         with self.frozen(2026, 3, 8):
             self.assertTrue(util_dates.convert_time("2:30am pst in utc").startswith("2:30 AM PST is "))
 
+    def test_time_in_two_places(self):
+        """The difference between two clocks, half hours and no difference included, and any city the zone list names."""
+        import util_dates
+        for ask, start in (("london and dubai", "Dubai is "), ("tokyo and mumbai", "Mumbai is 3 hours 30 minutes behind Tokyo. It is "), ("paris and berlin", "No difference. It is "), ("here and here", "No difference."),
+                           ("rome", "It is "), ("buenos aires", "It is "), ("japan", "It is "), ("est", "It is "), ("london and narnia", "I do not know the time zone for narnia."), ("rome and paris and oslo", "I do not know")):
+            self.assertTrue(util_dates.time_in(ask).startswith(start), util_dates.time_in(ask))
+        self.assertTrue(util_dates.time_in("est").endswith(" in EST.") and util_dates.time_in("here") == util_dates.time_in())
+
     def test_bad_times_and_zones(self):
         """Impossible times and unknown zones are said plainly."""
         import util_dates
@@ -245,6 +264,17 @@ class TimeZones(unittest.TestCase):
         self.assertEqual(util_dates.convert_time("3pm atlantis to tokyo"), "I do not know the time zone for atlantis.")
         self.assertEqual(util_dates.convert_time("tokyo"), 'Say it like "3pm PST in Tokyo" or "15:30 London to New York".')
         self.assertEqual(util_dates.convert_time("3pm pst in Not/AZone"), "I do not know the time zone for Not/AZone.")
+
+    def test_code_to_write_is_never_a_job_for_her_hands(self):
+        """A program is the model's to write, whatever it is to do; a QR code, a folder and a translation are still hers."""
+        import tools
+        import tools_routes
+        for q in ("write a bash script that renames every .jpeg in a folder to .jpg", "make a script that backs up my documents", "convert this to javascript: def f():\n    return 1",
+                  "give me a regex for emails", "write me a small python program", "turn this into a python function"):
+            self.assertTrue(tools_routes._A_PROGRAM.match(q), q)
+            self.assertIsNone(tools.do(q), q)
+        for q in ("make a qr code for example.com", "create a folder called class", "make a note about the script", "write an email to sam", "translate this to french", "turn this into a pdf"):
+            self.assertFalse(tools_routes._A_PROGRAM.match(q), q)
 
     def test_routes_leave_units_alone(self):
         """A bare number is a unit, not a clock: convert 5 km to miles stays a unit conversion."""

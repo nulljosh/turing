@@ -20,6 +20,21 @@ struct Pair: Equatable {
     var on = false, host = "", link = "", why = ""
 }
 
+/// What gui/launcher.sh's setup lines make the status say: the line itself, then "Ready" when it says it is done. nil for any other line.
+func setupStatus(_ text: String) -> String? {
+    text.hasPrefix("Setting up") ? (text.hasSuffix(" done") ? "Ready" : text) : nil
+}
+
+/// Does she start again by herself after her process ended? Not when it ended within ten seconds (it would only do it again), and
+/// never when setup gave up (gui/launcher.sh's exit 75): that took longer than ten seconds, so she set up, failed and began again for ever.
+func startsAgain(stopped: Bool, exit: Int32, after seconds: TimeInterval) -> Bool { stopped || (exit != 75 && seconds > 10) }
+
+/// What stands beside the moving tape: setup's own progress, else a word once an answer has taken a while. nil: the tape alone.
+func waitNote(status: String, waited: TimeInterval) -> String? {
+    if status.hasPrefix("Setting up") { return status + (status.hasSuffix(".") ? "" : ".") + " Your question is next." }
+    return waited > 15 ? "Still working. A first question can take a few minutes while a model downloads." : nil
+}
+
 /// One line of chat_pipe.py's protocol into a PipeMessage, or nil if it is not JSON shaped the way she sends it.
 func parseLine(_ line: String) -> PipeMessage? {
     guard let data = line.data(using: .utf8),
@@ -38,9 +53,17 @@ func parseLine(_ line: String) -> PipeMessage? {
     return nil
 }
 
-/// One line to send her: {"ask": text} or {"yes": bool}, exactly what chat_pipe.py expects.
-func askLine(_ text: String) -> String {
-    let data = try! JSONSerialization.data(withJSONObject: ["ask": text])
+/// One line to send her: {"ask": text} or {"yes": bool}, exactly what chat_pipe.py expects. `chat` is what is on screen: your last
+/// three questions in it go along with the start of her replies, so "when was she born?" and "shorter" still work after Stop or in a
+/// chat you opened, and not after New Chat.
+func askLine(_ text: String, after chat: [String]? = nil) -> String {
+    var line: [String: Any] = ["ask": text]
+    if let chat {
+        let asked = chat.indices.filter { chat[$0].hasPrefix("You: ") }.suffix(3)
+        line["before"] = asked.map { String(chat[$0].dropFirst(5)) }
+        line["said"] = asked.map { i in i + 1 < chat.count && chat[i + 1].hasPrefix("Samantha: ") ? String(chat[i + 1].dropFirst(10).prefix(1500)) : "" }
+    }
+    let data = try! JSONSerialization.data(withJSONObject: line, options: .sortedKeys)
     return String(data: data, encoding: .utf8)! + "\n"
 }
 
@@ -82,8 +105,12 @@ func yesLine(_ yes: Bool) -> String {
 /// Where the chat is kept between launches, and where "New Chat" files the old one away.
 let chatDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".samantha")
 
+/// A scripted run (--demo, for pictures and QA) reads your past chats and never writes one: ten of them once filled the sidebar.
+let scripted = CommandLine.arguments.contains("--demo")
+
 /// The transcript as JSON at `file`. Failure is silent: a chat that cannot be saved is still a chat.
 func saveChat(_ lines: [String], to file: URL) {
+    if scripted { return }
     try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
     if let data = try? JSONEncoder().encode(lines) { try? data.write(to: file, options: .atomic) }
 }
@@ -153,8 +180,12 @@ final class Samantha: ObservableObject {
     @Published var saved: [SavedChat] = SavedChat.all(in: chatDir.appendingPathComponent("chats"))
     /// The past chat on screen, so it is kept under its own name and day, after a relaunch too.
     @Published var openFile: URL? = UserDefaults.standard.url(forKey: "openFile") { didSet { UserDefaults.standard.set(openFile, forKey: "openFile") } }
-    @Published var transcript: [String] = loadChat(from: chatDir.appendingPathComponent("chat.json"))
+    @Published var transcript: [String] = scripted ? [] : loadChat(from: chatDir.appendingPathComponent("chat.json"))
     @Published var busy = false
+    /// What you said while she was answering: sent in order, one after each answer.
+    @Published var queued: [String] = []
+    /// How many at the front of that line you sent with Control-Return: they already stand in the chat (sendNow).
+    @Published var said = 0
     @Published var pending: (name: String, args: [String], note: String)?
     @Published var status = "Starting…"
     @Published var voiceOn = false
@@ -162,9 +193,12 @@ final class Samantha: ObservableObject {
     @Published var customize: Customize?
     @Published var pair = Pair()
     @Published var pairing = false  // the Pair iPhone sheet
+    @Published var welcoming = false  // the welcome (gui/Welcome.swift)
     private var job: Process?
     private var stdin: FileHandle?
     private var buffer = ""
+    private var startedAt = Date.distantPast
+    private var halted = false  // you pressed Stop
 
     private let pythonPath = (Bundle.main.object(forInfoDictionaryKey: "PythonPath") as? String) ?? "/usr/bin/python3"
     private let pipePath = (Bundle.main.object(forInfoDictionaryKey: "ChatPipePath") as? String) ?? ""
@@ -193,24 +227,54 @@ final class Samantha: ObservableObject {
         stdin = inp.fileHandleForWriting
         out.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
-            guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
+            if data.isEmpty { handle.readabilityHandler = nil; return }  // she is gone: left in place, this is called forever
+            guard let text = String(data: data, encoding: .utf8) else { return }
             let me = self  // a constant, so the Task can capture it under Swift 5.9 too
             Task { @MainActor in me?.feed(text) }
         }
         p.terminationHandler = { [weak self] proc in
             let me = self
-            Task { @MainActor in me?.status = "Samantha stopped (exit \(proc.terminationStatus)). Relaunch the app." }
+            Task { @MainActor in me?.stopped(proc) }
         }
         do {
             try p.run()
             job = p
+            startedAt = Date()
             status = "Ready"
             // paired before: the door opens again by itself, only on the network you paired on
-            if let at = UserDefaults.standard.string(forKey: "phoneAt") { stdin?.write(pairLine("on", at: at).data(using: .utf8)!) }
+            if let at = UserDefaults.standard.string(forKey: "phoneAt") { tell(pairLine("on", at: at)) }
         } catch {
+            stdin = nil
             status = "Could not start Python: \(error.localizedDescription)"
         }
     }
+
+    /// One line to her. She may have stopped a moment ago: then the write fails, and stopped() says so.
+    private func tell(_ line: String) { try? stdin?.write(contentsOf: Data(line.utf8)) }
+
+    /// Her process ended: a turn it was in the middle of ends too, so the window is never left waiting, and she starts again.
+    /// When startsAgain says no, the next thing you say starts her instead.
+    private func stopped(_ proc: Process) {
+        guard proc === job else { return }
+        job = nil; stdin = nil; buffer = ""; pending = nil; pair = Pair(); voiceOn = false; faceOn = false
+        let mine = halted
+        halted = false
+        if startsAgain(stopped: mine, exit: proc.terminationStatus, after: Date().timeIntervalSince(startedAt)) { start() }
+        else if proc.terminationStatus == 75 { status = "Not set up yet. Ask again to try once more." }
+        else { status = "Samantha stopped (exit \(proc.terminationStatus)). Ask again to start her." }
+        if busy { apply(.answer(mine ? "Stopped." : "Something stopped me in the middle of that. Ask me again.")) }
+    }
+
+    /// Stop: her process ends in the middle of the answer and a new one starts. Not during setup, which has to finish.
+    /// ponytail: a model she had loaded loads again on the next question; a cancel line in chat_pipe.py if that wait gets noticed.
+    func halt() {
+        guard busy, pending == nil, !status.hasPrefix("Setting up") else { return }
+        halted = true
+        job?.terminate()
+    }
+
+    /// Quitting ends her too, in the middle of an answer or not.
+    func quit() { job?.terminationHandler = nil; job?.terminate() }
 
     /// New bytes off the pipe: buffered until a full line, each parsed and applied in order.
     private func feed(_ text: String) {
@@ -226,7 +290,7 @@ final class Samantha: ObservableObject {
         switch msg {
         case .working(let text):
             // first-run setup ("Setting up Samantha, about two minutes...") is the empty screen's progress, not a chat line
-            if text.hasPrefix("Setting up") { status = text; return }
+            if let setup = setupStatus(text) { status = setup; return }
             transcript.append("  [\(text)]")
             status = "Ready"
         case .confirm(let name, let args, let note): pending = (name, args, note)
@@ -240,35 +304,72 @@ final class Samantha: ObservableObject {
             transcript.append("Samantha: \(text)")
             busy = false
             saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))
+            // an answer during setup is setup giving up: what waits stays there until you say something, or each would set up and fail again
+            if !status.hasPrefix("Setting up") { next() }
         }
     }
 
-    func send(_ text: String) {
+    /// False when it was not taken, so the words stay in the field.
+    @discardableResult
+    func send(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !busy, pending == nil else { return }
-        if text.lowercased() == "/clear" { newChat(); return }
-        if text.lowercased() == "/compact" { compact(); return }
-        guard let stdin else { return }
+        guard !text.isEmpty else { return false }
+        guard !busy, pending == nil else { queued.append(text); return true }
+        if text.lowercased() == "/clear" { newChat(); return true }
+        if text.lowercased() == "/compact" { compact(); return true }
+        start()  // does nothing while she is running
+        guard stdin != nil else { return false }
+        let line = askLine(text, after: transcript)
         transcript.append("You: \(text)")
         busy = true
-        stdin.write(askLine(text).data(using: .utf8)!)
+        saveChat(transcript, to: chatDir.appendingPathComponent("chat.json"))  // now, so quitting mid-answer keeps the question
+        tell(line)
+        return true
+    }
+
+    /// The next thing you said while she was busy. One that starts no turn (/clear) lets the one after it go too.
+    private func next() {
+        while !busy, pending == nil, let first = queued.first {
+            let was = said
+            unqueue(0)
+            if !send(first) { queued.insert(first, at: 0); said = was; return }
+        }
+    }
+
+    /// Control-Return: this is said now. It stands in the chat at once and is answered before anything else that waits, and the answer
+    /// she is on (or setup) goes on to its end: only Stop ends one. With an empty field, the first that waits is said.
+    /// False when it could not be sent, so the words stay in the field.
+    @discardableResult
+    func sendNow(_ text: String) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard busy || pending != nil else { return send(text) }
+        if !text.isEmpty { queued.insert(text, at: said) }
+        if said < queued.count { said += 1 }
+        return true
+    }
+
+    /// Take one that waits back out of the line.
+    func unqueue(_ i: Int) {
+        guard queued.indices.contains(i) else { return }
+        queued.remove(at: i)
+        if i < said { said -= 1 }
     }
 
     /// Open ("on"), close ("off") or re-key ("new") the iPhone's door. Never in the middle of a turn.
     func door(_ want: String) {
-        guard !busy, pending == nil, let stdin else { return }
+        guard !busy, pending == nil, stdin != nil else { return }
         if want == "off" { UserDefaults.standard.removeObject(forKey: "phoneAt") }
-        stdin.write(pairLine(want).data(using: .utf8)!)
+        tell(pairLine(want))
     }
 
     /// 7.0, she comes to you: the first time she opens each morning she asks herself for the morning brief (the
     /// date, then what needs you), so it is on screen before you type. Her own line, no "You:" above it. Once a
     /// day, mornings only; the day is kept in UserDefaults so a relaunch does not repeat it.
     func morningBrief(now: Date = Date()) {
-        guard briefDue(now: now, lastDay: UserDefaults.standard.string(forKey: "briefDay")), !busy, let stdin else { return }
+        guard briefDue(now: now, lastDay: UserDefaults.standard.string(forKey: "briefDay")), !busy, stdin != nil else { return }
         UserDefaults.standard.set(dayKey(now), forKey: "briefDay")
         busy = true
-        stdin.write(askLine("morning brief").data(using: .utf8)!)
+        tell(askLine("morning brief"))
     }
 
     /// The chat on screen goes to chats/: under its own name when it came from there, under the time now when it is new.
@@ -284,7 +385,7 @@ final class Samantha: ObservableObject {
         guard !busy, !transcript.isEmpty else { return }
         keep()
         transcript = []; openFile = nil
-        try? FileManager.default.removeItem(at: chatDir.appendingPathComponent("chat.json"))
+        if !scripted { try? FileManager.default.removeItem(at: chatDir.appendingPathComponent("chat.json")) }
     }
 
     /// /compact: the whole chat is kept in the sidebar, and the window goes on with one short list of what was said.
@@ -317,14 +418,14 @@ final class Samantha: ObservableObject {
     func toggle(_ which: String) { send("/\(which)") }
 
     func reply(_ yes: Bool) {
-        guard let stdin, pending != nil else { return }
+        guard pending != nil else { return }
         pending = nil
-        stdin.write(yesLine(yes).data(using: .utf8)!)
+        tell(yesLine(yes))
     }
 }
 
 /// The window's colors, the same tokens as the top of web/landing.css.
-private enum Look {
+enum Look {
     static let muted = Color(light: 0x5C5C64, dark: 0xA1A1A8)
     static let paper = Color(light: 0xFFFFFF, dark: 0x000000)
     static let accent = Color(light: 0x000000, dark: 0xFFFFFF)
@@ -337,7 +438,7 @@ private enum Look {
 }
 
 /// Anything tappable that is not a system button gives a little under the pointer.
-private struct Press: ButtonStyle {
+struct Press: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.6 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
@@ -404,6 +505,27 @@ private struct MessageRow: View {
     }
 }
 
+/// Something you said while she was answering, waiting its turn: your bubble, faded, with a way to take it back.
+private struct QueuedRow: View {
+    let line: String
+    let first: Bool
+    let remove: () -> Void
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            HStack(spacing: 6) {
+                Spacer(minLength: 80)
+                Button(action: remove) { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)).foregroundStyle(Look.muted).frame(width: 24, height: 24).contentShape(Rectangle()) }
+                    .buttonStyle(Press()).help("Don't send this").accessibilityLabel("Don't send this")
+                Text(line).font(Typeface.sized(14)).lineSpacing(2).padding(.horizontal, 14).padding(.vertical, 9)
+                    .foregroundStyle(.primary).background(Look.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            if first { Text("Next, when she is done. \u{2303}\u{21A9} puts it in the chat now.").font(Typeface.sized(12)).foregroundStyle(Look.muted) }
+        }
+        .padding(.top, 6)
+    }
+}
+
 /// (reply, model) from a reply that ends in "(Answered by X on this Mac.)" or "(... on this Mac, not by me.)".
 func splitModelLabel(_ s: String) -> (String, String?) {
     guard let m = s.range(of: #"\s*\(Answered by (.+?) on this Mac(?:, not by me)?\.\)\s*$"#, options: .regularExpression) else { return (s, nil) }
@@ -448,30 +570,46 @@ private struct CodeBlock: View {
 private struct TypingIndicator: View {
     private static let tape: [Color] = [0xFF9A3D, 0x56A3E8, 0x35BFB8, 0xF8D03C, 0xF47A6A].map { Color(light: $0, dark: $0) }
     @Environment(\.accessibilityReduceMotion) private var still
+    let status: String
+    @State private var began = Date()
 
     var body: some View {
+        HStack(spacing: 12) {
+            tape
+            TimelineView(.periodic(from: began, by: 1)) { t in
+                if let note = waitNote(status: status, waited: t.date.timeIntervalSince(began)) {
+                    Text(note).font(Typeface.sized(13)).foregroundStyle(Look.muted).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var tape: some View {
         TimelineView(.animation(minimumInterval: still ? 0.6 : 1 / 30)) { t in
             let beat: Double = t.date.timeIntervalSinceReferenceDate / 0.6
-            Canvas { context, size in draw(context, size, beat) }
-                .frame(width: 92, height: 22)
+            ZStack {  // shapes, as in OldScreen.swift
+                ForEach(-3...4, id: \.self) { i in cell(i, beat) }
+                Square(x: 0, side: 17, corner: 5.5).stroke(Color.primary, lineWidth: 2)
+            }
+            .frame(width: 92, height: 22)
         }
         .accessibilityLabel("Samantha is working")
     }
 
     // Outside `body`, with the types spelled out: in one expression the compiler gives up type-checking it.
-    private func draw(_ context: GraphicsContext, _ size: CGSize, _ beat: Double) {
-        let cell: Double = floor(beat), part: Double = beat - cell
+    private func cell(_ i: Int, _ beat: Double) -> some View {
+        let whole: Double = floor(beat), part: Double = beat - whole
         let slide: CGFloat = still ? 0 : CGFloat(part * part * (3 - 2 * part))   // eases into each cell, the way the machine reads
-        let mid = CGPoint(x: size.width / 2, y: size.height / 2), step: CGFloat = 16, count: Int = Self.tape.count
-        for i in -3...4 {
-            let x: CGFloat = mid.x + (CGFloat(i) - slide) * step
-            let off: CGFloat = min(1, abs(x - mid.x) / (size.width / 2))
-            let hue: Color = Self.tape[((Int(cell) + i) % count + count) % count]
-            let square = CGRect(x: x - 5, y: mid.y - 5, width: 10, height: 10)
-            context.fill(Path(roundedRect: square, cornerRadius: 3), with: .color(hue.opacity(Double(1 - off * off))))
-        }
-        let frame = CGRect(x: mid.x - 8.5, y: mid.y - 8.5, width: 17, height: 17)
-        context.stroke(Path(roundedRect: frame, cornerRadius: 5.5), with: .color(.primary), lineWidth: 2)
+        let x: CGFloat = (CGFloat(i) - slide) * 16, count: Int = Self.tape.count
+        let off: CGFloat = min(1, abs(x) / 46)
+        let hue: Color = Self.tape[((Int(whole) + i) % count + count) % count]
+        return Square(x: x, side: 10, corner: 3).fill(hue.opacity(Double(1 - off * off)))
+    }
+
+    /// One square, this far from the middle. Drawn in place, so it slides between pixels where a moved view would jump.
+    private struct Square: Shape {
+        let x: CGFloat, side: CGFloat, corner: CGFloat
+        func path(in box: CGRect) -> Path { Path(roundedRect: CGRect(x: box.midX + x - side / 2, y: box.midY - side / 2, width: side, height: side), cornerRadius: corner) }
     }
 }
 
@@ -549,6 +687,7 @@ private struct ChatList: View {
 
 struct ChatView: View {
     @ObservedObject var samantha: Samantha
+    @ObservedObject var updater: Updater
     @State private var text = ""
     @FocusState private var fieldFocused: Bool  // a disabled field drops focus; it comes back when she is done (QA 2026-10-11)
     private var inputDisabled: Bool { samantha.busy || samantha.pending != nil }
@@ -568,17 +707,30 @@ struct ChatView: View {
         .tint(Look.link)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .sheet(isPresented: $samantha.pairing) { PairSheet(samantha: samantha) }
+        .sheet(isPresented: $samantha.welcoming, onDismiss: { UserDefaults.standard.set(true, forKey: "welcomed"); samantha.morningBrief() }) { WelcomeSheet() }
         .animation(calm(.spring(duration: 0.35)), value: samantha.pending == nil)
         .onAppear {
-            samantha.start(); samantha.morningBrief(); Hotkey.register()
+            samantha.start(); Hotkey.register()
+            if CommandLine.arguments.contains("--update") {  // for QA: the menu item and the button, pressed
+                Task { await updater.check(asked: true); if case .found(let v) = updater.state { await updater.install(v) }; print(updater.state); fflush(stdout) }
+            } else if !scripted { Task { await updater.check(asked: false) } }
+            NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { samantha.quit() } }
+            let welcomed: Bool? = UserDefaults.standard.object(forKey: "welcomed") == nil ? nil : UserDefaults.standard.bool(forKey: "welcomed")
+            // the brief waits for the welcome to close: it can make macOS ask for things she has not explained yet
+            if !scripted, welcomeDue(welcomed: welcomed, hasChats: !samantha.transcript.isEmpty || !samantha.saved.isEmpty) { samantha.welcoming = true } else { samantha.morningBrief() }
             if CommandLine.arguments.contains("--pair") { samantha.pairing = true }  // for screenshots
-            // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing
+            // --demo "a|b|c": asks each in turn once she is free, for screenshots and QA without typing. "/stop" presses Stop
+            // while she is busy, "+words" is said while she is busy, "!words" is said with Send Now, "/now" presses Control-Return, and the whole chat is printed at the end, so tests/test_mac_app.py can read what a person would see
             if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
                 let queue = DemoQueue(CommandLine.arguments[i + 1].split(separator: "|").map(String.init))
                 Timer.scheduledTimer(withTimeInterval: CommandLine.arguments.contains("--film") ? 3.2 : 1.5, repeats: true) { t in
                     Task { @MainActor in
+                        if queue.items.first == "/stop" { queue.items.removeFirst(); samantha.halt(); return }
+                        if let q = queue.items.first, q.hasPrefix("+") { queue.items.removeFirst(); samantha.send(String(q.dropFirst())); return }   // typed while she is busy
+                        if let q = queue.items.first, q.hasPrefix("!") { queue.items.removeFirst(); samantha.sendNow(String(q.dropFirst())); return }
+                        if queue.items.first == "/now" { queue.items.removeFirst(); controlReturn(); return }
                         guard !samantha.busy, samantha.pending == nil else { return }
-                        if queue.items.isEmpty { t.invalidate(); return }
+                        if queue.items.isEmpty { t.invalidate(); print(samantha.transcript); fflush(stdout); return }
                         samantha.send(queue.items.removeFirst())
                     }
                 }
@@ -590,6 +742,7 @@ struct ChatView: View {
         VStack(spacing: 0) {
             if samantha.transcript.isEmpty && !samantha.busy { emptyState } else { transcriptView }
             if let pending = samantha.pending { ConfirmCard(pending: pending, reply: samantha.reply) }
+            UpdateBar(updater: updater, busy: samantha.busy || samantha.pending != nil || samantha.status.hasPrefix("Setting up"))
             inputBar
             // Only while something is worth saying: setup, or a stopped process. "Ready" says nothing, so it shows nothing.
             if samantha.status != "Ready" && !samantha.status.hasPrefix("Setting up") { Text(samantha.status).font(Typeface.sized(12)).foregroundStyle(Look.muted).padding(.bottom, 10) }
@@ -653,7 +806,11 @@ struct ChatView: View {
                         MessageRow(line: line, isLast: i == samantha.transcript.count - 1 && !samantha.busy, again: samantha.again).id(i)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
-                    if samantha.busy && samantha.pending == nil { TypingIndicator().transition(.opacity) }
+                    if samantha.busy && samantha.pending == nil { TypingIndicator(status: samantha.status).transition(.opacity) }
+                    ForEach(Array(samantha.queued.enumerated()), id: \.offset) { i, line in
+                        if i < samantha.said { MessageRow(line: "You: \(line)", isLast: false, again: samantha.again) }
+                        else { QueuedRow(line: line, first: i == samantha.said) { samantha.unqueue(i) } }
+                    }
                     Color.clear.frame(height: 8).id("end")  // what a scroll aims for, so the last line never sits under the input
                 }
                 .padding(.horizontal, 20).padding(.top, 16)
@@ -663,6 +820,7 @@ struct ChatView: View {
             .onAppear { scrollToEnd(proxy) }
             .onChange(of: samantha.transcript.count) { _ in scrollToEnd(proxy) }  // one-argument form: runs on macOS 13
             .onChange(of: samantha.busy) { _ in scrollToEnd(proxy) }
+            .onChange(of: samantha.queued.count) { _ in scrollToEnd(proxy) }
         }
     }
 
@@ -674,25 +832,34 @@ struct ChatView: View {
 
     /// Return and the Send button both go through this, so the field clears exactly the same way either time.
     private func submit() {
-        samantha.send(text)
-        text = ""
+        if samantha.send(text) { text = "" }
+    }
+
+    private func round(_ symbol: String, _ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(on ? Look.onAccent : Look.muted)
+                .frame(width: 30, height: 30).background(on ? Look.accent : Color.primary.opacity(0.09), in: Circle())
+        }
+        .buttonStyle(Press()).help(label).accessibilityLabel(label)
     }
 
     private var inputBar: some View {
         let empty = text.trimmingCharacters(in: .whitespaces).isEmpty
         return HStack(spacing: 8) {
             TextField("Ask Samantha", text: $text)
-                .textFieldStyle(.plain).font(Typeface.sized(14)).disabled(inputDisabled)
+                .textFieldStyle(.plain).font(Typeface.sized(14)).disabled(samantha.pending != nil)  // a Return meant for here must never answer her yes or no
                 .focused($fieldFocused)
                 .onSubmit(submit)
                 .onAppear { fieldFocused = true }
                 .onReceive(NotificationCenter.default.publisher(for: .summoned)) { _ in fieldFocused = true }
                 .onChange(of: inputDisabled) { disabled in if !disabled { fieldFocused = true } }
-            Button(action: submit) {
-                Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(empty ? Look.muted : Look.onAccent)
-                    .frame(width: 30, height: 30).background(empty ? Color.primary.opacity(0.09) : Look.accent, in: Circle())
+                .background(Button("Send Now") { if samantha.sendNow(text) { text = "" } }.keyboardShortcut(.return, modifiers: .control).disabled(samantha.pending != nil).opacity(0).accessibilityHidden(true))
+            if samantha.busy && samantha.pending == nil {
+                round("stop.fill", "Stop", on: empty, samantha.halt).keyboardShortcut(.cancelAction).disabled(samantha.status.hasPrefix("Setting up"))
             }
-            .buttonStyle(Press()).disabled(empty || inputDisabled).help("Send").accessibilityLabel("Send")
+            if !(samantha.busy && samantha.pending == nil && empty) {
+                round("arrow.up", samantha.busy ? "Send after this answer (Control-Return puts it in the chat now)" : "Send", on: !empty, submit).disabled(empty || samantha.pending != nil)
+            }
         }
         .padding(.leading, 18).padding(.trailing, 7).frame(height: 44)
         .background(Look.card, in: Capsule())
@@ -793,10 +960,18 @@ func runSelfCheck() -> Never {
     precondition(proseSelfTest(), "headings, lists or day titles (gui/RichText.swift) failed their self-test")
     precondition(SavedChat.stampDate(URL(fileURLWithPath: "/x/2026-12-18T09-30-00Z.json")) == ISO8601DateFormatter().date(from: "2026-12-18T09:30:00Z"))
     precondition(highlightSelfTest(), "code colors (gui/Highlight.swift) failed its self-test")
+    precondition(welcomeSelfTest(), "the welcome (gui/Welcome.swift) failed its self-test")
     precondition(Typeface.available, "Samantha Sans did not load: the fonts are missing from the app's Resources/Fonts")
     precondition(parseLine("{\"answer\": \"hi\"}") == .answer("hi"))
     precondition(compacted([]) == nil && compacted(["You: 5 plus 5", "Samantha: 10\nmore"])!.hasSuffix("- **5 plus 5** 10"))
     precondition(parseLine("{\"working\": \"open_app(chrome)\"}") == .working("open_app(chrome)"))
+    precondition(setupStatus("Setting up Samantha, about two minutes...") == "Setting up Samantha, about two minutes...")
+    precondition(waitNote(status: "Setting up Samantha: getting Python (1 of 2)", waited: 0) == "Setting up Samantha: getting Python (1 of 2). Your question is next.")
+    precondition(updateSelfTest(), "version numbers (gui/Update.swift) failed their self-test")
+    precondition(waitNote(status: "Ready", waited: 3) == nil && waitNote(status: "Ready", waited: 16) != nil)
+    precondition(startsAgain(stopped: true, exit: 15, after: 1) && startsAgain(stopped: false, exit: 3, after: 60))
+    precondition(!startsAgain(stopped: false, exit: 3, after: 1) && !startsAgain(stopped: false, exit: 75, after: 60))
+    precondition(setupStatus("Setting up: done") == "Ready" && setupStatus("open_app(chrome)") == nil)
     if case .confirm(let name, let args, let note)? = parseLine("{\"confirm\": {\"name\": \"new_note\", \"args\": [\"buy milk\"]}}") {
         precondition(name == "new_note" && args == ["buy milk"] && note.isEmpty)
     } else {
@@ -819,6 +994,7 @@ func runSelfCheck() -> Never {
     precondition(customizeLine(.look, "ginger") == "change your look: ginger")
     precondition(parseLine("not json") == nil)
     precondition(askLine("hi") == "{\"ask\":\"hi\"}\n")
+    precondition(askLine("b", after: ["You: a", "Samantha: You: no", "You: c"]) == "{\"ask\":\"b\",\"before\":[\"a\",\"c\"],\"said\":[\"You: no\",\"\"]}\n")
     precondition(yesLine(true) == "{\"yes\":true}\n")
     let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("samantha-chat-check/chat.json")
     saveChat(["You: hi", "Samantha: hello"], to: tmp)
@@ -863,24 +1039,41 @@ enum Hotkey {
 }
 extension Notification.Name { static let summoned = Notification.Name("samantha.summoned") }
 
+/// The real key press, so a test finds out if the shortcut stops working. With another app in front this one hands a press to nobody, so the window gets it itself.
+func controlReturn() {
+    guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else { return }
+    for type in [NSEvent.EventType.keyDown, .keyUp] {
+        if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: .control, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                    context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(kVK_Return)) {
+            if NSApp.isActive { NSApp.sendEvent(e) } else if type == .keyDown { _ = window.performKeyEquivalent(with: e) }
+        }
+    }
+}
+
 /// The --demo questions still to ask; a class so the timer's Task can take one off without a captured var.
 final class DemoQueue { var items: [String]; init(_ items: [String]) { self.items = items } }
 
 @main
 struct SamanthaGUIApp: App {
     @StateObject private var samantha = Samantha()
+    @StateObject private var updater = Updater()
 
     init() {
+        signal(SIGPIPE, SIG_IGN)  // a line written to her after she stopped is an error to handle, not the end of the app
         Typeface.register()
         if CommandLine.arguments.contains("--check") { runSelfCheck() }
     }
 
     var body: some Scene {
-        WindowGroup("Samantha") { ChatView(samantha: samantha) }
+        WindowGroup("Samantha") { ChatView(samantha: samantha, updater: updater) }
             .defaultSize(width: 1000, height: 680)
             .commands {
                 CommandGroup(replacing: .newItem) { Button("New Chat") { samantha.newChat() }.keyboardShortcut("n") }
-                CommandGroup(after: .newItem) { Button("Pair iPhone...") { samantha.pairing = true } }
+                CommandGroup(after: .appInfo) { Button("Check for Updates...") { Task { await updater.check(asked: true) } } }
+                CommandGroup(after: .newItem) {
+                    Button("Pair iPhone...") { samantha.pairing = true }
+                    Button("Welcome...") { samantha.welcoming = true }
+                }
                 CommandMenu("Customize") {
                     Button("Change voice...") { samantha.customize = .voice }
                     Button("Change look...") { samantha.customize = .look }

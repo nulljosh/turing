@@ -15,6 +15,7 @@ winning run can be trained again to fetch its weights.
     python3 training/kaggle/nightly.py           # needs KAGGLE_API_TOKEN
     python3 training/kaggle/nightly.py --check   # self-check, no network
     python3 training/kaggle/nightly.py --compare < LOG   # each base with and without recorded human steps first, and the family first
+    python3 training/kaggle/nightly.py --used 58 < LOG   # before shipping kernel version 58: fails unless it trained on her ratings and misses
 """
 import json
 import os
@@ -119,6 +120,18 @@ def learned_from(text):
     """(ratings, misses): how many of her saved ratings and labelled misses the kernel really trained on, 0 when it printed none."""
     found = re.search(r"learned from: (\d+) ratings, (\d+) misses", text)
     return (int(found.group(1)), int(found.group(2))) if found else (0, 0)
+
+
+def unfed(lines, version):
+    """Why the round that ran as this kernel version may not ship: it is not in the log, did not finish, or trained on none
+    of her saved ratings or labelled misses. "" when it used both. A line with no counts is from before they were logged."""
+    line = next((x for x in lines if f" v={version} " in x + " "), None)
+    if line is None:
+        return f"no round v={version} in the log"
+    if " complete " not in line:
+        return f"round v={version} did not finish"
+    none = [name for name in ("ratings", "misses") if not re.search(rf" {name}=[1-9]", line)]
+    return f"round v={version} trained on no {' and no '.join(none)}" if none else ""
 
 
 WAYS = {"pretrain": "recorded steps", "family": "the family"}  # what a round can do first, by its field in the log
@@ -238,6 +251,11 @@ def demo():
     assert family_first('{"data": "family first: 150 tools\\n"}') == 1 and family_first("family first: 0 tools") == family_first("x") == 0
     assert learned_from('{"data": "learned from: 12 ratings, 30 misses\\n"}') == (12, 30) and learned_from("x") == (0, 0)
     assert line_score(h.replace(" test=", " ratings=120 misses=300 test=")) == 62.5  # nor are these counts
+    fed = h.replace(" test=", " ratings=12 misses=30 test=")
+    assert unfed([a, fed], "58") == "" and unfed([fed], "59") == "no round v=59 in the log"  # next=v59 has not run yet
+    assert unfed([h], "58") == "round v=58 trained on no ratings and no misses"
+    assert unfed([fed.replace("misses=30", "misses=0")], "58") == "round v=58 trained on no misses"
+    assert unfed([fed.replace("complete", "error")], "58") == "round v=58 did not finish"
     f = h.replace(" test=", " pretrain=0 family=1 test=").replace("62.5", "66.5")
     assert compare([h, f]) == ["x on hard-1: 66.5 with the family first (1 rounds), 62.5 without (1), +4.0"], compare([h, f])
     both = p.replace(" test=", " family=1 test=")
@@ -249,5 +267,8 @@ def demo():
 if __name__ == "__main__":
     if "--compare" in sys.argv:
         print("\n".join(compare(sys.stdin.read().splitlines())) or "no base has been scored both ways on one hard set yet")
+    elif "--used" in sys.argv:
+        ran = sys.argv[sys.argv.index("--used") + 1].lstrip("v")
+        sys.exit(unfed(sys.stdin.read().splitlines(), ran) or print(f"round v={ran} trained on her ratings and her misses"))
     else:
         demo() if "--check" in sys.argv else main()

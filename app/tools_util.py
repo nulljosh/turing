@@ -1,6 +1,6 @@
 """Samantha's utility tools: forty-nine small things that need no app and no network, and their ROUTES.
 
-Math, units, chance and text live in util_math.py, time and dates in util_dates.py; this module re-exports them.
+Math, units, chance and text live in util_math.py, time and dates in util_dates.py, cryptography in util_crypto.py; this module re-exports them.
 The system readers (disk_space, uptime, memory_usage...) run one fixed argv each and
 only read. Six tools touch the Mac or another program (copy_to_clipboard, sleep_display,
 reveal_in_finder, run_shortcut, call_mcp_tool, close_tab) and stay silent under SAMANTHA_HEADLESS=1, so a test run
@@ -42,6 +42,7 @@ def _sh(argv, timeout=5):
 
 # the pure tools live in their own files; every name is re-exported here so tools.py, the tests and ROUTES are unchanged
 from mac_helper import mac_helper  # noqa: E402
+from util_crypto import *  # noqa: F401,F403
 from util_math import *  # noqa: F401,F403
 from util_math import _num, _eval, _OPS, _FUNCS, _CONSTS, _LENGTH, _MASS, _VOLUME, _TIME, _UNIT_ALIASES, _TEMPS, _MORSE  # noqa: F401
 from util_dates import *  # noqa: F401,F403
@@ -360,6 +361,7 @@ def call_mcp_tool(request):
 
 TOOLS = (ask_llm, calculate, convert_units, define_word, time_in, convert_time, current_date, days_until, date_math, flip_coin, roll_dice, random_number, make_password,
          make_uuid, hash_text, base64_encode, base64_decode, word_count, reverse_text, shout, morse_code, json_pretty,
+         caesar_cipher, break_cipher, discrete_log, check_dh_prime,
          is_prime, roman_numeral, tip, disk_space, uptime, memory_usage, cpu_load, ip_address, wifi_name, system_info,
          copy_to_clipboard, sleep_display, reveal_in_finder, list_shortcuts, run_shortcut, list_mcp_tools, call_mcp_tool, list_tabs, switch_tab, close_tab, read_tab, remember, recall, forget, read_screen, read_document, find_in_document, ask_document, ask_screen, click_text, type_text, press_key, see_screen, see_image, see_camera, research, research_more, save_research, write_document, transcribe_video, run_code)
 
@@ -397,9 +399,13 @@ ROUTES = (
     # a time in one zone to another: ahead of convert_units, so "convert 3pm pst to tokyo" is a time, not a unit
     (re.compile(r"^(?:what(?:'s| is)(?: the time)?|what time is|when is|convert)?\s*((?:noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm|a\.m\.|p\.m\.))?|\d{1,2}\s*(?:am|pm|a\.m\.|p\.m\.))\s+.*\b(?:in|to)\s+.+)$", _I),
      "convert_time", lambda m: m.group(1)),
+    (re.compile(r"^(?:if|when) (?:it(?:'s|s| is) )?(noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))(?: (?:in |at )?([a-z .]+?))?,? (?:then )?what(?:'s|s| is)?(?: the)? time (?:is it |would it be |will it be |is )?in (.+)$", _I),
+     "convert_time", lambda m: f"{m.group(1)} {m.group(2) or ''} to {m.group(3)}".replace("  ", " ")),  # "if it's 3pm in vancouver what time is it in tokyo"
+    (re.compile(r"^what(?:'s|s| is)?(?: the)? time (?:is it |would it be |will it be |is )?in (.+?),? (?:if|when) (?:it(?:'s|s| is) )?(noon|midnight|\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))(?: (?:in |at )?([a-z .]+?))?$", _I),
+     "convert_time", lambda m: f"{m.group(2)} {m.group(3) or ''} to {m.group(1)}".replace("  ", " ")),
     (re.compile(r"^(?:calc(?:ulate)?|compute|work out|math)[: ]+(.+)$", _I), "calculate", lambda m: m.group(1)),
     (re.compile(r"^(?:convert )?(-?\d+) (?:to|in|into) roman(?: numerals?)?$", _I), "roman_numeral", lambda m: m.group(1)),
-    (re.compile(r"^convert (.+)$", _I), "convert_units", lambda m: m.group(1)),
+    (re.compile(r"^convert (?!.*\b(?:to|into) (?:java ?script|typescript|[jt]s|python|swift|kotlin|java|rust|go(?:lang)?|ruby|php|perl|bash|shell|sql|html|css|json|yaml|markdown|regex|haskell|scala|lua|c\+\+|c#)(?![\w+#]))(.+)$", _I), "convert_units", lambda m: m.group(1)),  # "convert this to javascript" is code
     (re.compile(r"^(?:what(?:'s| is) )?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:light[ -]years?|[a-z°]+)\s+(?:to|in|into|as)\s+(?:light[ -]years?|[a-z°]+))\??$", _I), "convert_units", lambda m: m.group(1)),  # "5 feet in cm", "2 light years in miles"
     (re.compile(r"^(how many (?:" + _UNIT_WORDS + r") (?:are |is )?(?:there )?in (?:a |an |one )?(?:" + _UNIT_WORDS + r"))\??$", _I), "convert_units", lambda m: m.group(1)),  # "how many ounces in a pound", units only: "letters in mississippi" is not one
     (re.compile(r"^how many (" + _UNIT_WORDS + r") (?:is|are) (-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?) (" + _UNIT_WORDS + r")\??$", _I), "convert_units", lambda m: f"{m.group(2)} {m.group(3)} to {m.group(1)}"),  # "how many km is 26.2 miles"
@@ -407,11 +413,14 @@ ROUTES = (
     (re.compile(r"^(?:what(?:'s| is) )?(?:the )?((?:square root|sqrt) of .+)$", _I), "calculate", lambda m: m.group(1)),
     (re.compile(r"^(?:define|look up|dictionary)[: ]+(?:the word )?[\"']?([\w' -]+?)[\"']?(?: in the dictionary)?$|^(?:what(?:'s| is) )?the (?:definition|dictionary meaning) of [\"']?([\w' -]+?)[\"']?$", _I), "define_word", lambda m: m.group(1) or m.group(2)),
     (re.compile(r"^what time is it in (.+)$|^(?:what(?:'s| is) )?(?:the )?time in (.+)$", _I), "time_in", lambda m: m.group(1) or m.group(2)),
+    (re.compile(r"^(?:what(?:'s| is) )?(?:the )?(?:time difference|difference in (?:time|hours)|hour difference) (?:between (.+?) and (.+?)|(?:with|to|from|in) (.+?))\??$", _I), "time_in", lambda m: f"{m.group(1) or 'here'} and {m.group(2) or m.group(3)}"),
+    (re.compile(r"^how (?:many hours|far) (?:ahead|behind)(?: of (.+?))? is (.+?)\??$", _I), "time_in", lambda m: f"{m.group(1) or 'here'} and {m.group(2)}"),
     (re.compile(r"^what(?:'s| is)(?: the)? date(?: today)?$|^what day is it(?: today)?$|^today'?s date$", _I), "current_date", lambda m: ""),
     (re.compile(r"^(?:how many )?days? between (.+?) and (.+)$", _I), "date_math", lambda m: f"between {m.group(1)} and {m.group(2)}"),
     (re.compile(r"^(?:what(?:'s| is| will be) )?(?:the )?date (?:in|after) ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?)\??$", _I), "date_math", lambda m: f"{m.group(1)} from now"),
     (re.compile(r"^what (?:was|is) the date ((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s?) ago\??$", _I), "date_math", lambda m: f"{m.group(1)} ago"),
     (re.compile(r"^(?:how many )?days? (?:until|till|to) (.+)$|^how long (?:until|till) (.+)$", _I), "days_until", lambda m: m.group(1) or m.group(2)),
+    (re.compile(r"^when(?:'s|s| is) ((?:easter|christmas|halloween|new year'?s?|canada day|valentine'?s day)(?: (?:in )?\d{4})?)$", _I), "days_until", lambda m: m.group(1).replace(" in ", " ")),
     (re.compile(r"^(?:what(?:'s| is)(?: the date)? |what day is |when is |what date is )?((?:\d{1,6}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (?:day|week|month|year)s? (?:from(?: .+)?|ago|after .+|before .+))$", _I),
      "date_math", lambda m: m.group(1)),
     (re.compile(r"^(?:what )?day of (?:the )?week (?:is|was|will be|for) (.+)$|^what day (?:is|was|will be) ((?:\w+ \d{1,2}(?:st|nd|rd|th)?,? \d{3,4})|(?:\d{1,2} \w+ \d{3,4})|\d{4}-\d{2}-\d{2})$", _I),
@@ -434,6 +443,15 @@ ROUTES = (
     (re.compile(r"^([.\-]+(?:[ /]+[.\-]+)+)$"), "morse_code", lambda m: m.group(1)),  # dots and dashes on their own are morse (_bare keeps their last dots)
     (re.compile(r"^what does ([.\-/ ]+?) (?:mean|say)(?: in morse(?: code)?)?\??$|^(?:decode|read|translate) (?:this |the )?morse(?: code)?[: ]+(.+)$", _I), "morse_code", lambda m: m.group(1) or m.group(2)),
     (re.compile(r"^(?:pretty ?print|format|prettify) json[: ]+(.+)$", _I), "json_pretty", lambda m: m.group(1)),
+    # cryptography (util_crypto.py). The shift tools take the message and the shift in one argument, as the tool parses both.
+    (re.compile(r"^(?:caesar|shift)(?: cipher)?(?: this)?[: ]+(.+?\bby\s*-?\d+)\s*$", _I), "caesar_cipher", lambda m: m.group(1)),
+    (re.compile(r"^(?:unshift|shift back|caesar back|undo(?: the)? (?:caesar|shift))[: ]+(.+?\bby\s*-?\d+)\s*$", _I), "caesar_cipher", lambda m: "back " + m.group(1)),
+    (re.compile(r"^(?:break|crack|solve)(?: this| the)? (?:caesar|shift|cipher|code)(?: cipher)?[: ]+(.+)$", _I), "break_cipher", lambda m: m.group(1)),
+    (re.compile(r"^(?:break|crack|decode|read) (?:this|it)?[: ]*(?:without (?:the|a) key|with no key)[: ]+(.+)$", _I), "break_cipher", lambda m: m.group(1)),
+    (re.compile(r"^(?:find |what(?:'s| is) )?(?:the )?discrete log(?:arithm)?(?: of| for)?[: ]+(.+)$", _I), "discrete_log", lambda m: m.group(1)),
+    (re.compile(r"^(?:find |solve )?(\d+)\s*\^\s*x\s*=\s*(\d+)\s*(?:mod|modulo)\s*(\d+)\s*$", _I), "discrete_log", lambda m: f"{m.group(1)}^x = {m.group(2)} mod {m.group(3)}"),
+    (re.compile(r"^(?:is )?(\d[\d,]*) a (?:good|safe|strong|weak|bad) (?:prime|parameter|modulus)(?: for (?:diffie.?hellman|dh))?\??$", _I), "check_dh_prime", lambda m: m.group(1)),
+    (re.compile(r"^(?:check|audit|judge)(?: the)? (?:diffie.?hellman|dh)? ?(?:prime|parameters?|modulus)[: ]+(\d[\d,]*)\??$", _I), "check_dh_prime", lambda m: m.group(1)),
     (re.compile(r"^(?:pretty ?print|prettify|tidy)(?: (?:this|the))?[: ]+([\[{].*)$", _I), "json_pretty", lambda m: m.group(1)),  # "pretty print {...}": the braces say json
     (re.compile(r"^is (-?\d+) (?:a )?prime$|^(?:prime factors of|factor|factorize) (-?\d+)$", _I), "is_prime", lambda m: m.group(1) or m.group(2)),
     (re.compile(r"^roman numerals? (?:for |of )?(-?\d+)$|^(-?\d+) in roman numerals$", _I), "roman_numeral", lambda m: m.group(1) or m.group(2)),
@@ -503,6 +521,8 @@ def demo():
     assert roman_numeral("MCMXCIX") == "1999" and roman_numeral("iiii") == "That is not a roman numeral I can read."
     assert tip("$82.50 at 18%") == "Tip on 82.50 at 18% is 14.85." and tip("45") == "Tip on 45.00: 15% is 6.75, 18% is 8.10, 20% is 9.00."
     assert flip_coin("3").count(", ") == 2 and flip_coin() in ("Heads.", "Tails.")
+    assert "March 28, 2027" in days_until("easter 2027") and "April 4, 2021" in days_until("easter 2021") and "2030" in days_until("christmas 2030")
+    assert convert_units("how many ounces in a cup") == "1 cup is 8 oz." and convert_units("1 lb to cups").startswith("I cannot")
     assert "January 1" in days_until("new year's") and "January 1, 2027" in days_until("2027") and "Sunday" not in date_math("weekday dec 25")[:0]
     _wc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wc-demo.txt")  # a real file inside home on a Mac and on CI: the path counts the file, not itself
     with open(_wc, "w") as f:
@@ -520,7 +540,9 @@ def demo():
     assert copy_to_clipboard("x") == "Copied." and sleep_display() == "Screen off." and reveal_in_finder("~").startswith("Showing")
     assert reveal_in_finder("~/.ssh").startswith("No file") and reveal_in_finder("/etc/passwd").startswith("No file")
     assert run_shortcut("zzz-not-real").startswith("I do not see") and (list_shortcuts().startswith("No Shortcuts") or "Shortcuts:" in list_shortcuts())
-    assert len(TOOLS) == 63 and all(f.__doc__ for f in TOOLS)
+    assert len(TOOLS) == 67 and all(f.__doc__ for f in TOOLS)  # 67 since the four crypto tools (util_crypto.py)
+    import util_crypto
+    assert util_crypto._selftest() == "util_crypto ok"
     call = lambda name, a: globals()[name](a) if globals()[name].__code__.co_argcount else globals()[name]()
     hit = lambda q: next((call(name, arg(m)) for pat, name, arg in ROUTES if (m := pat.match(q))), None)
     assert hit("calculate 17 * 23") == "391" and hit("convert 5 km to miles") == "5 km is 3.1069 mi."

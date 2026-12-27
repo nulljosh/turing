@@ -3,7 +3,9 @@ drive instead of a terminal. Same shape as serve.py and mcp_server.py: a differe
 harness.Session and chat.safe_turn underneath, so a native window app needs zero copy of her logic.
 
 Protocol, one JSON object per line, unbuffered stdin/stdout:
-    host -> her:  {"ask": "what you typed"}
+    host -> her:  {"ask": "what you typed"}             "before": your last few questions in the chat on screen, and "said": her
+                  reply to each, both optional: a follow-up then works in a chat that was reopened or stopped, and a new chat
+                  starts with nothing remembered
     her -> host:  {"working": "tool_name(args)"}      zero or more, as each tool call is found
     her -> host:  {"confirm": {"name": "...", "args": [...], "note": "..."}}   only before a write; blocks for a
                   reply. "note" only appears when the step costs money (restyle, keep_look) and names the price
@@ -26,6 +28,8 @@ import sys
 import feedback
 import followup
 import tools_chats
+import untrusted
+import urgent
 
 HISTORY_TURNS = 10  # how many past turns a follow-up ("again", "again for X", "open it") can see
 SWITCHES = {"/voice": "voice", "voice": "voice", "voice on": "voice", "voice off": "voice", "voice mode": "voice", "talk": "voice",
@@ -74,18 +78,18 @@ class OneAtATime:
     def _work(self):
         """Answer the turns in the order they came."""
         while True:
-            done, question, log, confirm = self.jobs.get()
+            done, question, log, confirm, more = self.jobs.get()
             if done.set_running_or_notify_cancel():
                 try:
-                    done.set_result(self.ask_fn(question, log=log, confirm=confirm))
+                    done.set_result(self.ask_fn(question, log=log, confirm=confirm, **more))
                 except BaseException as e:  # the asker's to handle, and the next turn still runs
                     done.set_exception(e)
 
-    def __call__(self, question, log, confirm, wait=None):
+    def __call__(self, question, log, confirm, wait=None, **more):
         """One turn's answer. With wait, a turn that has not started in that many seconds is given up."""
         from concurrent.futures import Future, TimeoutError as TooLong
         done = Future()
-        self.jobs.put((done, question, log, confirm))
+        self.jobs.put((done, question, log, confirm, more))
         try:
             return done.result(wait)
         except TooLong:
@@ -95,7 +99,8 @@ class OneAtATime:
 def run(read_line, write, ask_fn, phone=None):
     """The protocol loop: one {"ask": ...} in, {"working"}*, an optional {"confirm"}/{"yes"} round trip, then
     exactly one {"answer": ...}. read_line() returns the next input line or None at EOF; write(obj) sends one
-    reply. ask_fn(question, log, confirm) answers one turn, same signature as harness.Session.ask.
+    reply. ask_fn(question, log, confirm) answers one turn, same signature as harness.Session.ask. A message that leans on the
+    chat and can't be made whole ("shorter", "which is bigger?") brings it along as chat=history, and only then.
 
     A fresh harness.Session is made per turn (see _real_ask), so there is no Session history to rate against.
     `last` tracks the one turn this process just answered instead, updated after every real turn, so "good"/
@@ -122,18 +127,27 @@ def run(read_line, write, ask_fn, phone=None):
                 write({"pair": phone(msg)})
                 continue
             question = msg["ask"]
+            if not isinstance(question, str):
+                raise TypeError("an ask is words")
+            before, said = msg.get("before"), msg.get("said")
         except (ValueError, KeyError, TypeError):
             write({"answer": "That did not look like a question."})
             continue
+        if isinstance(before, list) and not {h["typed"] for h in history} & set(map(str, before)):  # another chat than the one she remembers
+            said = said if isinstance(said, list) and len(said) == len(before) else [""] * len(before)
+            history[:] = [{"q": str(b), "typed": str(b), "calls": [], "result": str(a), "read": True} for b, a in zip(before, said)][-HISTORY_TURNS:]  # which tool gave a reply is not known here, so each counts as read
 
         bare = question.strip()
+        if not bare:
+            write({"answer": "That did not look like a question."})
+            continue
         if modes["voice"]:
             import voice
             voice.hush()  # anything new from you cuts her off mid-sentence
-            if isinstance(bare, str) and HUSH.match(bare):
+            if HUSH.match(bare):
                 write({"answer": "Okay."})
                 continue
-        which = SWITCHES.get(bare.lower()) if isinstance(bare, str) else None
+        which = SWITCHES.get(bare.lower())
         if which:
             said = switch(which, modes)
             write({"mode": {"voice": modes["voice"], "face": bool(modes["face"])}})
@@ -154,9 +168,11 @@ def run(read_line, write, ask_fn, phone=None):
             write({"answer": "Nothing to do again yet."})
             continue
         import tools  # the same stripped sentence the harness hands the resolver ("photo.jpg please" is "photo.jpg")
-        resolved = followup.resolve(tools._bare(bare), history)
+        low = urgent.told(followup.turns(history))  # she just gave you a number to call: now she stays with you, and nothing is rewritten or looked up
+        resolved = followup.resolve(tools._bare(bare), history) or (None if low else followup.whole(bare, history))
         if resolved:
             question = resolved
+        leaning = {"chat": list(history)} if history and not resolved and (low or followup.leans(tools._bare(bare)) or followup.about_code(tools._bare(bare), history)) else {}
 
         calls = []
 
@@ -178,10 +194,14 @@ def run(read_line, write, ask_fn, phone=None):
             except ValueError:
                 return False
 
-        answer = ask_fn(question, log=log, confirm=confirm)
+        try:
+            answer = ask_fn(question, log=log, confirm=confirm, **leaning)
+        except Exception as e:  # a broken tool is a reply, never the end of the session
+            answer = f"Something broke while I was doing that ({type(e).__name__}). Ask me again, or another way."
         tool, args = feedback.parse_calls(calls)
         last.update(q=question, tool=tool, args=args, reply=answer or "")
-        history.append({"q": question, "calls": list(calls), "result": answer or ""})
+        read = any(untrusted.is_untrusted(said) for _, said in followup.turns(leaning.get("chat")))  # a reply made from a page she read is still the page's
+        history.append({"q": question, "typed": bare, "calls": list(calls), "result": answer or "", "read": read})
         del history[:-HISTORY_TURNS]
         tools_chats.add(question, answer or "")
         write({"answer": answer if answer is not None else "That is not a command I know."})
@@ -191,6 +211,7 @@ def run(read_line, write, ask_fn, phone=None):
 
 def _stdio():
     """read_line/write bound to the real, unbuffered process stdio."""
+    sys.stdin.reconfigure(errors="replace")  # bytes that are not UTF-8 are a bad question, not the end of the session
     def read_line():
         """One line from real stdin, or None at EOF."""
         line = sys.stdin.readline()
@@ -201,9 +222,6 @@ def _stdio():
         sys.stdout.write(json.dumps(obj) + "\n")
         sys.stdout.flush()
     return read_line, write
-
-
-CODING = re.compile(r"\b(?:write|make|build|create|code|give me|show me|fix|debug|finish)\b.*\b(?:program|function|script|code|class|method|algorithm|regex|snippet)s?\b", re.I | re.S)
 
 
 def _local_coder_here():
@@ -221,14 +239,17 @@ def _local_coder_here():
 def _hosted_code(question, log, where=None, chat=None, here=_local_coder_here):
     """Code from the hosted model `samantha code` uses, for a Mac that can't run her own coder. None when this is not a coding
     request or this Mac can run hers. Only the question is sent, only when ~/.samantha/cloud.json is there, and the reply names the model."""
-    if not CODING.search(question):
+    import tools_llm
+    if not tools_llm.CODING.search(question):
         return None
     import code_cloud
     if here():
         return None
     where = where or code_cloud.settings()
+    if not where and tools_llm.apple_ready():
+        return None  # tools_llm.fallback gets it: a small model that says its name beats a no
     if not where:
-        return "This Mac can't run my coding model. A model in the cloud can write this instead, once it is set up on this Mac."
+        return "This Mac can't run my coding model. A model in the cloud can write this instead, once it is set up on this Mac: in the app, open the File menu and choose Welcome."
     name = code_cloud.NAMES["quick"]
     log(f"  [{name} on Cloudflare]")
     ask = [{"role": "system", "content": "You write code inside a chat window. Give one short sentence, then the code in one fenced block with its language named. No preamble, no emojis."},
@@ -250,17 +271,26 @@ def _or_cloud(question, answer, log, where=None, chat=None):
     return answer if hosted is None else hosted
 
 
-def _real_ask(question, log, confirm):
-    """The real answer chain: commands through the harness, questions through chat.safe_turn."""
-    import chat
+def _real_ask(question, log, confirm, chat=()):
+    """The real answer chain: commands through the harness, questions through chat.safe_turn. `chat` is the turns before this
+    one, when the message leans on them."""
     import harness
+    import tools
+    import tools_llm
     import tools_schedule
-    session = harness.Session(confirm=confirm, log=log)
-    answer = session.ask(question, or_none=True)
+    from chat import safe_turn
+    turns, answer = followup.turns(chat), None
+    tools_llm.SAY[0] = log
+    bare = tools._bare(question)
+    if not urgent.told(turns) and (followup.about_reply(bare, chat) or followup.about_code(bare, chat) and not tools.plan(question)):
+        said = tools_llm.fallback(question.strip(), chat=turns)  # as typed: `bare` has no line breaks, and pasted code needs them
+        answer = said and tools_llm.labelled(said)
+    if answer is None:
+        answer = harness.Session(confirm=confirm, log=log).ask(question, or_none=True)
     if answer is None:
         answer = _hosted_code(question, log)
     if answer is None:
-        answer, _, _ = chat.safe_turn(question, [], False, None)
+        answer, _, _ = safe_turn(question, turns, False, None)
         answer = _or_cloud(question, answer, log)
     late = tools_schedule.late(log)  # what came due while she was closed, after the answer you asked for
     return f"{answer}\n\n{late}" if late else answer
@@ -268,6 +298,8 @@ def _real_ask(question, log, confirm):
 
 def _check():
     """No model, no harness: a fake host drives one answered turn and one confirmed-then-refused turn."""
+    import os
+    os.environ["SAMANTHA_HEADLESS"] = "1"  # on a Mac with Apple's own model the "no coder here" case below would not be one
     sent = iter([json.dumps({"ask": "hello"}), json.dumps({"ask": "delete everything"}), json.dumps({"yes": False})])
     got = []
 
@@ -279,7 +311,7 @@ def _check():
         """Record what would have been sent."""
         got.append(obj)
 
-    def fake_ask(question, log, confirm):
+    def fake_ask(question, log, confirm, chat=()):
         """Stand in for the real answer chain: one plain answer, one that needs a confirm."""
         if "delete" in question:
             log("delete_everything()")

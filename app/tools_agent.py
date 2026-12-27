@@ -152,18 +152,18 @@ def _generate_hands(backend, model, tok, query):
 # Two-step picking for agent(): a family first, then a tool inside it, so no one choice is much over twelve.
 TOOL_FAMILIES = {name: tuple(members.split()) for name, members in {
     "web": "open_url web_search current_tab read_page list_tabs switch_tab read_tab check_page download_file research research_more save_research",
-    "documents": "read_file list_dir read_document find_in_document ask_document summarize translate write_document define_word word_count explain_codebase teach_me",
-    "files": "find_file recent_downloads folder_size move_file copy_file rename_file zip_file unzip_file trash_file reveal_in_finder",
+    "documents": "read_file read_document find_in_document ask_document summarize translate write_document define_word word_count teach_me caesar_cipher break_cipher",
+    "files": "find_file list_dir recent_downloads folder_size move_file copy_file rename_file zip_file unzip_file trash_file reveal_in_finder open_in_editor",
     "notes_calendar_mail": "new_note search_notes append_note new_reminder list_reminders complete_reminder calendar_today calendar_tomorrow add_event free_when unread_mail needs_attention",
     "apps_and_day": "open_app about_app app_to_use quit_app running_apps dark_mode set_brightness do_not_disturb clipboard screenshot weather morning_brief",
-    "sound": "say music set_volume list_voices set_voice trim_audio extract_audio add_music transcribe_video",
+    "sound": "say music set_volume list_voices set_voice trim_audio extract_audio add_music transcribe_video timer",
     "mac_status": "battery disk_space uptime memory_usage cpu_load ip_address wifi_name system_info bluetooth_status set_bluetooth list_shortcuts list_mcp_tools",
-    "math_and_time": "calculate convert_units tip is_prime roman_numeral time_in convert_time current_date days_until date_math timer",
+    "math_and_time": "calculate convert_units tip is_prime roman_numeral discrete_log check_dh_prime time_in convert_time current_date days_until date_math",
     "random_and_codes": "flip_coin roll_dice random_number make_password make_uuid hash_text base64_encode base64_decode reverse_text shout morse_code json_pretty",
     "images": "make_logo paint_image remove_background upscale_image enhance_image grayscale_image rotate_image flip_image resize_image crop_square convert_image image_info",
     "3d_and_marks": "blender_info render_blend convert_3d make_3d text_3d make_symbol make_wordmark make_avatar",
     "video": "video_info trim_video vertical_video mute_video make_gif speed_video cut_out_video join_videos caption_video compress_video still_frame",
-    "code_and_joshua_tree": "git_status recent_commits run_tests run_code open_prs open_in_editor jt_status jt_boot jt_stop jt_log jt_type jt_screenshot",
+    "code_and_joshua_tree": "git_status recent_commits run_tests run_code open_prs explain_codebase jt_status jt_boot jt_stop jt_log jt_type jt_screenshot",
 }.items()}
 
 
@@ -300,6 +300,8 @@ def pick(query):
     if tool not in tools.model_tools():  # an invented name: the family-first loop in agent() picks from the real ones
         return "agent", ""
     arg = tools.repair(tool, arg, query)
+    if tool == "web_search" and not arg:
+        return None  # "what's the price of bitcoin?": a search for nothing is no pick, so the question gets answered as one
     if tools._sound(tool, arg, query, sure if _unsure_at else None):  # only the 1.5B's sureness is calibrated
         return ("unsure", tool, arg) if sure < _unsure_at else (tool, arg)
     ask = tools_registry.needs_target(tool, arg, query)

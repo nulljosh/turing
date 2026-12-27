@@ -20,7 +20,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
-                        fenced_edits, shell_runs, HANDS, about_files, in_order, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+                        fenced_edits, plain, shell_runs, HANDS, about_files, in_order, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
 from code_pipes import line_of  # noqa: E402
 from code_trace import trace as traced  # noqa: E402
 
@@ -324,13 +324,14 @@ def small_enough(root):
     return 0 < len(files) <= TRY_FILES and size <= TRY_BYTES
 
 
+THINK = int(os.environ.get("SAMANTHA_THINK") or 0)  # tokens a thinking model may use before it answers; the server needs --reasoning-budget to match
 SEED = None  # the bench sets it: each sampled reply then draws seed SEED, SEED + 1, ..., so a rerun repeats its samples
 DRAWS = [0]
 
 
 def ask_model(messages, post=None, temperature=0):
     """The local model's reply to the conversation, or a line saying why there is none (never an exception)."""
-    ask = {"model": MODEL, "messages": messages, "temperature": temperature, "max_tokens": 2048}
+    ask = {"model": MODEL, "messages": messages, "temperature": temperature, "max_tokens": 2048 + THINK}
     if SEED is not None and temperature:
         ask["seed"], DRAWS[0] = SEED + DRAWS[0], DRAWS[0] + 1
     body = json.dumps(ask).encode()
@@ -338,7 +339,7 @@ def ask_model(messages, post=None, temperature=0):
         if post:
             return post(body)
         req = urllib.request.Request(LLM_URL, body, {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=600) as r:
+        with urllib.request.urlopen(req, timeout=600 + THINK) as r:  # a slow machine thinks at two tokens a second
             return json.load(r)["choices"][0]["message"]["content"] or ""
     except Exception as e:  # a down server is a reply in the chat, never a crash
         return f"(no local model answered at {LLM_URL}: {e}. Start one with: samantha serve)"
@@ -413,7 +414,7 @@ class Session:
         system = self.system()
         for n in range(TRIES):
             convo = [{"role": "system", "content": system}, {"role": "user", "content": request + note + asks[n % 2]}]
-            edits = edits_in(ask_model(convo, self.post, 0.8), hint)
+            edits = edits_in(plain(ask_model(convo, self.post, 0.8)), hint)
             edits = [(rel, new) for rel, new in edits if not (is_test(rel) and rel in self.start_files)]
             if by_flags:  # no tests and no quoted commands: the sample runs before and after are the check
                 ok = bool(edits) and all(flag_kept(flag_check(rel, self.before.get(rel), new, request)) for rel, new in edits)
@@ -530,7 +531,7 @@ class Session:
             request_seen = request
         self.messages.append({"role": "user", "content": request_seen + (HANDS if about_files(request) else "")})
         for turn in range(ROUNDS):
-            reply = ask_model(trim(self.messages), self.post, warm)
+            reply = plain(ask_model(trim(self.messages), self.post, warm))
             self.messages.append({"role": "assistant", "content": reply})
             edits = edits_in(reply, hint)
             reads, runs = actions_in(reply, hint)

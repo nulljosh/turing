@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import phone_bridge  # noqa: E402
 
 
-def fake_ask(question, log, confirm):
+def fake_ask(question, log, confirm, chat=()):
     """Two kinds of turn: a plain answer, and one that asks before it writes."""
     log("note()")
     if "delete" in question:

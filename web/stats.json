@@ -1,5 +1,5 @@
 {
-  "version": "10.29.0",
+  "version": "10.35.0",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -8,20 +8,20 @@
         "documented": 17
       },
       "app/ask.py": {
-        "total": 7,
-        "documented": 7
+        "total": 9,
+        "documented": 9
       },
       "app/ask_faq.py": {
-        "total": 10,
-        "documented": 10
+        "total": 11,
+        "documented": 11
       },
       "app/ask_local.py": {
         "total": 14,
         "documented": 14
       },
       "app/ask_web.py": {
-        "total": 11,
-        "documented": 11
+        "total": 13,
+        "documented": 13
       },
       "app/browser.py": {
         "total": 31,
@@ -52,8 +52,8 @@
         "documented": 13
       },
       "app/code_reply.py": {
-        "total": 17,
-        "documented": 17
+        "total": 20,
+        "documented": 20
       },
       "app/code_trace.py": {
         "total": 2,
@@ -64,8 +64,8 @@
         "documented": 35
       },
       "app/coder_fetch.py": {
-        "total": 12,
-        "documented": 12
+        "total": 13,
+        "documented": 13
       },
       "app/desktop.py": {
         "total": 41,
@@ -80,8 +80,8 @@
         "documented": 11
       },
       "app/followup.py": {
-        "total": 6,
-        "documented": 6
+        "total": 15,
+        "documented": 15
       },
       "app/harness.py": {
         "total": 17,
@@ -104,8 +104,8 @@
         "documented": 8
       },
       "app/mac_apps.py": {
-        "total": 13,
-        "documented": 13
+        "total": 14,
+        "documented": 14
       },
       "app/mac_helper.py": {
         "total": 1,
@@ -164,8 +164,8 @@
         "documented": 14
       },
       "app/tools_apps.py": {
-        "total": 16,
-        "documented": 16
+        "total": 17,
+        "documented": 17
       },
       "app/tools_badge.py": {
         "total": 23,
@@ -195,6 +195,10 @@
         "total": 11,
         "documented": 11
       },
+      "app/tools_compare.py": {
+        "total": 4,
+        "documented": 4
+      },
       "app/tools_dev.py": {
         "total": 22,
         "documented": 22
@@ -220,12 +224,12 @@
         "documented": 18
       },
       "app/tools_learn.py": {
-        "total": 6,
-        "documented": 6
+        "total": 8,
+        "documented": 8
       },
       "app/tools_llm.py": {
-        "total": 13,
-        "documented": 13
+        "total": 17,
+        "documented": 17
       },
       "app/tools_logo.py": {
         "total": 29,
@@ -236,8 +240,8 @@
         "documented": 2
       },
       "app/tools_make.py": {
-        "total": 7,
-        "documented": 7
+        "total": 9,
+        "documented": 9
       },
       "app/tools_mark.py": {
         "total": 6,
@@ -251,6 +255,10 @@
         "total": 39,
         "documented": 39
       },
+      "app/tools_news.py": {
+        "total": 7,
+        "documented": 7
+      },
       "app/tools_organizer.py": {
         "total": 7,
         "documented": 7
@@ -262,6 +270,10 @@
       "app/tools_pdf.py": {
         "total": 6,
         "documented": 6
+      },
+      "app/tools_pith.py": {
+        "total": 5,
+        "documented": 5
       },
       "app/tools_profile.py": {
         "total": 5,
@@ -335,17 +347,25 @@
         "total": 4,
         "documented": 4
       },
+      "app/urgent.py": {
+        "total": 4,
+        "documented": 4
+      },
+      "app/util_crypto.py": {
+        "total": 10,
+        "documented": 10
+      },
       "app/util_dates.py": {
-        "total": 12,
-        "documented": 12
+        "total": 16,
+        "documented": 16
       },
       "app/util_math.py": {
         "total": 20,
         "documented": 20
       },
       "app/util_words.py": {
-        "total": 12,
-        "documented": 12
+        "total": 13,
+        "documented": 13
       },
       "app/voice.py": {
         "total": 18,
@@ -372,8 +392,8 @@
         "documented": 13
       },
       "scripts/gen_langs_js.py": {
-        "total": 2,
-        "documented": 2
+        "total": 3,
+        "documented": 3
       },
       "scripts/stats.py": {
         "total": 7,
@@ -447,6 +467,10 @@
         "total": 4,
         "documented": 4
       },
+      "eval/crypto_head.py": {
+        "total": 5,
+        "documented": 5
+      },
       "eval/faq_paraphrase.py": {
         "total": 1,
         "documented": 1
@@ -487,6 +511,10 @@
         "total": 4,
         "documented": 4
       },
+      "eval/music_head.py": {
+        "total": 5,
+        "documented": 5
+      },
       "eval/mutants.py": {
         "total": 3,
         "documented": 3
@@ -496,8 +524,12 @@
         "documented": 6
       },
       "eval/program_bench.py": {
-        "total": 12,
-        "documented": 12
+        "total": 14,
+        "documented": 14
+      },
+      "eval/regex_head.py": {
+        "total": 5,
+        "documented": 5
       },
       "eval/run_eval.py": {
         "total": 1,
@@ -527,6 +559,10 @@
         "total": 5,
         "documented": 5
       },
+      "eval/stats_head.py": {
+        "total": 4,
+        "documented": 4
+      },
       "eval/talk_live.py": {
         "total": 6,
         "documented": 6
@@ -551,6 +587,10 @@
         "total": 1,
         "documented": 1
       },
+      "tests/first_run_mac.py": {
+        "total": 3,
+        "documented": 3
+      },
       "tests/live_apps.py": {
         "total": 6,
         "documented": 6
@@ -564,16 +604,16 @@
         "documented": 2
       },
       "tests/test_ask.py": {
-        "total": 28,
-        "documented": 28
+        "total": 30,
+        "documented": 30
       },
       "tests/test_ask_local.py": {
         "total": 19,
         "documented": 19
       },
       "tests/test_ask_web.py": {
-        "total": 28,
-        "documented": 28
+        "total": 31,
+        "documented": 31
       },
       "tests/test_badge.py": {
         "total": 11,
@@ -588,20 +628,20 @@
         "documented": 49
       },
       "tests/test_character.py": {
-        "total": 26,
-        "documented": 26
-      },
-      "tests/test_chat.py": {
         "total": 27,
         "documented": 27
+      },
+      "tests/test_chat.py": {
+        "total": 28,
+        "documented": 28
       },
       "tests/test_chat_loop.py": {
         "total": 16,
         "documented": 16
       },
       "tests/test_chat_pipe.py": {
-        "total": 17,
-        "documented": 17
+        "total": 24,
+        "documented": 24
       },
       "tests/test_code_cli.py": {
         "total": 5,
@@ -636,8 +676,8 @@
         "documented": 12
       },
       "tests/test_edges.py": {
-        "total": 36,
-        "documented": 36
+        "total": 39,
+        "documented": 39
       },
       "tests/test_face.py": {
         "total": 3,
@@ -652,8 +692,8 @@
         "documented": 22
       },
       "tests/test_followup.py": {
-        "total": 30,
-        "documented": 30
+        "total": 43,
+        "documented": 43
       },
       "tests/test_gguf_parity.py": {
         "total": 1,
@@ -672,8 +712,8 @@
         "documented": 14
       },
       "tests/test_hands_data.py": {
-        "total": 14,
-        "documented": 14
+        "total": 58,
+        "documented": 58
       },
       "tests/test_hard_asks.py": {
         "total": 7,
@@ -708,8 +748,8 @@
         "documented": 7
       },
       "tests/test_launcher.py": {
-        "total": 6,
-        "documented": 6
+        "total": 9,
+        "documented": 9
       },
       "tests/test_layout.py": {
         "total": 3,
@@ -724,20 +764,24 @@
         "documented": 11
       },
       "tests/test_llm.py": {
-        "total": 32,
-        "documented": 32
+        "total": 44,
+        "documented": 44
+      },
+      "tests/test_mac_app.py": {
+        "total": 10,
+        "documented": 10
       },
       "tests/test_mac_apps.py": {
-        "total": 6,
-        "documented": 6
+        "total": 7,
+        "documented": 7
       },
       "tests/test_mail_send.py": {
         "total": 26,
         "documented": 26
       },
       "tests/test_make.py": {
-        "total": 26,
-        "documented": 26
+        "total": 27,
+        "documented": 27
       },
       "tests/test_mark.py": {
         "total": 11,
@@ -756,8 +800,8 @@
         "documented": 29
       },
       "tests/test_needs_me.py": {
-        "total": 25,
-        "documented": 25
+        "total": 26,
+        "documented": 26
       },
       "tests/test_nimble.py": {
         "total": 4,
@@ -768,8 +812,8 @@
         "documented": 21
       },
       "tests/test_organizer.py": {
-        "total": 32,
-        "documented": 32
+        "total": 36,
+        "documented": 36
       },
       "tests/test_page.py": {
         "total": 21,
@@ -778,6 +822,10 @@
       "tests/test_phone_bridge.py": {
         "total": 22,
         "documented": 22
+      },
+      "tests/test_pith.py": {
+        "total": 7,
+        "documented": 7
       },
       "tests/test_planner.py": {
         "total": 49,
@@ -828,8 +876,8 @@
         "documented": 51
       },
       "tests/test_table.py": {
-        "total": 21,
-        "documented": 21
+        "total": 25,
+        "documented": 25
       },
       "tests/test_tabs.py": {
         "total": 10,
@@ -859,6 +907,10 @@
         "total": 25,
         "documented": 25
       },
+      "tests/test_urgent.py": {
+        "total": 17,
+        "documented": 17
+      },
       "tests/test_video.py": {
         "total": 65,
         "documented": 65
@@ -883,9 +935,17 @@
         "total": 25,
         "documented": 25
       },
+      "tests/update_mac.py": {
+        "total": 8,
+        "documented": 8
+      },
       "training/coder_data.py": {
         "total": 5,
         "documented": 5
+      },
+      "training/crypto_rows.py": {
+        "total": 15,
+        "documented": 15
       },
       "training/dev_to_data.py": {
         "total": 3,
@@ -939,6 +999,18 @@
         "total": 8,
         "documented": 8
       },
+      "training/llama_gpu.py": {
+        "total": 16,
+        "documented": 16
+      },
+      "training/local_round.py": {
+        "total": 14,
+        "documented": 14
+      },
+      "training/looped.py": {
+        "total": 6,
+        "documented": 6
+      },
       "training/mac_app_rows.py": {
         "total": 1,
         "documented": 1
@@ -947,17 +1019,25 @@
         "total": 16,
         "documented": 16
       },
+      "training/music_rows.py": {
+        "total": 18,
+        "documented": 18
+      },
       "training/parse_log.py": {
         "total": 1,
         "documented": 1
       },
       "training/practice.py": {
-        "total": 19,
-        "documented": 19
+        "total": 20,
+        "documented": 20
       },
       "training/prep_data.py": {
         "total": 5,
         "documented": 5
+      },
+      "training/regex_rows.py": {
+        "total": 13,
+        "documented": 13
       },
       "training/self_rows.py": {
         "total": 8,
@@ -970,6 +1050,10 @@
       "training/shell_rows.py": {
         "total": 6,
         "documented": 6
+      },
+      "training/stats_rows.py": {
+        "total": 16,
+        "documented": 16
       },
       "training/talk_rows.py": {
         "total": 14,
@@ -998,7 +1082,7 @@
   "measured": {
     "tools": {
       "before": 0,
-      "after": 208
+      "after": 218
     },
     "actions_eval": "307/307",
     "knowledge_sweep": {

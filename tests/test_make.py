@@ -6,6 +6,7 @@ PDFKit read the results too, so the files are checked by something that did not 
 Run: python3 tests/test_make.py
 """
 import io
+import json
 import os
 import re
 import shutil
@@ -141,6 +142,23 @@ class Files(unittest.TestCase):
         os.remove(self.table)
         self.assertEqual(tools_make.convert_file(f"{path}\tcsv"), "Made ~/sales.csv.")
         self.assertEqual(tools_make.read_rows(self.table)[1], ["Tea, green", "4.5", "007"])
+
+    def test_json_round_trip(self):
+        """CSV to JSON keeps every column and tells numbers from codes; JSON to CSV gives the rows back."""
+        with open(os.path.join(self.tmp, "people.csv"), "w") as f:
+            f.write("name,age,zip,name\nAda,36,007,Lovelace\nZoé,,123,Q,extra\n")
+        self.assertEqual(tools_make.convert_file("~/people.csv\tjson"), "Made ~/people.json.")
+        with open(os.path.join(self.tmp, "people.json"), encoding="utf-8") as f:
+            made = json.load(f)
+        self.assertEqual(made, [{"name": "Ada", "age": 36, "zip": "007", "name_": "Lovelace", "column 5": ""},
+                                {"name": "Zoé", "age": None, "zip": "123", "name_": "Q", "column 5": "extra"}])
+        with open(os.path.join(self.tmp, "orders.json"), "w") as f:
+            json.dump({"total": 2, "orders": [{"id": 1, "tags": ["a", "b"]}, {"id": 2, "note": "hi, there"}]}, f)
+        self.assertEqual(tools_make.convert_file("~/orders.json\tcsv"), "Made ~/orders.csv.")
+        self.assertEqual(tools_make.read_rows(os.path.join(self.tmp, "orders.csv")), [["id", "tags", "note"], ["1", '["a", "b"]', ""], ["2", "", "hi, there"]])
+        with open(os.path.join(self.tmp, "bad.json"), "w") as f:
+            f.write("[1, 2, 3]")
+        self.assertIn("not a list of records", tools_make.convert_file("~/bad.json\tcsv"))
 
     def test_pdf(self):
         """Real text in the PDF, more pages when there is more to say, and a letter it cannot draw is said, not dropped."""

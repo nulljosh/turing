@@ -9,11 +9,12 @@ roadmap.md's "What we will never do on this budget."
 import os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ask import search, try_extract, faq_match, general_knowledge, is_project_question, is_question, current_officeholder, _WHO_PREFIX, _QUESTION_PREFIX, _keywords, project_vocabulary, clock, arithmetic, convert, local_answer, NETWORK_DOWN, OUT_OF_SCOPE, UNREACHABLE, LOOKUP_FAILED, MODEL, ADAPTER, SYSTEM
+from ask import search, try_extract, faq_match, general_knowledge, describes_office, is_project_question, is_question, current_officeholder, _WHO_PREFIX, _QUESTION_PREFIX, _keywords, project_vocabulary, clock, arithmetic, convert, local_answer, NETWORK_DOWN, OUT_OF_SCOPE, UNREACHABLE, LOOKUP_FAILED, MODEL, ADAPTER, SYSTEM
 
 from util_words import memory_context
 import ram_guard
 import tools_about
+import urgent
 
 HISTORY_TURNS = 3  # how many prior exchanges to keep as short-term memory
 
@@ -220,13 +221,24 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
     exact, _exact_source = local_answer(question)
     if exact:
         return exact, topic_active, last_subject
+    if urgent.told(history):
+        return urgent.stay(question, history[-4:]), topic_active, last_subject
 
     project_scoped, _ = project_scope(question, topic_active)
     # resolve "he/she/it" against the last general-knowledge subject before
     # anything else looks at the question, but never inside a project topic,
     # where the sticky flag already handles continuity
     if not project_scoped:
-        question = resolve_followup(question, last_subject)
+        import followup
+        import tools_llm
+        whole = resolve_followup(question, last_subject)
+        if whole == question and history and followup.undone(question):
+            return followup.WHOLE_THING, topic_active, last_subject
+        if whole == question and history and followup.leans(question):  # "how many people died?": no page can be looked up for that, the chat says what it is about
+            llm = tools_llm.fallback(question, chat=history[-4:])
+            if llm:
+                return tools_llm.labelled(llm), topic_active, last_subject
+        question = whole
     project_scoped, topic_active = project_scope(question, topic_active)
     answered_from_project = False
     holder_answer = None
@@ -236,7 +248,8 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
         # FAQ entry describing the feature, but the encyclopedia can still
         # answer a "who is <person>" question, so only decline if it can't
         if not holder_answer and holder_source is UNREACHABLE:
-            holder_answer = general_knowledge(question, skip_officeholder=True)[0] or LOOKUP_FAILED
+            found, where = general_knowledge(question, skip_officeholder=True)
+            holder_answer = found if found and not describes_office(question, where) else LOOKUP_FAILED
 
     faq_answer = None if holder_answer else faq_match(question)
     gk_answer = None
@@ -334,7 +347,15 @@ def answer_turn(question, history, topic_active, last_subject=None, on_text=None
 def safe_turn(question, history, topic_active, last_subject, on_text=None):
     """answer_turn, but a failure anywhere in the answer chain is a reply, never the end of the conversation."""
     try:
-        return answer_turn(question, history, topic_active, last_subject, on_text)
+        import followup
+        parts = followup.several(question)
+        if not parts:
+            return answer_turn(question, history, topic_active, last_subject, on_text)
+        said = []
+        for part in parts:  # each on its own: one page about the first can't answer the rest ("the Moon is 384,400 km away")
+            answer, topic_active, last_subject = answer_turn(part, history, topic_active, last_subject)
+            said.append(answer)
+        return "\n\n".join(said), topic_active, last_subject
     except Exception as e:
         return f"Something broke while I was answering that ({type(e).__name__}: {e}). Ask again, or ask something else.", topic_active, last_subject
 

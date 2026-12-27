@@ -336,14 +336,20 @@ def converse(listen=None, say=None, show=print, turns=None, wake=None, confirm=N
             text = rest
         what, question = heard(text)
         if what == "stop":
-            say("Bye.")
+            try:
+                say("Bye.")
+            except KeyboardInterrupt:
+                pass
             return answered
         if what == "nothing":
             continue
         show(f"You: {question}")
-        reply = session.ask(question, or_none=True)
-        if reply is None:
-            reply, topic, subject = chat.safe_turn(question, history, topic, subject)
+        try:
+            reply = session.ask(question, or_none=True)
+            if reply is None:
+                reply, topic, subject = chat.safe_turn(question, history, topic, subject)
+        except KeyboardInterrupt:  # while she thinks, or at a yes or no question
+            return answered
         history.append((question, reply))
         show(f"Samantha: {reply}")
         answered += 1

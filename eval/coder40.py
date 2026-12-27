@@ -8,12 +8,14 @@ each test runs the way app/tools_code.py runs her scripts: a fresh folder (a cop
 there, no proxies, her 20 second cap, and a Python answer starts with her GUARD (no network) under her memory cap.
 Node keeps the folder, the time cap and a 256 MB heap (its address space outgrows her RLIMIT_AS).
 
-    python3 eval/coder40.py --url URL [--model NAME] [--set DIR] [--out DIR] [--sandboxed]
+    python3 eval/coder40.py --url URL [--model NAME] [--set DIR] [--shard 0/8] [--out DIR] [--sandboxed]
+    python3 eval/coder40.py --score DIR [--model NAME]    # the CODER40 line from every shard's file
 
 Model-written code runs here, so like eval/app_bench.py it refuses to run outside CI (CI set) or --sandboxed. Bar 2:
 at least 28 of 40, and more than the untrained Phi-4-mini and the untrained Qwen3-4B on the same set.
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -96,9 +98,15 @@ def main(argv=None, post=None):
     ap.add_argument("--url", default=code_cli.LLM_URL)
     ap.add_argument("--model", default=code_cli.MODEL)
     ap.add_argument("--set", default=SET, help="the set's folder (tests use a made-up one)")
+    ap.add_argument("--shard", default="0/1", help="every n-th task from the k-th: a model that reasons first is too slow for one runner")
     ap.add_argument("--out", default="")
+    ap.add_argument("--score", default="", help="add up the shards in this folder instead")
     ap.add_argument("--sandboxed", action="store_true", help="this machine is a throwaway box: run model-written code here")
     a = ap.parse_args(argv)
+    if a.score:
+        found = sorted(glob.glob(os.path.join(a.score, "coder40-*.json")))
+        print(score_line([r for path in found for r in json.load(open(path))["results"]], a.model))
+        return 0
     if not (os.environ.get("CI") or a.sandboxed):
         print("coder40 runs model-written code: only in CI (CI set) or a throwaway box (--sandboxed). Not here.")
         return 2
@@ -106,14 +114,15 @@ def main(argv=None, post=None):
     folder = os.path.abspath(a.set)
     with open(os.path.join(folder, "tasks.jsonl")) as f:
         tasks = [json.loads(line) for line in f if line.strip()]
-    results = []
+    k, n = map(int, a.shard.split("/"))
+    tasks, results = tasks[k::n], []
     for t in tasks:
         results.append(run_one(t, folder, post))
         print(f"{'PASS' if results[-1]['passed'] else 'FAIL'} {t['id']} ({t['lang']})", flush=True)
     line = score_line(results, a.model)
     if a.out:
         os.makedirs(a.out, exist_ok=True)
-        with open(os.path.join(a.out, "coder40.json"), "w") as f:
+        with open(os.path.join(a.out, f"coder40-{k}.json"), "w") as f:
             json.dump({"line": line, "results": results}, f, indent=1)
     print(line)
     return 0

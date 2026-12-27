@@ -26,6 +26,7 @@ import tools
 import tools_more
 import tools_util
 import untrusted
+import urgent
 
 _RECALL = re.compile(r"^(?:what did you (?:just )?do|what have you done|show (?:me )?(?:the )?(?:tool )?(?:log|history)|history)$", re.I)
 
@@ -50,6 +51,10 @@ class Session:
         q = query.strip()
         if not q:
             return None if or_none else "Say something, or tell me what to do."
+        said = urgent.reply(q)  # someone may be in danger: before any rating, rule or tool sees the words
+        if said:
+            self.record(q, said)
+            return said
         spoken = None if tools.plan(q) else langs.english(q)  # Spanish, French, German, Portuguese, Italian: the same command, the same road
         if spoken:
             result = self.ask(spoken[0], or_none)
