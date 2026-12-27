@@ -345,3 +345,17 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 
 ## Ingested 2026-12-25
 - [ ] (Note "Turing") Landing page screenshots need a refresh, and they should be gifs.
+
+## Left over from 2026-12-26
+
+- [ ] Mac app 10.36.2: look at `mac-shots` from the apps run (Liquid Glass on macOS 26), package it, upload the zip and then `version.txt`, and put it on the iMac. The download is still 10.36.1.
+- [ ] iPhone: sign the build from store run 52071025927, upload it and submit it in place of 10.27.1, which is waiting for review.
+- [ ] Hugging Face and Homebrew at 10.36.2 (`scripts/hf_publish.sh`, `scripts/brew_publish.sh`).
+- [ ] Pull request 253: on the Intel Mac she does not see her own sentence on the screen (`tests/live_apps.py`).
+- [ ] Score coder seed 210. 11.0 needs 28 of the 40 sealed tasks; the best so far is 18.
+- [ ] README gif: record it again from the landing page (`scripts/readme_gif.mjs`; Chrome is too slow to start on the iMac).
+- [ ] Say only what is true on the site: questions she looks up go to DuckDuckGo and Wikipedia, her languages, her model sizes in `web/demo.js` and `web/faq.json`, and one tool count everywhere.
+- [ ] Clean up the repo: loose files and about 31 old branches. Look before deleting.
+- [ ] The 11 open issues.
+- [ ] Product Hunt: the launch post still has the old logo and pictures.
+- [ ] Tape, the small machine she boots: docs rows, tests, and the `EXIT` difference between its Python and JavaScript. It is on the iMac, not committed.
