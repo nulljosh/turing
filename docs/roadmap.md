@@ -354,7 +354,8 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] Pull request 253: on the Intel Mac she does not see her own sentence on the screen (`tests/live_apps.py`).
 - [ ] Score coder seed 210. 11.0 needs 28 of the 40 sealed tasks; the best so far is 18.
 - [ ] README gif: record it again from the landing page (`scripts/readme_gif.mjs`; Chrome is too slow to start on the iMac).
-- [ ] Say only what is true on the site: questions she looks up go to DuckDuckGo and Wikipedia, her languages, her model sizes in `web/demo.js` and `web/faq.json`, and one tool count everywhere.
+- [x] Say only what is true on the site: questions she looks up go to DuckDuckGo or Wikipedia, her model sizes in `web/demo.js` and `web/faq.json`, and one tool count (2026-12-27).
+- [ ] "Six languages" on the site and in the README: check what she really handles in each, then say that.
 - [ ] Clean up the repo: loose files and about 31 old branches. Look before deleting.
 - [ ] The 11 open issues.
 - [ ] Product Hunt: the launch post still has the old logo and pictures.

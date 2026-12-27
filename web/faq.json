@@ -9,7 +9,7 @@
 },
 {
 "q": "What is Samantha?",
-"a": "Samantha is the first model Turing produced. It is a LoRA fine-tune of Qwen2.5-0.5B-Instruct-4bit, trained mostly on this project's own docs, plus a small capped sample of the wider fleet for house voice. Samantha is not pretrained from scratch, it starts from an already-trained small open model and adjusts it with a small set of trainable weight deltas."
+"a": "Samantha is the first assistant Turing produced: a small AI that lives on your computer, picks a tool for what you ask, and asks before anything changes. Two small models are hers: a chat model, a LoRA fine-tune of Qwen2.5-0.5B, and a 1.5B model that picks the tool. Neither was pretrained from scratch; each starts from an open model and adjusts it."
 },
 {
 "q": "What is the relationship between Turing and Samantha?",
@@ -25,7 +25,7 @@
 },
 {
 "q": "What base model does Samantha use?",
-"a": "Qwen2.5-0.5B-Instruct-4bit, downloaded from Hugging Face via the mlx-community org, run through Apple's MLX framework on-device."
+"a": "Her chat model starts from Qwen2.5-0.5B-Instruct-4bit and her tool picker from Qwen2.5-1.5B-Instruct. On a computer with under 4 GB of memory the picker is a 0.5B one instead."
 },
 {
 "q": "Was another base model tried?",
@@ -53,7 +53,7 @@
 },
 {
 "q": "Should Samantha try to beat Claude or GPT?",
-"a": "No. Samantha's base model is Qwen2.5-0.5B, so a LoRA fine-tune of it cannot outperform Qwen in general, only on the narrow thing it was actually fine-tuned for. The real benchmark is whether the fine-tuned version answers questions about this project better than the stock base model does, not whether it beats a frontier lab's model."
+"a": "No. Her models are 0.5B and 1.5B, hundreds of times smaller, so they can't match one in general, only on the narrow jobs they were trained for. She looks facts up, works sums out exactly, and says when she does not know."
 },
 {
 "q": "What is the honest win condition?",
