@@ -6,10 +6,11 @@ import UIKit
 import AppKit
 #endif
 
-// Samantha Sans for the Mac app and the iPhone app: one file, the same face the landing page uses (scripts/gen_font.py
+// Her type, one file for both apps. The Mac app wears the system's own face, so it matches whatever macOS it is on (2026-12-26).
+// The iPhone app wears Samantha Sans, the same face the landing page uses (scripts/gen_font.py
 // builds it from Inter, an open face in the spirit of SF and Helvetica). The three weights ship inside the app as plain TTFs and are
 // registered once at launch, no Info.plist keys, so the dev build, the packaged build and the phone all work the same way.
-// If the fonts are missing the text falls back to the system font and the self-check says so, instead of looking fine.
+// If the fonts are missing the text falls back to the system font.
 enum Typeface {
     static let names = ["Regular", "Medium", "Semibold"].map { "SamanthaSans-\($0)" }
 
@@ -44,11 +45,19 @@ enum Typeface {
 
     /// A text style in Samantha Sans, scaling with Dynamic Type; the system face when the fonts did not load.
     static func font(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
-        available ? .custom(name(weight), size: size(style), relativeTo: style) : .system(style).weight(weight)
+        #if os(macOS)
+        return .system(style).weight(weight)   // the Mac app wears the system's face and its design, whatever macOS it is on
+        #else
+        return available ? .custom(name(weight), size: size(style), relativeTo: style) : .system(style).weight(weight)
+        #endif
     }
 
     /// A fixed point size in Samantha Sans that still scales with Dynamic Type, relative to a style.
     static func sized(_ points: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        available ? .custom(name(weight), size: points, relativeTo: style) : .system(size: points, weight: weight)
+        #if os(macOS)
+        return .system(size: points, weight: weight)
+        #else
+        return available ? .custom(name(weight), size: points, relativeTo: style) : .system(size: points, weight: weight)
+        #endif
     }
 }

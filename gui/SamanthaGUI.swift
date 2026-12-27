@@ -424,16 +424,14 @@ final class Samantha: ObservableObject {
     }
 }
 
-/// The window's colors, the same tokens as the top of web/landing.css.
+/// The window's colors: the system's own, so each macOS draws her the way it draws everything else.
 enum Look {
-    static let muted = Color(light: 0x5C5C64, dark: 0xA1A1A8)
-    static let paper = Color(light: 0xFFFFFF, dark: 0x000000)
-    static let accent = Color(light: 0x000000, dark: 0xFFFFFF)
-    static let link = Color(light: 0x000000, dark: 0xFFFFFF)   // links and switches
+    static let muted = Color.secondary
+    static let accent = Color.accentColor   // whatever accent the person chose in System Settings
     /// Small marks only: blue, teal, yellow, coral.
     static let cells = [Color(light: 0x1D5FA8, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x7D5800, dark: 0xF8D03C), Color(light: 0xB23A2A, dark: 0xF47A6A)]
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x000000)
-    static let card = Color(light: 0xF4F4F6, dark: 0x161618)
+    static let onAccent = Color.white
+    static let card = Color.primary.opacity(0.07)   // a tint, so it sits on whatever window the system draws
     static let column: CGFloat = 720   // her text never runs wider than you can read
 }
 
@@ -630,8 +628,8 @@ private struct ConfirmCard: View {
             }
             HStack(spacing: 8) {
                 Spacer()
-                choice("No", back: Color.primary.opacity(0.09), front: .primary) { reply(false) }.keyboardShortcut(.cancelAction)
-                choice("Yes, do it", back: Look.accent, front: Look.onAccent) { reply(true) }.keyboardShortcut(.defaultAction)
+                Button("No") { reply(false) }.buttonStyle(.bordered).keyboardShortcut(.cancelAction)
+                Button("Yes, do it") { reply(true) }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             }
         }
         .padding(16).frame(maxWidth: Look.column)
@@ -639,11 +637,6 @@ private struct ConfirmCard: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
         .padding(.horizontal, 20).padding(.bottom, 4)
         .transition(.move(edge: .bottom).combined(with: .opacity))
-    }
-
-    private func choice(_ label: String, back: Color, front: Color, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(label).font(Typeface.sized(13, weight: .semibold)).foregroundStyle(front).padding(.horizontal, 18).frame(height: 32).background(back, in: Capsule()) }
-            .buttonStyle(Press())
     }
 }
 
@@ -704,7 +697,6 @@ struct ChatView: View {
         } detail: { chat }
         .frame(minWidth: 680, minHeight: 480)
         .font(Typeface.font(.body))
-        .tint(Look.link)
         .sheet(item: $samantha.customize) { kind in CustomizeSheet(kind: kind, samantha: samantha) }
         .sheet(isPresented: $samantha.pairing) { PairSheet(samantha: samantha) }
         .sheet(isPresented: $samantha.welcoming, onDismiss: { UserDefaults.standard.set(true, forKey: "welcomed"); samantha.morningBrief() }) { WelcomeSheet() }
@@ -760,8 +752,7 @@ struct ChatView: View {
                     .help("New chat").disabled(inputDisabled || samantha.transcript.isEmpty)
             }
         }
-        .toolbarBackground(Look.paper, for: .windowToolbar).toolbarBackground(.visible, for: .windowToolbar)  // one sheet from the title down, no gray strip
-        .background(Look.paper.ignoresSafeArea())
+        // no background of our own: each macOS draws its window, Ventura's standard one and Liquid Glass from 26
     }
 
     /// A fresh chat: her icon, a greeting for the time of day, and four things to start with.
@@ -862,8 +853,7 @@ struct ChatView: View {
             }
         }
         .padding(.leading, 18).padding(.trailing, 7).frame(height: 44)
-        .background(Look.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.primary.opacity(fieldFocused ? 0.35 : 0.14)))
+        .glass(in: Capsule(), edge: fieldFocused ? 0.35 : 0.14)
         .frame(maxWidth: Look.column).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
     }
 }
@@ -914,13 +904,10 @@ private struct PairSheet: View {
 
     private func open() { if !samantha.pair.on { samantha.door("on") } }
 
-    /// The same capsules as the yes-or-no card, not the system's blue.
     private func pill(_ label: String, main: Bool = false, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label).font(Typeface.sized(13, weight: .semibold)).foregroundStyle(main ? Look.onAccent : Color.primary)
-                .padding(.horizontal, 16).frame(height: 32).background(main ? Look.accent : Color.primary.opacity(0.09), in: Capsule())
+        Group {
+            if main { Button(label, action: action).buttonStyle(.borderedProminent) } else { Button(label, action: action).buttonStyle(.bordered) }
         }
-        .buttonStyle(Press())
     }
 }
 
@@ -961,7 +948,6 @@ func runSelfCheck() -> Never {
     precondition(SavedChat.stampDate(URL(fileURLWithPath: "/x/2026-12-18T09-30-00Z.json")) == ISO8601DateFormatter().date(from: "2026-12-18T09:30:00Z"))
     precondition(highlightSelfTest(), "code colors (gui/Highlight.swift) failed its self-test")
     precondition(welcomeSelfTest(), "the welcome (gui/Welcome.swift) failed its self-test")
-    precondition(Typeface.available, "Samantha Sans did not load: the fonts are missing from the app's Resources/Fonts")
     precondition(parseLine("{\"answer\": \"hi\"}") == .answer("hi"))
     precondition(compacted([]) == nil && compacted(["You: 5 plus 5", "Samantha: 10\nmore"])!.hasSuffix("- **5 plus 5** 10"))
     precondition(parseLine("{\"working\": \"open_app(chrome)\"}") == .working("open_app(chrome)"))
@@ -1006,12 +992,18 @@ func runSelfCheck() -> Never {
     exit(0)
 }
 
-/// macOS's own window vibrancy (NSVisualEffectView, macOS 10.10+): the frosted glass behind the chat on Ventura.
-struct Vibrancy: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView(); v.material = .underWindowBackground; v.blendingMode = .behindWindow; v.state = .followsWindowActiveState; return v
+extension View {
+    /// Liquid Glass where macOS has it (26 and newer), the system's frosted material with a hairline edge before that.
+    @ViewBuilder func glass<S: InsettableShape>(in shape: S, edge: Double) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) { glassEffect(.regular, in: shape) } else { frosted(in: shape, edge: edge) }
+        #else
+        frosted(in: shape, edge: edge)
+        #endif
     }
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+    private func frosted<S: InsettableShape>(in shape: S, edge: Double) -> some View {
+        background(.thinMaterial, in: shape).overlay(shape.strokeBorder(Color.primary.opacity(edge)))
+    }
 }
 
 /// Control-Option-Space from any app: she comes to the front with the cursor in her field; again, and she is gone.
@@ -1060,7 +1052,6 @@ struct SamanthaGUIApp: App {
 
     init() {
         signal(SIGPIPE, SIG_IGN)  // a line written to her after she stopped is an error to handle, not the end of the app
-        Typeface.register()
         if CommandLine.arguments.contains("--check") { runSelfCheck() }
     }
 

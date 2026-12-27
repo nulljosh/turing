@@ -44,7 +44,6 @@ mkdir -p "$APP/Contents/Helpers" && cp "$DEV_APP"/Contents/Helpers/* "$APP/Conte
 cp "$ROOT/requirements.txt" "$ROOT/VERSION" "$APP/Contents/Resources/app/"
 cp "$ROOT/docs/FAQ.md" "$APP/Contents/Resources/app/docs/"
 cp launcher.sh "$APP/Contents/Resources/launcher.sh"
-mkdir -p "$APP/Contents/Resources/Fonts" && cp "$DEV_APP"/Contents/Resources/Fonts/*.ttf "$APP/Contents/Resources/Fonts/"
 # her icon, compiled by build.sh from Samantha.icon (Assets.car for the Liquid Glass icon, the .icns for older macOS)
 # Assets.car exists only where actool compiled the .icon (Xcode 26); the .icns is always there
 for f in Assets.car Samantha.icns; do [ -f "$DEV_APP/Contents/Resources/$f" ] && cp "$DEV_APP/Contents/Resources/$f" "$APP/Contents/Resources/"; done

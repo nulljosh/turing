@@ -1,5 +1,6 @@
 # Progress log
 
+- 2026-12-26: v10.36.2 The Mac app looks like the Mac it is on. The black window, her own typeface and the hand-made buttons are gone; she uses the system window, font, accent colour and buttons, so she matches Ventura on Ventura and gets Liquid Glass on macOS 26.
 - 2026-12-26: v10.36.1 "Decode this caesar cipher" works. She only knew "break" and "crack" for a shifted message, so "decode", "decrypt", "decipher" and "unscramble" got "I don't know that one" in the Mac app. Found by asking the packaged app.
 - 2026-12-26: v10.36.0 The landing page runs her programs live: the fireworks and the cube are drawn in the page as she wrote them, then the film plays the rest. Big files stay cached so a refresh is fast, the last tile no longer sits alone, and tall screens and the footer pointer line up.
 - 2026-12-25: v10.35.0 The Mac app updates itself. Check for Updates is in the Samantha menu, and once a day she looks by herself and says so only when there is a new version. One click fetches it, checks that Joshua signed it, puts it in and opens it. Send Now no longer cuts her answer short: what you send goes next, before anything that was waiting, and nothing you type can stop her setup.
