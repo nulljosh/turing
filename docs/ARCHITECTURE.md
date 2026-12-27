@@ -129,6 +129,7 @@ Training runs on free Kaggle GPUs from `training/`, and `eval/` scores the resul
 | `android/app/src/main/java/com/nulljosh/samantha/Panels.kt` | Past chats and settings. |
 | `android/app/src/main/java/com/nulljosh/samantha/Look.kt` | The palette and type, the same as the iPhone app's Theme.swift. |
 | `android/qa/` | drive.py uses the app on an emulator the way a person would, with mac.py as a pretend Mac on the real bridge. run.sh runs both, then opens the release build. |
+| `.github/workflows/kaggle-status.yml` | By hand: says how the coder and practice kernels stand on Kaggle and the end of each log, and pushes nothing. |
 | `.github/workflows/android.yml` | Builds the Android app, uses it on an emulator, keeps the pictures, and makes a build that passes on main the download. |
 | `ios/UITests/Film.swift` | Uses the iPhone app at a person's pace while the simulator records its screen, for the landing page. The Mac (`scripts/mac-shots.sh`), Android (`android/qa/drive.py`), Windows and Linux (`tests/live_apps.py`) make theirs in the same way. |
 | `ios/UITests/Shots.swift` | Walks every screen with the mock Samantha and saves a screenshot of each, for grading. |

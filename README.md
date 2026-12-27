@@ -1,4 +1,4 @@
-<img src="web/samantha-logo.png" width="96" alt="The Turing icon: a tape of coloured cells and a head reading one, which together make a T">
+<img src="web/icon-192.png" width="96" alt="The Turing icon: a tape of coloured cells and a head reading one, which together make a T">
 
 # Turing
 

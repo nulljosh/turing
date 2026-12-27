@@ -1,0 +1,29 @@
+# How the Kaggle kernels stand, without pushing anything. The token is a secret here, so neither Mac has to hold one.
+#   gh workflow run kaggle-status.yml
+name: kaggle-status
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q kaggle six
+      - name: Each kernel's state, and the end of its log
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          for k in coder-practice coder-practice-b coder-practice-c coder-train; do
+            kaggle kernels status "joshuatrommel/samantha-$k" || continue
+            d=$(mktemp -d)
+            kaggle kernels output "joshuatrommel/samantha-$k" -p "$d" -o --file-pattern '.*\.log$' >/dev/null 2>&1 || continue
+            cat "$d"/*.log 2>/dev/null | grep -oE '(PRACTICE|CODER|kept|wrote)[^"\\]*' | tail -4 || true
+          done
