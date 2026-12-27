@@ -165,7 +165,27 @@ Source: Apple Note, screenshot `notes/attachments/2026-10-19/turing-1.png` (turi
   - [x] Training rows for the second skill, cryptography (Joshua, 2026-12-26: "I want to learn encryption here"): `training/crypto_rows.py` writes 560 lessons to train on and 56 in phrasings kept out of training, over 7 topics that climb from the Caesar cipher through modular powers and the discrete logarithm to baby-step giant-step, Pohlig-Hellman and judging a prime's parameters. Every power and factorisation is worked out in code and rechecked (`class CryptoRows` in `tests/test_hands_data.py`). Every lesson about an attack says where the attack stops: these work on small or badly chosen parameters, and no known fast attack touches a real safe prime.
   - [x] The crypto head's bar and blind set, written before its first run: `eval/crypto_head.py` asks 21 topics in phrasings kept out of training. At least 19 lessons must pass, no number may fail a recheck, and no lesson may oversell an attack (`class CryptoBar` in `tests/test_hands_data.py`).
   - [ ] The crypto head itself: its first run, the same command as the math head's with `data/crypto-head` and `models/samantha-skill-crypto`, scored by `eval/crypto_head.py`. Its tools are already in: `app/util_crypto.py` (caesar_cipher, break_cipher, discrete_log, check_dh_prime, exact arithmetic with JavaScript twins) and their picker rows and crypto-trivia negatives in `training/gen_hands_data.py` and `training/hands_pools.py`, so the next picker round learns them.
-  - [ ] A head for his games, and any other subject he names.
+  - [ ] Training on a GitHub Mac, for when nobody is at the Mac Mini (started 2026-12-27, `.github/workflows/head.yml`, unfinished):
+    `macos-26` runners are Apple silicon with 16 GB, so MLX has a GPU there. The workflow generates the lessons (data/ is
+    gitignored and every `*_rows.py` works its numbers out in code), trains with `mlx_lm lora`, asks the head its bar's questions
+    through the same `mlx_lm.load` call `tools_learn.ask_skill()` makes, scores it, and uploads the adapter. Then the only manual
+    step is dropping the artifact into `models/samantha-skill-<head>/`. Needs no Kaggle hours and no 16 GB Mac of his own.
+  - **What makes a good head** (the rule, written 2026-12-27 after math and crypto): a subject earns a head when code can check
+    every answer it gives. Math checks its sums, crypto recomputes its powers. That rule is what lets a round be honest about
+    whether it learned anything, and it is why "invent a language and write in it" is a fine party trick but not a head: nothing
+    can mark it. Candidates that pass, roughly easiest first, each the same shape as crypto (a `*_rows.py`, a bar, a head):
+    - [x] Music theory (2026-12-27): `training/music_rows.py` writes 560 lessons and 56 held-out over 7 topics (intervals, major and
+      natural minor scales, triads, seventh chords, key signatures, relative keys), spelled from semitone arithmetic so each letter is
+      used once, with every claim recomputed; `eval/music_head.py` is its bar, 21 fresh topics, 19 to pass, no wrong note and no scale
+      that repeats a letter (`class MusicRows` and `class MusicBar` in `tests/test_hands_data.py`). Its trigger needed care: "chord",
+      "sharps" and "flats" alone took vocal chords, sharp knives, a flat tyre and flat earth theory, so a loose word now needs a music
+      word beside it, and "intervals" stands down on anything statistical. Not trained: it waits on the same run as the other two.
+    - [ ] Regular expressions: the lesson's own pattern is run against its own examples, so a wrong one cannot pass.
+    - [ ] Statistics: mean, spread, a t-test. The numbers are recomputed the way `math_rows.py` recomputes its sums.
+    - [ ] Units and stoichiometry: a chemistry or physics problem whose units have to cancel, checked by cancelling them.
+    - [ ] Conjugation in a real language: Latin or Spanish tables are finite and exhaustive, so the checker is the table.
+    - [ ] Small formal proofs, once `plank` and Z3 are to hand: she writes a proof, the prover marks it, nobody has to.
+    - [ ] A head for his games, and any other subject he names.
 - [ ] Picker base refresh (researched 2026-11-16 on Hugging Face): the shipped picker is still Qwen2.5-1.5B from 2024. There is no small Qwen4 yet (only a hosted qwen4-max preview). Candidates, all with MLX builds: Gemma 4 E2B-it (Apache 2.0, plain transformer, fastest to train here), Granite 4.2 3B (Apache 2.0, Aug 2026), Qwen3.5-2B and 0.8B (Apache 2.0, Feb 2026; hybrid layers train slowly in MLX), LFM3-1.7B (Liquid, Oct 23 2026, newest, LFM licence with a revenue cap). For the computer-use goal, Microsoft Fara1.5-4B (MIT, July 2026) is a screen agent worth trying beside the picker. Order: Gemma 4 E2B, then Granite 4.2 3B, then LFM3.
 
 ## The road to 100, and to 1000

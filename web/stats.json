@@ -52,8 +52,8 @@
         "documented": 13
       },
       "app/code_reply.py": {
-        "total": 17,
-        "documented": 17
+        "total": 20,
+        "documented": 20
       },
       "app/code_trace.py": {
         "total": 2,
@@ -351,6 +351,10 @@
         "total": 4,
         "documented": 4
       },
+      "app/util_crypto.py": {
+        "total": 10,
+        "documented": 10
+      },
       "app/util_dates.py": {
         "total": 16,
         "documented": 16
@@ -463,6 +467,10 @@
         "total": 4,
         "documented": 4
       },
+      "eval/crypto_head.py": {
+        "total": 5,
+        "documented": 5
+      },
       "eval/faq_paraphrase.py": {
         "total": 1,
         "documented": 1
@@ -502,6 +510,10 @@
       "eval/misses.py": {
         "total": 4,
         "documented": 4
+      },
+      "eval/music_head.py": {
+        "total": 5,
+        "documented": 5
       },
       "eval/mutants.py": {
         "total": 3,
@@ -692,8 +704,8 @@
         "documented": 14
       },
       "tests/test_hands_data.py": {
-        "total": 15,
-        "documented": 15
+        "total": 37,
+        "documented": 37
       },
       "tests/test_hard_asks.py": {
         "total": 7,
@@ -923,6 +935,10 @@
         "total": 5,
         "documented": 5
       },
+      "training/crypto_rows.py": {
+        "total": 15,
+        "documented": 15
+      },
       "training/dev_to_data.py": {
         "total": 3,
         "documented": 3
@@ -995,6 +1011,10 @@
         "total": 16,
         "documented": 16
       },
+      "training/music_rows.py": {
+        "total": 18,
+        "documented": 18
+      },
       "training/parse_log.py": {
         "total": 1,
         "documented": 1
@@ -1046,7 +1066,7 @@
   "measured": {
     "tools": {
       "before": 0,
-      "after": 214
+      "after": 218
     },
     "actions_eval": "307/307",
     "knowledge_sweep": {

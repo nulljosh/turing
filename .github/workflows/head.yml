@@ -1,0 +1,103 @@
+name: head
+
+# One of her skill heads (SKILL_HEADS in app/tools_learn.py), trained on a GitHub Mac with Apple silicon and scored by its own
+# bar. The shared iMac has 8 GB and may never train; the Mac Mini may, but needs someone sitting at it. This runner has neither
+# problem: mlx_lm.lora writes the adapters.safetensors that tools_learn.skill_for() looks for, so what it uploads drops straight
+# into models/samantha-skill-<head>/.
+#
+#   gh workflow run head.yml --ref main -f head=crypto
+#
+# The lessons are generated here, never committed: data/ is gitignored, and <head>_rows.py works every number out in code.
+on:
+  workflow_dispatch:
+    inputs:
+      head:
+        description: "which head: crypto or math"
+        required: true
+        default: crypto
+        type: choice
+        options: [crypto, math]
+      iters:
+        description: "training iterations"
+        required: false
+        default: "600"
+      layers:
+        description: "how many layers the adapter touches"
+        required: false
+        default: "16"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.head }}
+  cancel-in-progress: false   # never kill a round half-trained: the GPU minutes are already spent
+
+jobs:
+  train:
+    runs-on: macos-26   # Apple silicon, so MLX has a GPU. These can queue for a while; that is the trade for 16 GB.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install MLX
+        run: pip install -q mlx mlx-lm
+
+      - name: Write the lessons
+        run: |
+          python3 training/${{ inputs.head }}_rows.py
+          wc -l data/${{ inputs.head }}-head/train.jsonl data/${{ inputs.head }}-head/valid.jsonl
+
+      - name: Train the adapter
+        env:
+          SAMANTHA_ALLOW_LOCAL_MODEL: "1"   # ram_guard's own escape hatch: this runner is not anybody's desk Mac
+        run: |
+          set -o pipefail
+          python3 -m mlx_lm lora \
+            --model mlx-community/Qwen2.5-1.5B-Instruct-4bit \
+            --train --data data/${{ inputs.head }}-head \
+            --iters ${{ inputs.iters }} --num-layers ${{ inputs.layers }} \
+            --batch-size 4 --learning-rate 1e-5 --seed 0 \
+            --adapter-path adapter 2>&1 | tail -40
+          ls -l adapter
+
+      - name: Ask it the bar's questions
+        run: |
+          python3 eval/${{ inputs.head }}_head.py --questions > questions.jsonl
+          wc -l < questions.jsonl
+          python3 - <<'PY' > replies.jsonl
+          import json, subprocess, sys
+          BASE = "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
+          for line in open("questions.jsonl"):
+              row = json.loads(line)
+              prompt = row["messages"][-1]["content"]
+              system = row["messages"][0]["content"]
+              out = subprocess.run([sys.executable, "-m", "mlx_lm", "generate", "--model", BASE, "--adapter-path", "adapter",
+                                    "--system-prompt", system, "--prompt", prompt, "--max-tokens", "600", "--temp", "0"],
+                                   capture_output=True, text=True, timeout=600)
+              if out.returncode:
+                  print(out.stderr[-500:], file=sys.stderr)
+              reply = out.stdout.split("==========")
+              reply = reply[1].strip() if len(reply) > 2 else out.stdout.strip()
+              print(json.dumps({"topic": row["topic"], "reply": reply}))
+          PY
+          wc -l < replies.jsonl
+
+      - name: Score it against the bar
+        id: bar
+        continue-on-error: true   # a miss is a result to read, not a broken workflow
+        run: python3 eval/${{ inputs.head }}_head.py replies.jsonl | tee score.txt
+
+      - name: Say whether it met the bar
+        run: |
+          tail -1 score.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "Met the bar: ${{ steps.bar.outcome == 'success' }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samantha-skill-${{ inputs.head }}
+          path: |
+            adapter
+            replies.jsonl
+            score.txt
+          if-no-files-found: error

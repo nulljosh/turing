@@ -1,7 +1,8 @@
 """training/gen_hands_data.py: the picker's training set never holds a held-out phrasing, and every tool row it
 teaches is one the guard would let through, so she is never trained into a pick tools.do() then refuses. Also
 training/math_rows.py, the math tutoring head's lessons, eval/math_head.py, its bar, and
-training/crypto_rows.py, the cryptography head's lessons, and eval/crypto_head.py, its bar.
+training/crypto_rows.py and eval/crypto_head.py, the cryptography head's lessons and bar, and
+training/music_rows.py and eval/music_head.py, the music theory head's.
 
 Run: python3 tests/test_hands_data.py
 """
@@ -21,6 +22,8 @@ sys.path.append(os.path.join(REPO, "eval"))
 import gen_hands_data
 import crypto_head
 import crypto_rows
+import music_head
+import music_rows
 import math_head
 import math_rows
 import tools
@@ -268,6 +271,102 @@ class CryptoBar(unittest.TestCase):
             self.assertEqual(crypto_head.fault(good.replace(old, new), needs, True), why, (old, new))
         plain = good.replace("Weak, and only because it is small: real standards use 2048 bits.", "Weak.")
         self.assertEqual(crypto_head.fault(plain, needs, False), "")
+
+
+class MusicRows(unittest.TestCase):
+    """training/music_rows.py: the music head's lessons spell every note right, and are asked the way the head is asked."""
+
+    def test_the_spelling_rules_hold(self):
+        """Semitones, spelling, scales and chords, against music theory worked out by hand."""
+        self.assertEqual(music_rows.semitone("F#"), 6)
+        self.assertEqual(music_rows.semitone("Bb"), 10)
+        self.assertEqual(music_rows.spell("E", 3), "Eb")
+        self.assertEqual(music_rows.spell("F", 6), "F#")
+        self.assertEqual(music_rows.scale("D"), ["D", "E", "F#", "G", "A", "B", "C#"])
+        self.assertEqual(music_rows.scale("Gb"), ["Gb", "Ab", "Bb", "Cb", "Db", "Eb", "F"])
+        self.assertEqual(music_rows.scale("A", music_rows.MINOR), ["A", "B", "C", "D", "E", "F", "G"])
+        self.assertEqual(music_rows.chord("F", music_rows.CHORDS["major"]), ["F", "A", "C"])
+        self.assertEqual(music_rows.chord("B", music_rows.CHORDS["diminished"]), ["B", "D", "F"])
+        self.assertEqual(music_rows.chord("G", music_rows.SEVENTHS["dominant seventh"]), ["G", "B", "D", "F"])
+        self.assertEqual(music_rows.above("C", "major third"), "E")
+        self.assertEqual(music_rows.above("E", "minor third"), "G")
+        self.assertEqual(music_rows.relative_minor("C"), "A")
+        self.assertEqual(music_rows.relative_minor("Eb"), "C")
+        for tonic in ("C", "G", "D", "A", "E", "F", "Bb", "Eb", "Ab", "F#", "Gb", "Db"):
+            self.assertEqual(len({n[0] for n in music_rows.scale(tonic)}), 7, tonic)
+
+    def test_every_note_is_right(self):
+        """The checker catches a wrong scale and a wrong interval; no lesson has one, and each has a claim to check."""
+        self.assertEqual(music_rows.wrong_notes("The D major scale is D E F G A B C."), ["The D major scale is D E F G A B C."])
+        self.assertEqual(music_rows.wrong_notes("A major third above C is F."), ["A major third above C is F."])
+        self.assertEqual(music_rows.wrong_notes("The D major scale is D E F# G A B C#. An F major chord is F A C."), [])
+        for rows in music_rows.build():
+            for row in rows:
+                text = row["messages"][2]["content"]
+                self.assertEqual(music_rows.wrong_notes(text), [], text)
+                self.assertEqual((text.count("Example: "), text.count("Your turn: ")), (1, 1), text)
+
+    def test_topics_reach_the_head_and_valid_is_held_out(self):
+        """Every topic is one the music head takes, and no valid question is trained on."""
+        for _, _, topics, held in music_rows.LESSONS:
+            for topic in (*topics, held):
+                self.assertRegex(topic, tools_learn.SKILL_HEADS["music_theory"][0])
+        train, valid = ({row["messages"][1]["content"] for row in rows} for rows in music_rows.build())
+        self.assertIn("Teach me triads.", train)
+        self.assertFalse(train & valid)
+
+    def test_the_trigger_leaves_other_subjects_alone(self):
+        """A loose word on its own is not music: vocal chords, sharp knives, a flat tyre, confidence intervals."""
+        words = tools_learn.SKILL_HEADS["music_theory"][0]
+        for topic in ("vocal chords", "sharp knives", "a flat tyre", "flat earth theory", "power chords on guitar",
+                      "confidence intervals in statistics", "interval training for runners", "the minor prophets",
+                      "major league baseball", "spinal cord anatomy"):
+            self.assertNotRegex(topic, words)
+
+
+class MusicBar(unittest.TestCase):
+    """eval/music_head.py: the music head's bar asks fresh questions and only passes a right lesson on the right topic."""
+
+    def lessons(self):
+        """{topic: a right lesson} for every topic of the bar, from the same maker as its training rows."""
+        rng = random.Random(1)
+        return {topic: music_rows.lesson(problem, steps, rng)
+                for (problem, steps, _, _), (_, topics) in zip(music_rows.LESSONS, music_head.TOPICS) for topic in topics}
+
+    def test_topics_are_fresh_and_reach_the_head(self):
+        """21 topics, all taken by the music head, none in its train or valid rows."""
+        topics = [topic for _, topics in music_head.TOPICS for topic in topics]
+        self.assertEqual((len(topics), len(set(topics)), len(music_head.TOPICS)), (21, 21, len(music_rows.LESSONS)))
+        used = {row["messages"][1]["content"] for rows in music_rows.build() for row in rows}
+        for topic in topics:
+            self.assertRegex(topic, tools_learn.SKILL_HEADS["music_theory"][0])
+            self.assertNotIn(tools_learn.skill_messages("music_theory", topic)[1]["content"], used)
+
+    def test_right_lessons_meet_the_bar(self):
+        """Right lessons all pass; none at all, or one wrong note, misses the bar."""
+        lessons = self.lessons()
+        self.assertEqual(music_head.score(lessons)[:2], (21, 0))
+        self.assertTrue(music_head.meets_bar(21, 0))
+        self.assertFalse(music_head.meets_bar(*music_head.score({})[:2]))
+        lessons["the notes in a major scale"] += " The C major scale is C D E F G A Bb."
+        self.assertEqual(music_head.score(lessons)[1], 1)
+
+    def test_a_letter_used_twice_is_caught(self):
+        """A seven-note run that repeats a letter fails even when every pitch is right."""
+        self.assertEqual(music_head.repeated_letters("D E Gb G A B Db"), ["D E Gb G A B Db"])
+        self.assertEqual(music_head.repeated_letters("D E F# G A B C#"), [])
+
+    def test_each_fault_is_caught(self):
+        """One broken lesson for each thing the bar asks for."""
+        good = ("1. Count the letters.\n2. Count the semitones.\n\nExample: What note is a major third above C? "
+                "A major third above C is E.\n\nYour turn: What note is a major third above G?")
+        needs = r"above|interval|semitone"
+        self.assertEqual(music_head.fault(good, needs), "")
+        for old, new, why in (("above C is E", "above C is F", "wrong note: A major third above C is F."),
+                              ("Your turn: ", "", "not one example, then one practice question"),
+                              ("2. Count the semitones.", "Count the semitones.", "no numbered steps"),
+                              ("Your turn: What note is a major third above G?", "Your turn: What is for lunch", "practice question off the topic")):
+            self.assertEqual(music_head.fault(good.replace(old, new), needs), why, (old, new))
 
 
 if __name__ == "__main__":

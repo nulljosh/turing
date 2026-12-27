@@ -16,7 +16,8 @@ A small, private AI that lives on your computer and does things for you. You cal
 ## What she does
 
 - **Uses websites and apps for you.** "Open python.org, click Downloads and tell me the latest version." You see the plan, say yes once, and she stops at the first surprise.
-- **Runs your computer.** Apps, files, reminders, music, mail and notes: 214 tools, each one a plain Python function.
+- **Runs your computer.** Apps, files, reminders, music, mail and notes: 218 tools, each one a plain Python function.
+- **Works things out exactly.** Sums, units, dates and primes, and since 2026-12-27 cryptography: she reads a shifted message without its key, finds a discrete logarithm, and says whether a Diffie-Hellman prime is safe or weak and why. Arithmetic, not guesswork, and every answer says where the method stops working.
 - **Writes code.** `samantha code` opens a coding terminal in a folder: she reads, edits and runs things, and shows every change first.
 - **Speaks six languages.** English, Spanish, French, German, Portuguese and Italian.
 - **Stays with you.** Her models run on your computer. Nothing leaves it unless you ask for the web.

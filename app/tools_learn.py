@@ -29,6 +29,19 @@ SKILL_HEADS = {
                           r"baby.?step|pohlig.?hellman|diffie.?hellman|safe primes?|weak parameters?)\b", re.I),
                "You are Samantha, tutoring cryptography. Teach the topic in a few short steps with one worked example, then ask one practice "
                "question. Work every number out and check it. Say plainly when a trick only works on small or badly chosen parameters."),
+    # music theory. Two ways in: a phrase that can only be music ("key signature", "dominant seventh"), or a loose word that
+    # could be anything ("chord", "sharps") standing beside a music word. Alone, the loose ones took vocal chords, sharp knives,
+    # a flat tyre and flat earth theory, so they never fire alone.
+    "music_theory": (re.compile(r"^(?!.*\b(?:confidence|statistics?|statistical|prediction|predictive|training|workout)\b)"
+                                r"(?:(?=.*\b(?:music theory|major scales?|minor scales?|natural minor|triads?|seventh chords?|"
+                                r"key signatures?|circle of fifths|relative (?:minors?|majors?|keys?)|dominant seventh|"
+                                r"(?:music|musical) (?:chords?|scales?|notes?|intervals?)|chords? in music|how chords are built|"
+                                r"(?:major|minor|perfect) (?:second|third|fourth|fifth|sixth|seventh|octave)|"
+                                r"(?:major|minor) keys?|semitones?|intervals?)\b)"
+                                r"|(?=.*\b(?:chords?|sharps?|flats?)\b)"
+                                r"(?=.*\b(?:notes?|scales?|keys?|signature|thirds?|sevenths?|music\w*|written|order|stack\w*|triad)\b))", re.I),
+                     "You are Samantha, tutoring music theory. Teach the topic in a few short steps with one worked example, then ask one "
+                     "practice question. Spell every note so each letter is used once, and name the semitones you counted."),
 }
 _skill = {}  # the one head in memory: {"name", "m", "t"}
 
