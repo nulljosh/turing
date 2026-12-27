@@ -81,9 +81,16 @@ def by_sight():
     else:
         shot("textedit-not-seen")
     assert seen, ("her sentence is on the screen and she did not see it", [b[0] for b in lines])
-    print(gui.click_text("Hello from Samantha"), gui.press_key("end"), gui.type_text(" Found by sight."))
+    print(gui.click_text("Hello from Samantha"))
+    time.sleep(1)  # let the click land before the keys: typed too soon, the first letters are lost (seen 2026-12-27)
+    print(gui.press_key("end"))
     time.sleep(1)
-    after = [b[0] for b in gui.screen_boxes()]
+    print(gui.type_text(" Found by sight."))
+    for _ in range(4):
+        time.sleep(1)
+        after = [b[0] for b in gui.screen_boxes()]
+        if any("Found by sight" in line for line in after):
+            break
     shot("textedit-by-sight")
     assert any("Found by sight" in line for line in after), after
 

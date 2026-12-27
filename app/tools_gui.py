@@ -32,10 +32,11 @@ def _run(argv, timeout=60):
         return ""
 
 
-def _hands(action, did, timeout=10):
+def _hands(action, did, timeout=10, wait=0):
     """Send one action to cliclick and return did, or what to allow when macOS is blocking it. cliclick only warns
     about that ("Accessibility privileges not enabled") and carries on, so without this she would claim a click."""
-    if "accessibility privileges" in _run(["cliclick", action], timeout=timeout).lower():
+    cmd = ["cliclick", *(["-w", str(wait)] if wait else []), action]  # -w: a pause after each keystroke, or a busy Mac drops the first ones
+    if "accessibility privileges" in _run(cmd, timeout=timeout).lower():
         return "I could not do that. Accessibility needs to be allowed for this terminal in System Settings."
     return did
 
@@ -158,7 +159,7 @@ def type_text(text):
         return f"Would type {text}."
     if not shutil.which("cliclick"):
         return "To type for you I need cliclick: brew install cliclick, then ask again."
-    return _hands("t:" + text, f"Typed {text}.", timeout=30)
+    return _hands("t:" + text, f"Typed {text}.", timeout=30, wait=40)
 
 
 def press_key(key):
