@@ -1169,7 +1169,7 @@
     [/^base64 decode[: ]+(.+)$/i, function (m) { return ["base64_decode", m[1]]; }],
     [/^(?:caesar|shift)(?: cipher)?(?: this)?[: ]+(.+?\bby\s*-?\d+)\s*$/i, function (m) { return ["caesar_cipher", m[1]]; }],
     [/^(?:unshift|shift back|caesar back|undo(?: the)? (?:caesar|shift))[: ]+(.+?\bby\s*-?\d+)\s*$/i, function (m) { return ["caesar_cipher", "back " + m[1]]; }],
-    [/^(?:break|crack|solve)(?: this| the)? (?:caesar|shift|cipher|code)(?: cipher)?[: ]+(.+)$/i, function (m) { return ["break_cipher", m[1]]; }],
+    [/^(?:break|crack|solve|decode|decrypt|decipher|unscramble)(?: this| the)? (?:caesar|shift|cipher|code)(?: cipher)?[: ]+(.+)$/i, function (m) { return ["break_cipher", m[1]]; }],
     [/^(?:break|crack|decode|read) (?:this|it)?[: ]*(?:without (?:the|a) key|with no key)[: ]+(.+)$/i, function (m) { return ["break_cipher", m[1]]; }],
     [/^(?:find |what(?:'s| is) )?(?:the )?discrete log(?:arithm)?(?: of| for)?[: ]+(.+)$/i, function (m) { return ["discrete_log", m[1]]; }],
     [/^(?:find |solve )?(\d+)\s*\^\s*x\s*=\s*(\d+)\s*(?:mod|modulo)\s*(\d+)\s*$/i, function (m) { return ["discrete_log", m[1] + "^x = " + m[2] + " mod " + m[3]]; }],

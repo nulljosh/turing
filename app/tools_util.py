@@ -446,7 +446,7 @@ ROUTES = (
     # cryptography (util_crypto.py). The shift tools take the message and the shift in one argument, as the tool parses both.
     (re.compile(r"^(?:caesar|shift)(?: cipher)?(?: this)?[: ]+(.+?\bby\s*-?\d+)\s*$", _I), "caesar_cipher", lambda m: m.group(1)),
     (re.compile(r"^(?:unshift|shift back|caesar back|undo(?: the)? (?:caesar|shift))[: ]+(.+?\bby\s*-?\d+)\s*$", _I), "caesar_cipher", lambda m: "back " + m.group(1)),
-    (re.compile(r"^(?:break|crack|solve)(?: this| the)? (?:caesar|shift|cipher|code)(?: cipher)?[: ]+(.+)$", _I), "break_cipher", lambda m: m.group(1)),
+    (re.compile(r"^(?:break|crack|solve|decode|decrypt|decipher|unscramble)(?: this| the)? (?:caesar|shift|cipher|code)(?: cipher)?[: ]+(.+)$", _I), "break_cipher", lambda m: m.group(1)),
     (re.compile(r"^(?:break|crack|decode|read) (?:this|it)?[: ]*(?:without (?:the|a) key|with no key)[: ]+(.+)$", _I), "break_cipher", lambda m: m.group(1)),
     (re.compile(r"^(?:find |what(?:'s| is) )?(?:the )?discrete log(?:arithm)?(?: of| for)?[: ]+(.+)$", _I), "discrete_log", lambda m: m.group(1)),
     (re.compile(r"^(?:find |solve )?(\d+)\s*\^\s*x\s*=\s*(\d+)\s*(?:mod|modulo)\s*(\d+)\s*$", _I), "discrete_log", lambda m: f"{m.group(1)}^x = {m.group(2)} mod {m.group(3)}"),
