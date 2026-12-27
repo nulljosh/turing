@@ -390,6 +390,9 @@ class AgentGrounding(unittest.TestCase):
         for q in ("look online for bluetooth headphones", "look on the web for bluetooth headphones"):
             self.assertTrue(tools._sound("web_search", "bluetooth headphones", q), q)
         self.assertFalse(tools._sound("web_search", "bluetooth headphones", "look for bluetooth headphones"))
+        for q in ("put in a reminder to call Mark", "schedule a reminder to call Mark"):
+            self.assertTrue(tools._sound("new_reminder", "call Mark", q), q)
+        self.assertTrue(tools._sound("new_reminder", "Mark lands at 6", "don't let me forget that Mark lands at 6"))
         self.assertIn("Which project", tools.needs_target("open_in_editor", "this code project", "open this code project in my IDE"))
         with mock.patch.object(tools, "pick", return_value=("ask", "Which file? Name it.")):
             self.assertEqual(tools.do("trash this file"), "Which file? Name it.")
