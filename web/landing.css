@@ -88,7 +88,7 @@ section.lit { animation: lit 1.6s ease-out; }
 
 /* hero: her desktop, the whole width of the page. "auto": the film of her runs in a window under the
    headline. Without it the desktop is yours. "playing": the trailer fills the same place (hero.js). */
-.hero { position: relative; isolation: isolate; overflow: hidden; --band: var(--field); background: var(--band); height: max(620px, min(100svh - 60px, 920px)); }
+.hero { position: relative; isolation: isolate; overflow: hidden; --band: var(--field); background: var(--band); height: max(620px, calc(100svh - var(--navh, 60px))); }   /* the whole first screen, however tall it is */
 .stage-art { position: absolute; inset: 0; isolation: isolate; background: var(--band); }
 /* the old screen look: dots that swell toward the bottom, and scanlines. It goes behind things, on the wallpaper and around the screenshots */
 .stage-art::before, .stage-art::after, .crt, .crt::before, .crt::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
@@ -101,14 +101,14 @@ section.lit { animation: lit 1.6s ease-out; }
 .crt::after { opacity: .5; }
 .hero.playing .crt { display: none; }
 /* the headline and the film in its window, one centred column on the wallpaper */
-.hero-copy { position: absolute; inset: 0; padding: var(--s-4) var(--s-3) var(--s-3); display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; }
+.hero-copy { position: absolute; inset: 0; padding: var(--s-4) var(--s-3) var(--s-3); display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; color: #fff; }
 .hero-film { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; aspect-ratio: 16 / 9.75; max-width: 100%; height: 100%; margin-top: var(--s-4); border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--fg); box-shadow: 0 16px 48px var(--shade); overflow: hidden; }
 .auto .hero-film { cursor: pointer; }
 .hero-film .shot { flex: 1; min-height: 0; }
 .hero-video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }   /* the whole frame: cropping cut its words off on narrow windows */
 .hero-copy { color: var(--on-field); }
-.hero h1 { font-size: clamp(44px, 5.4vw, 88px); line-height: 1; font-weight: 700; letter-spacing: -.016em; word-spacing: .03em; margin-top: 12px; }
-.hero .sub { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; margin-top: 12px; text-wrap: balance; }
+.hero h1 { font-size: clamp(44px, min(5.4vw, 10.5svh), 200px); line-height: 1; font-weight: 700; letter-spacing: -.016em; word-spacing: .03em; margin-top: 12px; white-space: nowrap; }   /* Safari's balancing split it in two */
+.hero .sub { font-size: clamp(16px, min(1.3vw, 2.2svh), 34px); line-height: 1.5; margin-top: 12px; text-wrap: balance; }
 .hero .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
 .hero .btn, .hero .btn:hover { background: var(--hero-btn2); border-color: transparent; color: var(--on-hero-btn2); }
 .hero .btn-solid, .hero .btn-solid:hover { background: var(--hero-btn); color: var(--on-hero-btn); }
@@ -343,6 +343,17 @@ canvas { display: block; }
   .hero .sub { margin-top: 8px; }
   .hero .cta { margin-top: 14px; }
   .hero-film { margin-top: 18px; }
+}
+/* big screens, up to 5K: the small type, the chat and the page below grow with the window, so nothing sits as a laptop page in a wide field */
+@media (min-width: 1800px) and (min-height: 950px) {
+  :root { --navh: 75px; }
+  .nav, .sam, .hero .cta, .win-bar, main > section, footer { zoom: 1.25; }
+  .desk { grid-template-columns: minmax(0, 1fr) clamp(440px, 23vw, 560px); }
+}
+@media (min-width: 2400px) and (min-height: 1200px) {
+  :root { --navh: 96px; }
+  .nav, .sam, .hero .cta, .win-bar, main > section, footer { zoom: 1.6; }
+  .desk { grid-template-columns: minmax(0, 1fr) clamp(600px, 23vw, 760px); }
 }
 @media (max-width: 900px) {   /* narrow: Samantha sits under the desktop */
   .hero { height: auto; }
