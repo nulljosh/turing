@@ -108,4 +108,7 @@ fi
 xcrun stapler staple "$APP"
 rm -f "$ZIP"; ditto -c -k --keepParent "$APP" "$ZIP"
 spctl -a -vv -t exec "$APP"
+cp "$ROOT/VERSION" "$DIST/version.txt"
 echo "ready: $ZIP"
+echo "publish, the zip first (an app that sees the new version fetches it at once; gui/Update.swift):"
+echo "  gh release upload mac-app gui/dist/SamanthaGUI.zip --clobber && gh release upload mac-app gui/dist/version.txt --clobber"

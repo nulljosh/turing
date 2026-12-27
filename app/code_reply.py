@@ -22,6 +22,41 @@ LANG_EXT = {"python": ".py", "py": ".py", "javascript": ".js", "js": ".js", "typ
             "swift": ".swift", "yaml": ".yml", "toml": ".toml", "sql": ".sql", "markdown": ".md"}
 
 
+# A model trained for tool calling writes its own tags even with no tools declared: <tool_call><function=RUN>
+# <parameter=command>..., or <invoke name="RUN"><parameter name="command">...
+TAGGED = re.compile(r"<(tool_call|function_calls?)>(.*?)(?:</\1>|\Z)", re.S)
+CALL = re.compile(r'<(?:function=|invoke name=")(\w+)"?>(.*?)(?:</(?:function|invoke)>|\Z)', re.S)
+ARG = re.compile(r'<(?:parameter=|parameter name=")(\w+)"?>\n?(.*?)\n?</parameter>', re.S)
+
+
+def plain(reply):
+    """Her reply with each tagged tool call turned into the terminal's own form: a RUN line, a READ line or a --- block.
+    On her new base 10 of 33 app bench jobs opened with these tags and nothing ran (2026-12-26). Tags inside a file
+    she is writing or a fence are text, and stay. A command of more than one line stays too: cut to its first line,
+    a heredoc would empty the file. ponytail: two tag styles; add one when a transcript shows it."""
+    inside = [m.span() for rx in (BLOCK, FENCE) for m in rx.finditer(reply)]
+
+    def line(call):
+        """One call in the terminal's form, or as written when it is none of the three."""
+        name, args = call.group(1).lower(), dict(ARG.findall(call.group(2)))
+        path, command = args.get("path", "").strip(), args.get("command", "").strip()
+        if name in ("run", "run_command") and command and "\n" not in command:
+            return f"RUN {command}"
+        if name in ("read", "read_file") and path:
+            return f"READ {path}"
+        if name in ("write", "write_file") and path and "content" in args:
+            return f"--- {path}\n{args['content']}\n---"
+        return call.group(0)
+
+    def swap(m):
+        """A tagged block, as lines."""
+        if any(a <= m.start() < b for a, b in inside) or not CALL.search(m.group(2)):
+            return m.group(0)
+        return "\n".join(line(c) for c in CALL.finditer(m.group(2)))
+
+    return TAGGED.sub(swap, reply)
+
+
 def split_tail(body):
     """(content, [READ/RUN lines]) for a block whose last lines are actions she forgot to put after its closing ---."""
     lines = body.rstrip("\n").split("\n")

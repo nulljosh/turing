@@ -32,6 +32,7 @@ READ_ONLY = {"define_word", "research", "research_more", "teach_me", "explain_co
              "list_dir", "read_file", "music", "weather", "timer", "calendar_today", "image_info", "calculate", "convert_units", "time_in",
              "current_date", "days_until", "date_math", "convert_time", "flip_coin", "roll_dice", "random_number", "make_password", "make_uuid", "hash_text",
              "base64_encode", "base64_decode", "word_count", "reverse_text", "shout", "morse_code", "json_pretty", "is_prime", "roman_numeral",
+             "caesar_cipher", "break_cipher", "discrete_log", "check_dh_prime",
              "tip", "read_document", "find_in_document", "ask_document", "list_mcp_tools", "list_tabs", "switch_tab", "read_tab", "disk_space", "uptime", "memory_usage", "cpu_load", "ip_address", "wifi_name", "system_info", "list_shortcuts",
              "reveal_in_finder", "transcribe_video", "unread_mail", "summarize", "translate", "find_file", "recent_downloads", "folder_size", "blender_info", "video_info", "check_page",
              "needs_attention", "morning_brief", "free_when", "list_reminders", "calendar_tomorrow", "search_notes",

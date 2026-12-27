@@ -54,6 +54,15 @@ def down(body):
     """A server that is not there."""
     raise OSError("connection refused")
 assert "no local model answered" in c.ask_model([{"role": "user", "content": "hi"}], down)
+# a base's own tool tags read as her own lines; inside a file they are text
+tag = "<tool_call>\n<function=%s>\n<parameter=%s>\n%s\n</parameter>\n</function>\n</tool_call>"
+assert c.plain(tag % ("run_command", "command", "node test.js")) == "RUN node test.js"
+assert c.plain(tag % ("READ", "path", "a.py")) == "READ a.py"
+assert c.plain('<function_calls>\n<invoke name="RUN">\n<parameter name="command">ls</parameter>\n</invoke>\n</function_calls>') == "RUN ls"
+assert c.edits_in(c.plain('<tool_call>\n<function=write_file>\n<parameter=path>\na.py\n</parameter>\n<parameter=content>\nprint(1)\n</parameter>\n</function>\n</tool_call>'))
+kept = "--- doc.md\n" + tag % ("RUN", "command", "rm a") + "\n---"
+assert c.plain(kept) == kept
+assert c.plain(tag % ("RUN", "command", "cat > a <<E\nx\nE")).startswith("<function=RUN>")
 assert c.main([home + "/nope"]) == 1
 # the shapes a small model writes instead of the --- form: fences inside a block, a named fence, backticked commands
 assert c.edits_in("--- `todo.py`\n```python\nprint(1)\n```\n---") == [("todo.py", "print(1)")]

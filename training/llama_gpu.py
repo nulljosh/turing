@@ -28,6 +28,12 @@ def unpack(url, folder):
     subprocess.run(["tar", "-xzf", f"{folder}.tgz", "--strip-components=1", "-C", folder], check=True, timeout=600)
 
 
+def with_libs(folder):
+    """The environment for a server in this folder: its own libraries first, then the machine's, where the GPU's driver is.
+    Without the second half llama.cpp says it has no GPU (2026-12-25, Kaggle keeps the driver outside the usual places)."""
+    return dict(os.environ, LD_LIBRARY_PATH=os.pathsep.join(filter(None, (folder, os.environ.get("LD_LIBRARY_PATH")))))
+
+
 def get_llama(gguf):
     """(the server, the model file): llama.cpp's own GPU build, the CUDA files it was made with, and the GGUF at this
     link. Stops when the server sees no GPU: it would answer on the processor, at two words a second."""
@@ -38,7 +44,7 @@ def get_llama(gguf):
         unpack(f"{page}/{name}.tar.gz", LLAMA_HOME)
     subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", f"{LLAMA_HOME}/model.gguf", gguf], check=True, timeout=1800)
     exe = f"{LLAMA_HOME}/llama-server"
-    seen = subprocess.run([exe, "--list-devices"], capture_output=True, text=True, timeout=300, env=dict(os.environ, LD_LIBRARY_PATH=LLAMA_HOME))
+    seen = subprocess.run([exe, "--list-devices"], capture_output=True, text=True, timeout=300, env=with_libs(LLAMA_HOME))
     print(seen.stdout[-600:], flush=True)
     if "CUDA0" not in seen.stdout:
         sys.exit("llama.cpp sees no GPU here:\n" + seen.stderr[-2000:])
@@ -53,7 +59,7 @@ def start_card(exe, model, card, seqs, think, *more):
     flags = ["-m", model, "--device", "CUDA0", "-ngl", "99", "--host", "127.0.0.1", "--port", port, "-np", str(seqs), "--kv-unified", "-c", str(POOL),
              "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "--cache-ram", "0", "--no-webui", "--threads-http", str(seqs + 4), "--timeout", "3600",
              "--reasoning", "on" if think else "off", "--reasoning-budget", str(think), "--reasoning-budget-message", WRAP_UP, *more]
-    CARDS[at] = [[exe, *flags], dict(os.environ, CUDA_VISIBLE_DEVICES=str(card), LD_LIBRARY_PATH=os.path.dirname(exe)), None]
+    CARDS[at] = [[exe, *flags], dict(with_libs(os.path.dirname(exe)), CUDA_VISIBLE_DEVICES=str(card)), None]
     with RESTART:
         launch(at)
     return at

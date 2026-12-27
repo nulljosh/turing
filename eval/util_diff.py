@@ -21,6 +21,10 @@ sys.path.insert(0, os.path.join(REPO, "app"))
 import tools
 
 FIXED = [
+    "caesar hello by 3", "shift attack at dawn by 5", "unshift khoor by 3", "caesar back phhw ph by 3",
+    "break the cipher: phhw ph dw qrrq lq wkh jdughq ehklqg wkh krxvh", "crack this code: wkh vhfuhw lv lq wkh gudzhu",
+    "break the cipher: abc", "3^x = 13 mod 17", "discrete log of 5^x = 1213 mod 2063", "find 2^x = 70 mod 101",
+    "is 4861 a good prime for diffie-hellman", "is 4547 a safe prime", "check the dh prime: 2063", "is 4859 a good prime",
     "what is itunes", "what happened to iPhoto?", "what does the console app do", "what is system preferences", "what is grapher", "what replaced aperture", "what happened to idvd", "tell me about audio midi setup",
     "which app do i use to combine pdfs", "which app combines pdfs", "how do i record my screen on my mac", "how do i sign a pdf in preview", "which app is best for making slides", "what do i use on a mac to scan a document",
     "calculate 17*23", "calc 2^10", "compute 15% of 80", "math sqrt(144) + 1", "calculate 1/0", "calculate 10 // 3", "calculate -7 % 3",

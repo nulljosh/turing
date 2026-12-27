@@ -251,15 +251,21 @@ def report(tried, rows):
 
 
 def practice_chats(dirty, taken=(), root="/kaggle/input"):
-    """(chats, how many are fix rows, a report line) from the newest practice round Kaggle mounted, minus rows that overlap
-    a benchmark prompt (dirty) or share a benchmark function's name (taken, lower case without underscores)."""
+    """(chats, how many are fix rows, a report line) from every practice round Kaggle mounted (two can run at once, one a GPU
+    session each), minus rows that overlap a benchmark prompt (dirty) or share a benchmark function's name (taken, lower case
+    without underscores). A question answered in two rounds keeps its shorter answer."""
     found = sorted(glob.glob(os.path.join(root, "**", "practice-rows.jsonl"), recursive=True))
     if not found:
         return [], 0, "no practice rows"
-    rows = [r for r in map(json.loads, filter(str.strip, open(found[0]))) if ("</think>" in r["messages"][-1]["content"]) == bool(THINK)]  # answers without reasoning would teach a base that reasons to stop
-    good = [r for r in rows if (r["entry"] or "").replace("_", "").lower() not in taken and not dirty(r["messages"][-2]["content"])]
+    rows = [r for path in found for r in map(json.loads, filter(str.strip, open(path))) if ("</think>" in r["messages"][-1]["content"]) == bool(THINK)]  # answers without reasoning would teach a base that reasons to stop
+    best = {}
+    for r in rows:
+        ask = json.dumps(r["messages"][:-1])
+        if ask not in best or len(r["messages"][-1]["content"]) < len(best[ask]["messages"][-1]["content"]):
+            best[ask] = r
+    good = [r for r in best.values() if (r["entry"] or "").replace("_", "").lower() not in taken and not dirty(r["messages"][-2]["content"])]
     kinds = " ".join(f"{k} {sum(r['kind'] == k for r in good)}" for k in [*KEEP, "fix"])
-    return [r["messages"] for r in good], sum(r["kind"] == "fix" for r in good), f"self practice kept {len(good)} of {len(rows)} rows ({kinds})"
+    return [r["messages"] for r in good], sum(r["kind"] == "fix" for r in good), f"self practice kept {len(good)} of {len(rows)} rows{f' from {len(found)} rounds' if len(found) > 1 else ''} ({kinds})"
 
 
 # ---- reading the public task sets: Kaggle and CI only ----
@@ -429,6 +435,12 @@ def check():
         got, fixes, line = practice_chats(lambda text: False, root=d)
         assert got == chats and fixes == 0 and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0 lang 0 shell 0 fix 0)", line
         assert len(practice_chats(lambda text: False, {"twice"}, d)[0]) == 1 and practice_chats(lambda text: True, root=d)[0] == []
+        os.makedirs(os.path.join(d, "second-round"))  # a second round beside it: both are read, a question they share keeps the shorter answer
+        shorter = chats[0][:-1] + [{"role": "assistant", "content": "x"}]
+        with open(os.path.join(d, "second-round", "practice-rows.jsonl"), "w") as f:
+            f.write(json.dumps({"kind": "contest", "entry": None, "messages": shorter}) + "\n")
+        got, _, line = practice_chats(lambda text: False, root=d)
+        assert got == [shorter, chats[1]] and line.startswith("self practice kept 2 of 3 rows from 2 rounds ("), (got, line)
     print("practice ok")
 
 

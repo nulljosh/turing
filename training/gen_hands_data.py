@@ -178,6 +178,18 @@ SPEC = [
      ["how do you write {} in roman numerals", "show {} as roman numerals", "give me the roman numeral for {}"], YEARS, None),
     ("morse_code", ["morse code for {}", "translate {} to morse", "write {} in morse code", "what is {} in morse", "morse {}"],
      ["say {} in morse code", "turn {} into morse", "how do you send {} in morse"], MORSE, None),
+    # cryptography tools (app/util_crypto.py), added 2026-12-27 with the crypto head. The shift tools carry the message and
+    # the shift in one argument, so the whole "hello by 3" has to be in the sentence for the guard to let the pick through.
+    ("caesar_cipher", ["caesar {}", "shift {}", "caesar cipher {}", "shift the letters of {}", "encrypt {} with a caesar shift", "caesar shift {}"],
+     ["run a caesar on {}", "shift this for me: {}", "put {} through a caesar cipher"], SHIFTS, None),
+    ("break_cipher", ["break this cipher: {}", "crack this code: {}", "crack the caesar: {}", "decode this without the key: {}",
+                      "this is a shifted message, read it: {}", "what does this scrambled message say: {}", "someone shifted this, what is it: {}"],
+     ["figure out this cipher: {}", "can you read this coded message: {}", "unscramble the shift on {}"], CIPHERTEXTS, None),
+    ("discrete_log", ["solve {}", "find x in {}", "discrete log {}", "what x makes {}", "find the discrete log of {}", "{}"],
+     ["work out x for {}", "which power gives {}", "crack {}"], DLOGS, None),
+    ("check_dh_prime", ["is {} a safe prime", "is {} a good prime for diffie-hellman", "check the dh prime {}", "is {} a weak diffie-hellman parameter",
+                        "audit the prime {}", "would {} be safe for diffie hellman", "is {} a strong prime"],
+     ["is {} ok as a diffie-hellman modulus", "rate {} as a dh prime", "how safe is the prime {}"], DH_PRIMES, None),
     # the 27 tools with picker data missing: utility, image, tab and document
     ("calculate", ["calculate {}", "what is {}", "work out {}", "compute {}", "math {}", "what's {}"],
      ["figure out {}", "solve {}"], (["17*23", "2+2", "15% of 80", "sqrt(144)", "100/4", "9*9", "7-3", "250*4"], ["81/9", "3**3", "60% of 200"]), None),

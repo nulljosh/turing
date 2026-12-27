@@ -46,6 +46,16 @@ def loop_llama(loops, torch):
     LlamaModel.forward = forward
 
 
+def no_gqa_sdpa():
+    """SDPA without enable_gqa, the keys repeated first as before torch 2.5. On a T4 only the math kernel does GQA, and it
+    holds a whole row's attention: a 4,000-token row ran out of memory (2026-12-25, Kaggle samantha-try-memory). With the
+    keys repeated the memory-efficient kernel takes it. Raises when transformers has moved the switch, before hours go."""
+    from transformers.integrations import sdpa_attention
+    if not hasattr(sdpa_attention, "use_gqa_in_sdpa"):
+        raise RuntimeError("transformers has no use_gqa_in_sdpa to turn off: long rows would run out of memory")
+    sdpa_attention.use_gqa_in_sdpa = lambda *a, **k: False
+
+
 def looped(torch, base, revision=None, **kw):
     """base as a Llama that loops, loaded with kw as from_pretrained takes it, or None when base is no looped model."""
     from huggingface_hub import hf_hub_download
@@ -55,6 +65,7 @@ def looped(torch, base, revision=None, **kw):
         return None
     from transformers import LlamaConfig, LlamaForCausalLM
     loop_llama(found[1], torch)
+    no_gqa_sdpa()
     model = LlamaForCausalLM.from_pretrained(base, revision=revision, config=LlamaConfig(**found[0]), **kw)
     model.config._name_or_path = base  # the adapter names its base from here
     return model

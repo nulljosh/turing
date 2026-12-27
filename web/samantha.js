@@ -759,6 +759,149 @@
     });
   };
   U.base64_encode = function (text) { return btoa(unescape(encodeURIComponent(text))); };
+  // cryptography, the twin of app/util_crypto.py. BigInt throughout, so the modular arithmetic matches Python's exactly.
+  var CABC = "abcdefghijklmnopqrstuvwxyz";
+  var CFREQ = {a: 8.2, b: 1.5, c: 2.8, d: 4.3, e: 12.7, f: 2.2, g: 2.0, h: 6.1, i: 7.0, j: 0.15, k: 0.77,
+    l: 4.0, m: 2.4, n: 6.7, o: 7.5, p: 1.9, q: 0.095, r: 6.0, s: 6.3, t: 9.1, u: 2.8, v: 0.98,
+    w: 2.4, x: 0.15, y: 2.0, z: 0.074};
+  var CCOMMON = [" the ", " and ", " to ", " of ", " in ", " is ", " it ", " that ", " was ", " for ", " on ", " are ", " as ",
+    " with ", " at ", " be ", " me ", " we ", " you ", " not ", " this ", " but ", " all ", " he ", " she "];
+  var CFACTOR_CAP = 1000000000000, CWALK_CAP = 10000000000;
+  function cShift(text, k) {
+    var out = "", i, c, j;
+    for (i = 0; i < text.length; i++) {
+      c = text[i];
+      j = CABC.indexOf(c.toLowerCase());
+      if (j < 0) { out += c; continue; }
+      var moved = CABC[(((j + k) % 26) + 26) % 26];
+      out += c === c.toUpperCase() && c !== c.toLowerCase() ? moved.toUpperCase() : moved;
+    }
+    return out;
+  }
+  function cEnglish(text) {
+    var low = text.toLowerCase(), score = 0, i, k;
+    for (i = 0; i < low.length; i++) if (/[a-z]/.test(low[i])) score += Math.log(CFREQ[low[i]] === undefined ? 0.01 : CFREQ[low[i]]);
+    var padded = " " + low + " ";
+    for (k = 0; k < CCOMMON.length; k++) score += 25 * padded.split(CCOMMON[k]).length - 25;
+    return score;
+  }
+  function cFactor(n) {
+    var out = [], d = 2n;
+    while (d * d <= n) {
+      while (n % d === 0n) {
+        if (out.length && out[out.length - 1][0] === d) out[out.length - 1][1]++;
+        else out.push([d, 1]);
+        n = n / d;
+      }
+      d = d === 2n ? 3n : d + 2n;
+    }
+    if (n > 1n) {
+      if (out.length && out[out.length - 1][0] === n) out[out.length - 1][1]++;
+      else out.push([n, 1]);
+    }
+    return out;
+  }
+  function cWritten(f) {
+    return f.map(function (pe) { return pe[1] > 1 ? pe[0] + "^" + pe[1] : String(pe[0]); }).join(" \u00d7 ");
+  }
+  function cNumbers(text) {
+    var m = text.replace(/,/g, "").match(/\d+/g);
+    return m ? m.map(function (x) { return BigInt(x); }) : [];
+  }
+  function cPowMod(b, e, m) {
+    var r = 1n; b %= m;
+    while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; }
+    return r;
+  }
+  function cInverse(a, m) {  // null when a shares a factor with m, like Python's pow(a, -1, m) raising
+    var g = m, x = 0n, x1 = 1n, a1 = ((a % m) + m) % m, q, t;
+    while (a1) { q = g / a1; t = a1; a1 = g - q * a1; g = t; t = x1; x1 = x - q * x1; x = t; }
+    return g === 1n ? ((x % m) + m) % m : null;
+  }
+  function cIsqrt(n) {
+    if (n < 2n) return n;
+    var x = n, y = (x + 1n) / 2n;
+    while (y < x) { x = y; y = (x + n / x) / 2n; }
+    return x;
+  }
+  U.caesar_cipher = function (text) {
+    var t = text.trim();
+    var back = /^(?:back|undo|decode|decrypt|unshift)\b/i.test(t);
+    t = t.replace(/^(?:back|undo|decode|decrypt|unshift)\b[: ]*/i, "").trim();
+    var m = /(?:\bby\s*)?(-?\d+)\s*$/.exec(t);
+    if (!m) return 'Tell me the shift as well, like "hello by 3".';
+    var k = parseInt(m[1], 10);
+    var body = t.slice(0, m.index).trim().replace(/(?:,|\bby)\s*$/, "").trim().replace(/^"+|"+$/g, "");
+    if (!body) return 'Nothing to shift. Try "hello by 3".';
+    return cShift(body, back ? -k : k);
+  };
+  U.break_cipher = function (text) {
+    var body = text.trim().replace(/^"+|"+$/g, ""), i, letters = 0;
+    for (i = 0; i < body.length; i++) if (/[a-z]/i.test(body[i])) letters++;
+    if (letters < 8) return "Give me a longer message: finding a shift means counting letters, and that needs a sentence or so.";
+    var tried = [];
+    for (i = 0; i < 26; i++) tried.push([cEnglish(cShift(body, -i)), i]);
+    tried.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
+    var best = tried[0][1], second = tried[1][1];
+    var low = body.toLowerCase(), seen = null, most = -1;
+    for (i = 0; i < low.length; i++) {
+      if (CABC.indexOf(low[i]) < 0) continue;
+      var n = low.split(low[i]).length - 1;
+      if (n > most) { most = n; seen = low[i]; }
+    }
+    return "Shift " + best + ": " + cShift(body, -best) + "\n" +
+      "I tried all 26 shifts and scored each on how English it reads. Shift " + best + " won and " + second + " came next. " +
+      "The commonest letter in the message is " + seen + ", and shifting it back by " + best + " makes it " +
+      cShift(seen, -best) + ". This works because a shift cipher has only 26 keys and leaves the letter pattern " +
+      "intact. No modern cipher does either, so nothing here carries over to real encryption.";
+  };
+  U.discrete_log = function (text) {
+    var nums = cNumbers(text);
+    if (nums.length < 3) return 'Give me three numbers, like "3^x = 13 mod 17": the base, what it has to equal, and the prime.';
+    var g = nums[0], h = nums[1], p = nums[2];
+    if (p < 2n) return "The modulus has to be 2 or more.";
+    if (p > BigInt(CWALK_CAP)) return "A modulus of " + p + " is past what this tool walks. Baby-step giant-step needs about the square root of it " +
+      "in memory, and that is the point: on a real 2048-bit prime the square root is still far beyond any computer.";
+    g = g % p; h = h % p;
+    var m = cIsqrt(p) + 1n, baby = new Map(), cur = 1n, j;
+    for (j = 0n; j < m; j++) { if (!baby.has(cur)) baby.set(cur, j); cur = cur * g % p; }
+    var step = cInverse(cPowMod(g, m, p), p);
+    if (step === null) return g + " shares a factor with " + p + ", so its powers never cover everything mod " + p + " and there may be no answer.";
+    cur = h;
+    for (var i = 0n; i <= m; i++) {
+      if (baby.has(cur)) {
+        var x = i * m + baby.get(cur);
+        if (cPowMod(g, x, p) === h) return "x = " + x + ", because " + g + "^" + x + " mod " + p + " = " + h +
+          ". Found with baby-step giant-step in about " + (2n * m) + " steps instead of " + (p - 1n) +
+          ". That saving is only a square root, so it does not scale to real parameters.";
+      }
+      cur = cur * step % p;
+    }
+    return "No power of " + g + " gives " + h + " mod " + p + ": " + h + " is not in what " + g + " generates there.";
+  };
+  U.check_dh_prime = function (text) {
+    var nums = cNumbers(text);
+    if (!nums.length) return "Give me the prime to check.";
+    var p = nums[0];
+    if (p < 5n) return p + " is too small to be a parameter at all.";
+    var bits = p.toString(2).length;
+    if (p > BigInt(CFACTOR_CAP)) return p + " has " + bits + " bits. Factoring p - 1 to judge its shape is past this tool, which trial-divides. " +
+      "On size alone: " + (bits >= 2048 ? "at or over 2048 bits, which is the floor real use asks for" :
+        "under 2048 bits, so it is too small for real use whatever its shape") + ".";
+    var pf = cFactor(p);
+    if (!(pf.length === 1 && pf[0][1] === 1)) return p + " is not prime: " + p + " = " + cWritten(pf) + ". A Diffie-Hellman modulus has to be prime.";
+    var f = cFactor(p - 1n), biggest = f[f.length - 1][0];
+    var half = (p - 1n) / 2n, hf = cFactor(half);
+    var safe = half > 1n && hf.length === 1 && hf[0][1] === 1;
+    var shape = safe
+      ? p + " - 1 = " + cWritten(f) + ", and " + half + " is prime, so " + p + " is a safe prime: there are no small " +
+        "pieces for Pohlig-Hellman to split off apart from the factor 2."
+      : p + " - 1 = " + cWritten(f) + ", whose biggest prime factor is " + biggest + ". Pohlig-Hellman splits the problem " +
+        "into searches of at most " + biggest + " steps, so the work collapses.";
+    var size = bits < 2048 ? p + " has " + bits + " bits, and real use starts at 2048" : p + " has " + bits + " bits, which clears the 2048 floor";
+    var verdict = safe && bits < 2048 ? "Sound in shape, but far too small to use." : safe ? "Safe on both counts." : "Weak: do not use it.";
+    return size + ". " + shape + " " + verdict;
+  };
   U.base64_decode = function (text) {
     var t = text.trim();
     try {
@@ -1024,6 +1167,14 @@
     [/^sha-?256(?: of)?[: ]+(.+)$|^hash(?: of|:) (.+)$/i, function (m) { return ["hash_text", ((m[1] || m[2]))]; }],
     [/^base64 encode[: ]+(.+)$/i, function (m) { return ["base64_encode", m[1]]; }],
     [/^base64 decode[: ]+(.+)$/i, function (m) { return ["base64_decode", m[1]]; }],
+    [/^(?:caesar|shift)(?: cipher)?(?: this)?[: ]+(.+?\bby\s*-?\d+)\s*$/i, function (m) { return ["caesar_cipher", m[1]]; }],
+    [/^(?:unshift|shift back|caesar back|undo(?: the)? (?:caesar|shift))[: ]+(.+?\bby\s*-?\d+)\s*$/i, function (m) { return ["caesar_cipher", "back " + m[1]]; }],
+    [/^(?:break|crack|solve)(?: this| the)? (?:caesar|shift|cipher|code)(?: cipher)?[: ]+(.+)$/i, function (m) { return ["break_cipher", m[1]]; }],
+    [/^(?:break|crack|decode|read) (?:this|it)?[: ]*(?:without (?:the|a) key|with no key)[: ]+(.+)$/i, function (m) { return ["break_cipher", m[1]]; }],
+    [/^(?:find |what(?:'s| is) )?(?:the )?discrete log(?:arithm)?(?: of| for)?[: ]+(.+)$/i, function (m) { return ["discrete_log", m[1]]; }],
+    [/^(?:find |solve )?(\d+)\s*\^\s*x\s*=\s*(\d+)\s*(?:mod|modulo)\s*(\d+)\s*$/i, function (m) { return ["discrete_log", m[1] + "^x = " + m[2] + " mod " + m[3]]; }],
+    [/^(?:is )?(\d[\d,]*) a (?:good|safe|strong|weak|bad) (?:prime|parameter|modulus)(?: for (?:diffie.?hellman|dh))?\??$/i, function (m) { return ["check_dh_prime", m[1]]; }],
+    [/^(?:check|audit|judge)(?: the)? (?:diffie.?hellman|dh)? ?(?:prime|parameters?|modulus)[: ]+(\d[\d,]*)\??$/i, function (m) { return ["check_dh_prime", m[1]]; }],
     [/^(?:count (?:the )?words in|word count(?: of)?|how many words (?:are )?(?:there )?in)[: ]+(.+?)\??$/i, function (m) { return ["word_count", m[1]]; }],
     [/^reverse(?: the)? (?:text|words?|string)[: ]+(.+)$|^reverse: (.+)$/i, function (m) { return ["reverse_text", ((m[1] || m[2]))]; }],
     [/^(?:shout|uppercase)(?: this)?[: ]+(.+)$/i, function (m) { return ["shout", m[1]]; }],
