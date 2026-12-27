@@ -30,7 +30,8 @@ RUNS = [("roll_dice", "", "Give me a dice roll"), ("move_file", "photo.jpg\tPict
         # 2026-12-25: more ways to hand her words to keep, which are not a sign of another tool
         ("new_note", "research heat pumps", "make a note to research heat pumps"), ("new_note", "the draft", "take a note about the draft"),
         ("new_reminder", "call Mark", "set me a reminder to call Mark"), ("new_reminder", "call Mark", "set up a reminder for 5pm to call Mark"),
-        ("new_reminder", "call Mark", "give me a reminder to call Mark")]
+        ("new_reminder", "call Mark", "give me a reminder to call Mark"),
+        ("new_reminder", "call Mark", "don't forget to call Mark"), ("new_reminder", "call Mark", "remember to call Mark")]
 
 
 class GuardProbes(unittest.TestCase):
