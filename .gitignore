@@ -44,3 +44,7 @@ ios/Samantha.xcodeproj/
 ios/build/
 web/book/
 trailer/film/frames/
+
+# built for the browser by scripts/build_live.sh, at deploy time
+web/live/*.wasm
+web/live/wasm_exec.js

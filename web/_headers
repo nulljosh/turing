@@ -1,7 +1,18 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.wikipedia.org https://cloudflareinsights.com https://wttr.in https://hacker-news.firebaseio.com https://api.github.com http://localhost:8127; frame-src https://*.wikipedia.org https://jaybulb.com https://heyitsmejosh.com https://example.com https://lobste.rs https://text.npr.org https://info.cern.ch https://archive.org https://www.gutenberg.org https://gutenberg.org https://openlibrary.org https://xkcd.com https://wiby.me; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.wikipedia.org https://cloudflareinsights.com https://wttr.in https://hacker-news.firebaseio.com https://api.github.com http://localhost:8127; frame-src https://*.wikipedia.org https://jaybulb.com https://heyitsmejosh.com https://example.com https://lobste.rs https://text.npr.org https://info.cern.ch https://archive.org https://www.gutenberg.org https://gutenberg.org https://openlibrary.org https://xkcd.com https://wiby.me; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# The big files stay in the browser, so a refresh doesn't fetch them again. The pages, scripts and styles are still checked
+# every time (they answer "not changed" in a few bytes). A file that changes gets a new ?v= where it is named.
+/fonts/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/reel/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/shots/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/live/*.wasm
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

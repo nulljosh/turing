@@ -49,6 +49,12 @@ jobs:
           fi
       - name: Build the book (docs/ into web/book/, never committed)
         run: python3 scripts/gen_book.py
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache: false
+      - name: Build the programs the page runs live (her Go, for the browser; never committed)
+        run: ./scripts/build_live.sh
       - name: Deploy
         if: steps.token.outcome == 'success'
         run: npx --yes wrangler@4 deploy
