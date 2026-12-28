@@ -5,6 +5,7 @@ or a dataset wrote is run on GitHub's throwaway machines, never here (.github/wo
     GitHub  tasks SEED N DIR          the practice tasks (training/practice.py), with the tests kept back
     Mac     answer DIR MINUTES        four answers a task into DIR/answers.jsonl; run it again and it goes on where it stopped
     GitHub  grade DIR                 the tests decide; DIR/rows.jsonl holds her right answers and fix-a-bug rows
+    GitHub  rows DIR                  or start here: Kaggle's finished practice rounds under DIR, as the same DIR/rows.jsonl
     Mac     train DIR OUT             a LoRA on those rows and on our own code, all of Pith in it, saved for llama.cpp in OUT
     Mac     app ADAPTER OUT           a trained adapter, from here or from Kaggle, as the Mac app carries it (app/coder_fetch.py)
 
@@ -26,7 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.environ.get("BASE", "mlx-community/Qwen3-4B-Instruct-2507-4bit")
 BASE_FULL = os.environ.get("BASE_FULL", "Qwen/Qwen3-4B-Instruct-2507")
 TRIES, AT_ONCE, LONGEST = 4, int(os.environ.get("AT_ONCE", "4")), 1536  # four at once: 7.6 GB at its peak and 78 tokens a second on an M4 with 16 GB, about 40 seconds a task
-RANK, SCALE, LR, ACCUM, MAXLEN = 16, 2.0, 2e-5, 16, 1536  # the Kaggle coder's own settings: alpha is twice the rank
+RANK, SCALE, LR, ACCUM = 16, 2.0, float(os.environ.get("LR", "2e-5")), 16  # the Kaggle coder's own settings: alpha is twice the rank
+MAXLEN = int(os.environ.get("MAXLEN", "1536"))  # longer rows are skipped, never cut; answers that reason first need far more
 OWN_ROWS, WHOLE = 800, ("pith",)  # chunks of our code a round; these repos go in whole, not by luck of the draw
 LIMIT = float(os.environ.get("LIMIT_GB", "6")) * 1024 ** 3
 
@@ -123,6 +125,11 @@ def grade(folder):
     with open(os.path.join(folder, "practice-rows.jsonl"), "w") as f:
         f.writelines(json.dumps({"kind": t["kind"], "entry": t.get("entry"), "messages": k["chat_for"](k["CODE_SYSTEM"], t, reply, i)}) + "\n" for i, (t, reply) in enumerate(rows))
         f.writelines(json.dumps({"kind": "fix", "entry": entry, "messages": chat}) + "\n" for entry, chat in fixes)
+    print("\n".join(k["report"](tried, rows) + [keep(folder, seed)]))
+
+
+def keep(folder, seed):
+    """rows.jsonl from every practice-rows.jsonl under folder, minus any that look like a benchmark's. Returns the report line."""
     c = kernel("coder", seed)
     problems = c["load_problems"]()  # HumanEval+ and MBPP+: nothing like them is ever trained on
     grams = set().union(*(c["ngrams"](p["prompt"]) for probs in problems.values() for p in probs.values()))
@@ -130,7 +137,19 @@ def grade(folder):
     chats, _, line = c["practice_chats"](lambda text: c["overlaps"](text, grams), taken, folder)
     with open(os.path.join(folder, "rows.jsonl"), "w") as f:
         f.writelines(json.dumps(chat) + "\n" for chat in chats)
-    print("\n".join(k["report"](tried, rows) + [line]))
+    return line
+
+
+def gather(folder):
+    """Kaggle's finished practice rounds as rows.jsonl, and how long the rows are: MAXLEN decides how many the Mac can learn."""
+    from tokenizers import Tokenizer
+    print(keep(folder, 0))
+    tok = Tokenizer.from_pretrained(BASE_FULL)
+    sizes = sorted(sum(len(tok.encode(m["content"]).ids) + 5 for m in chat) for chat in lines_of(os.path.join(folder, "rows.jsonl")))
+    if not sizes:
+        sys.exit("no rows")
+    print(f"LENGTHS {len(sizes)} rows, {sum(sizes)} tokens, half over {sizes[len(sizes) // 2]}, longest {sizes[-1]}; "
+          + ", ".join(f"{sum(s <= n for s in sizes)} fit in {n}" for n in (1536, 2048, 3072, 4096, 5632)))
 
 
 def own_code(seed, public):
@@ -255,6 +274,8 @@ if __name__ == "__main__":
         answer(args[0], float(args[1]))
     elif step == "grade" and len(args) == 1:
         grade(args[0])
+    elif step == "rows" and len(args) == 1:
+        gather(args[0])
     elif step == "train" and len(args) == 2:
         train(*args)
     elif step == "app" and len(args) == 2:
