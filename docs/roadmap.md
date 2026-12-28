@@ -361,4 +361,4 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] Clean up the repo: loose files and about 31 old branches. Look before deleting.
 - [ ] The 11 open issues.
 - [ ] Product Hunt: the launch post still has the old logo and pictures.
-- [ ] Tape, the small machine she boots: docs rows, tests, and the `EXIT` difference between its Python and JavaScript. It is on the iMac, not committed.
+- [x] Tape, the small machine she boots: [TAPE.md](TAPE.md), tests, and `EXIT` the same in Python and JavaScript (2026-12-27). No page loads it yet.
