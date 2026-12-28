@@ -94,12 +94,13 @@ class Hands(unittest.TestCase):
         try:
             self.assertEqual(tools_gui.type_text("hello world"), "Typed hello world.")
             self.assertEqual(tools_gui.press_key("Escape key"), "Pressed escape.")
+            self.assertEqual(tools_gui.press_key("end"), "Pressed end.")
             self.assertIn("I can press", tools_gui.press_key("f13"))
             self.assertIn("at most", tools_gui.type_text("x" * 501))
         finally:
             for p in patches:
                 p.stop()
-        self.assertEqual(self.ran, [["cliclick", "-w", "40", "t:hello world"], ["cliclick", "-w", "100", "kp:esc", "w:200"]])
+        self.assertEqual(self.ran, [["cliclick", "-w", "40", "t:hello world"], ["cliclick", "-w", "100", "kp:esc", "w:200"], ["cliclick", "kp:end"]])
 
     def test_blocked_by_macos_is_never_a_success(self):
         """cliclick warns and carries on without Accessibility: she says what to allow, never that she clicked."""

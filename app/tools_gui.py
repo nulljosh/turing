@@ -185,5 +185,7 @@ def press_key(key):
         return f"Would press {name}."
     if not shutil.which("cliclick"):
         return "To press keys for you I need cliclick: brew install cliclick, then ask again."
-    # the pauses: without them a Mac dropped Escape on an open menu 3 times in 4, and with them never (2026-12-27)
-    return _hands("kp:" + KEYS[name], f"Pressed {name}.", wait=100, after=("w:200",))
+    # Escape alone waits: without a pause a Mac dropped it on an open menu 3 times in 4. After a slow End the next letters
+    # were taken as fn shortcuts: F went full screen, D opened Dictation (both seen on a real Mac, 2026-12-27)
+    slow = {"wait": 100, "after": ("w:200",)} if KEYS[name] == "esc" else {}
+    return _hands("kp:" + KEYS[name], f"Pressed {name}.", **slow)
