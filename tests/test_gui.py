@@ -100,7 +100,7 @@ class Hands(unittest.TestCase):
         finally:
             for p in patches:
                 p.stop()
-        self.assertEqual(self.ran, [["cliclick", "-w", "40", "t:hello world"], ["cliclick", "-w", "100", "kp:esc", "w:200"], ["cliclick", "kp:end"]])
+        self.assertEqual(self.ran, [["cliclick", "-w", "40", "t:hello world"], ["cliclick", "-w", "100", "kp:esc", "w:200"], ["cliclick", "kp:end", "ku:fn"]])
 
     def test_blocked_by_macos_is_never_a_success(self):
         """cliclick warns and carries on without Accessibility: she says what to allow, never that she clicked."""
