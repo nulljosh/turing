@@ -32,10 +32,10 @@ def _run(argv, timeout=60):
         return ""
 
 
-def _hands(action, did, timeout=10, wait=0):
+def _hands(action, did, timeout=10, wait=0, after=()):
     """Send one action to cliclick and return did, or what to allow when macOS is blocking it. cliclick only warns
     about that ("Accessibility privileges not enabled") and carries on, so without this she would claim a click."""
-    cmd = ["cliclick", *(["-w", str(wait)] if wait else []), action]  # -w: a pause after each keystroke, or a busy Mac drops the first ones
+    cmd = ["cliclick", *(["-w", str(wait)] if wait else []), action, *after]  # -w: a pause after each keystroke, or a busy Mac drops the first ones
     if "accessibility privileges" in _run(cmd, timeout=timeout).lower():
         return "I could not do that. Accessibility needs to be allowed for this terminal in System Settings."
     return did
@@ -185,4 +185,5 @@ def press_key(key):
         return f"Would press {name}."
     if not shutil.which("cliclick"):
         return "To press keys for you I need cliclick: brew install cliclick, then ask again."
-    return _hands("kp:" + KEYS[name], f"Pressed {name}.")
+    # the pauses: without them a Mac dropped Escape on an open menu 3 times in 4, and with them never (2026-12-27)
+    return _hands("kp:" + KEYS[name], f"Pressed {name}.", wait=100, after=("w:200",))

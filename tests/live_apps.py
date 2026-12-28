@@ -71,7 +71,10 @@ def by_sight():
     menu = [b[0] for b in gui.screen_boxes()]
     shot("textedit-menu")
     assert said.startswith("Clicked") and any("Plain Text" in line for line in menu), (said, menu)
-    print(gui.click_text("Format"))  # a second click closes it: her Escape does not close an open menu (seen 2026-12-27, docs/roadmap.md)
+    print(gui.press_key("escape"))
+    time.sleep(2)
+    left = [b[0] for b in gui.screen_boxes()]
+    assert not any("Plain Text" in line for line in left), ("her Escape left the menu open", left)
     said = ""
     for _ in range(6):  # a busy runner takes a while to close the menu
         time.sleep(1)
