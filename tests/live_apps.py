@@ -1,11 +1,15 @@
 """She uses real software on a real machine, in CI only (it opens windows): Notepad on Windows, TextEdit on a Mac, a
 browser window on Linux and a Mac. Leaves pictures in shots/. A Mac runner that will not allow Accessibility skips TextEdit,
 which is not a pass, and still does the website."""
+import ctypes
+import io
+import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+from unittest import mock
 
 if not os.environ.get("CI"):
     sys.exit("This opens windows and types in them. It only runs in CI.")
@@ -100,6 +104,38 @@ def by_sight():
             break
     shot("textedit-by-sight")
     assert gui.find("Found by sight", after), [b[0] for b in after]
+    kill_switch()
+
+
+def kill_switch():
+    """A real Escape on a Mac ends a screen job: the key goes down and up while she asks, the answer is yes, and the
+    click still never runs. Only the model is made up; the key, the watcher and the job loop are the real ones."""
+    import tools_screen_agent as agent
+    quartz = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+    quartz.CGEventCreateKeyboardEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint16, ctypes.c_bool]
+    quartz.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
+    quartz.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+    plan = {"message": {"role": "assistant", "content": "", "tool_calls": [
+        {"function": {"name": "click_text", "arguments": {"target": "Format"}}}]}}
+    asked, clicked = [], []
+
+    def click_text(target):
+        """Stands in for the real click, and remembers that it ran."""
+        clicked.append(target)
+        return f"Clicked {target}."
+
+    def confirm(name, args):
+        """Escape held for as long as a person holds it, let go, and then a yes."""
+        asked.append(name)
+        for down in (True, False):
+            quartz.CGEventPost(0, quartz.CGEventCreateKeyboardEvent(None, agent.ESCAPE, down))  # 0: where a keyboard's own keys come in
+            time.sleep(0.3)
+        return True
+    with mock.patch.object(agent, "_tools", return_value={"click_text": click_text}), \
+            mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: io.BytesIO(json.dumps(plan).encode())):
+        said = agent.screen_task("click Format", confirm=confirm)
+    print("Escape during a screen job:", said)
+    assert (said, asked, clicked) == (agent.STOPPED, ["click_text"], []), (said, asked, clicked)
 
 
 def website(name):
