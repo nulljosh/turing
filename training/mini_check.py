@@ -58,10 +58,11 @@ def same_loss():
     got = []
     for name in ("library", "slices", "slices, compiled"):  # mlx-lm compiles its training step
         loss = default_loss if name == "library" else mlx_fit.spare(model)
-        step = nn.value_and_grad(model, loss)
+        both = nn.value_and_grad(model, loss)
+        step = lambda *batch, both=both: both(model, *batch)
         step = mx.compile(step, inputs=model.state) if "compiled" in name else step
         mx.reset_peak_memory()
-        (value, count), grads = step(model, row, mx.array([[300, 1026]]))
+        (value, count), grads = step(row, mx.array([[300, 1026]]))
         mx.eval(value, count, grads)
         got.append((value.item(), count.item(), dict(tree_flatten(grads)), mx.get_peak_memory() / 1e9))
         print(f"{name}: loss {got[-1][0]:.5f} over {got[-1][1]} tokens, {got[-1][3]:.2f} GB at its peak")
@@ -72,7 +73,7 @@ def same_loss():
         for name in one:
             off = mx.abs(one[name] - two[name]).max().item() / (mx.abs(one[name]).max().item() + 1e-12)
             assert off < 0.01, f"another gradient for {name}: {off}"
-        assert small < big / 3, "the slices are all held at once"
+        assert small < big / 2.5, "the slices are all held at once"  # measured: 3.05 GB and 1.04 GB, and 2 GB when they were
 
 
 def night():
