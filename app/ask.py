@@ -16,6 +16,7 @@ import difflib, hashlib, html, json, math, os, re, subprocess, sys, time, urllib
 # it and every question looked like a change of subject.
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "app"))
+import about_her  # noqa: E402
 import library  # noqa: E402
 import ram_guard  # noqa: E402  (no model starts here without its say-so)
 import urgent  # noqa: E402  (someone may be in danger: fixed words, before anything else)
@@ -109,7 +110,7 @@ def local_answer(query, hands=True):
 
     Returns (answer, source) or (None, None).
     """
-    for fn, source in ((urgent.reply, "a person to call"), (small_talk, "small talk"), (arithmetic, "arithmetic"), (clock, "system clock"), (convert, "unit conversion")):
+    for fn, source in ((urgent.reply, "a person to call"), (about_her.reply, "her own FAQ"), (small_talk, "small talk"), (arithmetic, "arithmetic"), (clock, "system clock"), (convert, "unit conversion")):
         exact = fn(query)
         if exact:
             return exact, source

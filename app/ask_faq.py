@@ -1,7 +1,9 @@
 """Samantha's project FAQ: FAQ.md parsed into question/answer pairs, a lexical matcher hardened against
 false positives, an optional embedding matcher, and the exact-fact extractors. Split out of ask.py, which
 re-exports every name here."""
-import difflib, hashlib, html, json, math, os, re, subprocess, sys, time, urllib.parse, urllib.request
+import difflib, functools, hashlib, html, json, math, os, re, subprocess, sys, time, urllib.parse, urllib.request
+
+import about_her
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -90,19 +92,23 @@ def load_faq():
     failing eval prompt, any question close enough to an existing FAQ entry gets
     that FAQ's real answer directly, no generation, no chance to invent details.
     """
-    if not os.path.exists(FAQ_PATH):
+    try:
+        return list(_faq_pairs(FAQ_PATH, os.stat(FAQ_PATH).st_mtime_ns))
+    except OSError:
         return []
-    with open(FAQ_PATH, encoding="utf-8") as f:
+
+
+@functools.lru_cache(maxsize=4)
+def _faq_pairs(path, stamp):
+    """The pairs in one version of the file, read once: a chat asks for them several times a turn."""
+    with open(path, encoding="utf-8") as f:
         text = f.read()
     pairs = []
-    for block in re.split(r"\n## ", text)[1:]:
-        lines = block.split("\n", 1)
-        if len(lines) < 2:
-            continue
-        question, rest = lines[0].strip(), lines[1].strip()
-        if question and rest:
-            pairs.append((question, rest))
-    return pairs
+    for block in re.split(r"\n##? ", text)[1:]:
+        question, _, rest = block.partition("\n")
+        if question.strip() and rest.strip() and not about_her.ASK.search(rest):  # one with an `ask:` line is about her: matched exactly, never by likeness
+            pairs.append((question.strip(), rest.strip()))
+    return tuple(pairs)
 
 
 _STOPWORDS = {
