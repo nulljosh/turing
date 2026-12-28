@@ -356,4 +356,3 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] Clean up the repo: loose files and about 31 old branches. Look before deleting.
   - [ ] Loose files, looked at on 2026-12-28 and safe to delete: `git rm -r .asc web/mark-preview.png`. `.asc/` holds two old App Store reports that `.gitignore` already leaves out, and nothing in the repo uses the picture.
   - [ ] Old branches: not looked at yet. `git fetch`, then `git branch -r --no-merged origin/main` lists the ones with commits that main does not have. Read those first, starting with the ones named in [LOOP-HANDOFF.md](LOOP-HANDOFF.md).
-- [ ] Product Hunt: the launch post still has the old logo and pictures.
