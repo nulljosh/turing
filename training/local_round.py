@@ -12,6 +12,7 @@ or a dataset wrote is run on GitHub's throwaway machines, never here (.github/wo
 The practice kernel is reused whole (kaggle/track.py's bundle), so a round here asks, tests and picks what a Kaggle one does.
 Set BASE to the 4-bit MLX model and BASE_FULL to the model it was made from. ram_guard decides whether there is room.
 
+    TRY=8 python3 training/local_round.py train DIR OUT    # a short run that says whether a whole round fits
     python3 training/local_round.py --check
 """
 import json
@@ -30,6 +31,7 @@ TRIES, AT_ONCE, LONGEST = 4, int(os.environ.get("AT_ONCE", "4")), 1536  # four a
 RANK, SCALE, LR, ACCUM = 16, 2.0, float(os.environ.get("LR", "2e-5")), 16  # the Kaggle coder's own settings: alpha is twice the rank
 MAXLEN = int(os.environ.get("MAXLEN", "1536"))  # longer rows are skipped, never cut; answers that reason first need far more
 OWN_ROWS, WHOLE = 800, ("pith",)  # chunks of our code a round; these repos go in whole, not by luck of the draw
+TRY = int(os.environ.get("TRY", "0"))  # train only: this many of the longest rows, to see speed and memory before a whole round
 LIMIT = float(os.environ.get("LIMIT_GB", "6")) * 1024 ** 3
 
 
@@ -211,6 +213,9 @@ def train(folder, out):
         data.append((tok.apply_chat_template(chat), start))
     data += [(tok.encode(text) + [tok.eos_token_id], 0) for text in whole + rest]
     kept = [d for d in data if len(d[0]) <= MAXLEN]
+    if TRY:  # the longest ones: what fits these fits the night, and its speed says how long the night is
+        print(f"a try: {TRY} of {len(kept)} rows, {sum(len(d[0]) for d in kept)} tokens in a whole round", flush=True)
+        kept = sorted(kept, key=lambda d: -len(d[0]))[:TRY]
     print(f"{len(kept)} rows of {len(data)}: {len(whole)} chunks of {', '.join(WHOLE)}, {len(rest)} of our other code", flush=True)
     # On 2026-12-25 a Qwen2.5 went NaN in float16, and bfloat16 gave its first layer gradients a thousand times too big
     model.set_dtype(getattr(mx, os.environ.get("DTYPE", "float32")))
@@ -232,7 +237,7 @@ def train(folder, out):
     mx.random.seed(0)
     model.train()
     fit(model, optim.AdamW(learning_rate=rate, weight_decay=0.0), kept, None,
-        TrainingArgs(batch_size=1, iters=len(kept), steps_per_report=50, steps_per_save=200, max_seq_length=MAXLEN + 1,
+        TrainingArgs(batch_size=1, iters=len(kept), steps_per_report=4 if TRY else 50, steps_per_save=200, max_seq_length=MAXLEN + 1,
                      adapter_file=os.path.join(out, "mlx.safetensors"), grad_checkpoint=True, grad_accumulation_steps=ACCUM), training_callback=Watch())
     weights = {peft_name(k): mx.contiguous(v.T) for k, v in tree_flatten(model.trainable_parameters())}
     if not all(mx.isfinite(v).all().item() for v in weights.values()):
