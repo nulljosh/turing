@@ -354,5 +354,7 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] README gif: record it again from the landing page (`scripts/readme_gif.mjs`; Chrome is too slow to start on the iMac).
 - [x] "Six languages" on the site and in the README: check what she really handles in each, then say that.
 - [ ] Clean up the repo: loose files and about 31 old branches. Look before deleting.
+  - [ ] Loose files, looked at on 2026-12-28 and safe to delete: `git rm -r .asc web/mark-preview.png`. `.asc/` holds two old App Store reports that `.gitignore` already leaves out, and nothing in the repo uses the picture.
+  - [ ] Old branches: not looked at yet. `git fetch`, then `git branch -r --no-merged origin/main` lists the ones with commits that main does not have. Read those first, starting with the ones named in [LOOP-HANDOFF.md](LOOP-HANDOFF.md).
 - [ ] The 11 open issues.
 - [ ] Product Hunt: the launch post still has the old logo and pictures.
