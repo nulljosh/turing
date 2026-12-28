@@ -130,7 +130,7 @@ void main() {
     if (held && !hand.took) { hand.took = yours = true; clock = Math.max(clock, steps); ring(mouse[0], mouse[1], 0.7); }
     rush = held ? Math.min(1, rush + dt * 1.6) : Math.max(0, rush - dt * 0.7);
     if (hand && hand.moved) { run = Math.max(0, run - dt * 3); return; }
-    if (fling || Math.abs(at - Math.round(at)) > 0.004 && wait) {   // let go: it coasts, then the nearest square clicks in under the head
+    if (fling || wait > 0 && Math.abs(at - Math.round(at)) > 0.004) {   // let go: it coasts, then the nearest square clicks in under the head
       fling *= Math.exp(-dt * 2.6); at += fling * dt;
       if (Math.abs(fling) < 1.4) { fling = 0; at += (Math.round(at) - at) * Math.min(1, dt * 14); }
       pos = prev = Math.round(at); return;
@@ -191,7 +191,7 @@ void main() {
   box.addEventListener('pointerdown', function (e) {
     if (e.button || hand || over) return;
     var s = spot(e), p = away(s);
-    hand = { id: e.pointerId, x: s[0], at: at, head: onHead(p), moved: false, seen: [[performance.now(), at]] };
+    hand = { id: e.pointerId, x: s[0], at: at, head: onHead(p), moved: false, was: yours, seen: [[performance.now(), at]] };
     mouse[0] = s[0]; mouse[1] = s[1]; want = 1; fling = 0;
     box.setPointerCapture(e.pointerId);
   });
@@ -212,7 +212,9 @@ void main() {
       var idle = now - h.seen[h.seen.length - 1][0] > 90, t = (now - first[0]) / 1000;
       fling = idle || still || t < 0.005 ? 0 : Math.max(-40, Math.min(40, (at - first[1]) / t)); wait = 0.5; clock = steps;
       if (still) at = pos = prev = Math.round(at);
-    } else if (e.type === 'pointerup' && !h.head) {
+    } else if (e.type === 'pointercancel') {   // the page took the finger to scroll: the machine goes back to whose it was
+      if (h.took && !h.was) yours = false;
+    } else if (!h.head) {
       ring(s[0], s[1], 1);
       if (Math.abs(p[1]) < CELL * 0.6) {
         var c = Math.floor(p[0] / STEP + at + 0.5), i = c & (WIDE - 1);

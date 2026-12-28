@@ -79,9 +79,9 @@ try {
   await wait(2600); let d = await machine();
   check('it coasts, clicks onto a square and carries on', d.at > b.at && d.steps > b.steps, [b, d]);
   a = await machine(); await finger('touchStart', ...head);
-  for (let i = 0; i < 20 && (b = await machine()).steps - a.steps < 60; i++) await wait(500);   // a slow machine draws few frames, and each one moves it only so far
+  for (let i = 0; i < 20 && (b = await machine()).steps - a.steps < 250; i++) await wait(500);   // a slow machine draws few frames, and each one moves it only so far
   await shot('phone-hold'); await finger('touchEnd');
-  check('holding the head hurries it', b.steps - a.steps >= 60, [a.steps, b.steps]);
+  check('holding the head hurries it', b.steps - a.steps >= 250, [a.steps, b.steps]);
   check('nothing sticks out sideways on a phone', await js('document.documentElement.scrollWidth <= innerWidth'), await js('document.documentElement.scrollWidth'));
   // a mouse
   r = await open(1280, 860, false, false); head = [r.x + r.w / 2, r.y + r.h * 0.4]; await shot('desktop');
