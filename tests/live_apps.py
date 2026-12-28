@@ -72,27 +72,31 @@ def by_sight():
     shot("textedit-menu")
     assert said.startswith("Clicked") and any("Plain Text" in line for line in menu), (said, menu)
     print(gui.click_text("Format"))  # a second click closes it: her Escape does not close an open menu (seen 2026-12-27, docs/roadmap.md)
+    said = ""
     for _ in range(6):  # a busy runner takes a while to close the menu
         time.sleep(1)
         lines = gui.screen_boxes()
         seen = gui.find("Hello from Samantha", lines)
         if seen:
-            break
+            said = gui.click_text("Hello from Samantha")  # she reads the screen again here, and can miss what was just seen (2026-12-27)
+            print(said)
+            if said.startswith("Clicked"):
+                break
     else:
         shot("textedit-not-seen")
     assert seen, ("her sentence is on the screen and she did not see it", [b[0] for b in lines])
-    print(gui.click_text("Hello from Samantha"))
+    assert said.startswith("Clicked"), said  # never type without the click: an open menu would take the first letters
     time.sleep(1)  # let the click land before the keys: typed too soon, the first letters are lost (seen 2026-12-27)
     print(gui.press_key("end"))
     time.sleep(1)
     print(gui.type_text(" Found by sight."))
     for _ in range(4):
         time.sleep(1)
-        after = [b[0] for b in gui.screen_boxes()]
-        if any("Found by sight" in line for line in after):
+        after = gui.screen_boxes()
+        if gui.find("Found by sight", after):
             break
     shot("textedit-by-sight")
-    assert any("Found by sight" in line for line in after), after
+    assert gui.find("Found by sight", after), [b[0] for b in after]
 
 
 def website(name):
