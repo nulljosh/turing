@@ -10,7 +10,7 @@ cd ~/Documents/Code/turing && git pull && ./training/mini_round.sh
 
 It runs rounds until Ctrl-C (`training/mini_round.sh`): new tasks from GitHub, the Mini answers for 4 hours, GitHub grades, the Mini trains on every passing answer so far, the adapter goes to the draft release `local-round`. Close Samantha and any other model first. Never run there yet: watch the first round. Then score it with `code.yml -f adapter=local`; bar 3 (held-out loss) is still only read on Kaggle.
 
-**Not built yet (Joshua asked, 2026-12-28): harder challenges over time.** Rounds use new seeds, but the difficulty does not rise, and she answers with the untrained base. Next: answer with the last adapter, weight the kinds she fails, and add tasks that write programs in Plank (`training/lang_rows.py`).
+**Harder every round (built 2026-12-28, never run for real).** A round carries `level.json`: contest rating, language rating and made-up-language level go up where she solves six tasks in ten and down under three in ten, and a language she fails is dealt more often (`next_level` in `training/practice.py`). New kind `tongue` (`training/tongue_rows.py`): a language made up for the task, and she writes its interpreter or a program in it. She answers with the last round's adapter. Answers may now run to 3,500 tokens: at 1,536, only 434 of her 1,138 right answers so far would have been finished. Watch in round 1: tokens a second, how many answers finish, and whether 9 GB is enough.
 
 The speed research of 2026-12-28 left more checked ideas (FAQ parsed once, the memory guard run less, a shorter dead-network wait, caching for weather and news, the site's talker before cache). Also asked and not started: an audit of security, speed and old-system compatibility.
 

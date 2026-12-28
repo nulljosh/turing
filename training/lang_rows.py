@@ -193,11 +193,12 @@ def lang_task(task, code):
     return dict(task, id=f"{code}/{task['id']}", kind="lang", lang=code, cases=task["cases"][:LANG_CASES])
 
 
-def lang_deal(codes, n, rng):
+def lang_deal(codes, n, rng, weights=None):
     """n languages from codes, shuffled, each as often as its weight says. Empty when no compiler works."""
-    codes = [c for c in codes if c in LANG_WEIGHTS]
-    total = sum(LANG_WEIGHTS[c] for c in codes)
-    turns = [c for c in codes for _ in range(round(n * LANG_WEIGHTS[c] / total))]
+    weights = weights or LANG_WEIGHTS
+    codes = [c for c in codes if c in weights]
+    total = sum(weights[c] for c in codes)
+    turns = [c for c in codes for _ in range(round(n * weights[c] / total))]
     rng.shuffle(turns)
     return turns
 

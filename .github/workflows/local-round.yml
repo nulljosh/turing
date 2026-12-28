@@ -18,6 +18,9 @@ on:
       count:
         description: "tasks: how many"
         default: "2000"
+      level:
+        description: "tasks: how hard, the level.json of the round before"
+        default: "{}"
       tasks_run:
         description: "grade: the run id that made the tasks"
         default: ""
@@ -39,7 +42,8 @@ jobs:
       - env:
           SEED: ${{ inputs.seed }}
           COUNT: ${{ inputs.count }}
-        run: python3 training/local_round.py tasks "$SEED" "$COUNT" round
+          LEVEL: ${{ inputs.level }}
+        run: python3 training/local_round.py tasks "$SEED" "$COUNT" round "$LEVEL"
       - uses: actions/upload-artifact@v4
         with:
           name: tasks
@@ -112,4 +116,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: rows
-          path: round/rows.jsonl
+          path: |
+            round/rows.jsonl
+            round/level.json

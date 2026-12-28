@@ -88,6 +88,7 @@ jobs:
       - run: python3 training/heldout.py --check
       - run: python3 training/js_rows.py --check
       - run: python3 training/lang_rows.py --check
+      - run: python3 training/tongue_rows.py --check
       - run: python3 training/self_rows.py --check
       - run: python3 training/practice.py --check
       - run: python3 training/kaggle/practice/kernel.py --check

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Her coder on the Mac Mini, round after round until you press Ctrl-C:  ./training/mini_round.sh
 # Each round: GitHub makes new practice tasks, the Mini answers them, GitHub runs the tests, the Mini trains on every answer
-# that has passed so far, and the adapter goes to the draft release local-round for code.yml -f adapter=local.
+# that has passed so far, the next round is made harder where she passed and easier where she did not, and the adapter goes to the draft release local-round for code.yml -f adapter=local.
 # Model-written code only ever runs on GitHub. Refuses anything but Apple silicon with 16 GB, so never the iMac.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,6 +17,7 @@ if [ "${1:-}" != once ]; then
     done
 fi
 export BASE=mlx-community/Nanbeige4.3-3B-oQ8e BASE_FULL=Nanbeige/Nanbeige4.3-3B LR=5e-5 MAXLEN=4096 LIMIT_GB=9 AT_ONCE=2
+export TRIES=3 LONGEST=3500  # she thinks before she answers: 434 of her 1,138 right answers so far fit in 1,536 tokens, 926 in MAXLEN
 py() { .venv/bin/python -u training/local_round.py "$@"; }
 # Start a step of local-round.yml, wait for it, and leave its run id in RUN.
 on_github() {
@@ -41,21 +42,25 @@ mkdir -p data/pool
 seed=$(cat data/pool/seed 2>/dev/null || echo 301)
 round=data/round-$seed
 if [ ! -f "$round/tasks.json" ]; then
-    on_github -f step=tasks -f seed="$seed"
+    on_github -f step=tasks -f seed="$seed" -f level="$(cat data/pool/level.json 2>/dev/null || echo "{}")"
     echo "$RUN" > data/pool/tasks-run
     gh run download "$RUN" -R $REPO -n tasks -D "$round"
 fi
+[ ! -f data/coder-adapter/mlx.safetensors ] || export ADAPTER=data/coder-adapter  # what the rounds before taught her
 py answer "$round" "${MINUTES:-240}"
 release "$round/answers.jsonl"
 on_github -f step=grade -f tasks_run="$(cat data/pool/tasks-run)"
 rm -rf "data/graded-$seed"
 gh run download "$RUN" -R $REPO -n rows -D "data/graded-$seed"
 cp "data/graded-$seed/rows.jsonl" "data/pool/round-$seed.jsonl"
+cp "data/graded-$seed/level.json" data/pool/level.json
 echo $((seed + 1)) > data/pool/seed
 cat data/pool/*.jsonl | awk '!seen[$0]++' > data/pool/all.tmp
 mkdir -p data/pool/train && mv data/pool/all.tmp data/pool/train/rows.jsonl
 [ -d data/try-adapter ] && [ -f data/pool/tried ] || { TRY=8 py train data/pool/train data/try-adapter; touch data/pool/tried; }
-py train data/pool/train data/coder-adapter
+rm -rf data/coder-adapter.new
+py train data/pool/train data/coder-adapter.new
+rm -rf data/coder-adapter && mv data/coder-adapter.new data/coder-adapter  # a round stopped halfway leaves the last good one
 COPYFILE_DISABLE=1 tar -C data/coder-adapter -cf data/adapter.tar adapter_config.json adapter_model.safetensors
 release data/adapter.tar
 echo "Round $seed done: $(wc -l < data/pool/train/rows.jsonl) rows, adapter uploaded."
