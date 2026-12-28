@@ -1,5 +1,5 @@
 {
-  "version": "10.36.2",
+  "version": "10.36.3",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -220,8 +220,8 @@
         "documented": 7
       },
       "app/tools_gui.py": {
-        "total": 12,
-        "documented": 12
+        "total": 13,
+        "documented": 13
       },
       "app/tools_image.py": {
         "total": 18,
@@ -891,6 +891,10 @@
         "total": 10,
         "documented": 10
       },
+      "tests/test_tape_vm.py": {
+        "total": 3,
+        "documented": 3
+      },
       "tests/test_teach.py": {
         "total": 39,
         "documented": 39
@@ -1012,8 +1016,8 @@
         "documented": 16
       },
       "training/local_round.py": {
-        "total": 14,
-        "documented": 14
+        "total": 16,
+        "documented": 16
       },
       "training/looped.py": {
         "total": 6,
