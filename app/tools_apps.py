@@ -72,6 +72,8 @@ set shuffle enabled to true
 play library playlist 1
 end tell
 return "Playing your music on shuffle."'''
+_MODES = {"shuffle off": ("shuffle enabled to false", "Shuffle is off."), "repeat": ("song repeat to one", "Repeating this song."),
+          "repeat off": ("song repeat to off", "Repeat is off.")}
 
 
 def _play_named(kind, name):
@@ -94,7 +96,7 @@ def _play_named(kind, name):
 
 def music(command):
     """Control the Music app. command is one of: play, pause, next, previous, playing."""
-    # "shuffle" and "song", "playlist" or "artist<TAB>name" come from the phrase routes only: her picker never learned them
+    # "shuffle", _MODES and "song", "playlist" or "artist<TAB>name" come from the phrase routes only: her picker never learned them
     kind, _, name = command.strip().partition("\t")
     if kind in ("song", "playlist", "artist") and name.strip():
         return _play_named(kind, name.strip())
@@ -104,6 +106,10 @@ def music(command):
     if c == "shuffle":
         out = _app(_SHUFFLE) or "Playing your music on shuffle."
         return out if out.startswith("Playing ") else f"Music could not play that: {out}"
+    if c in _MODES:
+        setting, done = _MODES[c]
+        out = _app(f'tell application "Music" to set {setting}\nreturn "{done}"') or done
+        return out if out == done else f"Music could not do that: {out}"
     if c not in _MUSIC:
         return f"I can play, pause, skip, go back, or tell you what's playing. Not {command!r}."
     _app(f'tell application "Music" to {_MUSIC[c][0]}')
