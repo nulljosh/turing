@@ -341,7 +341,7 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 
 ### Ingested 2026-11-23
 
-  - Landing page demo is too fast.
+  - Landing page demo is too fast. The film at the top now runs at three quarters speed (2026-12-27, not yet looked at in a browser).
 
 ## Ingested 2026-12-25
 - [ ] (Note "Turing") Landing page screenshots need a refresh, and they should be gifs.
