@@ -17,7 +17,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ.update(BASE="mlx-community/Nanbeige4.3-3B-oQ8e", BASE_FULL="Nanbeige/Nanbeige4.3-3B", MAXLEN="4096", LIMIT_GB="9", TRIES="2", AT_ONCE="2", LONGEST="24")
+os.environ.update(BASE="mlx-community/Nanbeige4.3-3B-oQ8e", BASE_FULL="Nanbeige/Nanbeige4.3-3B", MAXLEN="4096", LIMIT_GB="9", TRIES="2", AT_ONCE="2", LONGEST="8")
 
 
 def tiny():
@@ -46,29 +46,33 @@ def same_loss():
     from mlx.utils import tree_flatten
     from mlx_lm.tuner.trainer import default_loss
     import local_round
-    from mlx_fit import spare
+    import mlx_fit
+    mlx_fit.SLICE = 128  # eight slices of a row this long
     model, _ = tiny()
     model.set_dtype(mx.float32)
     local_round.learner(model)
     for name, value in tree_flatten(model.trainable_parameters()):  # B starts at zero, and then A's gradient would be too
         model.load_weights([(name, mx.random.normal(value.shape) * 0.02)], strict=False)
     model.eval()  # no dropout: both must see the same model
-    row = mx.array(np.random.default_rng(0).integers(0, 166144, (1, 2050)))
+    row = mx.array(np.random.default_rng(0).integers(0, 166144, (1, 1026)))
     got = []
-    for name in ("library", "slices"):
-        loss = spare(model) if name == "slices" else default_loss
+    for name in ("library", "slices", "slices, compiled"):  # mlx-lm compiles its training step
+        loss = default_loss if name == "library" else mlx_fit.spare(model)
+        step = nn.value_and_grad(model, loss)
+        step = mx.compile(step, inputs=model.state) if "compiled" in name else step
         mx.reset_peak_memory()
-        (value, count), grads = nn.value_and_grad(model, loss)(model, row, mx.array([[700, 2050]]))
+        (value, count), grads = step(model, row, mx.array([[300, 1026]]))
         mx.eval(value, count, grads)
         got.append((value.item(), count.item(), dict(tree_flatten(grads)), mx.get_peak_memory() / 1e9))
         print(f"{name}: loss {got[-1][0]:.5f} over {got[-1][1]} tokens, {got[-1][3]:.2f} GB at its peak")
         del value, grads
-    (a, n, one, big), (b, m, two, small) = got
-    assert n == m and abs(a - b) < 1e-3, "another loss"
-    for name in one:
-        off = mx.abs(one[name] - two[name]).max().item() / (mx.abs(one[name]).max().item() + 1e-12)
-        assert off < 0.01, f"another gradient for {name}: {off}"
-    assert small < big / 2, "the slices save nothing"
+    a, n, one, big = got[0]
+    for b, m, two, small in got[1:]:
+        assert n == m and abs(a - b) < 1e-3, "another loss"
+        for name in one:
+            off = mx.abs(one[name] - two[name]).max().item() / (mx.abs(one[name]).max().item() + 1e-12)
+            assert off < 0.01, f"another gradient for {name}: {off}"
+        assert small < big / 3, "the slices are all held at once"
 
 
 def night():
@@ -76,10 +80,10 @@ def night():
     import local_round
     local_round.load = tiny
     local_round.public_repos = set
-    local_round.own_code = lambda seed, public: ([f"// file: pith/{n}.cpp\nint main() {{ return {n}; }}" for n in range(20)], ["// file: labs/a.py\nprint(1)"] * 9)
+    local_round.own_code = lambda seed, public: ([f"// file: pith/{n}.cpp\nint main() {{ return {n}; }}" for n in range(3)], ["// file: labs/a.py\nprint(1)"] * 3)
     _, tok = tiny()
-    think = "I add them up.\n" * 40 + "</think>\n\n```python\nprint(sum(map(int, input().split())))\n```"
-    chats = [[{"role": "user", "content": f"Add the numbers. Case {n}."}, {"role": "assistant", "content": think}] for n in range(40)]
+    think = "I add them up.\n" * 12 + "</think>\n\n```python\nprint(sum(map(int, input().split())))\n```"
+    chats = [[{"role": "user", "content": f"Add the numbers. Case {n}."}, {"role": "assistant", "content": think}] for n in range(12)]
     asked, whole = tok.apply_chat_template(chats[0][:-1], add_generation_prompt=True), tok.apply_chat_template(chats[0])
     assert whole[:len(asked)] == asked, "what she is asked is not how the row she learns begins"
     learned = tok.decode(whole[len(asked):])
@@ -89,12 +93,13 @@ def night():
         os.makedirs(at("rows"))
         with open(at("rows", "rows.jsonl"), "w") as f:
             f.writelines(json.dumps(c) + "\n" for c in chats)
-        local_round.TRY = 4
+        local_round.TRY, local_round.ACCUM = 2, 4  # few rows: this machine has no graphics chip, and it is the steps that are tried here
         local_round.train(at("rows"), at("try"))
         speed = json.load(open(at("try", "speed.json")))
         assert speed["maxlen"] == 4096 and speed["tokens_a_second"] > 0 and speed["peak_gb"] > 0, speed
         local_round.TRY, local_round.SPEED, local_round.HOURS = 0, at("fixed.json"), 1
-        json.dump({"tokens_a_second": 20000 / 3600}, open(at("fixed.json"), "w"))  # room for 20,000 tokens: about half of the rows
+        with open(at("fixed.json"), "w") as f:
+            json.dump({"tokens_a_second": 900 / 3600}, f)  # room for 900 tokens: some of the rows
         local_round.train(at("rows"), at("one"))
         os.environ["START"] = at("one")
         local_round.train(at("rows"), at("two"))
