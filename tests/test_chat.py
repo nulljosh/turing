@@ -278,6 +278,36 @@ def test_build_prompt_reads_back_what_she_remembers():
     assert "remember" not in build_prompt([], "ctx", "q")
 
 
+
+def test_a_long_answer_is_wrapped_to_the_window():
+    """Nothing is cut off at the edge, the newest lines win, and a tiny window is not an error."""
+    from chat import screen_lines
+    got = screen_lines(["old", "one two three four five", ""], 10, 9)
+    assert "".join(got).replace("old", "", 1) == "one two three four five" and max(map(len, got)) <= 9
+    assert screen_lines(["a", "b", "c"], 2, 80) == ["b", "c"] and screen_lines(["a\x00b"], 0, 0) == ["b"]
+
+
+def test_an_empty_line_and_a_stop_keep_the_chat_open():
+    """Enter on an empty line asks again, and Ctrl-C while she answers stops the answer, not the chat."""
+    import contextlib
+    import io
+    import chat
+    import harness
+    mock = __import__("unittest.mock").mock
+    out, typed = io.StringIO(), iter(["", "slow one", "hello", "exit"])
+    replies = iter([KeyboardInterrupt(), "Hi."])
+
+    def ask(self, question, or_none=False):
+        """The first question is stopped, the second is answered."""
+        got = next(replies)
+        if isinstance(got, BaseException):
+            raise got
+        return got
+    with mock.patch("builtins.input", lambda *a: next(typed)), mock.patch.object(harness.Session, "ask", ask), contextlib.redirect_stdout(out):
+        chat.chat()
+    assert "Stopped." in out.getvalue() and "Samantha: Hi." in out.getvalue() and next(typed, None) is None
+
+
 if __name__ == "__main__":
     tests = [v for k, v in list(globals().items()) if k.startswith("test_")]
     for t in tests:
