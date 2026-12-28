@@ -166,6 +166,20 @@ class MusicByName(unittest.TestCase):
         self.assertEqual(tools.plan("can you play a song by the beatles"), [("music", ("artist\tthe beatles",))])
         self.assertEqual(tools.plan("play something by them"), [])
 
+    def test_shuffle_off_and_repeat(self):
+        """Shuffle goes off, one song repeats and stops repeating, and a refusal is said. "Stop repeating" alone is not about music."""
+        for said, command, setting, reply in (
+                ("stop shuffling my music", "shuffle off", "shuffle enabled to false", "Shuffle is off."),
+                ("can you repeat this song", "repeat", "song repeat to one", "Repeating this song."),
+                ("turn off repeat", "repeat off", "song repeat to off", "Repeat is off.")):
+            self.assertEqual(tools.plan(said), [("music", (command,))])
+            with mock.patch.object(tools_apps, "_app", return_value=reply) as app:
+                self.assertEqual(tools_apps.music(command), reply)
+            self.assertIn(setting, app.call_args[0][0])
+            with mock.patch.object(tools_apps, "_app", return_value="execution error: Not authorized"):
+                self.assertTrue(tools_apps.music(command).startswith("Music could not do that:"))
+        self.assertEqual(tools.plan("stop repeating"), [])
+
     def test_no_match_and_an_error_are_said(self):
         """She never says it is playing when nothing matched or Music refused."""
         with mock.patch.object(tools_apps, "_app", return_value=""):
