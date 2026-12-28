@@ -49,6 +49,13 @@ class ProbeResults(unittest.TestCase):
             with self.subTest(answers=answers), self.assertRaises(pxm.PxmError):
                 self.run_probe(*answers)
 
+    def test_the_fastest_way_is_kept_only_when_it_clearly_wins(self):
+        """A clear win is kept; a near tie, a slower way or one that did not count leaves today's way."""
+        after, inside, group = probe.WAYS
+        for times, want in (((10, 6, 8), inside), ((10, 8, 6), group), ((10, 9.5, 12), after), ((10, None, None), after)):
+            with self.subTest(times=times):
+                self.assertEqual(probe.keep([(way, t, "") for way, t in zip(probe.WAYS, times)]), want)
+
 
 if __name__ == "__main__":
     unittest.main()
