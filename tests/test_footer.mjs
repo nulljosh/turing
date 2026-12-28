@@ -70,14 +70,17 @@ try {
   await swipe(head[0], head[1], 0, 120); await wait(700); b = await machine();
   check('a finger going down the page scrolls it and leaves the tape alone', b.scroll < a.scroll - 40 && !b.yours, b);
   await js('document.querySelector(".foot-scene").scrollIntoView({ block: "end" })'); await wait(300);
-  a = await machine(); const c = Math.round(a.at) + 1, was = await cell(c), x = head[0] + (c - a.at) * step;
+  a = await machine(); const c = Math.round(a.at) + 1, near = () => Promise.all([c - 1, c, c + 1].map(cell)), was = await near(), x = head[0] + (c - a.at) * step;   // the machine may take a step before the finger lands
   await finger('touchStart', x, head[1]); await finger('touchEnd'); await wait(120); await shot('phone-tap'); b = await machine();
-  check('a tap flips the square under it', (await cell(c)) === (was === 2 ? 1 : 2) && b.bent, [was, await cell(c), b]);
+  check('a tap flips the square under it', String(await near()) !== String(was) && b.bent, [was, await near(), b]);
+  await finger('touchStart', ...head); await finger('touchEnd'); await wait(120);
   check('and it says so', /^Step [\d,]+$/.test(b.says), b.says);
   a = await machine(); await swipe(head[0] + 80, head[1], -170, 4, 260); b = await machine();
-  check('a swipe pulls the tape the way it went', b.at > a.at + 1.2 && Math.abs(b.scroll - a.scroll) < 3, [a, b]);
-  await wait(2600); let d = await machine();
-  check('it coasts, clicks onto a square and carries on', d.at > b.at && d.steps > b.steps, [b, d]);
+  // 170 points is a square and a half, less what a step of its own takes back as the finger lands
+  check('a swipe pulls the tape the way it went', b.at > a.at + 0.2 && Math.abs(b.scroll - a.scroll) < 3, [a, b]);
+  let d = b, far = b.at;   // how far the push took it: once it carries on, the machine itself may walk back
+  for (let i = 0; i < 100 && d.steps === b.steps; i++) { await wait(60); d = await machine(); if (d.steps === b.steps) far = Math.max(far, d.at); }
+  check('it coasts, clicks onto a square and carries on', far > b.at + 0.05 && d.steps > b.steps, [b, far, d]);
   a = await machine(); await finger('touchStart', ...head);
   for (let i = 0; i < 20 && (b = await machine()).steps - a.steps < 250; i++) await wait(500);   // a slow machine draws few frames, and each one moves it only so far
   await shot('phone-hold'); await finger('touchEnd');

@@ -214,7 +214,7 @@ void main() {
       if (still) at = pos = prev = Math.round(at);
     } else if (e.type === 'pointercancel') {   // the page took the finger to scroll: the machine goes back to whose it was
       if (h.took && !h.was) yours = false;
-    } else if (!h.head) {
+    } else if (!h.took) {   // a tap, on the head's own square as well
       ring(s[0], s[1], 1);
       if (Math.abs(p[1]) < CELL * 0.6) {
         var c = Math.floor(p[0] / STEP + at + 0.5), i = c & (WIDE - 1);
