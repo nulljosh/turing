@@ -28,6 +28,10 @@ def tiny():
     from huggingface_hub import snapshot_download
     from mlx_lm.models import nanbeige
     from mlx_lm.tokenizer_utils import load
+    if not os.environ.get("CI"):  # a person's computer: the one place that decides whether a model may load
+        sys.path.insert(0, os.path.join(HERE, "..", "app"))
+        import ram_guard
+        ram_guard.require(ram_guard.EST_SMALL, "the training miniature")
     mx.random.seed(1)
     model = nanbeige.Model(nanbeige.ModelArgs(model_type="nanbeige", hidden_size=192, num_hidden_layers=2, intermediate_size=128, num_attention_heads=12,
                                               num_key_value_heads=4, head_dim=16, rms_norm_eps=1e-5, vocab_size=166144, num_loops=2, rope_theta=1e6))
@@ -73,7 +77,7 @@ def same_loss():
         for name in one:
             off = mx.abs(one[name] - two[name]).max().item() / (mx.abs(one[name]).max().item() + 1e-12)
             assert off < 0.01, f"another gradient for {name}: {off}"
-        assert small < big / 2.5, "the slices are all held at once"  # measured: 3.05 GB and 1.04 GB, and 2 GB when they were
+        assert small < big / 2, "the slices are all held at once"  # measured: 3.05 GB; 1.04 GB, 1.39 GB compiled; 2 GB when they were
 
 
 def night():
