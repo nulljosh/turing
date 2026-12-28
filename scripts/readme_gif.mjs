@@ -52,10 +52,12 @@ function joinGifs(parts) {
 
 // ---- Chrome ----
 const tmp = mkdtempSync(join(tmpdir(), 'readme-gif-')), wait = ms => new Promise(r => setTimeout(r, ms));
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/chrome`, '--hide-scrollbars', '--no-first-run', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/chrome`, '--hide-scrollbars', '--no-first-run',
+  '--use-mock-keychain', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update',  // none of it is in the picture, and it all takes time to start
+  `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 try {
   const portFile = `${tmp}/chrome/DevToolsActivePort`;
-  for (let i = 0; !existsSync(portFile); i++) { if (i > 600) throw Error('Chrome did not start'); await wait(100); }  // a minute: the shared iMac is slow to start it
+  for (let i = 0; !existsSync(portFile); i++) { if (i > 3000 || chrome.exitCode !== null) throw Error('Chrome did not start'); await wait(100); }  // five minutes: the shared iMac is slow to start it
   await wait(200);
   const port = readFileSync(portFile, 'utf8').split('\n')[0];
   const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
