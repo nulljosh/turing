@@ -61,6 +61,13 @@ def probe(layers, timeout=120):
     return rows
 
 
+def keep(rows):
+    """The quickest way that counted. Today's stays unless another is at least a tenth faster: one run is noisy."""
+    timed = {way: seconds for way, seconds, _ in rows if seconds is not None}
+    best = min(timed, key=timed.get)
+    return best if timed[best] <= timed[BASELINE] * 0.9 else BASELINE
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--layers", type=int, default=200)
@@ -75,7 +82,9 @@ if __name__ == "__main__":
         raise SystemExit(0)
     try:
         with pxm.build_lock("probe", wait=o.wait):
-            for name, took, note in probe(o.layers, o.timeout):
-                print("%-18s %8s  %s" % (name, "-" if took is None else "%.2fs" % took, note))
+            results = probe(o.layers, o.timeout)
+        for name, took, note in results:
+            print("%-18s %8s  %s" % (name, "-" if took is None else "%.2fs" % took, note))
+        print("keep: %s" % keep(results))
     except pxm.PxmError as e:
         raise SystemExit("error: %s\n%s" % (e.message, e.hint)) from None
