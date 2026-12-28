@@ -73,6 +73,7 @@ jobs:
         run: |
           t="${TRACK:-auto}"; [ "$t" = auto ] && t=""
           [ -n "$t" ] && [ "$AGAIN" = true ] && t="$t again"
+          kaggle quota || true  # this week's GPU hours, to tell why a pushed round sits queued
           python3 training/kaggle/rotate.py $t
       - name: Commit the logs to the train-log branch
         if: steps.token.outputs.ok == '1'
