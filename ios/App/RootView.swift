@@ -147,10 +147,11 @@ struct Composer: View {
                     .foregroundStyle(Theme.ink)
                     .frame(minHeight: 36)
                     .onSubmit(send)
-                if store.busy { round("stop.fill", "Stop", filled: true) { store.stop() } }
+                let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                if store.busy { round("stop.fill", "Stop", filled: empty) { store.stop() } }
                 // Mic: the voice screen, where she listens, answers out loud and listens again.
-                else if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { round("mic", "Talk", filled: false, action: talk) }
-                else { round("arrow.up", "Send", filled: true, action: send) }
+                else if empty { round("mic", "Talk", filled: false, action: talk) }
+                if !empty { round("arrow.up", "Send", filled: true, action: send) }  // while she is busy it waits its turn
             }
             .padding(.leading, 18).padding(.trailing, 7).padding(.vertical, 7)
             .glass(RoundedRectangle(cornerRadius: 25, style: .continuous))
@@ -174,7 +175,6 @@ struct Composer: View {
     }
 
     private func send() {
-        guard !store.busy else { return }
         let line = text
         text = ""
         store.send(line)

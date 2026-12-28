@@ -69,7 +69,7 @@ struct Sidebar: View {
                 .background(chat.id == store.current.id ? Theme.bubble : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(Press())
+        .buttonStyle(Press()).disabled(store.busy && chat.id != store.current.id)
         .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8)).listRowSeparator(.hidden).listRowBackground(Color.clear)
         .swipeActions { Button("Delete", role: .destructive) { store.delete(chat) } }
         .contextMenu { Button("Delete", systemImage: "trash", role: .destructive) { store.delete(chat) } }

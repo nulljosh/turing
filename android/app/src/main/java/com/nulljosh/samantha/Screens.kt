@@ -177,7 +177,7 @@ private fun Composer(store: Store) {
     val l = look()
     var text by rememberSaveable { mutableStateOf("") }
     fun send() {
-        if (text.isBlank() || store.busy) return
+        if (text.isBlank()) return
         store.send(text)
         text = ""
     }
@@ -192,11 +192,12 @@ private fun Composer(store: Store) {
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }),
                 )
             }
+            val stop = store.busy && text.isBlank()  // with words in the box it sends: they wait their turn
             val on = store.busy || text.isNotBlank()
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(if (on) l.accent else l.line).clickable(enabled = on, role = Role.Button) { if (store.busy) store.stop() else send() },
+                Modifier.size(48.dp).clip(CircleShape).background(if (on) l.accent else l.line).clickable(enabled = on, role = Role.Button) { if (stop) store.stop() else send() },
                 contentAlignment = Alignment.Center,
-            ) { Icon(if (store.busy) Icons.Default.Close else Icons.AutoMirrored.Filled.Send, if (store.busy) "Stop" else "Send", Modifier.size(20.dp), tint = if (on) l.onAccent else l.muted) }
+            ) { Icon(if (stop) Icons.Default.Close else Icons.AutoMirrored.Filled.Send, if (stop) "Stop" else "Send", Modifier.size(20.dp), tint = if (on) l.onAccent else l.muted) }
         }
     }
 }

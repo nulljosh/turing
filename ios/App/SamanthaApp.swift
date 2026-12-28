@@ -31,6 +31,7 @@ final class Store {
     var working: String? = nil           // "time_in(tokyo)" while she runs a tool
     var pendingConfirm: (name: String, args: [String], note: String?)? = nil
     var busy = false
+    var waiting: [Waiting] = []          // sent while she was busy: each goes when the one before it is done
     var voiceOpen = false                // the full voice screen
     var voiceTurn = false                // asked by voice, so the answer is spoken
     var error: String? = nil
@@ -39,6 +40,8 @@ final class Store {
     #else
     var useMock = false  // the scripted stand-in never ships
     #endif
+
+    struct Waiting: Identifiable { let id = UUID(); let text: String; let byVoice: Bool }
 
     private var turn: Task<Void, Never>?
 
@@ -65,17 +68,21 @@ final class Store {
         }
     }
 
+    // Her answer goes into the chat that is open, so the open one stays put until she is done.
     func newChat() {
+        guard !busy else { return }
         if !current.messages.isEmpty { ChatStore.save(current); reloadChats() }
         current = Chat()
     }
 
     func open(_ chat: Chat) {
+        guard !busy else { return }
         if !current.messages.isEmpty && current.id != chat.id { ChatStore.save(current) }
         current = chat
     }
 
     func delete(_ chat: Chat) {
+        guard !busy || current.id != chat.id else { return }
         ChatStore.delete(chat)
         if current.id == chat.id { current = Chat() }
         reloadChats()
@@ -89,17 +96,25 @@ final class Store {
         let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "[‘’]", with: "'", options: .regularExpression)
             .replacingOccurrences(of: "[“”]", with: "\"", options: .regularExpression)
-        guard !line.isEmpty, !busy else { return }
+        guard !line.isEmpty else { return }
+        guard !busy, pendingConfirm == nil else { waiting.append(Waiting(text: line, byVoice: byVoice)); return }
         current.messages.append(Message(role: .user, text: line))
         if current.messages.count == 1 { current.retitle() }
         busy = true; error = nil; voiceTurn = byVoice
-        turn = Task { await run(line) }
+        turn = Task { await run(line); next() }
+    }
+
+    /// The next one that waited, once she is free and no question of hers is open.
+    private func next() {
+        guard !busy, pendingConfirm == nil, !waiting.isEmpty else { return }
+        let first = waiting.removeFirst()
+        send(first.text, byVoice: first.byVoice)
     }
 
     /// Once downloaded, her models load again on every launch without being asked.
     func wakeModels() async { if !useMock, UserDefaults.standard.bool(forKey: "modelsHere") { await model.load() } }
 
-    /// The stop button: whatever she has written stays.
+    /// The stop button: whatever she has written stays, and what waits goes next.
     func stop() { turn?.cancel(); pendingConfirm = nil }
 
     /// Exact tools first (instant, offline), then her models on the phone, then the Mac when it is paired.
@@ -194,7 +209,7 @@ final class Store {
 
     func answerConfirm(_ yes: Bool) {
         pendingConfirm = nil
-        Task { try? await bridge.confirm(yes) }
+        Task { try? await bridge.confirm(yes); next() }
     }
 
     /// "(Answered by Qwen3.5-9B on this Mac, not by me.)" becomes a label under the reply instead of a sentence inside it.

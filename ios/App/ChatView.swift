@@ -13,6 +13,7 @@ struct ChatView: View {
                         MessageRow(message: m, isLast: m.id == store.current.messages.last?.id)
                     }
                     if let w = store.working { WorkingRow(text: w) }
+                    ForEach(store.waiting) { w in WaitingRow(text: w.text) { store.waiting.removeAll { $0.id == w.id } } }
                     Color.clear.frame(height: 1).id("end").onAppear { atEnd = true }.onDisappear { atEnd = false }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)
@@ -31,6 +32,7 @@ struct ChatView: View {
             .onChange(of: store.current.id) { _, _ in toEnd(proxy) }
             .onChange(of: store.current.messages.count) { _, _ in withAnimation(calm(.default)) { toEnd(proxy) } }
             .onChange(of: store.working) { _, _ in withAnimation(calm(.default)) { toEnd(proxy) } }
+            .onChange(of: store.waiting.count) { _, _ in withAnimation(calm(.default)) { toEnd(proxy) } }
             // while she streams, keep up only if you have not scrolled away to read
             .onChange(of: store.current.messages.last?.text) { _, _ in if atEnd { toEnd(proxy) } }
             .sensoryFeedback(.impact(weight: .light), trigger: store.busy) { was, now in was && !now }
@@ -39,6 +41,25 @@ struct ChatView: View {
 
     /// The marker sits above the 12 points of air at the end, so aim a little past it: her buttons clear the composer.
     private func toEnd(_ proxy: ScrollViewProxy) { proxy.scrollTo("end", anchor: UnitPoint(x: 0.5, y: 0.97)) }
+}
+
+/// One you sent while she was busy: your bubble in outline, and a way to take it back.
+struct WaitingRow: View {
+    let text: String
+    let remove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Spacer(minLength: 24)
+            Button(action: remove) { Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                .buttonStyle(Press()).accessibilityLabel("Take back: \(text)")
+            Text(text)
+                .font(Theme.body).lineSpacing(3).foregroundStyle(Theme.muted)
+                .padding(.horizontal, 16).padding(.vertical, 11)
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.muted.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+                .accessibilityLabel("Waiting: \(text)")
+        }
+    }
 }
 
 struct MessageRow: View {
