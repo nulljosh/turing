@@ -72,6 +72,11 @@ def by_sight():
     shot("textedit-menu")
     assert said.startswith("Clicked") and any("Plain Text" in line for line in menu), (said, menu)
     print(gui.click_text("Format"))  # a second click closes it: her Escape does not close an open menu (seen 2026-12-27, docs/roadmap.md)
+    look, read = gui.screen_boxes, []  # keeps what her own click read, to explain a miss
+    def keep():
+        read[:] = look()
+        return read[:]
+    gui.screen_boxes = keep
     said = ""
     for _ in range(6):  # a busy runner takes a while to close the menu
         time.sleep(1)
@@ -85,7 +90,7 @@ def by_sight():
     else:
         shot("textedit-not-seen")
     assert seen, ("her sentence is on the screen and she did not see it", [b[0] for b in lines])
-    assert said.startswith("Clicked"), said  # never type without the click: an open menu would take the first letters
+    assert said.startswith("Clicked"), (said, [b[0] for b in read])  # never type without the click: an open menu would take the first letters
     time.sleep(1)  # let the click land before the keys: typed too soon, the first letters are lost (seen 2026-12-27)
     print(gui.press_key("end"))
     time.sleep(1)
