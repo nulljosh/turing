@@ -55,7 +55,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'readme-gif-')), wait = ms => new Promise
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/chrome`, '--hide-scrollbars', '--no-first-run', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 try {
   const portFile = `${tmp}/chrome/DevToolsActivePort`;
-  for (let i = 0; !existsSync(portFile); i++) { if (i > 100) throw Error('Chrome did not start'); await wait(100); }
+  for (let i = 0; !existsSync(portFile); i++) { if (i > 600) throw Error('Chrome did not start'); await wait(100); }  // a minute: the shared iMac is slow to start it
   await wait(200);
   const port = readFileSync(portFile, 'utf8').split('\n')[0];
   const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
