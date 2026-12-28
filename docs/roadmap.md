@@ -11,7 +11,7 @@ The bars are written out under Majors below. This table only reads them.
 | Bar | Needs | Best so far | State |
 |---|---|---|---|
 | 11.0 (1) her coder is in the Mac download | a trained coder good enough to ship | the app can already fetch the base and load her adapter | waits for a round that wins and loses nothing |
-| 11.0 (2) the sealed 40 coding tasks | 28 of 40, and more than every untrained model she was built on | 18 of 40, untrained Qwen3-4B | the hard one: ten more tasks |
+| 11.0 (2) the sealed 40 coding tasks | 28 of 40, and more than every untrained model she was built on | 25 of 40, untrained Nanbeige4.3-3B | the hard one: three more tasks |
 | 11.0 (3) loss on our held-out files | 1.83 or less a token, 0.514 or less a byte | 1.46 and 0.419, round 6 | met by round 6; the round that ships has to meet it too |
 | 12.0 (1) when to call a tool | 75%, and 10 points over the base | 72.2% in round 4, 66.8% in round 5, from 38.2% | close |
 | 12.0 (2) calling the right function (BFCL) | 65%, and 5 points over the base | 88.3% in round 5; the untrained base scores 89.7% | the 65% is met, the 5 points are not |
@@ -351,10 +351,10 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [x] Mac app 10.36.2: notarized, live in the `mac-app` release, on the iMac (2026-12-27).
 - [ ] Look at the Mac app on macOS 26. The Liquid Glass code compiles, but nobody has seen it on a screen yet.
 - [ ] iPhone: 10.36.1 (build 10) is uploaded (2026-12-27). 10.27.1 keeps its place in the review queue; send the new one as an update once it is approved.
-- [ ] Hugging Face and Homebrew at 10.36.2 (`scripts/hf_publish.sh`, `scripts/brew_publish.sh`).
-- [ ] Pull request 253: merge it once `everywhere (macos-15-intel)` passes. The test now closes the menu with a second click.
+- [x] Hugging Face and Homebrew at 10.36.2 (`scripts/hf_publish.sh`, `scripts/brew_publish.sh`).
+- [x] Pull request 253: merged 2026-12-27. The test closes the menu with a second click.
 - [ ] Her Escape key does not close an open menu on a Mac, and she says "Pressed escape." anyway (`press_key` in `app/tools_gui.py`). Found by that test.
-- [ ] Score coder seed 210. 11.0 needs 28 of the 40 sealed tasks; the best so far is 18.
+- [ ] Score coder seed 210 (still queued on Kaggle at 2026-12-28 02:20 UTC). 11.0 needs 28 of the 40 sealed tasks; her base passes 25 untrained.
 - [ ] README gif: record it again from the landing page (`scripts/readme_gif.mjs`; Chrome is too slow to start on the iMac).
 - [x] Say only what is true on the site: questions she looks up go to DuckDuckGo or Wikipedia, her model sizes in `web/demo.js` and `web/faq.json`, and one tool count (2026-12-27).
 - [ ] "Six languages" on the site and in the README: check what she really handles in each, then say that.
