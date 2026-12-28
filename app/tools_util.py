@@ -508,7 +508,7 @@ def demo():
     assert flip_coin() in ("Heads.", "Tails.") and 1 <= int(roll_dice("d20")) <= 20 and roll_dice("3d6").count("+") == 2
     assert roll_dice("500d6").startswith("Up to") and roll_dice("banana").startswith("Say it")
     assert 5 <= int(random_number("between 5 and 9")) <= 9 and 1 <= int(random_number()) <= 100
-    assert len(make_password("20")) == 20 and len(make_password("3")) == 8 and len(make_password("999")) == 64
+    assert len(make_password("20")) == 20 and len(make_password("3").split()[0]) == 8 and len(make_password("999").split()[0]) == 64 and "from 8 to 64" in make_password("999")
     assert len(make_uuid()) == 36 and hash_text("hello").startswith("2cf24dba")
     assert base64_encode("hi there") == "aGkgdGhlcmU=" and base64_decode("aGkgdGhlcmU=") == "hi there" and "not valid" in base64_decode("%%%")
     assert word_count("one two three") == "3 words, 13 characters." and word_count("hi") == "1 word, 2 characters."

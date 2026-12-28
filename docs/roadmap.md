@@ -134,7 +134,7 @@ Ask her to draft something in our voice, or answer a question about one of our o
   - [ ] Multi-step planning: the agent loop above is the fix
   - [x] Writing quality: route drafts and long answers to the local 8B, keep the 0.5B for picking. Drafts and rewrites already go to the biggest local model, and when it cannot answer, its error is now a reply and never saved as the draft (2026-12-23). Answers about her own projects that her notes cannot give word for word now go there too, with the same notes, and the 0.5B writes them only when no bigger model answers (2026-12-24, not yet scored on the project questions)
   - [x] Long documents and images: chunked reading for documents, see_screen's vision model for images. Done: ask_document answers from the passages that match the question (`_passages` in app/tools_docs.py), and see_image looks at a picture with the same vision model (app/tools_see.py)
-- [ ] Painting hands (scripts/pixelmator/): paint her own screenshot at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, run the speed probes (`scripts/pixelmator/probe.py`: group layers, fill inside make) on the Mac and keep the fastest
+- [ ] Painting hands (scripts/pixelmator/): paint her own screenshot at 4000 layers, polish the Mona Lisa, rebuild the bcgd logo as a text-layer spec, run the speed probes (`scripts/pixelmator/probe.py`: group layers, fill inside make) on the Mac and keep the fastest. The probe now names the way to keep (2026-12-28, not yet run on a real Mac). Left: run it and build that way in `pxm.py`, both paintings, and the bcgd logo, which needs a picture of it: there is none in this repo
 - [ ] Picker trick: constrained output. Tried once (round six, tool-name logits trie) and it collapsed accuracy instead of helping; worth another look feeding the prefix through the chat template's own generation-prompt path
 - [ ] Picker trick: train on her mistakes. Write new templates for the kinds of wording she misses, never copy test cases into training
 - [ ] From Joshua's notebook (2026-10-04), key phrases she should handle:
@@ -194,7 +194,7 @@ Source: Apple Note, screenshot `notes/attachments/2026-10-19/turing-1.png` (turi
     - [ ] Conjugation in a real language: Latin or Spanish tables are finite and exhaustive, so the checker is the table.
     - [ ] Small formal proofs, once `plank` and Z3 are to hand: she writes a proof, the prover marks it, nobody has to.
     - [ ] A head for his games, and any other subject he names.
-- [ ] Picker base refresh (researched 2026-11-16 on Hugging Face): the shipped picker is still Qwen2.5-1.5B from 2024. There is no small Qwen4 yet (only a hosted qwen4-max preview). Candidates, all with MLX builds: Gemma 4 E2B-it (Apache 2.0, plain transformer, fastest to train here), Granite 4.2 3B (Apache 2.0, Aug 2026), Qwen3.5-2B and 0.8B (Apache 2.0, Feb 2026; hybrid layers train slowly in MLX), LFM3-1.7B (Liquid, Oct 23 2026, newest, LFM licence with a revenue cap). For the computer-use goal, Microsoft Fara1.5-4B (MIT, July 2026) is a screen agent worth trying beside the picker. Order: Gemma 4 E2B, then Granite 4.2 3B, then LFM3.
+- [ ] Picker base refresh (researched 2026-11-16 on Hugging Face): the shipped picker is still Qwen2.5-1.5B from 2024. There is no small Qwen4 yet (only a hosted qwen4-max preview). Candidates, all with MLX builds: Gemma 4 E2B-it (Apache 2.0, plain transformer, fastest to train here), Granite 4.2 3B (Apache 2.0, Aug 2026), Qwen3.5-2B and 0.8B (Apache 2.0, Feb 2026; hybrid layers train slowly in MLX), LFM3-1.7B (Liquid, Oct 23 2026, newest, LFM licence with a revenue cap). For the computer-use goal, Microsoft Fara1.5-4B (MIT, July 2026) is a screen agent worth trying beside the picker. Order: Gemma 4 E2B, then Granite 4.2 3B, then LFM3. The Windows and Linux app now gives a picker on one of these its own prompt, where it sent every file Qwen's (2026-12-28, not yet run on a real file). Left: the rounds themselves.
 
 ## The road to 100, and to 1000
 
@@ -316,7 +316,7 @@ What Claude, ChatGPT and Gemini let a person do that Samantha can't, checked aga
 | Live money rates and headlines | [ChatGPT search](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | "100 usd to cad" said it did not know the unit | Yes, from free public sources | Built: `headlines`, and money rates by currency code inside `convert_units` (rates not yet tried live). The website says to ask on a Mac |
 | Search inside your files, compare two, find duplicates, tidy a folder | [Gemini for Windows folders](https://9to5google.com/2026/12/15/gemini-mac-messages-mail/) | File names only | Yes | Partly: `compare_files` and `find_duplicates` are built. Searching inside files and tidying a folder are open |
 | A document as audio | [Gemini Audio Overview](https://gemini.google/release-notes/) | Spoke 500 characters aloud | Yes: her voice reading it, not a two-person podcast | Open |
-| Plan first, resume a session, your own commands in the coding agent | [Claude Code](https://code.claude.com/docs/en/overview) | Not checked yet | To check | Open |
+| Plan first, resume a session, your own commands in the coding agent | [Claude Code](https://code.claude.com/docs/en/overview) | Checked 2026-12-28 in `app/code_tui.py`: `samantha code` has no plan step, no resume and no commands of your own. Its slash commands are /help, /undo, /files, /clear, /cost, /effort, /model and /exit | Not sized yet | Open |
 
 ### Not gaps she can close in code
 
@@ -354,5 +354,7 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] README gif: record it again from the landing page (`scripts/readme_gif.mjs`; Chrome is too slow to start on the iMac).
 - [x] "Six languages" on the site and in the README: check what she really handles in each, then say that.
 - [ ] Clean up the repo: loose files and about 31 old branches. Look before deleting.
+  - [ ] Loose files, looked at on 2026-12-28 and safe to delete: `git rm -r .asc web/mark-preview.png`. `.asc/` holds two old App Store reports that `.gitignore` already leaves out, and nothing in the repo uses the picture.
+  - [ ] Old branches: not looked at yet. `git fetch`, then `git branch -r --no-merged origin/main` lists the ones with commits that main does not have. Read those first, starting with the ones named in [LOOP-HANDOFF.md](LOOP-HANDOFF.md).
 - [ ] The 11 open issues.
 - [ ] Product Hunt: the launch post still has the old logo and pictures.

@@ -2,6 +2,8 @@ package com.nulljosh.samantha
 
 import android.content.ClipData
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,8 +46,9 @@ fun Conversation(store: Store) {
     val list = rememberLazyListState()
     val lines = store.chat.messages
     // built from the bottom up, so the newest line stays in view when the keyboard opens and takes half the screen
-    LaunchedEffect(store.chat.id, lines.size, store.working) { list.requestScrollToItem(0) }
+    LaunchedEffect(store.chat.id, lines.size, store.working, store.waiting.size) { list.requestScrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 20.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.Top)) {
+        itemsIndexed(store.waiting.asReversed()) { i, text -> Waits(text) { store.takeBack(store.waiting.lastIndex - i) } }
         store.working?.let { item("working") { Text(it, fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = l.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         items(lines.asReversed(), key = { it.id }) { if (it.mine) Yours(it) else Hers(it) }
     }
@@ -56,6 +61,20 @@ private fun Yours(m: Message) {
         SelectionContainer(Modifier.padding(start = 56.dp).widthIn(max = 480.dp).clip(RoundedCornerShape(22.dp)).background(l.accent)) {
             Text(m.text, Modifier.padding(horizontal = 16.dp, vertical = 11.dp), fontFamily = Sans, fontSize = 17.sp, lineHeight = 24.sp, color = l.onAccent)
         }
+    }
+}
+
+/** One you sent while she was busy: your words in outline. A tap takes it back. */
+@Composable
+private fun Waits(text: String, takeBack: () -> Unit) {
+    val l = look()
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Text(
+            "$text  \u00D7",
+            Modifier.padding(start = 56.dp).widthIn(max = 480.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, l.line, RoundedCornerShape(22.dp))
+                .clickable(onClickLabel = "Take back", role = Role.Button) { takeBack() }.padding(horizontal = 16.dp, vertical = 11.dp),
+            fontFamily = Sans, fontSize = 17.sp, lineHeight = 24.sp, color = l.muted,
+        )
     }
 }
 

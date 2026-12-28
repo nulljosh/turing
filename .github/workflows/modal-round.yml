@@ -1,0 +1,74 @@
+name: modal-round
+
+# Her coder's round on Modal (training/modal_round.py), for when Kaggle's GPU line does not move. It gathers what the Kaggle
+# round reads, starts the same script on one A10 and brings the adapter back. By hand only, so nothing is billed by surprise.
+#
+#   gh workflow run modal-round.yml --ref main -f minutes=25                 # a short try, about 10 minutes of training
+#   gh workflow run modal-round.yml --ref main                               # the round; then code.yml -f adapter=local
+#   gh workflow run modal-round.yml --ref main -f step=fetch -f seed=220     # bring back a round that outlived its job here
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        type: choice
+        options: [round, fetch]
+        default: round   # without it a run started from the command line has no step and trains nothing
+      seed:
+        description: "which part of the data"
+        default: "220"
+      minutes:
+        description: "the round's time budget; under 120 is a try, and its adapter is not put up for scoring"
+        default: "330"
+
+concurrency:
+  group: modal-round
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # the draft release code.yml reads her adapter from
+
+jobs:
+  round:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      SEED: ${{ inputs.seed }}
+      MINUTES: ${{ inputs.minutes }}
+    steps:
+      - name: Stop without a token
+        run: |
+          [ -n "$MODAL_TOKEN_ID" ] && [ -n "$MODAL_TOKEN_SECRET" ] || { echo "::error::No MODAL_TOKEN_ID and MODAL_TOKEN_SECRET secrets yet: nothing started, nothing billed."; exit 1; }
+          case "$SEED$MINUTES" in *[!0-9]*) echo "seed and minutes are whole numbers"; exit 1 ;; esac
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q modal kaggle six && python3 training/modal_round.py --check
+      - name: Gather her practice answers and our own code
+        if: inputs.step == 'round'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          for k in samantha-coder-practice samantha-coder-practice-b samantha-coder-practice-c; do
+            kaggle kernels output "joshuatrommel/$k" -p "round/$k" -o --page-size 200 --file-pattern '.*practice-rows\.jsonl$'
+          done
+          kaggle datasets download joshuatrommel/turing-own-code -p round/turing-own-code --unzip
+          find round -name '*.jsonl' | xargs wc -l
+      - name: Train
+        if: inputs.step == 'round'
+        run: modal run --detach training/modal_round.py --inputs round --seed "$SEED" --minutes "$MINUTES"
+      - name: Bring it back
+        run: |
+          modal volume get samantha-coder "out/$SEED/round.log" round.log && grep -E '^CODER' round.log
+          modal volume get samantha-coder "out/$SEED/adapter.tar" adapter.tar && tar -tf adapter.tar
+      - name: Put a whole round up for scoring
+        if: fromJSON(inputs.minutes) >= 120
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view local-round -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create local-round -R "$GITHUB_REPOSITORY" --draft --title local-round --notes "Her adapters, for code.yml to score."
+          gh release upload local-round adapter.tar --clobber -R "$GITHUB_REPOSITORY"

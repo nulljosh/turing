@@ -123,9 +123,14 @@ def convert_units(text):
 # ---------- chance ----------
 
 def flip_coin(count=""):
-    """Flip a coin, or a few: "3" gives three results."""
+    """Flip a coin, or a few: "3" gives three results. Over 20 gives the count of each, up to a million."""
     n = int(count) if str(count).strip().isdigit() else {"two": 2, "three": 3, "four": 4, "five": 5}.get(str(count).strip().lower(), 1)
-    n = max(1, min(n, 20))
+    if n > 1_000_000:
+        return "Up to a million coins at a time."
+    if n > 20:
+        heads = bin(random.getrandbits(n)).count("1")  # bit_count() needs Python 3.10
+        return f"{heads:,} heads, {n - heads:,} tails."
+    n = max(1, n)
     flips = [random.choice(("Heads", "Tails")) for _ in range(n)]
     return ", ".join(flips) + "."
 
@@ -151,9 +156,11 @@ def random_number(bounds=""):
 
 def make_password(length="16"):
     """Make a random password. Takes a length from 8 to 64. Nothing is stored or sent anywhere."""
-    n = max(8, min(64, int(length) if str(length).strip().isdigit() else 16))
+    asked = int(length) if str(length).strip().isdigit() else 16
+    n = max(8, min(64, asked))
     pool = string.ascii_letters + string.digits + "!@#$%^&*-_"
-    return "".join(secrets.choice(pool) for _ in range(n))
+    made = "".join(secrets.choice(pool) for _ in range(n))
+    return made if n == asked else f"{made}\n\nThat one is {n} characters: I make them from 8 to 64."
 
 
 def make_uuid():

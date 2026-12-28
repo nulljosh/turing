@@ -1,0 +1,4 @@
+# What the Mac Mini trains with, and what .github/workflows/mini.yml proves first. Move them together, never on their own.
+mlx==0.32.2; platform_system == "Darwin"
+mlx-lm[train]==0.32.2
+transformers==5.27.1

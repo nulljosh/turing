@@ -382,6 +382,10 @@ def chat():
           "Type /voice to talk out loud, /face to see her, Ctrl+C or 'exit' to quit.\n")
     import tools_chats
     import tools_schedule
+    try:
+        import readline  # noqa: F401  (arrow keys, and a paste over 1,024 characters, which a Mac's plain terminal line can't take)
+    except ImportError:
+        pass
     face_window = None
     while True:
         late = tools_schedule.late(print)
@@ -392,44 +396,58 @@ def chat():
         except (EOFError, KeyboardInterrupt):
             print()
             break
-        if not question or question.lower() in EXIT_WORDS:
+        if not question:
+            continue
+        if question.lower() in EXIT_WORDS:
             break
-        mode = toggle(question)
-        if mode == "voice":
-            import voice
-            print("Voice on: talk to her. Say goodbye to go back to typing.")
-            voice.converse()
-            print("Voice off, back to typing.\n")
-            continue
-        if mode == "face":
-            import face
-            if face_window:
-                face_window.shutdown()
-                face_window = None
-                print("Face off.\n")
-            else:
-                face_window = face.start()
-                print("Face on.\n" if face_window else "")
-            continue
-        did = session.ask(question, or_none=True)
-        if did is not None:
-            print(f"Samantha: {did}\n")
-            history.append((question, did))
-            tools_chats.add(question, did)
-            continue
-        shown = []
+        try:
+            mode = toggle(question)
+            if mode == "voice":
+                import voice
+                print("Voice on: talk to her. Say goodbye to go back to typing.")
+                voice.converse()
+                print("Voice off, back to typing.\n")
+                continue
+            if mode == "face":
+                import face
+                if face_window:
+                    face_window.shutdown()
+                    face_window = None
+                    print("Face off.\n")
+                else:
+                    face_window = face.start()
+                    print("Face on.\n" if face_window else "")
+                continue
+            did = session.ask(question, or_none=True)
+            if did is not None:
+                print(f"Samantha: {did}\n")
+                history.append((question, did))
+                tools_chats.add(question, did)
+                continue
+            shown = []
 
-        def show(piece):
-            """Print her words as she writes them."""
-            piece = piece if shown else "Samantha: " + piece.lstrip()
-            shown.append(piece)
-            print(piece, end="", flush=True)
-        answer, topic_active, last_subject = safe_turn(question, history, topic_active, last_subject, on_text=show)
-        said = "".join(shown).removeprefix("Samantha: ")
-        print(answer[len(said):] + "\n" if shown and answer.startswith(said) else ("\n" if shown else "") + f"Samantha: {answer}\n")
-        history.append((question, answer))
-        tools_chats.add(question, answer)
-        session.record(question, answer)  # so "good"/"wrong" right after a generated answer has something to rate
+            def show(piece):
+                """Print her words as she writes them."""
+                piece = piece if shown else "Samantha: " + piece.lstrip()
+                shown.append(piece)
+                print(piece, end="", flush=True)
+            answer, topic_active, last_subject = safe_turn(question, history, topic_active, last_subject, on_text=show)
+            said = "".join(shown).removeprefix("Samantha: ")
+            print(answer[len(said):] + "\n" if shown and answer.startswith(said) else ("\n" if shown else "") + f"Samantha: {answer}\n")
+            history.append((question, answer))
+            tools_chats.add(question, answer)
+            session.record(question, answer)  # so "good"/"wrong" right after a generated answer has something to rate
+        except KeyboardInterrupt:
+            print("\nStopped.\n")
+
+
+def screen_lines(lines, height, width):
+    """The newest lines as they fit the window: long ones wrapped, never cut off, and nothing a screen can't draw."""
+    import textwrap
+    out = []
+    for line in lines[-max(height, 1):]:
+        out += textwrap.wrap(line.replace("\x00", "").expandtabs(4), max(width, 1), drop_whitespace=False) or [""]
+    return out[-max(height, 1):]
 
 
 def tui():
@@ -446,10 +464,17 @@ def tui():
         last_subject = None
         lines = ["Samantha (Turing project assistant). She also does things on this " + ("Mac" if sys.platform == "darwin" else "computer") + " and asks before anything that writes. Ctrl+C or type 'exit' to quit.", ""]
 
+        def put(y, x, text):
+            """Draw text, or as much of it as a very small window holds."""
+            try:
+                stdscr.addstr(max(y, 0), x, text)
+            except curses.error:
+                pass
+
         def confirm(name, args):
             """Ask on the bottom line whether to run a tool that writes or sends."""
             h, _ = stdscr.getmaxyx()
-            stdscr.addstr(h - 1, 0, f"{harness.confirm_line(name, args)} [y/N] "[: stdscr.getmaxyx()[1] - 1])
+            put(h - 1, 0, f"{harness.confirm_line(name, args)} [y/N] "[: stdscr.getmaxyx()[1] - 1])
             stdscr.refresh()
             return stdscr.getkey().lower() == "y"
 
@@ -458,7 +483,7 @@ def tui():
             lines.append(line)
             redraw()
             h, w = stdscr.getmaxyx()
-            stdscr.addstr(h - 1, 0, f"working: {line.strip()}"[: w - 1])
+            put(h - 1, 0, f"working: {line.strip()}"[: w - 1])
             stdscr.refresh()
 
         session = harness.Session(confirm=confirm, log=working)
@@ -467,9 +492,9 @@ def tui():
             """Repaint the transcript and the input line."""
             stdscr.erase()
             h, w = stdscr.getmaxyx()
-            for i, line in enumerate(lines[-(h - 2):]):
-                stdscr.addstr(i, 0, line[: w - 1])
-            stdscr.addstr(h - 1, 0, "You: ")
+            for i, line in enumerate(screen_lines(lines, h - 2, w - 1)):
+                put(i, 0, line)
+            put(h - 1, 0, "You: ")
             stdscr.refresh()
 
         while True:
@@ -477,35 +502,43 @@ def tui():
             curses.echo()
             h, _ = stdscr.getmaxyx()
             try:
-                question = stdscr.getstr(h - 1, 5).decode().strip()
+                question = stdscr.getstr(max(h - 1, 0), 5).decode(errors="replace").strip()
             except KeyboardInterrupt:
                 break
+            except curses.error:  # the window is too small to type in: wait for a bigger one
+                curses.napms(100)
+                continue
             curses.noecho()
-            if not question or question.lower() in EXIT_WORDS:
+            if not question:  # an empty line, or the window changed size
+                continue
+            if question.lower() in EXIT_WORDS or "\x04" in question:
                 break
             lines.append(f"You: {question}")
             stdscr.erase()
-            stdscr.addstr(0, 0, "thinking...")
+            put(0, 0, "thinking...")
             stdscr.refresh()
-            did = session.ask(question, or_none=True)
-            if did is not None:
-                history.append((question, did))
-                for l in (f"Samantha: {did}", ""):
-                    lines.extend(l.split("\n"))
-                continue
-            live = len(lines)
-            lines.append("Samantha: ")
+            try:
+                did = session.ask(question, or_none=True)
+                if did is not None:
+                    history.append((question, did))
+                    for l in (f"Samantha: {did}", ""):
+                        lines.extend(l.split("\n"))
+                    continue
+                live = len(lines)
+                lines.append("Samantha: ")
 
-            def show(piece):
-                """Grow her line as she writes it; the finished answer replaces it below."""
-                lines[live] += piece.replace("\n", " ")
-                redraw()
-            answer, topic_active, last_subject = safe_turn(question, history, topic_active, last_subject, on_text=show)
-            del lines[live:]
-            history.append((question, answer))
-            session.record(question, answer)  # so "good"/"wrong" right after a generated answer has something to rate
-            for l in (f"Samantha: {answer}", ""):
-                lines.extend(l.split("\n"))
+                def show(piece):
+                    """Grow her line as she writes it; the finished answer replaces it below."""
+                    lines[live] += piece.replace("\n", " ")
+                    redraw()
+                answer, topic_active, last_subject = safe_turn(question, history, topic_active, last_subject, on_text=show)
+                del lines[live:]
+                history.append((question, answer))
+                session.record(question, answer)  # so "good"/"wrong" right after a generated answer has something to rate
+                for l in (f"Samantha: {answer}", ""):
+                    lines.extend(l.split("\n"))
+            except KeyboardInterrupt:
+                lines.extend(("Stopped.", ""))
 
     curses.wrapper(run)
 

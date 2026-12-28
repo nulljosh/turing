@@ -17,6 +17,8 @@ Tasks, all with tests, none from a benchmark or a dev set:
 - class and python: nvidia/OpenCodeInstruct (CC BY 4.0), rows whose ten tests all passed. Its answers are never learned.
   A class that shares its name or ten words in a row with ClassEval (the same dev set) is dropped.
 - lang: easier contest problems (up to LANG_RATING) in 24 other languages and Plank (training/lang_rows.py).
+- tongue: a language made up for the task; she writes its interpreter or a program in it (training/tongue_rows.py).
+A round on the Mac Mini carries a level (LEVEL, next_level): what she passes gets harder the round after.
 - js: the python kind's tasks, asked for in JavaScript, their asserts turned into node ones (training/js_rows.py). Round 6
   had none and lost 18 of the 409 eval/js_bench.py problems the untrained coder passes, so a quarter of the tasks are these.
 
@@ -45,16 +47,20 @@ if "as_chat" not in globals():  # run or imported on its own, not bundled above 
     from js_rows import js_assert, js_passes, js_task
     from lang_rows import LANG_WEIGHTS, SUM, lang_deal, lang_dress, lang_run, lang_task
     from self_rows import as_chat
+    from tongue_rows import tongue_right, tongue_task
 
 THINK = int(os.environ.get("THINK", "0"))  # reasoning tokens before an answer, for a base that reasons first (Qwen3-4B-Thinking-2507); 0 is a base that answers at once
-SHARES = {"contest": 0.25, "class": 0.20, "python": 0.15, "js": 0.20, "lang": 0.20} if THINK else \
-    {"contest": 0.09, "class": 0.09, "python": 0.13, "js": 0.09, "lang": 0.60}  # of the tasks asked: reasoning costs ten times the tokens, so it goes where it helps
-KEEP = dict.fromkeys(("contest", "class", "python", "js", "lang", "shell"), 600) if THINK else \
-    {"contest": 250, "class": 250, "python": 300, "js": 250, "lang": 2000, "shell": 450}               # at most this many rows of a kind
+SHARES = {"contest": 0.23, "class": 0.17, "python": 0.13, "js": 0.17, "lang": 0.18, "tongue": 0.12} if THINK else \
+    {"contest": 0.09, "class": 0.09, "python": 0.13, "js": 0.09, "lang": 0.55, "tongue": 0.05}  # of the tasks asked: reasoning costs ten times the tokens, so it goes where it helps
+KEEP = dict.fromkeys(("contest", "class", "python", "js", "lang", "tongue", "shell"), 600) if THINK else \
+    {"contest": 250, "class": 250, "python": 300, "js": 250, "lang": 2000, "tongue": 250, "shell": 450}               # at most this many rows of a kind
 FIXES, FIXES_A_TASK = 1500, 4                                          # fix rows made from her right python answers
 MAX_RATING, MAX_CASES, MAX_ASK, MAX_REPLY = 1400, 12, 2400, 3800       # a longer row would not fit the trainer's window
 LANG_RATING, LANGS_A_PROBLEM = 1200, 4                                  # she is learning the language, not the puzzle
 RUN_SECONDS = 10
+LEVEL = {"contest": MAX_RATING, "lang": LANG_RATING, "tongue": 2, "langs": {}}  # how hard a round is; next_level makes the one after it
+STEPS = {"contest": (100, 800, 2600, 20), "lang": (100, 800, 2000, 20), "tongue": (1, 1, 5, 8)}  # kind: one step, lowest, highest, tasks it takes to judge
+SPREAD = 600                                                            # nothing further than this below the round's hardest contest
 THEIR_LANGS = {"cpp": 2, "java": 4}  # code_contests' numbers for the languages its own answers are in, for --live
 PRO = "You are a careful programmer. Answer with the complete program in one fenced code block."
 PLAN = ("\n\nFirst write a short plan, at most six lines of plain words. Then write the whole thing in one code block, "
@@ -83,11 +89,11 @@ def shingles(text, n=10):
     return {tuple(words[i:i + n]) for i in range(len(words) - n + 1)}
 
 
-def contest_task(row, dev=()):
+def contest_task(row, dev=(), most=MAX_RATING):
     """One contest problem as a task, or None: too hard, unrated, a picture in the text, more than one right
     output, too long, few tests, a dev name."""
     text = (row["description"] or "").strip()
-    if not 0 < row["cf_rating"] <= MAX_RATING or "<image>" in text or ANY_ANSWER.search(text) or not 100 <= len(text) <= MAX_ASK or row["name"] in dev:
+    if not max(1, most - SPREAD) <= row["cf_rating"] <= most or "<image>" in text or ANY_ANSWER.search(text) or not 100 <= len(text) <= MAX_ASK or row["name"] in dev:
         return None
     cases = [[a, b] for part in ("public_tests", "private_tests", "generated_tests")
              for a, b in zip(row[part]["input"], row[part]["output"]) if len(a) + len(b) <= 4000][:MAX_CASES]
@@ -170,7 +176,9 @@ def right(task, code):
         return js_passes(code, task["tests"])
     if task["kind"] == "lang":
         return lang_run(task["lang"], code, task["cases"]) == ""
-    if task["kind"] == "contest":
+    if "tongue" in task:  # a program in a made-up language: our own interpreter reads it
+        return tongue_right(task, code)
+    if task["kind"] in ("contest", "tongue"):
         for given, wanted in task["cases"]:
             out = run(code, given)
             if out is None or out.split() != wanted.split():
@@ -233,6 +241,29 @@ def fix_rows_of(system, tried, seed, pool=None, allow=False):
     return out[:FIXES]
 
 
+def next_level(level, tried):
+    """The next round's level from this one's answers: a kind she solves six in ten of gets harder, under three in ten easier,
+    and a language she fails is dealt more often. Counts of old rounds fade by half, so what she learned shows."""
+    new = {**LEVEL, **level, "langs": {}}
+    for kind, (step, low, high, enough) in STEPS.items():
+        solved = [any(ok for _, _, ok in answers) for task, answers in tried if task["kind"] == kind]
+        if len(solved) >= enough:
+            share = sum(solved) / len(solved)
+            new[kind] = min(high, new[kind] + step) if share >= 0.6 else max(low, new[kind] - step) if share < 0.3 else new[kind]
+    for code in LANG_WEIGHTS:
+        good, all_ = (n / 2 for n in level.get("langs", {}).get(code, (0, 0)))
+        mine = [any(ok for _, _, ok in answers) for task, answers in tried if task.get("lang") == code]
+        if all_ or mine:
+            new["langs"][code] = [good + sum(mine), all_ + len(mine)]
+    return new
+
+
+def level_weights(level):
+    """How often each language is dealt at this level: up to four times its share when she fails it, once it was tried enough."""
+    seen = {c: (good, n) for c, (good, n) in level["langs"].items() if n >= 3}
+    return {c: w * (1 + 3 * (1 - seen[c][0] / seen[c][1]) if c in seen else 1) for c, w in LANG_WEIGHTS.items()}
+
+
 def report(tried, rows):
     """Lines for the round's log: each kind's tasks, answers, how many finished and passed, with and without PLAN."""
     out = []
@@ -290,14 +321,16 @@ def classeval():
     return names, grams
 
 
-def load_tasks(seed, want, answers=False, langs=tuple(LANG_WEIGHTS)):
+def load_tasks(seed, want, answers=False, langs=tuple(LANG_WEIGHTS), level=None):
     """About want tasks in SHARES, shuffled, read from the two datasets' parquet files, a different part for each seed.
-    With answers, each carries the dataset's own right answer (good), for --live. langs are the ones with a compiler here."""
+    With answers, each carries the dataset's own right answer (good), for --live. langs are the ones with a compiler here.
+    level says how hard (LEVEL is the first round's)."""
+    level = {**LEVEL, **(level or {})}
     import pyarrow.parquet as pq
     from huggingface_hub import HfFileSystem
     fs, rng, out, seen = HfFileSystem(), random.Random(seed), {k: [] for k in SHARES}, set()
     need = {k: int(want * s) for k, s in SHARES.items()}
-    turns = lang_deal(langs, need["lang"], rng)  # one language for each lang task, the weak ones more often
+    turns = lang_deal(langs, need["lang"], rng, level_weights(level))  # one language for each lang task, the weak ones more often
     need["lang"] = len(turns)
 
     def add(task, good):
@@ -320,14 +353,18 @@ def load_tasks(seed, want, answers=False, langs=tuple(LANG_WEIGHTS)):
                 good = [theirs[3]] if 3 in theirs else [] if answers else None
                 if good == []:
                     continue
-                task = contest_task(row, dev)
-                for _ in range(LANGS_A_PROBLEM if task and row["cf_rating"] <= LANG_RATING else 0):  # the easy ones, in a few languages each
+                task = contest_task(row, dev, level["contest"])
+                easy = contest_task(row, dev, level["lang"])
+                for _ in range(LANGS_A_PROBLEM if easy else 0):  # the easy ones, in a few languages each
                     code = turns[len(out["lang"])] if len(out["lang"]) < need["lang"] else None
                     if code and (not answers or theirs.get(THEIR_LANGS.get(code))):
-                        add(lang_task(task, code), theirs.get(THEIR_LANGS.get(code)))
+                        add(lang_task(easy, code), theirs.get(THEIR_LANGS.get(code)))
                 if len(out["contest"]) < need["contest"] and task:
                     add(task, good and good[0])
         print(f"contests {len(out['contest'])}/{need['contest']} after {f.rsplit('/', 1)[-1]}", flush=True)
+    for n in range(need["tongue"]):  # a few of the level below, so an easy round of luck does not lose the thread
+        made = tongue_task(seed * 100_003 + n, max(1, level["tongue"] - (n % 4 == 0)))
+        add(made, None)
     names, grams = classeval()
     files = sorted(f for f in fs.ls(INSTRUCT, detail=False) if f.endswith(".parquet"))
     start = seed % len(files)
@@ -374,7 +411,7 @@ def check():
            "private_tests": {"input": ["0 0\n"], "output": ["0\n"]}, "generated_tests": {"input": ["2 2\n"], "output": ["4\n"]}}
     sums = contest_task(row)
     assert sums["kind"] == "contest" and len(sums["cases"]) == 4, sums
-    assert contest_task(dict(row, cf_rating=1500)) is None and contest_task(row, {"A. Sum"}) is None
+    assert contest_task(dict(row, cf_rating=1500)) is None and contest_task(dict(row, cf_rating=1500), (), 1600) and contest_task(row, (), 1500) is None and contest_task(row, {"A. Sum"}) is None
     assert contest_task(dict(row, description="See <image>." * 20)) is None
     assert contest_task(dict(row, description=row["description"] + "If there are several, print any of them.")) is None
     assert right(sums, "print(sum(map(int, input().split())))") and not right(sums, "print(3)") and not right(sums, None)
@@ -394,6 +431,16 @@ def check():
     assert "JavaScript function" in js["task"] and js["tests"].count("deepStrictEqual") == 6, js
     bash = dress(lang_task(sums, "sh"), 1)
     assert right(bash, SUM["sh"]) and not right(bash, "echo 3") and "Bash" in bash["learn"][0]["content"]
+    two = [tongue_task(n, 2) for n in range(12)]  # one of each job in a made-up language
+    prog, terp = next(t for t in two if "tongue" in t), next(t for t in two if "tongue" not in t)
+    assert not right(prog, "import os") and not right(terp, "print(1)") and dress(prog, 1)["ask"][-1]["content"] == prog["task"]
+    echo = dict(terp, cases=[["a\n---\n1\n", "a"]])
+    assert right(echo, "print(input())")
+    won, lost = [("x", True, True)], [("x", True, False)]
+    up = next_level(LEVEL, [(sums, won)] * 20 + [(terp, lost)] * 8 + [(bash, lost)] * 6)
+    assert up["contest"] == MAX_RATING + 100 and up["tongue"] == 1 and up["lang"] == LANG_RATING and up["langs"] == {"sh": [0, 6]}, up
+    assert next_level(up, [(sums, won)] * 5)["contest"] == up["contest"] and next_level(up, [])["langs"] == {"sh": [0, 3]}
+    assert level_weights(up)["sh"] == 4 * LANG_WEIGHTS["sh"] and level_weights(LEVEL) == LANG_WEIGHTS
     asked = dress(sums, 1)
     assert asked["plan"] and asked["ask"][-1]["content"].endswith(PLAN) and PLAN not in asked["learn"][-1]["content"]
     assert block("a\n```python\nx = 1\n```\nb") == "x = 1" and block("```python\nx = 1") is None
@@ -433,7 +480,7 @@ def check():
         with open(os.path.join(d, "practice-rows.jsonl"), "w") as f:
             f.writelines(json.dumps({"kind": t["kind"], "entry": t.get("entry"), "messages": c}) + "\n" for (t, _), c in zip(rows, chats))
         got, fixes, line = practice_chats(lambda text: False, root=d)
-        assert got == chats and fixes == 0 and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0 lang 0 shell 0 fix 0)", line
+        assert got == chats and fixes == 0 and line == "self practice kept 2 of 2 rows (contest 1 class 0 python 1 js 0 lang 0 tongue 0 shell 0 fix 0)", line
         assert len(practice_chats(lambda text: False, {"twice"}, d)[0]) == 1 and practice_chats(lambda text: True, root=d)[0] == []
         os.makedirs(os.path.join(d, "second-round"))  # a second round beside it: both are read, a question they share keeps the shorter answer
         shorter = chats[0][:-1] + [{"role": "assistant", "content": "x"}]

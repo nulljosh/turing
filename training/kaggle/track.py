@@ -22,8 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 TRACKS = {"coder": "CODER", "practice": "PRACTICE", "score": "SCORE", "agent": "AGENT", "talk": "TALK"}
 PARTS = {  # files from training/ put above a track's kernel, in this order: each uses names from the ones before it
-    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "heldout.py", "looped.py"),
-    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "practice.py", "shell_practice.py", "llama_gpu.py"),
+    "coder": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "tongue_rows.py", "practice.py", "heldout.py", "looped.py"),
+    "practice": ("fix_rows.py", "js_rows.py", "self_rows.py", "lang_rows.py", "tongue_rows.py", "practice.py", "shell_practice.py", "llama_gpu.py"),
     "score": ("js_rows.py", "llama_gpu.py"),
     "agent": ("../eval/bfcl.py", "shell_rows.py"),
     "talk": ("talk_rows.py",),

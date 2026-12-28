@@ -264,6 +264,39 @@ class PickInvented(unittest.TestCase):
             self.assertEqual(tools_agent.pick("how much room is left on this mac"), ("agent", ""))
 
 
+class GgufPrompt(unittest.TestCase):
+    """tools_agent._gguf_prompt(): the Windows and Linux picker is asked the way its own base was trained."""
+
+    def _sent(self, metadata):
+        """What a GGUF picker with this metadata is sent for "flip a coin", with llama.cpp and jinja2 stood in:
+        the prompt, the model and the template's render."""
+        model, sandbox = mock.Mock(metadata=metadata), mock.MagicMock()
+        model.create_completion.return_value = {"choices": [{"text": '{"tool": "flip_coin", "arg": ""}'}]}
+        model.token_bos.return_value, model.token_eos.return_value = 2, -1
+        model.detokenize.return_value, model.tokenize.return_value = b"<bos>", [2, 7, 9]
+        render = sandbox.ImmutableSandboxedEnvironment.return_value.from_string.return_value.render
+        render.return_value = "<bos>hers"
+        with mock.patch.dict(sys.modules, {"jinja2": mock.MagicMock(sandbox=sandbox), "jinja2.sandbox": sandbox}):
+            tools_agent._generate_hands("llama_cpp", model, None, "flip a coin")
+        return model.create_completion.call_args.kwargs["prompt"], model, render
+
+    def test_the_shipped_gguf_keeps_its_prompt(self):
+        """Qwen2.5, and a file with no template, get the prompt she has always had."""
+        for metadata in ({}, {"general.architecture": "qwen2", "tokenizer.chat_template": "x"}):
+            prompt, _, render = self._sent(metadata)
+            self.assertEqual(prompt, f"<|im_start|>system\n{tools_agent.HANDS_SYSTEM}<|im_end|>\n<|im_start|>user\nflip a coin<|im_end|>\n<|im_start|>assistant\n")
+            render.assert_not_called()
+
+    def test_a_gguf_on_another_base_gets_its_own_prompt(self):
+        """The file's template writes it, thinking off, and it goes in as tokens with one start token."""
+        prompt, model, render = self._sent({"general.architecture": "granite", "tokenizer.chat_template": "x"})
+        self.assertEqual(prompt, [2, 7, 9])
+        model.tokenize.assert_called_once_with(b"<bos>hers", add_bos=False, special=True)
+        said = render.call_args.kwargs
+        self.assertEqual([m["content"] for m in said["messages"]], [tools_agent.HANDS_SYSTEM, "flip a coin"])
+        self.assertEqual((said["enable_thinking"], said["add_generation_prompt"], said["bos_token"], said["eos_token"]), (False, True, "<bos>", ""))
+
+
 class WiredIntoScreenAgent(unittest.TestCase):
     """tools_screen_agent.screen_task(): a click/type proposal that carries attacker content is stopped
     before confirm, even though ordinary click targets are never blocked."""

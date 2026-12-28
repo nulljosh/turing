@@ -375,6 +375,17 @@ class Logo(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_a_limit_is_said_not_hidden(self):
+        """A thousand coins are a thousand coins, and a password that came out shorter than asked says so."""
+        import re
+        import util_math
+        heads, tails = (int(x.replace(",", "")) for x in re.findall(r"\d[\d,]*", util_math.flip_coin("1000")))
+        self.assertEqual(heads + tails, 1000)
+        self.assertEqual(util_math.flip_coin("20").count(","), 19)
+        self.assertIn("million", util_math.flip_coin("1000001"))
+        self.assertEqual(len(util_math.make_password("64")), 64)
+        self.assertRegex(util_math.make_password("100000"), r"^\S{64}\n\nThat one is 64")
+
     def test_every_layer_type_renders(self):
         """Tiles, ellipses (filled and stroked), rotated squares and stars all become SVG, and an unknown layer is refused."""
         import tools_logo

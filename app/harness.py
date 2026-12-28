@@ -18,6 +18,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
+import about_her
 import feedback
 import followup
 import langs
@@ -52,6 +53,10 @@ class Session:
         if not q:
             return None if or_none else "Say something, or tell me what to do."
         said = urgent.reply(q)  # someone may be in danger: before any rating, rule or tool sees the words
+        if said:
+            self.record(q, said)
+            return said
+        said = about_her.reply(q)  # "can you see my screen all the time" is about her, not a job for her hands
         if said:
             self.record(q, said)
             return said

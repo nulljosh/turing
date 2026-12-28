@@ -12,7 +12,8 @@ from ask_local import _QUESTION_PREFIX  # noqa: E402
 FETCH_FAILED = object()  # sentinel: the request itself failed, not "no result"
 
 
-HTTP_CACHE = os.path.join(REPO, ".http_cache.json")
+# The Mac app must never write inside itself: a new file there breaks its signature (gui/launcher.sh). Hers goes where she keeps her other things.
+HTTP_CACHE = os.path.expanduser("~/.samantha/http_cache.json") if os.environ.get("SAMANTHA_PACKAGED") else os.path.join(REPO, ".http_cache.json")
 HTTP_CACHE_TTL = 24 * 60 * 60  # a Wikipedia summary does not change hourly
 _http_cache = None
 
@@ -24,6 +25,14 @@ def _cache_load():
         try:
             with open(HTTP_CACHE) as f:
                 _http_cache = json.load(f)
+            now = time.time()
+            old = [k for k, e in _http_cache.items() if now - e.get("t", 0) > HTTP_CACHE_TTL]
+            for k in old:
+                del _http_cache[k]
+            if old:  # what she read leaves the disk even if nothing new is ever looked up
+                with open(HTTP_CACHE, "w") as f:
+                    os.chmod(HTTP_CACHE, 0o600)
+                    json.dump(_http_cache, f)
         except Exception:
             _http_cache = {}
     return _http_cache
@@ -39,15 +48,34 @@ def _cache_get(url):
     return entry.get("body")
 
 
+def _unechoed(body):
+    """The reply without the part where a search service says the typed words back, which has no business on disk."""
+    if isinstance(body, list) and body and isinstance(body[0], str):
+        return [""] + body[1:]  # opensearch answers [the typed words, titles, ...]
+    if not isinstance(body, dict):
+        return body
+    out = {k: v for k, v in body.items() if k != "searchinfo"}
+    if isinstance(out.get("query"), dict):
+        out["query"] = {k: v for k, v in out["query"].items() if k != "searchinfo"}
+    return out
+
+
 def _cache_put(url, body):
-    """Store HTTP response in cache with a timestamp."""
-    cache = _cache_load()
-    cache[hashlib.sha256(url.encode()).hexdigest()] = {"t": time.time(), "body": body}
+    """Store HTTP response in cache with a timestamp. Entries past their day are dropped, so what she read does not stay
+    on disk, and the file is written whole for this user only and then moved into place."""
+    cache, now = _cache_load(), time.time()
+    for key in [k for k, e in cache.items() if now - e.get("t", 0) > HTTP_CACHE_TTL]:
+        del cache[key]
+    cache[hashlib.sha256(url.encode()).hexdigest()] = {"t": now, "body": _unechoed(body)}
+    part = f"{HTTP_CACHE}.{os.getpid()}.new"
     try:
-        with open(HTTP_CACHE, "w") as f:
+        os.makedirs(os.path.dirname(HTTP_CACHE), exist_ok=True)
+        with open(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
             json.dump(cache, f)
-    except OSError:
-        pass  # a read-only checkout still works, it just refetches
+        os.replace(part, HTTP_CACHE)
+    except OSError:  # a read-only checkout still works, it just refetches
+        if os.path.exists(part):  # Windows will not move onto a file another copy of her has open
+            os.remove(part)
 
 
 WAIT_MAX = 5  # seconds a site may ask her to wait before she says she could not get it

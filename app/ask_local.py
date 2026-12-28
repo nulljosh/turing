@@ -262,6 +262,7 @@ _SMALLTALK = (
     (re.compile(r"^(?:thanks|thank you|thx|cheers|ty)(?: so much| samantha)?[!.?]*$", re.I), lambda: "Any time."),
     (re.compile(r"^(?:what can you do|what do you do|help|what are your (?:abilities|skills)|what can i ask you)[!.?]*$", re.I),
      lambda: abilities()),
+    (re.compile(r"^what(?:'s|’s| is) your name[!.?]*$", re.I), lambda: "I'm Samantha, from the Turing project."),
     (re.compile(r"^(?:(?:so )?(?:who|what) are you|tell me about yourself|introduce yourself|describe yourself)(?: and what (?:can you do|do you do))?[!.?]*$", re.I),
      lambda: "I'm Samantha, the assistant in the Turing project. A small model that runs on your own computer, answers from the project's own docs and says so when it does not know. " + abilities()),
     (re.compile(r"^(?:(?:please )?(?:write|give me|make) (?:me )?(?:a |an )?(?:short |quick )?(?:pitch|ad|sales pitch)(?: (?:for|selling|to sell) (?:yourself|you|samantha))?(?: to (?:a )?(?:stranger|customer|buyer))?"

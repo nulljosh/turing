@@ -38,4 +38,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "v$V" -m "$NOTE" "$SHA"
           git push origin "v$V"
-          gh release create "v$V" --title "v$V" --notes "$NOTE" --generate-notes --verify-tag
+          gh release create "v$V" --title "v$V" --notes "$NOTE" --verify-tag

@@ -34,6 +34,15 @@ class Unsure(unittest.TestCase):
         self.assertGreaterEqual(stream.call_args.kwargs["max_tokens"], 64)  # what the training kernel scores these rounds with
         self.assertIs(tok.apply_chat_template.call_args.kwargs["enable_thinking"], False)
 
+    def test_the_picker_reads_one_sentence_once(self):
+        """One message goes through her tools up to three times: the model answers it once, and again for a new sentence."""
+        said = mock.Mock(return_value=('{"tool": "flip_coin", "arg": ""}', 1.0))
+        with mock.patch.object(tools_agent, "_hands", ("mlx", None, None)), mock.patch.object(tools_agent, "_generate_hands", said):
+            for _ in range(3):
+                self.assertEqual(tools_agent.pick("flip a coin for me"), ("flip_coin", ""))
+            tools_agent.pick("flip another coin for me")
+        self.assertEqual(said.call_count, 2)
+
     def test_unsure_pick_needs_a_yes(self):
         """No one to ask: she does nothing. A no: nothing runs. A yes: it runs once."""
         ran = []

@@ -59,6 +59,16 @@ final class Shots: XCTestCase {
             shot("q\(i + 1)")
         }
 
+        // Three sent without waiting: each is answered, in order, and one taken back is not.
+        for q in ["tell me about otters", "what is 6*7", "what is 11*11", "what is 1000*1000"] { field.tap(); field.typeText(q); app.buttons["Send"].tap() }
+        shot("waiting")
+        let back = app.buttons["Take back: what is 1000*1000"]
+        if back.exists { back.tap() }
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "= 121")).firstMatch.waitForExistence(timeout: 15), "what was sent while she was busy is answered")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "= 42")).firstMatch.exists, "the first one that waited is answered too")
+        sleep(1)
+        shot("waited")
+
         app.buttons["Chats"].tap()
         sleep(1)
         shot("drawer")

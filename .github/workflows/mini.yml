@@ -1,0 +1,38 @@
+name: mini
+
+# A night of training on the Mac Mini (training/mini_round.sh), each step in miniature before it costs a night. No model is
+# trained here: random weights a thousandth of the size, and answers written by hand (training/mini_check.py).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "mini-*"]
+    paths: ["training/mini_*", "training/mini-requirements.txt", "training/mlx_fit.py", "training/local_round.py", "training/tongue_rows.py", ".github/workflows/mini.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r training/mini-requirements.txt "mlx[cpu]==0.32.2" && bash -n training/mini_round.sh
+      - run: python3 -u training/mini_check.py train
+
+  grade:
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04   # the same as local-round.yml's grade job
+    timeout-minutes: 60
+    env:
+      CI: "1"
+    steps:
+      - run: apt-get update -qq && apt-get install -qq -y python3 python3-pip git curl ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - run: pip install -q nodejs-wheel-binaries==22.20.0 evalplus==0.3.1 pyarrow huggingface_hub
+      - run: python3 -u training/local_round.py tasks 7 140 round '{"tongue":1}'
+      - run: python3 training/mini_check.py answers round && python3 -u training/local_round.py grade round
+      - run: python3 training/mini_check.py graded round

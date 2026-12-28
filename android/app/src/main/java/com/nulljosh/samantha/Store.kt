@@ -43,6 +43,10 @@ class Store(app: Application) : AndroidViewModel(app) {
         private set
     var busy by mutableStateOf(false)
         private set
+
+    /** Sent while she was busy: each goes when the one before it is done. */
+    var waiting by mutableStateOf(listOf<String>())
+        private set
     var trouble by mutableStateOf<String?>(null)
         private set
 
@@ -54,7 +58,11 @@ class Store(app: Application) : AndroidViewModel(app) {
     fun send(text: String) {
         // phone keyboards curl quotes, and her router expects straight ones
         val said = text.trim().replace(Regex("[\u2018\u2019]"), "'").replace(Regex("[\u201C\u201D]"), "\"").take(4000)
-        if (said.isEmpty() || busy) return
+        if (said.isEmpty()) return
+        if (busy) {
+            waiting = waiting + said
+            return
+        }
         busy = true
         trouble = null
         chat = chat.copy(messages = chat.messages + Message(true, said))
@@ -70,8 +78,17 @@ class Store(app: Application) : AndroidViewModel(app) {
                 working = null
                 question = null
                 keep()
+                waiting.firstOrNull()?.let { next ->
+                    waiting = waiting.drop(1)
+                    send(next)
+                }
             }
         }
+    }
+
+    /** Takes back one that waits. */
+    fun takeBack(i: Int) {
+        waiting = waiting.filterIndexed { n, _ -> n != i }
     }
 
     private suspend fun answer(said: String) {

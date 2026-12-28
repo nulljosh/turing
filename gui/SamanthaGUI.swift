@@ -1,6 +1,7 @@
 // SamanthaGUI: a real window instead of a terminal. Drives chat_pipe.py, her real answer chain, over stdin/stdout.
 // One file, no Xcode project, matching menubar/PaintBar.swift's pattern.
 // Build: ./build.sh   Self-check: ./build/Samantha.app/Contents/MacOS/SamanthaGUI --check
+import Combine
 import SwiftUI
 import Carbon.HIToolbox
 import CoreImage.CIFilterBuiltins
@@ -177,6 +178,7 @@ struct SavedChat: Identifiable {
 
 @MainActor
 final class Samantha: ObservableObject {
+    var ending: AnyCancellable?  // told when the app quits
     @Published var saved: [SavedChat] = SavedChat.all(in: chatDir.appendingPathComponent("chats"))
     /// The past chat on screen, so it is kept under its own name and day, after a relaunch too.
     @Published var openFile: URL? = UserDefaults.standard.url(forKey: "openFile") { didSet { UserDefaults.standard.set(openFile, forKey: "openFile") } }
@@ -706,7 +708,7 @@ struct ChatView: View {
             if CommandLine.arguments.contains("--update") {  // for QA: the menu item and the button, pressed
                 Task { await updater.check(asked: true); if case .found(let v) = updater.state { await updater.install(v) }; print(updater.state); fflush(stdout) }
             } else if !scripted { Task { await updater.check(asked: false) } }
-            NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { samantha.quit() } }
+            samantha.ending = NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification).sink { _ in samantha.quit() }  // builds with Xcode 15.0 too, where assumeIsolated wants macOS 14
             let welcomed: Bool? = UserDefaults.standard.object(forKey: "welcomed") == nil ? nil : UserDefaults.standard.bool(forKey: "welcomed")
             // the brief waits for the welcome to close: it can make macOS ask for things she has not explained yet
             if !scripted, welcomeDue(welcomed: welcomed, hasChats: !samantha.transcript.isEmpty || !samantha.saved.isEmpty) { samantha.welcoming = true } else { samantha.morningBrief() }

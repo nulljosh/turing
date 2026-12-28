@@ -13,9 +13,10 @@ import { extname, join, normalize } from 'node:path';
 const ROOT = join(import.meta.dirname, '..'), WEB = join(ROOT, 'web'), FPS = 10, W = 1080, H = 589, OUT_W = 760, ASK = 0.9, GREYS = 40, LOGO = 12;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 // [the cue's second in the film, where to start, where to stop, seconds on screen, new film pictures a second (0 holds one)]
+// In the page's own order, so the picture and the demo open on the same thing.
 // Her chat moves at FPS; the film steps slower, because every new picture of it is what makes the file big.
-const BEATS = [[35, 35.4, 41.8, 4, 4], [42, 42.2, 45.8, 2.6, 2], [46, 46.2, 51.8, 3.8, 4], [52, 52.2, 54.8, 2.4, 4], [55, 55.6, 55.6, 1.5, 0], [56, 56.8, 56.8, 1.5, 0],
-  [25, 27.4, 29.8, 2.4, 10], [0, 2.2, 4.8, 2.4, 5], [59, 59.2, 63.2, 3, 4], [65, 65.4, 70.6, 3.4, 4]];
+const BEATS = [[0, 2.2, 4.8, 2.4, 5], [5, 7.4, 9.8, 1.8, 4], [25, 27.4, 29.8, 2.4, 10], [35, 35.4, 41.8, 4, 4], [42, 42.2, 45.8, 2.6, 2], [46, 46.2, 51.8, 3.8, 4],
+  [52, 52.2, 54.8, 2.4, 4], [55, 55.6, 55.6, 1.5, 0], [56, 56.8, 56.8, 1.5, 0], [59, 59.2, 63.2, 3, 4], [65, 65.4, 70.6, 3.4, 4]];
 const cues = new Function(readFileSync(join(WEB, 'hero.js'), 'utf8').match(/var CUES = \[[\s\S]*?\n  \];/)[0] + 'return CUES')();
 const said = BEATS.map(([at]) => cues.find(c => c[0] === at) ?? (() => { throw Error(`web/hero.js has no cue at ${at}s any more: fix BEATS`); })());
 
@@ -52,10 +53,12 @@ function joinGifs(parts) {
 
 // ---- Chrome ----
 const tmp = mkdtempSync(join(tmpdir(), 'readme-gif-')), wait = ms => new Promise(r => setTimeout(r, ms));
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/chrome`, '--hide-scrollbars', '--no-first-run', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/chrome`, '--hide-scrollbars', '--no-first-run',
+  '--use-mock-keychain', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update',  // none of it is in the picture, and it all takes time to start
+  `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 try {
   const portFile = `${tmp}/chrome/DevToolsActivePort`;
-  for (let i = 0; !existsSync(portFile); i++) { if (i > 600) throw Error('Chrome did not start'); await wait(100); }  // a minute: the shared iMac is slow to start it
+  for (let i = 0; !existsSync(portFile); i++) { if (i > 3000 || chrome.exitCode !== null) throw Error('Chrome did not start'); await wait(100); }  // five minutes: the shared iMac is slow to start it
   await wait(200);
   const port = readFileSync(portFile, 'utf8').split('\n')[0];
   const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');

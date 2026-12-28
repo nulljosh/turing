@@ -218,6 +218,7 @@ details.more > summary { cursor: pointer; list-style: none; display: flex; justi
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary::after { content: "+"; color: var(--accent); font-size: 24px; font-weight: 400; transition: transform .2s; }
 details.more[open] > summary::after { transform: rotate(45deg); }
+details.more .say { margin-bottom: var(--s-3); }
 details.more p { color: var(--muted); padding: 0 0 var(--s-3); max-width: 62ch; }
 
 /* footer, laid out like Joshua Tree's: the mark and a line, a directory, the small print, then her machine across the page */
@@ -225,14 +226,16 @@ footer { padding: var(--s-6) 0 0; overflow: hidden; }
 footer .foot-lead { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 32px; padding-bottom: var(--s-5); }
 .foot-lead h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; }
 .foot-lead p { margin-top: 12px; max-width: 60ch; color: var(--muted); }
-.foot-dir { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 24px; padding-bottom: 56px; }
-.foot-dir div { display: grid; align-content: start; justify-items: start; }
-.foot-dir h3 { font-family: var(--font); margin-bottom: 8px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
-.foot-dir a { display: flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; font-size: 15px; }
-.foot-dir a:hover { color: var(--fg); text-decoration: underline; }
-.foot-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; padding-top: 32px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
-.foot-scene { position: relative; height: clamp(300px, 34vw, 500px); margin-top: 8px; overflow: hidden; --scene-paper: var(--bg); --scene-ink: var(--scene); --scene-lit: var(--scene-hot); }
+.foot-dir { display: flex; flex-wrap: wrap; gap: 0 32px; padding-bottom: 24px; }
+.foot-dir a { display: flex; align-items: center; min-height: 44px; font-size: 17px; font-weight: 500; text-decoration: none; }
+.foot-dir a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.foot-meta { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+/* a swipe across pulls the tape, up and down still scrolls the page */
+.foot-scene { position: relative; height: clamp(380px, 40vw, 600px); margin-top: 8px; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; --scene-paper: var(--bg); --scene-ink: var(--scene); --scene-lit: var(--scene-hot); }
 .foot-scene canvas { display: block; image-rendering: pixelated; }
+.foot-scene.held { cursor: grabbing; }
+.foot-scene p { position: absolute; z-index: 1; inset: auto 0 0; padding: 40px var(--s-2) 24px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--muted); pointer-events: none; background: linear-gradient(to bottom, transparent, var(--bg) 45%); }
+.foot-scene b { display: block; min-height: 1.5em; font-size: 15px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
 /* a hairline of paper between the squares */
 .foot-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, transparent 2.5px, var(--bg) 2.5px) 0 0 / 3px 3px, linear-gradient(to bottom, transparent 2.5px, var(--bg) 2.5px) 0 0 / 3px 3px; }
 
@@ -409,7 +412,7 @@ canvas { display: block; }
   .band { width: 100%; border-inline: 0; border-radius: 0; }
   footer .foot-lead { grid-template-columns: 1fr; gap: 24px; padding-bottom: 40px; }
   .foot-lead img { width: 56px; height: 56px; }
-  .foot-dir { grid-template-columns: repeat(2, 1fr); }
+  .foot-dir { justify-content: space-between; gap: 0 12px; }
 }
 @media (max-width: 360px) { .desk-vol-track { display: none; } }
 @media (prefers-reduced-motion: reduce) {
