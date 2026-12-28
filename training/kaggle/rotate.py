@@ -27,7 +27,7 @@ import track as tracks
 ROTATION = ("coder", "picker", "agent", "coder", "picker", "agent", "coder")  # Monday first
 HOURS = {"coder": 4.0, "picker": 5.2, "agent": 3.7}  # picker: 01:51 to 07:04 on 2026-12-09; the others are estimates
 WEEKLY_GPU_HOURS = 30
-HOLD = datetime.date(2026, 12, 29)  # before this day nothing is pushed by itself: the week's hours go to 11.0's coder, sent by hand (docs/LOOP-HANDOFF.md)
+HOLD = datetime.date(2027, 1, 2)  # before this day nothing is pushed by itself: the week's hours go to 11.0's coder, sent by hand (docs/LOOP-HANDOFF.md)
 STATE = os.path.join(nightly.ROOT, "eval", "kaggle-rotation.log")
 BATCHES = os.path.join(nightly.ROOT, "training", "teacher_batches")
 GREW = 25  # new labelled rows that earn an early picker round; fewer wait for its day
