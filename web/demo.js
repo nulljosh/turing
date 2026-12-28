@@ -968,7 +968,7 @@
 
   function startDemo() {
     statusEl.textContent = 'Live demo. Bigger models on Cloudflare stand in for the small ones that run on your computer.'; original.narr = statusEl.textContent;
-    say(null, [], "Ask me anything, in any of six languages. What I do shows on the display.");
+    say(null, [], "Ask me anything. Everyday commands work in six languages. What I do shows on the display.");
     var suggest = $('chat-suggest');
     OFFER.concat(MORE).forEach(function (q) { var o = document.createElement('option'); o.value = q; suggest.appendChild(o); });
     fetch('faq.json').then(function (r) { return r.json(); }).then(function (f) { faq = f; }).catch(function () {});

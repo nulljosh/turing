@@ -46,7 +46,7 @@ She can also crop, resize and caption the photos you already have.
 ## She speaks yours.
 art: globe
 
-Ask in English, Spanish, French, German, Portuguese or Italian, and she answers the same way.
+Give everyday commands in English, Spanish, French, German, Portuguese or Italian. Many short replies come back the same way.
 
 abre es.wikipedia.org
 
