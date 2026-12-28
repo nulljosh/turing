@@ -112,6 +112,14 @@ class Protocol(unittest.TestCase):
         """No input at all: the loop returns without writing anything."""
         self.assertEqual(drive([], lambda q, log, confirm: "never"), [])
 
+    def test_a_question_sent_during_a_confirm_is_kept(self):
+        """It is a no to the confirm, because nobody said yes, and it is still answered, in its turn."""
+        def ask_fn(q, log, confirm, chat=()):
+            """The first one asks before it acts."""
+            return f"did it: {confirm('close_tab', ())}" if q == "close it" else f"ok {q}"
+        got = drive([json.dumps({"ask": "close it"}), json.dumps({"ask": "one"}), json.dumps({"ask": "two"})], ask_fn)
+        self.assertEqual([m["answer"] for m in got if "answer" in m], ["did it: False", "ok one", "ok two"])
+
     def test_a_confirm_reply_that_is_not_json_is_a_no(self):
         """Garbage instead of a real yes/no reply is read as a refusal, never a crash."""
         def ask_fn(q, log, confirm):

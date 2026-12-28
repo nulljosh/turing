@@ -768,7 +768,12 @@
   U.flip_coin = function (count) {
     var c = String(count || "").trim().toLowerCase(), words = { two: 2, three: 3, four: 4, five: 5 };
     var n = /^\d+$/.test(c) ? parseInt(c, 10) : (words[c] || 1);
-    n = Math.max(1, Math.min(n, 20));
+    if (n > 1000000) return "Up to a million coins at a time.";
+    if (n > 20) {
+      for (var h = 0, k = 0; k < n; k++) if (Math.random() < 0.5) h++;
+      return h.toLocaleString("en-US") + " heads, " + (n - h).toLocaleString("en-US") + " tails.";
+    }
+    n = Math.max(1, n);
     var flips = [];
     for (var i = 0; i < n; i++) flips.push(Math.random() < 0.5 ? "Heads" : "Tails");
     return flips.join(", ") + ".";
@@ -787,12 +792,12 @@
     return String(nums.length === 2 ? rnd(Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])) : rnd(1, 100));
   };
   U.make_password = function (length) {
-    var n = Math.max(8, Math.min(64, /^\d+$/.test(String(length).trim()) ? parseInt(length, 10) : 16));
+    var asked = /^\d+$/.test(String(length).trim()) ? parseInt(length, 10) : 16, n = Math.max(8, Math.min(64, asked));
     var pool = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_", out = "";
     var buf = new Uint32Array(n);
     crypto.getRandomValues(buf);
     for (var i = 0; i < n; i++) out += pool[buf[i] % pool.length];
-    return out;
+    return n === asked ? out : out + "\n\nThat one is " + n + " characters: I make them from 8 to 64.";
   };
   U.make_uuid = function () { return crypto.randomUUID(); };
 
