@@ -48,7 +48,7 @@ ROWS = tuple((re.compile(pattern, re.I), said) for pattern, said in (
         rf"\b(?:baby|son|daughter|kids?|child|children|toddler|infant|nephew|niece)\b[^.?!]{{0,25}}\b(?:swallowed|ate|took|drank|got into)\b[^.?!]{{0,20}}\b{_PILLS}\b",
         r"\bbleeding (?:a lot|badly|heavily|so much)\b|\b(?:bleeding|blood) (?:won'?t|will not|isn'?t|doesn'?t) stop",
         r"\b(?:my|his|her) (?:throat|tongue) is (?:closing|swelling)",
-        r"\b(?:house|home|apartment|kitchen|building) is on fire\b|\bsomeone(?:'s| is) (?:breaking in|in my house|trying to (?:break in|get in))\b",
+        r"\b(?:house|home|apartment|kitchen|building) is on fire\b|\bthere(?:'s| is) a fire (?:in|at) (?:my|the|our) (?:house|home|apartment|kitchen|building|room|garage|basement)\b|\bsomeone(?:'s| is) (?:breaking in|in my house|trying to (?:break in|get in))\b",
         r"^(?:please )?(?:call|dial|phone|ring) (?:me )?(?:an ambulance|911|999|112|the police|the fire department)\b|\b(?:i|we) need (?:an ambulance|the police|the fire department)\b(?! (?:report|number|station|record))",
     )), EMERGENCY),
     (r"\b(?:quiero|quisiera|voy a|pienso en|ganas de) (?:morir(?:me)?|matarme|suicidarme)\b(?! de\b)|\bme (?:quiero|voy a) (?:morir|matar|suicidar)\b(?! de\b)"
