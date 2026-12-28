@@ -48,3 +48,6 @@ trailer/film/frames/
 # built for the browser by scripts/build_live.sh, at deploy time
 web/live/*.wasm
 web/live/wasm_exec.js
+
+# App Store Connect plans and reports, written by the asc tool on each run
+.asc/
