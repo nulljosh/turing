@@ -28,7 +28,7 @@
     [55, 'draw a fox in the snow', 'Here it is.'],
     [56, 'a coral reef full of bright fish', 'And this one.'],
     [57.5, 'a lighthouse at dusk', 'Last one, at dusk.'],
-    [59, 'do you speak anything else?', 'Six languages. Ask in any of them.'],
+    [59, 'do you speak anything else?', 'Everyday commands, in six languages.'],
     [65, 'where do you run?', 'Mac, iPhone, Android, Windows, Linux and Joshua Tree.']
   ];
   // the programs that run here, live, ahead of the film: [the file, how it starts, seconds on screen, what was asked, what she says]

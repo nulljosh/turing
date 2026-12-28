@@ -174,7 +174,7 @@ Yes. Say "open wikipedia, search for Alan Turing and tell me when he was born" o
 
 ## What languages does Samantha understand?
 
-English, Spanish, French, German, Portuguese and Italian, for commands and for what she says back about them. Longer conversation is best in English.
+English, Spanish, French, German, Portuguese and Italian, for everyday commands. Many of her short replies come back in your language; other answers may be in English. Longer conversation is best in English.
 
 ## Does Samantha know the apps on my Mac?
 

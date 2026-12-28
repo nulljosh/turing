@@ -19,7 +19,7 @@ A small, private AI that lives on your computer and does things for you. You cal
 - **Runs your computer.** Apps, files, reminders, music, mail and notes: 218 tools, each one a plain Python function.
 - **Works things out exactly.** Sums, units, dates and primes, and since 2026-12-27 cryptography: she reads a shifted message without its key, finds a discrete logarithm, and says whether a Diffie-Hellman prime is safe or weak and why. Arithmetic, not guesswork, and every answer says where the method stops working.
 - **Writes code.** `samantha code` opens a coding terminal in a folder: she reads, edits and runs things, and shows every change first.
-- **Speaks six languages.** English, Spanish, French, German, Portuguese and Italian.
+- **Takes commands in six languages.** English, Spanish, French, German, Portuguese and Italian. In the last five it is everyday commands, such as opening a page, the time, the weather or a reminder, and many short replies come back in your language. Longer conversation is best in English.
 - **Stays with you.** Her models run on your computer and your files stay there. A question she looks up goes to DuckDuckGo or Wikipedia.
 
 ## Get it
