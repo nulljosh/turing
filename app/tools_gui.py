@@ -101,6 +101,18 @@ def parse_ax(out):
     return boxes
 
 
+MISREAD = {frozenset(p) for p in ("ft", "yv", "po", "il")}  # letters the screen reader swaps in small text
+
+
+def _almost(want, line):
+    """True when line holds want apart from a letter or two the screen reader swaps ("trom" for "from")."""
+    for i in range(len(line) - len(want) + 1):
+        wrong = [frozenset(p) for p in zip(want, line[i:i + len(want)]) if p[0] != p[1]]
+        if len(wrong) <= 2 and MISREAD.issuperset(wrong):
+            return True
+    return False
+
+
 def find(target, boxes):
     """The best line for a target: an exact match first, then the shortest line that contains it. None if absent."""
     want = target.strip().lower()
@@ -108,6 +120,8 @@ def find(target, boxes):
     if exact:
         return exact[0]
     holding = sorted((b for b in boxes if want in b[0].lower()), key=lambda b: len(b[0]))
+    if not holding and len(want) >= 10:  # long enough that a near reading cannot be some other button
+        holding = sorted((b for b in boxes if _almost(want, b[0].lower())), key=lambda b: len(b[0]))
     return holding[0] if holding else None
 
 
