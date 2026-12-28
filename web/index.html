@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="Free and private. Watch her use websites and apps, keep your notes, find your files and paint.">
     <meta name="twitter:image" content="https://turing.jaybulb.com/samantha-logo.png?v=2">
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="landing.css?v=22">
+    <link rel="stylesheet" href="landing.css?v=23">
   </head>
   <body id="top">
     <a class="skip" href="#content">Skip to content</a>
@@ -221,14 +221,19 @@
 
       <section id="faq" class="sec" aria-labelledby="faq-h" data-name="questions, faq">
         <div class="inner center">
-          <p class="label">Ask away</p>
+          <p class="label">Read her answer, or ask her yourself</p>
           <h2 id="faq-h">Nosy questions</h2>
           <div class="faq">
-            <details class="more"><summary>Is it really private?</summary><p>Yes. She runs on your computer, and your files and screen stay there. When she looks something up, the question goes to DuckDuckGo or Wikipedia, like any search. Code stays too, unless you set up a cloud for it. Then your coding questions, and the files <code>samantha code</code> reads, go to that cloud. The demo on this page is a stand-in on the web, so type nothing you would not post.</p></details>
-            <details class="more"><summary>Can she break my stuff?</summary><p>Not without asking. Anything that writes, sends or deletes waits for your yes. <a href="https://github.com/nulljosh/turing/blob/main/docs/SAFETY.md">The rules</a>.</p></details>
-            <details class="more"><summary>Can she use a website for me?</summary><p>Yes. Say "open python.org, click Downloads and tell me the latest version". She shows you the steps, you say yes once, and she does them in a browser window of her own. She stops the moment something is not where you said, never types a password or a card number, and asks again before anything that pays, sends or deletes.</p></details>
-            <details class="more"><summary>Is she as smart as ChatGPT or Claude?</summary><p>No. She is small, free and private, and says "I don't know" instead of guessing.</p></details>
-            <details class="more"><summary>What does she run on?</summary><p>Almost anything. A Mac with Apple silicon and 16 GB of memory runs all of her. Any other Mac on macOS 13 or later runs the app and her exact tools. Windows and Linux run her tools, her chat and the model that picks a tool, in the size that fits: the same one as the Mac from 4 GB of memory, a smaller one down to 500 MB. There are iPhone and Android apps as well. She also answers inside <a href="https://joshuatree.jaybulb.com">Joshua Tree</a>, an OS built from scratch.</p></details>
+            <!-- faq: scripts/faq.py -->
+            <details class="more"><summary>Are you private?</summary><p>Your files, your screen and what you type stay on your computer, and so do my models. Nobody collects or sells anything. When I look something up, the words of your question go to DuckDuckGo or Wikipedia, like any search. Code stays too, unless you set up a cloud for it: then your coding questions, and the files <code>samantha code</code> reads, go to that cloud. The website is different: bigger models on Cloudflare answer there, so type nothing you would not post.</p><button type="button" class="say" data-say="Are you private?">Ask her this</button></details>
+            <details class="more"><summary>Are you free?</summary><p>I'm free. There is no price, no account, no subscription and no ads. My code is open under Apache License 2.0, so anyone can read it, change it and share it.</p><button type="button" class="say" data-say="Are you free?">Ask her this</button></details>
+            <details class="more"><summary>Do you work offline?</summary><p>Most of what I do needs no internet: apps, files, reminders, timers, sums, dates and units, and my own models once they are on your computer. Looking something up, the weather, the news and the first setup need a connection.</p><button type="button" class="say" data-say="Do you work offline?">Ask her this</button></details>
+            <details class="more"><summary>Are you listening to me?</summary><p>No. I hear nothing until you start voice, and I look at your screen only when you ask me to. A Mac turns what you say into words by itself. An iPhone does too where it can, and asks Apple where it can't.</p><button type="button" class="say" data-say="Are you listening to me?">Ask her this</button></details>
+            <details class="more"><summary>Can you break my stuff?</summary><p>I ask first. Anything that writes, sends or deletes waits for your yes, and after a no nothing happens. Escape stops me in the middle of a screen job.</p><button type="button" class="say" data-say="Can you break my stuff?">Ask her this</button></details>
+            <details class="more"><summary>Do you learn from what I say?</summary><p>No. Nobody collects your chats, so nothing you say trains me. I get better when you install a new version.</p><button type="button" class="say" data-say="Do you learn from what I say?">Ask her this</button></details>
+            <details class="more"><summary>Are you as smart as ChatGPT or Claude?</summary><p>They know far more than I do. I am small, free and private, I do things on your computer, and I say "I don't know" instead of guessing. For a long essay or a hard problem, use one of the big ones.</p><button type="button" class="say" data-say="Are you as smart as ChatGPT or Claude?">Ask her this</button></details>
+            <details class="more"><summary>What do you run on?</summary><p>Mac, Windows, Linux, iPhone, Android and Joshua Tree. A Mac with Apple silicon and 16 GB of memory runs all of me. My tool picker comes in three sizes, down to one that needs 500 MB of memory, so an old laptop is fine for everyday jobs.</p><button type="button" class="say" data-say="What do you run on?">Ask her this</button></details>
+            <!-- /faq -->
           </div>
         </div>
       </section>
@@ -237,21 +242,17 @@
     <footer>
       <section class="foot-lead inner" aria-label="About Turing">
         <img src="logo.svg?v=3" alt="The Turing icon: a tape of coloured cells and the head that reads it" width="72" height="72" loading="lazy">
-        <div><h2>One cell at a time.</h2><p>Turing's machine read a tape one square at a time. So does Samantha.</p></div>
+        <div><h2>One cell at a time.</h2><p>Turing's machine read a tape one square at a time. So does Samantha. The one below is running now.</p></div>
       </section>
-      <nav class="foot-dir inner" aria-label="Footer">
-        <div><h3>Use it</h3><a href="#try">Try her live</a><a href="reel/trailer.mp4?v=3" data-trailer>Watch the trailer</a><a href="#run">Download</a><a href="https://github.com/nulljosh/turing/blob/main/docs/FAQ.md">Everything she can do</a></div>
-        <div><h3>Developers</h3><a href="https://github.com/nulljosh/turing">Source</a><a href="https://huggingface.co/trommatic/samantha-hands-1.5b-mlx">Models</a><a href="https://github.com/nulljosh/turing/blob/main/docs/BENCHMARKS.md">Benchmarks</a><a href="book/">Read the book</a></div>
-        <div><h3>Project</h3><a href="https://github.com/nulljosh/turing/releases">What's new</a><a href="https://github.com/nulljosh/turing/blob/main/docs/roadmap.md">Roadmap</a><a href="brand.html">Brand</a><a href="privacy.html">Privacy</a></div>
-      </nav>
-      <div class="inner"><p class="foot-meta"><span>Turing <a href="https://github.com/nulljosh/turing/releases" id="footver">releases</a> &middot; Apache License 2.0</span> <span>&copy; 2026 Joshua Trommel</span> <span>Made in Vancouver, BC</span></p></div>
-      <div class="foot-scene" aria-hidden="true"><canvas></canvas></div>
+      <nav class="foot-dir inner" aria-label="Footer"><a href="#run">Download</a><a href="book/">The book</a><a href="https://github.com/nulljosh/turing">Source</a><a href="privacy.html">Privacy</a></nav>
+      <div class="inner"><p class="foot-meta"><span>Turing <a href="https://github.com/nulljosh/turing/releases" id="footver">releases</a></span> <span>&copy; 2026 Joshua Trommel</span> <span>Made in Vancouver, BC</span></p></div>
+      <div class="foot-scene" aria-hidden="true"><canvas></canvas><p><b></b><span>A real Turing machine, due to stop in June 2027. Swipe the tape, tap a square, hold the head.</span></p></div>
     </footer>
     </div>
 
     <script src="page.js?v=4"></script>
     <script src="macapps.js?v=2"></script>
-    <script src="samantha.js?v=4"></script>
+    <script src="samantha.js?v=5"></script>
     <script src="highlight.js"></script>
     <script src="glyphs.js"></script>
     <script src="langs.js"></script>
@@ -261,6 +262,6 @@
     <script src="display.js?v=2"></script>
     <script src="demo.js?v=16"></script>
     <script src="paint.js?v=2" defer></script>
-    <script src="footer.js?v=4"></script>
+    <script src="footer.js?v=5"></script>
   </body>
 </html>
