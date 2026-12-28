@@ -7,6 +7,7 @@
 // After a quiet while the film takes over again. Her last screen and your chat are kept, and the next click brings them back.
 (function () {
   var QUIET = 20000, WRITING = 45000;   // how long nothing has to happen before the film returns; longer in the middle of a sentence
+  var PACE = 0.75;   // the silent film runs at three quarters speed, so each picture and its line can be read; the trailer has sound and keeps its own
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
   var hero = document.querySelector('.hero'), v = document.querySelector('.hero-video'), stop = document.querySelector('.hero-stop'), chat = document.getElementById('film-chat');
   if (!hero || !v || !stop || !chat) return;
@@ -104,6 +105,7 @@
 
   // ---- the film ----
   v.removeAttribute('autoplay');
+  v.defaultPlaybackRate = v.playbackRate = PACE;
   if (still) { v.pause(); show(1); } else { v.pause(); play(); if (broken) show(0); }
   v.addEventListener('timeupdate', function () {
     if (!has('auto') || has('playing') || running()) return;
@@ -122,6 +124,7 @@
     halt(); next = 0;
     hero.classList.toggle('playing', on); v.controls = on; v.loop = !on; v.muted = !on;
     stop.hidden = !on;
+    v.defaultPlaybackRate = on ? 1 : PACE;   // a new src starts at this speed
     v.src = on ? 'reel/trailer.mp4?v=3' : loop;
     if (on) play(); else { shown = -1; chat.textContent = ''; if (still) show(1); auto(); }
   }
