@@ -77,6 +77,8 @@ if modal:
         os.makedirs("/kaggle", exist_ok=True)
         os.symlink(f"{SHELF}/in", "/kaggle/input")
         out = f"{SHELF}/out/{seed}"
+        if os.path.exists(f"{out}/adapter.tar"):  # an earlier round with this seed must not pass for this one
+            os.remove(f"{out}/adapter.tar")
         os.makedirs(out, exist_ok=True)
         try:
             code = play(script, minutes, log=f"{out}/round.log")

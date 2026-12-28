@@ -221,14 +221,15 @@ def general_knowledge(query, skip_officeholder=False, hands=True):
     # request volume, which made Wikipedia's rate limiting fire mid-eval and
     # turned the score itself unreliable. Reverted, measured, documented.
     s = http_json(f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(normalized)}&format=json&srlimit=6&origin=*", on_error=FETCH_FAILED)
-    if s is FETCH_FAILED:
+    searched = s is not FETCH_FAILED
+    if not searched:
         s = None
     else:
         reachable = True
     found = [h for h in (s or {}).get("query", {}).get("search", []) if h.get("title")]
     hits = [h["title"] for h in found]
     title = hits[0] if hits else None
-    if not title:
+    if not title and searched:  # the same site just failed: asking it again only waits out another timeout
         # borrowed from nimble/docs/engine.js's wiki(): fulltext search and
         # prefix search are separate endpoints, and opensearch finds titles
         # fulltext misses entirely
@@ -238,14 +239,7 @@ def general_knowledge(query, skip_officeholder=False, hands=True):
         except Exception:
             title = None
     if title:
-        summary = http_json(f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title)}")
-        extract = (summary or {}).get("extract")
-        # A disambiguation page is a list of things sharing a name, never an
-        # answer to anything. Confirmed live: "what do bees make" returned
-        # "Bees Make Honey may refer to:Bees Make Honey (band), British
-        # band". Wikipedia labels these itself, so this needs no heuristic.
-        if (summary or {}).get("type") == "disambiguation":
-            extract = None
+        extract = None
         if not _is_definition_of(query, title):
             # The top hit for "largest country in the world" is a list page,
             # which is a table, and a table has no sentence to read. The
@@ -261,10 +255,16 @@ def general_knowledge(query, skip_officeholder=False, hands=True):
                 read = read_article(query, candidate)
                 if read:
                     return read, f"Wikipedia: {candidate}"
-            # The page is not the thing asked about and reading it found no
-            # answer, so its summary answers some other question. "who wrote
-            # 1984" came back as the plot of Murder, She Wrote this way.
-            extract = None
+            # No summary is fetched on this side: the page is not the thing asked about, so if reading found no answer
+            # its summary answers some other question. "who wrote 1984" came back as the plot of Murder, She Wrote that way.
+        else:
+            summary = http_json(f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title)}")
+            # A disambiguation page is a list of things sharing a name, never an
+            # answer to anything. Confirmed live: "what do bees make" returned
+            # "Bees Make Honey may refer to:Bees Make Honey (band), British
+            # band". Wikipedia labels these itself, so this needs no heuristic.
+            if (summary or {}).get("type") != "disambiguation":
+                extract = (summary or {}).get("extract")
         if extract and _wikipedia_answer_is_plausible(query, title, extract):
             return extract.strip(), f"Wikipedia: {title}"
     # The web had nothing, or could not be reached: her own library

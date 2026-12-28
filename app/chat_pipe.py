@@ -345,6 +345,17 @@ def _check():
     print("chat_pipe ok")
 
 
+def _warm():
+    """Load what the first message would otherwise wait for, while the person is still typing it (about 0.3 s on the Intel
+    iMac). No model is loaded, and anything that fails here fails again, with its reason, at the first message."""
+    try:
+        import ask_web
+        import chat, harness, tools_llm, tools_schedule  # noqa: E401, F401
+        ask_web._cache_load()
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
     if "--check" in sys.argv:
         _check()
@@ -353,4 +364,6 @@ if __name__ == "__main__":
         import phone_bridge
         desktop.install()
         ask = OneAtATime(_real_ask)
-        run(*_stdio(), ask, phone_bridge.Door(ask))
+        read_line, write = _stdio()
+        _warm()
+        run(read_line, write, ask, phone_bridge.Door(ask))

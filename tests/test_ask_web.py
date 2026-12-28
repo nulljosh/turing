@@ -6,6 +6,7 @@ Run: python3 tests/test_ask_web.py
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -56,9 +57,33 @@ class Cache(unittest.TestCase):
             self.assertIsNone(ask_web._cache_get("u"))
         self.assertIsNone(ask_web._cache_get("never"))
 
+    def test_old_entries_leave_the_disk_and_the_file_is_private(self):
+        """Past its day an entry is removed at the next write, the typed words a search service echoes are not stored,
+        and only this user can read the file."""
+        ask_web._cache_put("old", {"a": 1})
+        later = time.time() + ask_web.HTTP_CACHE_TTL + 1
+        with mock.patch.object(ask_web.time, "time", return_value=later):
+            ask_web._cache_put("new", {"searchinfo": {"search": "typed words"}, "query": {"searchinfo": {"suggestion": "typed words"}, "search": [1]}})
+        with open(ask_web.HTTP_CACHE) as f:
+            text = f.read()
+        self.assertEqual(len(json.loads(text)), 1)
+        self.assertNotIn("typed words", text)
+        self.assertEqual(ask_web._unechoed(["typed words", ["A title"]]), ["", ["A title"]])
+        self.assertEqual(os.stat(ask_web.HTTP_CACHE).st_mode & 0o777, 0o600)
+        self.assertEqual(os.listdir(self.dir), ["c.json"])
+
+    def test_the_mac_app_keeps_its_cache_outside_itself(self):
+        """Packaged, the file is in her own folder; a new file inside the app would break its signature."""
+        code = "import os, sys; sys.path.insert(0, 'app'); import ask_web; print(ask_web.HTTP_CACHE)"
+        env = {**os.environ, "SAMANTHA_PACKAGED": "1", "SAMANTHA_HEADLESS": "1", "HOME": self.dir}
+        got = subprocess.run([sys.executable, "-c", code], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                             env=env, capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(got, os.path.join(self.dir, ".samantha", "http_cache.json"))
+
     def test_unwritable_cache_still_answers(self):
         """A cache path that cannot be written is ignored, the value still comes back from memory."""
-        with mock.patch.object(ask_web, "HTTP_CACHE", os.path.join(self.dir, "no", "such", "c.json")):
+        open(os.path.join(self.dir, "afile"), "w").close()  # a file where a folder would have to be
+        with mock.patch.object(ask_web, "HTTP_CACHE", os.path.join(self.dir, "afile", "c.json")):
             ask_web._cache_put("u", 1)
             self.assertEqual(ask_web._cache_get("u"), 1)
 

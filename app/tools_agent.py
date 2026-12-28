@@ -149,6 +149,18 @@ def _generate_hands(backend, model, tok, query):
     return out["choices"][0]["text"], 1.0
 
 
+_said = [None, None, None, None]  # the last sentence the picker read: (sentence, model, generator, what it said)
+
+
+def _say_once(backend, model, tok, query):
+    """_generate_hands, once a sentence. One message goes through her tools up to three times (the harness, then the question
+    chain twice), and at temperature 0 the second and third answers can only repeat the first. Only the last sentence is
+    held, in memory, and only for the same loaded model (compared by identity: an MLX model is a dict of its weights)."""
+    if not (_said[0] == query and _said[1] is model and _said[2] is _generate_hands):
+        _said[:] = [query, model, _generate_hands, _generate_hands(backend, model, tok, query)]
+    return _said[3]
+
+
 # Two-step picking for agent(): a family first, then a tool inside it, so no one choice is much over twelve.
 TOOL_FAMILIES = {name: tuple(members.split()) for name, members in {
     "web": "open_url web_search current_tab read_page list_tabs switch_tab read_tab check_page download_file research research_more save_research",
@@ -288,7 +300,7 @@ def pick(query):
         return None
     backend, model, tok = _hands
     try:
-        raw, sure = _generate_hands(backend, model, tok, query)
+        raw, sure = _say_once(backend, model, tok, query)
         got = json.loads(re.search(r"\{.*?\}", raw, re.S).group(0))
         tool, arg = got.get("tool"), str(got.get("arg") or "").strip()
     except Exception:

@@ -9,7 +9,7 @@ training/scratch/scratch.log
 __pycache__/
 .wrangler/
 .faq_embeddings.json
-.http_cache.json
+.http_cache.json*
 .samantha-logo.json
 voice-train.log
 hands-data/
