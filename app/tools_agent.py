@@ -134,6 +134,29 @@ def _tool_confidence(pieces):
     return low
 
 
+def _gguf_prompt(model, query):
+    """The prompt for a GGUF picker. The shipped ones are Qwen2.5, written out here; one on another base (Gemma, Granite, LFM)
+    gets the chat template its own file carries, with thinking off, as in training. That comes back as tokens, because the
+    template writes the start token itself and llama.cpp would add a second one to a string."""
+    template = model.metadata.get("tokenizer.chat_template")
+    if not template or model.metadata.get("general.architecture") == "qwen2":
+        return f"<|im_start|>system\n{HANDS_SYSTEM}<|im_end|>\n<|im_start|>user\n{query}<|im_end|>\n<|im_start|>assistant\n"
+    import time
+    from jinja2.sandbox import ImmutableSandboxedEnvironment  # llama-cpp-python brings jinja2 with it
+
+    def refuse(message):
+        """What a template calls when it cannot write these messages."""
+        raise ValueError(message)
+
+    env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True, extensions=["jinja2.ext.loopcontrols"])  # as transformers sets it
+    env.globals.update(raise_exception=refuse, strftime_now=time.strftime)
+    bos, eos = (model.detokenize([t], special=True).decode() if t >= 0 else "" for t in (model.token_bos(), model.token_eos()))
+    text = env.from_string(template).render(
+        messages=[{"role": "system", "content": HANDS_SYSTEM}, {"role": "user", "content": query}],
+        add_generation_prompt=True, enable_thinking=False, bos_token=bos, eos_token=eos)
+    return model.tokenize(text.encode(), add_bos=False, special=True)
+
+
 def _generate_hands(backend, model, tok, query):
     """Same system prompt, temperature 0, at most HANDS_MAX tokens, stop at <|im_end|> on both backends. Thinking is off, as in
     training: a newer base's template would otherwise build a prompt she never learned. Returns (text, confidence): MLX measures how sure the tool name was (_tool_confidence); llama.cpp reports 1.0."""
@@ -144,7 +167,7 @@ def _generate_hands(backend, model, tok, query):
                                          add_generation_prompt=True, tokenize=False, enable_thinking=False)
         pieces = [(r.text, math.exp(float(r.logprobs[r.token]))) for r in stream_generate(model, tok, prompt=prompt, max_tokens=HANDS_MAX)]
         return "".join(p for p, _ in pieces), _tool_confidence(pieces)
-    prompt = f"<|im_start|>system\n{HANDS_SYSTEM}<|im_end|>\n<|im_start|>user\n{query}<|im_end|>\n<|im_start|>assistant\n"
+    prompt = _gguf_prompt(model, query)
     out = model.create_completion(prompt=prompt, max_tokens=HANDS_MAX, temperature=0.0, stop=["<|im_end|>"])
     return out["choices"][0]["text"], 1.0
 
