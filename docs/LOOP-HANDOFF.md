@@ -8,7 +8,13 @@ The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 fur
 cd ~/Documents/Code/turing && git pull && ./training/mini_round.sh
 ```
 
-It runs rounds until Ctrl-C (`training/mini_round.sh`): new tasks from GitHub, the Mini answers for 4 hours, GitHub grades, the Mini trains on every passing answer so far, the adapter goes to the draft release `local-round`. Close Samantha and any other model first. Never run there yet: watch the first round. Then score it with `code.yml -f adapter=local`; bar 3 (held-out loss) is still only read on Kaggle.
+It runs rounds until Ctrl-C (`training/mini_round.sh`). Close Samantha and any other model first. In order:
+
+1. A try with her longest rows, about ten minutes. It prints `tokens a second` and `GB at its peak`, and moves to shorter rows by itself when 4,096 tokens do not fit (`data/pool/maxlen`).
+2. About 5 hours learning from the 1,138 right answers Kaggle already has, so the first night ends with a trained coder.
+3. Then round after round: new tasks from GitHub, 4 hours of answers with what she knows so far, grading on GitHub, about 5 hours of training on from the last adapter, newest right answers first. The tasks get harder with what she passes.
+
+Each adapter goes to the draft release `local-round`. Stopped anywhere, the same command goes on at that step. Every step has passed in miniature on GitHub (`mini.yml`, random weights), but no real round has run there yet: look at step 1's two numbers. Then score the adapter with `code.yml -f adapter=local`; bar 3 (held-out loss) is still only read on Kaggle.
 
 **Harder every round (built 2026-12-28, never run for real).** A round carries `level.json`: contest rating, language rating and made-up-language level go up where she solves six tasks in ten and down under three in ten, and a language she fails is dealt more often (`next_level` in `training/practice.py`). New kind `tongue` (`training/tongue_rows.py`): a language made up for the task, and she writes its interpreter or a program in it. She answers with the last round's adapter. Answers may now run to 3,500 tokens: at 1,536, only 434 of her 1,138 right answers so far would have been finished. Watch in round 1: tokens a second, how many answers finish, and whether 9 GB is enough.
 
