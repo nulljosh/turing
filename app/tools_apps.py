@@ -56,6 +56,17 @@ play hit
 return "Playing the playlist " & (name of hit) & "."
 end tell
 end run'''
+_PLAY_ARTIST = '''on run argv
+set who to item 1 of argv
+tell application "Music"
+set found to (every track of library playlist 1 whose artist is who)
+if found is {} then set found to (every track of library playlist 1 whose artist contains who)
+if found is {} then return ""
+set hit to some item of found
+play hit
+return "Playing " & (name of hit) & " by " & (artist of hit) & "."
+end tell
+end run'''
 _SHUFFLE = '''tell application "Music"
 set shuffle enabled to true
 play library playlist 1
@@ -64,10 +75,12 @@ return "Playing your music on shuffle."'''
 
 
 def _play_named(kind, name):
-    """Play one song or playlist from the Music library by name. "hello by adele" is tried as a whole title first, so
-    "stand by me" stays one song."""
+    """Play one song or playlist from the Music library by name, or any one song by an artist. "hello by adele" is
+    tried as a whole title first, so "stand by me" stays one song."""
     if kind == "playlist":
         out = _app(_PLAY_PLAYLIST, name)
+    elif kind == "artist":
+        out = _app(_PLAY_ARTIST, name)
     else:
         out = _app(_PLAY_SONG, name, "")
         title, by, who = name.lower().rpartition(" by ")
@@ -75,14 +88,15 @@ def _play_named(kind, name):
             out = _app(_PLAY_SONG, title, who)
     if out and not out.startswith("Playing "):
         return f"Music could not play that: {out}"
-    return out or f"I couldn't find a {kind} called {name!r} in your Music library."
+    what = "anything by" if kind == "artist" else f"a {kind} called"
+    return out or f"I couldn't find {what} {name!r} in your Music library."
 
 
 def music(command):
     """Control the Music app. command is one of: play, pause, next, previous, playing."""
-    # "shuffle", "song<TAB>name" and "playlist<TAB>name" come from the phrase routes only: her picker never learned them
+    # "shuffle" and "song", "playlist" or "artist<TAB>name" come from the phrase routes only: her picker never learned them
     kind, _, name = command.strip().partition("\t")
-    if kind in ("song", "playlist") and name.strip():
+    if kind in ("song", "playlist", "artist") and name.strip():
         return _play_named(kind, name.strip())
     c = command.strip().lower()
     if c == "playing":

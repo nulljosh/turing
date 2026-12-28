@@ -154,6 +154,18 @@ class MusicByName(unittest.TestCase):
         with mock.patch.object(tools_apps, "_app", return_value="Playing your music on shuffle."):
             self.assertEqual(tools_apps.music("shuffle"), "Playing your music on shuffle.")
 
+    def test_artist(self):
+        """"Something by Adele" plays one of that artist's songs, and says so when there is none or Music refused."""
+        with mock.patch.object(tools_apps, "_app", return_value="Playing Hello by Adele.") as app:
+            self.assertEqual(tools_apps.music("artist\tadele"), "Playing Hello by Adele.")
+        app.assert_called_once_with(tools_apps._PLAY_ARTIST, "adele")
+        with mock.patch.object(tools_apps, "_app", return_value=""):
+            self.assertEqual(tools_apps.music("artist\tnobody"), "I couldn't find anything by 'nobody' in your Music library.")
+        with mock.patch.object(tools_apps, "_app", return_value="execution error: Not authorized"):
+            self.assertTrue(tools_apps.music("artist\tadele").startswith("Music could not play that:"))
+        self.assertEqual(tools.plan("can you play a song by the beatles"), [("music", ("artist\tthe beatles",))])
+        self.assertEqual(tools.plan("play something by them"), [])
+
     def test_no_match_and_an_error_are_said(self):
         """She never says it is playing when nothing matched or Music refused."""
         with mock.patch.object(tools_apps, "_app", return_value=""):

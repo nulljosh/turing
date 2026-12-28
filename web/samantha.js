@@ -67,6 +67,8 @@
     [/^what(?:'s| is) (?:this song|playing)\b|^what song is (?:this|playing)/i, function () { return ["music", "playing"]; }],
     [/^shuffle (?:all )?(?:my |the |some )?(?:music|songs|tunes|library)$/i, function () { return ["music", "shuffle"]; }],
     [/^play (?:the |my )?song (?:called |named )?(?!again$)(.+)$/i, function (m) { return ["music", "song\t" + m[1]]; }],
+    [/^play (?:something|anything|a (?:song|track)) by (?!(?:him|her|them|(?:this|that|the same) (?:artist|band|singer))$)(.+)$/i,
+     function (m) { return ["music", "artist\t" + m[1]]; }],
     [/^play (?:the |my )?playlist (?:called |named )?(.+)$|^play (?:the |my )?(?!(?:the|my|a|some|this|that) playlist$)(.+?) playlist$/i,
      function (m) { return ["music", "playlist\t" + (m[1] || m[2])]; }],
     [/^(?:what(?:'s| is) the |how(?:'s| is) the |(?:look up|check|get) the )?weather\b(?: like)?(?: today| outside| right now| now)*(?: (?:in|for) (.+?))?(?: (?:today|tonight|right|now|outside|currently|at the moment|this (?:morning|afternoon|evening)))*$/i,
