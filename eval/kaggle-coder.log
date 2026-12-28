@@ -18,3 +18,4 @@
 2026-12-26 08:04 launched seed=209 v=10
 2026-12-26 13:25 complete self practice kept 818 of 868 rows from 2 rounds (contest 267 class 124 python 142 js 207 lang 78 shell 0 fix 0) | rows=3788 seed=209 base=Nanbeige/Nanbeige4.3-3B | base humaneval+ n/a mbpp+ n/a n=0/0 | heldout bar tok=1.830 byte=0.5245 phi_tokens=212393 | heldout base tok=1.849 byte=0.6172 chunks=321 tokens=247426 bytes=741070 | train rows=3788 steps=474/474 tokens=4251227 minutes=179.9 tok/s=394 stop=done | tuned humaneval+ n/a mbpp+ n/a n=0/0 | heldout tuned tok=1.189 byte=0.3971 chunks=321 tokens=247426 bytes=741070
 2026-12-27 06:22 launched seed=210 v=11
+2026-12-28 02:24 launched seed=211 v=12
