@@ -20,12 +20,12 @@ def spare_loss(model, batch, lengths):
     steps = mx.arange(1, targets.shape[1] + 1)
     mask = mx.logical_and(steps >= lengths[:, 0:1], steps <= lengths[:, 1:])
 
-    @mx.checkpoint
-    def part(h, wanted, counts):
-        """The summed loss of one slice."""
-        return (nn.losses.cross_entropy(model.lm_head(h).astype(mx.float32), wanted) * counts).sum()
+    def part(at):
+        """The summed loss of the slice that starts here. Only the hidden states are handed in: a word's number has no gradient."""
+        wanted, counts = targets[:, at:at + SLICE], mask[:, at:at + SLICE]
+        return mx.checkpoint(lambda h: (nn.losses.cross_entropy(model.lm_head(h).astype(mx.float32), wanted) * counts).sum())(hidden[:, at:at + SLICE])
 
-    total = sum(part(hidden[:, at:at + SLICE], targets[:, at:at + SLICE], mask[:, at:at + SLICE]) for at in range(0, targets.shape[1], SLICE))
+    total = sum(part(at) for at in range(0, targets.shape[1], SLICE))
     count = mask.sum()
     return total / count, count
 
