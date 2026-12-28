@@ -12,6 +12,7 @@ on:
       step:
         type: choice
         options: [round, fetch]
+        default: round   # without it a run started from the command line has no step and trains nothing
       seed:
         description: "which part of the data"
         default: "220"
