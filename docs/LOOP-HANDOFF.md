@@ -1,4 +1,4 @@
-# Turing loop handoff (2026-12-27, 23:40, v10.36.3)
+# Turing loop handoff (2026-12-28, 03:00, v10.36.4)
 
 The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 further down the same page, what shipped in [PROGRESS.md](PROGRESS.md). This file says where things stand, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle, the week of 2026-12-18) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md` and `git show 9af697a:docs/LOOP-HANDOFF.md`.
 
@@ -11,6 +11,8 @@ cd ~/Documents/Code/turing && git pull && ./training/mini_round.sh
 It runs rounds until Ctrl-C (`training/mini_round.sh`): new tasks from GitHub, the Mini answers for 4 hours, GitHub grades, the Mini trains on every passing answer so far, the adapter goes to the draft release `local-round`. Close Samantha and any other model first. Never run there yet: watch the first round. Then score it with `code.yml -f adapter=local`; bar 3 (held-out loss) is still only read on Kaggle.
 
 **Not built yet (Joshua asked, 2026-12-28): harder challenges over time.** Rounds use new seeds, but the difficulty does not rise, and she answers with the untrained base. Next: answer with the last adapter, weight the kinds she fails, and add tasks that write programs in Plank (`training/lang_rows.py`).
+
+The speed research of 2026-12-28 left more checked ideas (FAQ parsed once, the memory guard run less, a shorter dead-network wait, caching for weather and news, the site's talker before cache). Also asked and not started: an audit of security, speed and old-system compatibility.
 
 ## What the loop is
 

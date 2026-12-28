@@ -1,5 +1,5 @@
 {
-  "version": "10.36.3",
+  "version": "10.36.4",
   "docs_coverage": {
     "percent": 100,
     "files": {
@@ -20,8 +20,8 @@
         "documented": 14
       },
       "app/ask_web.py": {
-        "total": 13,
-        "documented": 13
+        "total": 14,
+        "documented": 14
       },
       "app/browser.py": {
         "total": 31,
@@ -32,8 +32,8 @@
         "documented": 19
       },
       "app/chat_pipe.py": {
-        "total": 21,
-        "documented": 21
+        "total": 22,
+        "documented": 22
       },
       "app/code_agent.py": {
         "total": 24,
@@ -164,8 +164,8 @@
         "documented": 11
       },
       "app/tools_agent.py": {
-        "total": 14,
-        "documented": 14
+        "total": 15,
+        "documented": 15
       },
       "app/tools_apps.py": {
         "total": 17,
@@ -620,8 +620,8 @@
         "documented": 19
       },
       "tests/test_ask_web.py": {
-        "total": 31,
-        "documented": 31
+        "total": 33,
+        "documented": 33
       },
       "tests/test_badge.py": {
         "total": 11,
@@ -808,8 +808,8 @@
         "documented": 29
       },
       "tests/test_needs_me.py": {
-        "total": 26,
-        "documented": 26
+        "total": 27,
+        "documented": 27
       },
       "tests/test_nimble.py": {
         "total": 4,
@@ -912,8 +912,8 @@
         "documented": 27
       },
       "tests/test_unsure.py": {
-        "total": 15,
-        "documented": 15
+        "total": 16,
+        "documented": 16
       },
       "tests/test_untrusted.py": {
         "total": 25,
@@ -1030,6 +1030,10 @@
       "training/math_rows.py": {
         "total": 16,
         "documented": 16
+      },
+      "training/modal_round.py": {
+        "total": 7,
+        "documented": 7
       },
       "training/music_rows.py": {
         "total": 18,
