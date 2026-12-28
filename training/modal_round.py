@@ -24,7 +24,10 @@ except ImportError:  # the check and the tests run without it
 CARD, HOURS, CORES, MEMORY = "A10", 6, 4, 32  # MEMORY in GiB
 PRICE = {"card": 0.000275, "core": 0.0000131, "gib": 0.00000222}  # dollars a second, modal.com/pricing 2026-12-28
 # what Kaggle ran her last finished coder round on (seed 209): looped.py leans on this transformers
-PACKAGES = ("torch==2.11.0", "transformers==5.20.2", "peft==0.21.2", "bitsandbytes==0.50.2", "accelerate", "datasets==4.8.5", "evalplus==0.3.1")
+PACKAGES = ("torch==2.11.0", "transformers==5.20.2", "peft==0.21.2", "bitsandbytes==0.50.2", "accelerate", "datasets==4.8.5")
+# evalplus and the few modules it needs, without what it declares (openai, anthropic, a second transformers): the kernel's own PINS
+BARE = ("evalplus==0.3.1", "wget==3.2", "tempdir==0.7.1", "appdirs==1.4.4", "termcolor==2.4.0", "fire==0.7.1", "tree-sitter==0.23.2",
+        "tree-sitter-python==0.23.6", "rich==13.9.4", "psutil==6.1.1", "tqdm==4.67.1")
 SHELF = "/shelf"  # the Modal volume: in/ what the round reads, out/SEED/ what it leaves
 NEEDS = ("practice-rows.jsonl", "train.jsonl", "test.jsonl")
 
@@ -66,7 +69,7 @@ def play(script, minutes, work="/kaggle/working", log=None):
 if modal:
     app = modal.App("samantha-coder")
     shelf = modal.Volume.from_name("samantha-coder", create_if_missing=True)
-    image = modal.Image.debian_slim(python_version="3.12").pip_install(*PACKAGES)
+    image = modal.Image.debian_slim(python_version="3.12").pip_install(*PACKAGES).pip_install(*BARE, extra_options="--no-deps")
 
     @app.function(image=image, gpu=CARD, cpu=CORES, memory=MEMORY * 1024, timeout=HOURS * 3600, retries=0, max_containers=1, volumes={SHELF: shelf})
     def learn(script, seed, minutes):
