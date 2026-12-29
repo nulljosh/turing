@@ -352,6 +352,20 @@ class RouteBranches(unittest.TestCase):
         self.assertEqual(reply, "Wrote 1 file(s). 3 passed")
         self.assertEqual(open(self.app).read(), "print('newer')")
 
+    def test_unreal_game_hand_off(self):
+        """"build me a game with Unreal Engine" asks first, then opens Claude Code with the request typed in."""
+        ask = "build me a game with Unreal Engine"
+        done = mock.Mock(returncode=0)
+        with mock.patch("tools_coder.os.path.isdir", return_value=True), mock.patch("tools_coder.subprocess.run", return_value=done) as run:
+            self.assertIn("Needs confirmation", tools_coder.route(ask))
+            self.assertEqual(tools_coder.route(ask, confirm=lambda n, a: False), "Okay, I will not.")
+            run.assert_not_called()
+            self.assertIn("Press Return", tools_coder.route(ask, confirm=lambda n, a: True))
+        self.assertEqual(run.call_args[0][0], ["open", "claude-cli://open?q=%2Funreal-game%20build%20me%20a%20game%20with%20Unreal%20Engine"])
+        with mock.patch("tools_coder.os.path.isdir", return_value=False):
+            self.assertIn("do not see it", tools_coder.route(ask, confirm=lambda n, a: True))
+        self.assertIsNone(tools_coder.game("make a logo for my game in unreal"))
+
     def test_code_wrapper(self):
         """code() hands the phrase to route() and explains the shape when it does not match."""
         self.assertIn("Say it like", tools_coder.code("make it blue"))
