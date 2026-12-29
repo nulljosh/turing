@@ -65,6 +65,8 @@ CASES = [
     ("how many pages does ~/report.pdf have", "count_pages", "~/report.pdf"),
     ("compare ~/a.txt and ~/b.txt", "compare_files", "~/a.txt\t~/b.txt"),
     ("find duplicates in my downloads", "find_duplicates", "downloads"),
+    ("search my documents for passport", "search_files", "passport\tdocuments"),
+    ("which files in ~/Desktop mention rent", "search_files", "rent\t~/Desktop"),
     ("compress ~/Photos with pith", "pith_file", "~/Photos"),
     ("unpack ~/Photos.pith", "unpith_file", "~/Photos.pith"),
     ("if it's 3pm in vancouver what time is it in tokyo?", "convert_time", "3pm vancouver to tokyo"),

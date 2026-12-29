@@ -207,6 +207,14 @@ class Comparing(Home):
         self.assertNotIn("other.txt", got)
         self.assertNotIn(".hidden", got)
 
+    def test_search_inside(self):
+        """Files that mention the words are named with the line, and hidden files are left out."""
+        for name, text in (("d/one.txt", "milk\nPassport number\n"), ("d/sub/two.md", "renew passport"), ("d/other.txt", "eggs"), ("d/.hidden.txt", "passport")):
+            self.write(name, text)
+        self.assertEqual(tools.act("search ~/d for passport"), "~/d/one.txt: Passport number\n~/d/sub/two.md: renew passport")
+        self.assertIn("no mention", tools.act("which files in ~/d mention zebra"))
+        self.assertIn("No folder", tools.TOOLS["search_files"]("passport\t/etc"))
+
 
 if __name__ == "__main__":
     unittest.main()

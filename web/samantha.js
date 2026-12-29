@@ -1368,7 +1368,7 @@
   onMac(["undo_last", "can_undo", "convert_file", "make_slides", "join_pdfs", "pdf_pages", "count_pages", "make_chart", "table_answer",
     "save_routine", "keep_steps", "list_routines", "forget_routine", "schedule_ask", "list_schedule", "cancel_schedule", "keep_chats", "temporary_chat", "delete_chats", "save_chat",
     "search_chats", "chats_on", "add_instruction", "list_instructions", "forget_instructions", "list_memories", "forget_everything", "export_memories", "import_memories",
-    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz", "compare_files", "find_duplicates", "headlines", "forecast", "pith_file", "unpith_file"]);
+    "watch_page", "check_pages", "list_watched", "stop_watching", "make_flashcards", "start_quiz", "compare_files", "find_duplicates", "search_files", "headlines", "forecast", "pith_file", "unpith_file"]);
   var SPANS = { "tonight": "today", "this week": "days", "this weekend": "days", "the next few days": "days" };
   function WHEN(day, place) { day = (day || "today").toLowerCase(); return (SPANS[day] || day) + (place ? " in " + place : ""); }
   var KIND = "powerpoint presentation|excel spreadsheet|word document|slide deck|excel file|presentation|spreadsheet|plain text|powerpoint|slideshow|text file|html page|word file|markdown|web page|word doc|csv file|pdf file|json file|webpage|slides|excel|docx|deck|pptx|xlsx|html|json|text|word|doc|pdf|csv|txt|md";
@@ -1376,12 +1376,16 @@
   var TABLE = "([^\\s\"']+\\.(?:csv|tsv|xlsx)|\"[^\"]+\\.(?:csv|tsv|xlsx)\")", PAGES = "(?:pdf|png|jpe?g|heic|tiff?|gif|bmp|webp)", ONE = "(?:\"[^\"]+\\." + PAGES + "\"|[^\\s\"',]+\\." + PAGES + ")";
   var CMP = "(\"[^\"]+\\.\\w{1,10}\"|[^\\s\"']+\\.(?:md|markdown|txt|log|csv|tsv|json|xlsx|docx?|pptx|pdf|rtf|rtfd|html?|odt|webarchive|py|js|swift|sh))";
   function two(m) { return m[1] + "\t" + m[2]; }
+  var WHERE = "(\"[^\"]+\"|~(?:/\\S*)?|downloads|documents|desktop)";
+  function inFolder(m) { return m[2] + "\t" + unquote(m[1]); }
   var MORE = [
     // Joshua's own compressor, tools_pith.ROUTES
     [/^(?:compress|pack|shrink|squeeze|archive|zip)(?: up)? (?:the |my )?(?:file |folder )?("[^"]+"|\S+)(?: folder| file)? (?:with|using|into|in|to|as) (?:a )?\.?pith(?: file)?$/i, to("pith_file", function (m) { return unquote(m[1]); })],
     [/^pith (?:the |my )?(?:file |folder )?("[^"]+"|~\/\S+|\S+\.\w{1,10})$/i, to("pith_file", function (m) { return unquote(m[1]); })],
     [/^(?:unpack|unpith|decompress|extract|unzip|unarchive) (?:the |my )?(?:file )?("[^"]+\.pith"|\S+\.pith)$/i, to("unpith_file", function (m) { return unquote(m[1]); })],
-    // two files and copies, tools_compare.ROUTES
+    // two files, copies and words inside files, tools_compare.ROUTES
+    [new RegExp("^(?:search|look)(?: inside| through| in)?(?: the| my)?(?: files (?:in|inside|under)(?: the| my)?)?(?: folder)? " + WHERE + "(?: folder)? for (.+)$", "i"), to("search_files", inFolder)],
+    [new RegExp("^(?:which|find|show(?: me)?|list)(?: the| my| all)* files (?:in|inside|under)(?: the| my)?(?: folder)? " + WHERE + "(?: folder)?(?: that)? (?:mentions?|contains?|says?) (.+)$", "i"), to("search_files", inFolder)],
     [new RegExp("^(?:compare|diff)(?: the)?(?: files?| documents?)? " + CMP + " (?:and|with|to|against) " + CMP + "$", "i"), to("compare_files", two)],
     [new RegExp("^(?:what(?:'s| is| has)? )?(?:the difference|different|changed) between " + CMP + " and " + CMP + "$", "i"), to("compare_files", two)],
     [/^(?:find|show(?: me)?|list|check for|look for)(?: all)?(?: the| my| any)? duplicates?(?: files?)? (?:in|inside|under) (?:the |my )?(?:folder )?("[^"]+"|\S+)(?: folder)?$/i, to("find_duplicates", function (m) { return unquote(m[1]); })],
