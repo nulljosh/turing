@@ -143,7 +143,12 @@ func briefDue(now: Date, lastDay: String?) -> Bool {
 }
 
 func loadChat(from file: URL) -> [String] {
-    guard let data = try? Data(contentsOf: file), let lines = try? JSONDecoder().decode([String].self, from: data) else { return [] }
+    guard let data = try? Data(contentsOf: file) else { return [] }
+    guard let lines = try? JSONDecoder().decode([String].self, from: data) else {
+        // Keep a copy of a file we cannot read, so the next save cannot destroy it.
+        try? FileManager.default.copyItem(at: file, to: file.appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970))"))
+        return []
+    }
     return lines
 }
 
