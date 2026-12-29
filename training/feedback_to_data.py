@@ -11,9 +11,12 @@ Preference pairs: each "wrong, I meant X" is also a pair, the call she made (rej
 asks for (chosen), for the DPO stage in training/kaggle_train.py. They are written to pairs.jsonl only once there are
 PAIR_MIN of them, so a DPO run never trains on a handful of rows.
 
+Misses: each command she noted she could not do (~/.samantha/misses.jsonl) becomes a row in misses.jsonl beside the
+others when today's router knows the sentence. The rest are only counted: they need a label by hand.
+
 Not run automatically. Read the output, then retrain by hand.
 
-Run: python3 training/feedback_to_data.py [--in ~/.samantha/feedback.jsonl] [--out hands-data/feedback.jsonl]
+Run: python3 training/feedback_to_data.py [--in ~/.samantha/feedback.jsonl] [--misses ~/.samantha/misses.jsonl] [--out hands-data/feedback.jsonl]
 """
 import json
 import os
@@ -130,6 +133,29 @@ def build(entries):
     return rows
 
 
+def build_misses(entries):
+    """(rows, unlabelled): the commands she could not do as deduped, eval-safe training rows, labelled by the real router,
+    and how many it cannot label. A sentence the router now gives to a tool no model may pick gives no row and is not
+    counted: there is nothing to teach the picker."""
+    import tools
+    from gen_hands_data import SYSTEM
+
+    reserved = reserved_phrases()
+    rows, seen, unlabelled = [], set(), 0
+    for e in entries:
+        query = (e.get("query") or "").strip()
+        key = query.lower().rstrip(".?!")
+        if not query or key in seen or key in reserved:
+            continue
+        seen.add(key)
+        got = _retarget(query)
+        if not got:
+            unlabelled += 1
+        elif got[0] in tools.model_tools():
+            rows.append(_row(SYSTEM, query, _call(*got)))
+    return rows, unlabelled
+
+
 def build_pairs(entries):
     """Each "wrong, I meant X" as a preference pair for DPO: the call she made (rejected) and the call the correction
     asks for (chosen), in kaggle_train.py's {"messages", "chosen", "rejected"} shape. Ups, and downs with no correction,
@@ -182,6 +208,12 @@ def main():
     written = write_pairs(pairs, pairs_dst)
     print(f"feedback_to_data: {written} preference pairs -> {pairs_dst}" if written else
           f"feedback_to_data: {len(pairs)} preference pairs, need {PAIR_MIN} before DPO: none written")
+    missed_src = _flag("--misses", os.path.expanduser(os.environ.get("SAMANTHA_MISSES", "~/.samantha/misses.jsonl")))
+    missed, unlabelled = build_misses(read_feedback(missed_src))
+    missed_dst = os.path.join(os.path.dirname(dst), "misses.jsonl")
+    with open(missed_dst, "w") as f:
+        f.write("\n".join(missed) + ("\n" if missed else ""))
+    print(f"feedback_to_data: {len(missed)} misses -> {missed_dst}, {unlabelled} more need a label by hand")
 
 
 if __name__ == "__main__":
