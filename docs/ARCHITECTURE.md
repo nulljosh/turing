@@ -700,7 +700,7 @@ On-device and tools. She is a small assistant that runs on your own Mac or iPhon
 - **Data collection:** the apps collect nothing. The landing demo's Cloudflare Worker is the website, not the app; the privacy policy page (web/privacy.html) says what each part does. Declare "Data Not Collected" for the apps only if the shipped builds make no network calls of their own; the iPhone app's Hugging Face model download and the paired-Mac bridge are the two to describe in the notes.
 - **Encryption:** the app uses standard HTTPS and Apple's CryptoKit for signed requests. Answer the export compliance question with the exempt category after reading the current Apple text, and add ITSAppUsesNonExemptEncryption to Info.plist.
 - **Age rating:** run the asc questionnaire honestly. She can write code and read files the person points her at; she asks first before anything that writes. No user-generated content shared between people.
-- **Privacy policy URL:** https://turing.heyitsmejosh.com/privacy.html
+- **Privacy policy URL:** https://turing.jaybulb.com/privacy
 - **Review notes:** say what to try (the first run downloads her models, about two minutes on the Mac and a larger download on the phone), that every write asks first, and that a Shortcut she makes is a file the reviewer adds themselves.
 
 ### What blocks each platform
