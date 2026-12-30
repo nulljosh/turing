@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two sheets, three words</title>
+<meta name="description" content="Two sheets of dots. One reads as a word, so does the other, and laid on top of each other they read as a third. Type your own and drag.">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: #f2efe8; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 100dvh; padding: 20px; }
+  h1 { font-size: 24px; margin: 0; }
+  p { color: #a29c90; margin: 0; max-width: 46ch; text-align: center; }
+  #table { width: min(800px, 100%); aspect-ratio: 800 / 608; position: relative; background: #fff; border-radius: 10px; overflow: hidden; touch-action: none; cursor: grab; }
+  canvas { position: absolute; left: 0; width: 100%; image-rendering: pixelated; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  input { font: inherit; width: 7.5em; min-height: 44px; text-align: center; border-radius: 12px; border: 1px solid #55504a; background: #000; color: inherit; text-transform: uppercase; }
+  button { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #55504a; background: #000; color: inherit; cursor: pointer; }
+  button.main { background: #f2efe8; color: #000; border-color: #f2efe8; }
+</style>
+<main style="display:contents">
+<h1>Two sheets, three words</h1>
+<p>Each sheet reads as one word. Drag one onto the other and they read as a third.</p>
+</main>
+<div id="table"><canvas id="a" width="800" height="288" role="img" aria-label="The first sheet"></canvas><canvas id="b" width="800" height="288" role="img" aria-label="The second sheet, draggable"></canvas></div>
+<form id="words" autocomplete="off">
+  <input id="one" maxlength="4" value="DAWN" aria-label="The first sheet reads">
+  <input id="two" maxlength="4" value="DUSK" aria-label="The second sheet reads">
+  <input id="both" maxlength="4" value="NOON" aria-label="Together they read">
+  <button type="button" class="main" id="stack">Stack them</button><button type="button" id="print">Print them</button>
+</form>
+<p id="says" role="status">Print both on clear film and it works on your desk.</p>
+<script>
+/*PAGE*/
+</script>

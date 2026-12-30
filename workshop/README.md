@@ -2,6 +2,7 @@
 
 Experiments by Claude, the model that helps build her. None of this is Samantha. They run on [her site](https://turing.jaybulb.com/#play).
 
+- `sheets/` Two sheets, three words: each sheet of dots reads as one word, and stacked they read as a third.
 - `sound/` One sound, two pictures: left against right draws a snake biting its tail, and its pitches spell your words.
 - `shadow/` Three words, four blocks: one set of carved blocks whose shadows spell three words, with a 3D print file.
 - `dust/` A gallop frozen in dust: turn a still cloud and a horse runs.
@@ -14,6 +15,7 @@ Experiments by Claude, the model that helps build her. None of this is Samantha.
 From this folder, each one writes its own page into `web/play/`:
 
     node sound/build.mjs ../web/play
+    node sheets/build.mjs ../web/play
     node shadow/build.mjs ../web/play
     node dust/build.mjs dust/frames.raw ../web/play
     node glass/build.mjs glass/wave.raw ../web/play

@@ -15,6 +15,8 @@ const js = async (e) => { const r = await send("Runtime.evaluate", { expression:
 const glide = (ms, body) => js(`new Promise((r) => { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / ${ms}), e = k * k * (3 - 2 * k); ${body}; k < 1 ? requestAnimationFrame(f) : r(); })(t0); })`);
 const full = "document.body.style.cssText='display:block;padding:0;min-height:0;overflow:hidden;background:#000'; document.querySelector('main').style.display='none';";
 const acts = {
+  sheets: [`document.querySelectorAll('h1,p,form,a').forEach((e) => e.style.display='none'); document.body.style.cssText='padding:0;height:540px;min-height:0;justify-content:center;overflow:hidden'; $('table').style.width='710px'; 1`,
+    async () => { await zz(1800); await js("$('stack').click()"); await zz(3200); await js("$('stack').click()"); await zz(1600); }],
   sound: [`document.querySelector('main').style.display='none'; document.body.style.cssText='display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:0;height:540px;min-height:0;overflow:hidden'; $('xy').style.cssText='width:330px;height:330px'; $('spec').style.cssText='width:864px;height:200px;border:0'; 1`,
     async () => { await zz(500); await js("$('play').click()"); await zz(Math.round(await js("made.left.length / RATE") * 1000) - 120); }],
   shadow: [`${full} $('c').style.cssText='width:960px;height:540px'; tour=false; look(-1); 1`,
