@@ -8,6 +8,7 @@ import "./web/samantha.js";
 import { JT_DOCS } from "./web/jt_docs.js";
 import { appRules, withKit, withoutKit } from "./web/plank_kit.js";
 
+import { SONG_LINES } from "./songs.js";
 import { talk, cleanTurns, direct, TALKER, TALKER_SPARE } from "./talk.js";
 const S = globalThis.Samantha;
 // Newer Workers AI models answer in the OpenAI shape, older ones with { response }.
@@ -968,9 +969,16 @@ export function pcm16ToPcm8(buf) {
 export function paceJoshua(text) {
   return text.replace(/([.!?])\s+(?=\S)/g, "$1.. ").replace(/,\s+/g, "... ");
 }
-async function speak(env, ctx, text, format, who) {
+// His songs: "[how to sing it] line\nline". Every line and the direction must be on the list he approved, so his voice sings these words and no others.
+export async function isSong(raw) {
+  const m = /^\[([^\]\n]{1,120})\] ([^]+)$/.exec(String(raw || "").slice(0, 700));
+  if (!m) return false;
+  const mark = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+  return (await Promise.all([m[1], ...m[2].split("\n")].map(mark))).every(h => SONG_LINES.has(h));
+}
+async function speak(env, ctx, text, format, who, song = false) {
   const raw = format === "pcm16", pcm = raw || format === "pcm8", voice = voiceId(who);
-  if (who === "joshua") text = paceJoshua(text);
+  if (who === "joshua" && !song) text = paceJoshua(text); // a song keeps its own time
   const key = new Request(`${HOME}/__speak/${SPEAK_MODEL}/${voice}/${raw ? "pcm16" : pcm ? "pcm8" : "mp3"}/${encodeURIComponent(text)}`);
   const hit = await caches.default.match(key);
   if (hit) return hit;
@@ -984,7 +992,7 @@ async function speak(env, ctx, text, format, who) {
   });
   if (!r.ok) return new Response("Voice unavailable", { status: 502 });
   const audio = pcm && !raw ? pcm16ToPcm8(await r.arrayBuffer()) : await r.arrayBuffer();
-  const res = new Response(audio, { headers: { "Content-Type": pcm ? "application/octet-stream" : "audio/mpeg",
+  const res = new Response(audio, { headers: { "Content-Type": pcm ? "application/octet-stream" : "audio/mpeg", "X-Voice": who === "joshua" || Object.hasOwn(STOCK_VOICES, who) ? who : "sarah",
     "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
   ctx.waitUntil(caches.default.put(key, res.clone()));
   return res;
@@ -1107,8 +1115,9 @@ export default {
       const text = String(body.text || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 600); // matches the kernel's SPEAK_TEXT_MAX; 300 cut the portfolio intro mid-sentence
       if (!text) return new Response("Nothing to say", { status: 400 });
       const asked = String(body.voice || "");
-      const who = asked !== "joshua" ? asked : await wasSaid(text) ? "joshua" : ""; // nobody puts words in his mouth
-      return speak(env, ctx, text, body.format, who);
+      const song = asked === "joshua" && await isSong(body.text);
+      const who = asked !== "joshua" ? asked : song || await wasSaid(text) ? "joshua" : ""; // nobody puts words in his mouth
+      return speak(env, ctx, text, body.format, who, song);
     }
 
     if (isChat) {

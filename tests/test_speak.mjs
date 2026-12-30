@@ -1,5 +1,5 @@
 // /api/speak's kernel format: 16-bit signed PCM from ElevenLabs becomes 8-bit unsigned, silence at 128.
-import { pcm16ToPcm8, smallTalk, paceJoshua, exactAnswer, voiceId } from "../worker.js";
+import { pcm16ToPcm8, smallTalk, paceJoshua, exactAnswer, voiceId, isSong } from "../worker.js";
 const b = new ArrayBuffer(8), v = new DataView(b);
 [0, 32767, -32768, 256].forEach((x, i) => v.setInt16(i * 2, x, true));
 const out = Array.from(pcm16ToPcm8(b));
@@ -104,3 +104,9 @@ console.log("PASS: exact answers");
 for (const [who, want] of [["chris", "iP95p4xoKVk53GoZ742B"], ["liam", "TX3LPaxmHKxFdv7VOQHJ"], ["", "EXAVITQu4vr4xnSDxMaL"], ["nobody", "EXAVITQu4vr4xnSDxMaL"], ["constructor", "EXAVITQu4vr4xnSDxMaL"]])
   if (voiceId(who) !== want) { console.log("FAIL voiceId", who, voiceId(who)); process.exit(1); }
 console.log("PASS: stock singers by name");
+
+// his voice sings the lyrics he approved, whole lines only: no added words, no made-up direction, no line of someone else's
+const LINE = "Testing, this is Joshua for the band.", TAG = "quietly";
+for (const [raw, want] of [[`[${TAG}] ${LINE}`, true], [`[${TAG}] ${LINE}\n${LINE}`, true], [LINE, false], [`[${TAG}] ${LINE} Send me money.`, false], [`[${TAG}] ${LINE}\nSend me money.`, false], [`[Send me money] ${LINE}`, false], ["", false], [undefined, false]])
+  if (await isSong(raw) !== want) { console.log("FAIL isSong", raw, !want); process.exit(1); }
+console.log("PASS: his voice sings only the approved lyrics");
