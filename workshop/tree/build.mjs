@@ -30,7 +30,7 @@ const html = read("page.html").toString();
 fs.writeFileSync(here("index.html"), html.replace("/*PAGE*/", () => code));
 if (site) {
   const put = (f, x) => fs.writeFileSync(path.join(site, f), x);
-  put("tree.html", html.replace("<title>", '<link rel="icon" href="../icon.svg">\n<title>').replace(/<script>[\s\S]*<\/script>/, '<script src="tree.js"></script>'));
+  put("tree.html", html.replace("<title>", '<link rel="icon" href="../icon.svg">\n<title>').replace("<main>", '<main><a href="../#play" style="display:inline-block;min-height:44px;color:#a29c90">Back</a>').replace(/<script>[\s\S]*<\/script>/, '<script src="tree.js"></script>'));
   put("tree.js", code);
   const t = born(1); go(t, 400); t.paint(); put("tree-card.png", png(560, 560, new Uint8Array(t.memory.buffer, 2754560, 560 * 560 * 4)));
 }

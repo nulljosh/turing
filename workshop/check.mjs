@@ -19,7 +19,7 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: !!phone });
   await send("Page.navigate", { url: base + "/index.html" });
   let t = 0;
-  for (const [at, name] of [[5, "go"], [14, "dust"], [24, "glass"], [32, "snake"], [42, "cube"], [55, "film"]]) { await zz((at - t) * 1000); t = at; console.log(at + "s", await state()); await shot(name); }
+  for (const [at, name] of [[5, "go"], [13, "dust"], [21, "glass"], [29, "tree"], [37, "snake"], [45, "cube"], [58, "film"]]) { await zz((at - t) * 1000); t = at; console.log(at + "s", await state()); await shot(name); }
   if (!phone) {
     for (const q of ["a picture hidden in clear glass", "the snake that draws itself"]) {
       await js(`[...document.querySelectorAll('.tries [data-say]')].find((b) => b.dataset.say === ${JSON.stringify(q)}).click()`); await zz(3500); console.log("chip:", q, "->", await state()); }

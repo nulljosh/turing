@@ -289,10 +289,11 @@ canvas { display: block; }
 #film-chat { display: none; }
 .auto #film-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 12px 14px; overflow: hidden; font-size: 15px; line-height: 1.5; }
 .auto #chat-transcript, .auto #chat-status { display: none; }
-.tries { display: grid; justify-items: start; gap: 6px; padding: 14px 14px 0; }
-.tries b { margin-bottom: 2px; font-size: 13px; color: var(--muted); }
+.tries { display: flex; flex-wrap: wrap; align-content: start; gap: 6px; padding: 14px 14px 0; }
+#screen-body.v-film a { display: block; text-align: center; }
+.tries b { flex-basis: 100%; margin-bottom: 2px; font-size: 13px; color: var(--muted); }
 .sam:has(.chat-user) .tries { display: none; }
-.auto .sam .tries { display: grid; }
+.auto .sam .tries { display: flex; }
 .film-you { flex: none; max-width: 85%; margin-left: auto; padding: 8px 14px; border-radius: 18px; background: var(--btn); color: var(--on-accent); }
 .film-she { flex: none; min-height: 1.5em; }
 .film-note { display: none; }

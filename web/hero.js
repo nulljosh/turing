@@ -37,9 +37,10 @@
   var FILM = 5, CUBE = [24.8, 30];   // the film is picked up after its fireworks, and skips its recording of the cube: both just ran here
   var RUNS = [
     ['fireworks.go', { wasm: 'fireworks.wasm?v=1', args: ['9'] }, 9, 'fireworks over a city, in Go', 'Her Go, running in your browser now. She wrote it with a big hosted model.'],
-    ['A gallop frozen in dust, by Claude', { clip: 'reel/play/dust.mp4?v=1', poster: 'play/dust-card.jpg' }, 11, 'a horse that runs in still dust', 'Claude made this one, not me. No speck moves. Turn the cloud and the horse runs.'],
-    ['Hidden in clear glass, by Claude', { clip: 'reel/play/glass.mp4?v=1', poster: 'play/glass-card.jpg' }, 8, 'a picture hidden in clear glass', 'Claude again. Set the glass at the right distance and sunlight draws the picture.'],
-    ['The snake that draws itself, by Claude', { clip: 'reel/play/snake.mp4?v=1', poster: 'play/snake-card.jpg' }, 7, 'a snake that draws itself', "Also Claude's. Take a bite, and what is left draws it whole again."],
+    ['A gallop frozen in dust, by Claude', { clip: 'reel/play/dust.mp4?v=1', poster: 'play/dust-card.jpg' }, 9, 'a horse that runs in still dust', 'Claude made this one, not me. No speck moves. Turn the cloud and the horse runs.'],
+    ['Hidden in clear glass, by Claude', { clip: 'reel/play/glass.mp4?v=1', poster: 'play/glass-card.jpg' }, 7, 'a picture hidden in clear glass', 'Claude again. Set the glass at the right distance and sunlight draws the picture.'],
+    ['A tree from one seed, by Claude', { clip: 'reel/play/tree.mp4?v=1', poster: 'play/tree-card.jpg' }, 9, 'a tree grown from one seed', "Claude's too. One cell grew that. Prune a branch and it comes back."],
+    ['The snake that draws itself, by Claude', { clip: 'reel/play/snake.mp4?v=1', poster: 'play/snake-card.jpg' }, 6, 'a snake that draws itself', "Also Claude's. Take a bite, and what is left draws it whole again."],
     ['cube.js', { js: '../built/cube.js', args: ['12'] }, 11, "a Rubik's cube that solves itself, in JavaScript", 'Her own file, running here. Twelve turns to mix it, twelve to put it right.']
   ];
   var screen = document.querySelector('.live-screen'), clip = document.querySelector('.clip-screen'), title = document.querySelector('.film-title'), filmTitle = title.textContent;

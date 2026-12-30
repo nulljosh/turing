@@ -961,6 +961,7 @@
   var WORKSHOP = [
     [/frozen in dust|gallop.*dust/i, 'dust', 'A gallop frozen in dust', 'Claude made this one, not me. Eleven photographs from 1878 are in that dust at once.'],
     [/hidden in clear glass/i, 'glass', 'A picture hidden in clear glass', 'Claude made this one. Its ripples bend sunlight into the picture.'],
+    [/tree from one seed/i, 'tree', 'A tree from one seed', 'Claude made this one. One cell, one rule of 8,320 numbers.'],
     [/snake that draws itself|ouroboros/i, 'snake', 'The snake that draws itself', "Claude's. Its scales are the program that draws it."]
   ];
 

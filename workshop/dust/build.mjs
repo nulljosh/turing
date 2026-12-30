@@ -18,6 +18,6 @@ const page = read("page.js").replace("/*COUNTS*/", counts.join()).replace("/*SPE
 fs.writeFileSync(here("index.html"), html.replace("/*PAGE*/", () => page.replace("/*SOLVER*/", () => worker.replace(/[\\`]|\$\{/g, "\\$&"))));
 if (site) {
   const put = (f, x) => fs.writeFileSync(path.join(site, f), x);
-  put("dust.html", html.replace("<title>", '<link rel="icon" href="../icon.svg">\n<title>').replace(/<script>[\s\S]*<\/script>/, '<script src="dust.js"></script>'));
+  put("dust.html", html.replace("<title>", '<link rel="icon" href="../icon.svg">\n<title>').replace("<main>", '<main><a href="../#play" style="display:inline-block;min-height:44px;color:#a29c90">Back</a>').replace(/<script>[\s\S]*<\/script>/, '<script src="dust.js"></script>'));
   put("dust.js", page.replace('URL.createObjectURL(new Blob([`/*SOLVER*/`], { type: "text/javascript" }))', '"dust-worker.js"')); put("dust-worker.js", worker);
 }

@@ -19,6 +19,8 @@ const acts = {
     async () => { await glide(2200, "turn = -STEP() * 1.5 * (1 - e); dirty = true"); await zz(500); await js("run(true)"); await zz(4200); await js("run(false); aim=null"); await glide(1600, "turn = STEP() * 2.5 * e; dirty = true"); await zz(300); }],
   glass: [`${full} room.style.cssText='width:960px;height:540px'; goal=null; far=0; side=-.04; dirty=true; 1`,
     async () => { await zz(700); await glide(4200, "goal = null; far = e; dirty = true"); await zz(2600); }],
+  tree: [`${full} document.querySelector('.frame').style.cssText='width:540px;height:540px;margin:0 auto'; born(); 1`,
+    async () => { await zz(4500); await js("$('prune').click()"); await zz(4000); }],
   snake: [`${full} document.querySelector('.frame').style.cssText='width:540px;height:540px;margin:0 auto'; 1`,
     async () => { await zz(1000); await js("$('bite').click()"); await zz(1300); await js("$('run').click()"); await zz(5200); }],
 };

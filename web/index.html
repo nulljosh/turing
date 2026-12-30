@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="Free and private. Watch her use websites and apps, keep your notes, find your files and paint.">
     <meta name="twitter:image" content="https://turing.jaybulb.com/samantha-logo.png?v=2">
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="landing.css?v=26">
+    <link rel="stylesheet" href="landing.css?v=27">
   </head>
   <body id="top">
     <a class="skip" href="#content">Skip to content</a>
@@ -100,7 +100,7 @@
                 <div id="screen-body"></div>
                 <div class="easel"><canvas id="paint-c" role="img" aria-label="A picture she paints from squares"></canvas><p><b id="paint-n">0</b> squares</p></div>
               </div>
-              <p class="sr" id="hero-desc">First two of her programs run live in your browser: fireworks over a city in Go, and a Rubik's cube that solves itself in JavaScript. Between them, short recordings of three experiments by Claude, who helps build her: a horse that runs when a still cloud of dust is turned, a picture hidden in clear glass, and a snake that draws itself. Then a video shows five more built in her coding terminal: a flight over mountains at sunrise in C, a dungeon walked through in awk, a ray traced picture written in a language made up for it, a small computer built from NAND gates that paints a picture, and a lighthouse in a storm in Swift. Then it shows Samantha using real websites and apps. She searches Wikipedia for Alan Turing and finds when he was born, opens python.org and finds the latest version, types into Notepad on Windows, and draws a fox, a coral reef and a lighthouse. Last come requests in six languages, and her on a Mac, an iPhone, Android, Windows, Linux and Joshua Tree.</p>
+              <p class="sr" id="hero-desc">First two of her programs run live in your browser: fireworks over a city in Go, and a Rubik's cube that solves itself in JavaScript. Between them, short recordings of four experiments by Claude, who helps build her: a horse that runs when a still cloud of dust is turned, a picture hidden in clear glass, a tree grown from one seed, and a snake that draws itself. Then a video shows five more built in her coding terminal: a flight over mountains at sunrise in C, a dungeon walked through in awk, a ray traced picture written in a language made up for it, a small computer built from NAND gates that paints a picture, and a lighthouse in a storm in Swift. Then it shows Samantha using real websites and apps. She searches Wikipedia for Alan Turing and finds when he was born, opens python.org and finds the latest version, types into Notepad on Windows, and draws a fox, a coral reef and a lighthouse. Last come requests in six languages, and her on a Mac, an iPhone, Android, Windows, Linux and Joshua Tree.</p>
             </div>
           </div>
         </div>
@@ -110,9 +110,10 @@
           <div class="tries"><b>Try one</b>
             <button type="button" class="say" data-say="draw a fox in the snow">draw a fox in the snow</button>
             <button type="button" class="say" data-say="open wikipedia, search for alan turing and tell me when he was born">open wikipedia and find when Alan Turing was born</button>
-            <button type="button" class="say" data-say="a gallop frozen in dust">a gallop frozen in dust</button>
-            <button type="button" class="say" data-say="a picture hidden in clear glass">a picture hidden in clear glass</button>
-            <button type="button" class="say" data-say="the snake that draws itself">the snake that draws itself</button></div>
+            <button type="button" class="say" data-say="a gallop frozen in dust">the dust horse</button>
+            <button type="button" class="say" data-say="a picture hidden in clear glass">the clear glass</button>
+            <button type="button" class="say" data-say="a tree from one seed">the tree</button>
+            <button type="button" class="say" data-say="the snake that draws itself">the snake</button></div>
           <div id="film-chat" aria-hidden="true"></div>
           <div id="chat-transcript" aria-live="polite" aria-label="Conversation with Samantha" tabindex="0"></div>
           <div class="composer">
@@ -147,7 +148,7 @@
         </div>
       </section>
 
-      <section id="play" class="sec" aria-labelledby="play-h" data-name="experiments, dust, glass, snake">
+      <section id="play" class="sec" aria-labelledby="play-h" data-name="experiments, dust, glass, tree, snake">
         <div class="inner center">
           <p class="label">From the workshop</p>
           <h2 id="play-h">Things to try</h2>
@@ -155,6 +156,7 @@
           <div class="plats">
             <div class="plat"><a class="shot" href="play/dust.html" aria-label="A gallop frozen in dust"><img src="play/dust-card.jpg" alt="A horse and rider at full gallop, made of glowing dust" width="1000" height="680" loading="lazy"></a><b>A gallop frozen in dust</b><p>240,000 specks, and not one of them moves. Turn the cloud and a horse runs: eleven photographs from 1878, all in there at once. Then hide a word of your own.</p><a class="btn btn-ghost" href="play/dust.html">Turn the cloud</a></div>
             <div class="plat"><a class="shot" href="play/glass.html" aria-label="A picture hidden in clear glass"><img src="play/glass-card.jpg" alt="A square of clear glass in a dark room, and Hokusai's Great Wave thrown on the wall behind it in sunlight" width="1000" height="680" loading="lazy"></a><b>A picture hidden in clear glass</b><p>Nothing is printed on it. Its ripples bend plain sunlight into the picture. Draw your own, and save the glass for a 3D printer.</p><a class="btn btn-ghost" href="play/glass.html">Hold it to the light</a></div>
+            <div class="plat"><a class="shot" href="play/tree.html" aria-label="A tree from one seed"><img src="play/tree-card.jpg" alt="A tree with a red trunk and green crown, made of small round cells" width="1000" height="680" loading="lazy"></a><b>A tree from one seed</b><p>One cell grows into an arbutus. No cell knows where it is. Prune a branch and it grows back.</p><a class="btn btn-ghost" href="play/tree.html">Plant a seed</a></div>
             <div class="plat"><a class="shot" href="play/snake.html" aria-label="The snake that draws itself"><img src="play/snake-card.jpg" alt="A gold and green snake in a ring, tail in its mouth, with a bite taken out of its side" width="1000" height="680" loading="lazy"></a><b>Bite it</b><p>Its scales are the program that draws it. Rub out a third of the snake, run what is left, and it comes back whole.</p><a class="btn btn-ghost" href="play/snake.html">Take a bite</a></div>
           </div>
         </div>
@@ -273,9 +275,9 @@
     <script src="langs.js"></script>
     <script src="navigate.js?v=2"></script>
     <script src="live.js?v=2"></script>
-    <script src="hero.js?v=19"></script>
+    <script src="hero.js?v=20"></script>
     <script src="display.js?v=3"></script>
-    <script src="demo.js?v=17"></script>
+    <script src="demo.js?v=18"></script>
     <script src="paint.js?v=2" defer></script>
     <script src="footer.js?v=5"></script>
   </body>

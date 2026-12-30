@@ -8,7 +8,7 @@ for (const [name, from] of [["ouroboros", "index.html"], ["snake", "bite.out.htm
   let [, head, js] = fs.readFileSync(here(from), "utf8").match(/^([\s\S]*)<script>\n([\s\S]*)<\/script>\n$/);
   if (name === "snake") js = js.replace(/"data:image\/jpeg;base64,[^"]*"/, '"snake.jpg"');
   else js = js.replace(/URL\.createObjectURL\(new Blob\(\[`([\s\S]*?)`\], \{ type: "text\/javascript" \}\)\)/, (_, w) => { put("ouroboros-worker.js", w.replaceAll("${SOURCE}", 1048576) + "\n"); return '"ouroboros-worker.js"'; });
-  put(name + ".html", head.replace("<title>", '<link rel="icon" href="../icon.svg">\n<title>') + `<script src="${name}.js"></script>\n`);
+  put(name + ".html", head.replace("<title>", '<link rel="icon" href="../icon.svg">\n<title>').replace("<main>", '<main><a href="../#play" style="display:inline-block;min-height:44px;color:#a29c90">Back</a>') + `<script src="${name}.js"></script>\n`);
   put(name + ".js", js);
 }
 fs.copyFileSync(here("bite.jpg"), path.join(to, "snake.jpg"));

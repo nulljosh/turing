@@ -40,7 +40,7 @@ In his words: "What else can you do to impress me? /loop forever on this, with r
 | `ouroboros/` a language whose compiler is written in itself, and a snake that carries its program in its scales | three stages give the same 6,235 bytes | yes |
 | `glass/` clear glass that bends sunlight into a picture, with a 3D print file | 97% of the light lands right, traced with Snell's law | yes |
 | `dust/` a still cloud of specks that gallops when turned (Muybridge, 1878) | each of 11 photographs is best seen from its own angle | yes |
-| `tree/` an arbutus grown from one cell by a learned rule, grows back when pruned | 9 seeds grow and heal, stable for 3,000 steps | next |
+| `tree/` an arbutus grown from one cell by a learned rule, grows back when pruned | 9 seeds grow and heal, stable for 3,000 steps | yes |
 
 **The landing page.** Cards are in `#play` of `web/index.html`. The top demo's turns are `RUNS` in `web/hero.js`, the chips are `.tries` in `web/index.html`, and asking for one is `WORKSHOP` in `web/demo.js`. Clips are recorded with `node workshop/clips.mjs SCRATCH BASE web/reel/play`. `node workshop/check.mjs SCRATCH https://turing.jaybulb.com` (add `phone`) watches the demo take its turns. QA is on film: no errors, no broken picture or video, no sideways scroll at 390, 768 and 1280, nothing cut off, every link works, buttons at least 44 px on a phone, plain words. Then send him the link.
 
