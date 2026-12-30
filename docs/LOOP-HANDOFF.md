@@ -26,6 +26,8 @@ The speed research of 2026-12-28 left more checked ideas (the memory guard run l
 
 In his words: "What else can you do to impress me? /loop forever on this, with recursively more impressive ideas." Then: "as we go, keep updating landing page demo to reflect our awesome ideas and experiments", "Less snakes / More unique demos and experiments", "impress me or surprise me". It runs beside the Samantha work below, not instead of it.
 
+**STOPPED (Joshua, 2026-12-30).** No more Claude experiments, and none on the site: "it should just be my model". The site shows only what her own model made; train her on what she gets wrong. The rules below are history.
+
 **The rules.**
 - Each one is more impressive than the last and unlike the others. No second snake.
 - Prove it works with a check that can fail, then send him a picture or a film, then top it.

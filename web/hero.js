@@ -33,17 +33,10 @@
     [65, 'where do you run?', 'Mac, iPhone, Android, Windows, Linux and Joshua Tree.']
   ];
   // what takes the screen ahead of the film: [the file, how it starts, seconds on screen, what was asked, what she says]. Her own
-  // programs run live on the canvas; Claude's experiments (workshop/) are short recordings, and say whose they are
+  // programs run live on the canvas
   var FILM = 5, CUBE = [24.8, 30];   // the film is picked up after its fireworks, and skips its recording of the cube: both just ran here
   var RUNS = [
     ['fireworks.go', { wasm: 'fireworks.wasm?v=1', args: ['9'] }, 9, 'fireworks over a city, in Go', 'Her Go, running in your browser now. She wrote it with a big hosted model.'],
-    ['Two sheets, three words, by Claude', { clip: 'reel/play/sheets.mp4?v=1', poster: 'play/sheets-card.jpg' }, 7, 'two sheets that read as a third word', 'Claude built these sheets. Each reads as a word; stacked they read as another.'],
-    ['One sound, two pictures, by Claude', { clip: 'reel/play/sound.mp4?v=1', poster: 'play/sound-card.jpg' }, 9, 'a sound that draws a snake and spells words', 'Claude made this sound. Plot it and a snake appears; lay out its pitches and words do.'],
-    ['Three words, four blocks, by Claude', { clip: 'reel/play/shadow.mp4?v=1', poster: 'play/shadow-card.jpg' }, 10, 'three words hidden in four blocks', 'Claude made these. Light them three ways and they spell dawn, noon and dusk.'],
-    ['A gallop frozen in dust, by Claude', { clip: 'reel/play/dust.mp4?v=1', poster: 'play/dust-card.jpg' }, 9, 'a horse that runs in still dust', 'Claude made this one, not me. No speck moves. Turn the cloud and the horse runs.'],
-    ['Hidden in clear glass, by Claude', { clip: 'reel/play/glass.mp4?v=1', poster: 'play/glass-card.jpg' }, 7, 'a picture hidden in clear glass', 'Claude again. Set the glass at the right distance and sunlight draws the picture.'],
-    ['A tree from one seed, by Claude', { clip: 'reel/play/tree.mp4?v=1', poster: 'play/tree-card.jpg' }, 9, 'a tree grown from one seed', "Claude's too. One cell grew that. Prune a branch and it comes back."],
-    ['The snake that draws itself, by Claude', { clip: 'reel/play/snake.mp4?v=1', poster: 'play/snake-card.jpg' }, 6, 'a snake that draws itself', "Also Claude's. Take a bite, and what is left draws it whole again."],
     ['cube.js', { js: '../built/cube.js', args: ['12'] }, 11, "a Rubik's cube that solves itself, in JavaScript", 'Her own file, running here. Twelve turns to mix it, twelve to put it right.']
   ];
   var screen = document.querySelector('.live-screen'), clip = document.querySelector('.clip-screen'), title = document.querySelector('.film-title'), filmTitle = title.textContent;
