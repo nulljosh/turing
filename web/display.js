@@ -12,6 +12,7 @@
     function up() { views++; hero.classList.add('showing'); K.shown(); }
     // kind picks the look in landing.css: page, art, list, card
     function show(kind, heading, build) {
+      if (window.SamanthaLive) window.SamanthaLive.stop();   // an animation of hers ends when something else is shown
       space.classList.remove('painting');
       title.textContent = heading; body.className = 'v-' + kind; body.textContent = ''; build(body); body.scrollTop = 0;
       up();
@@ -27,6 +28,15 @@
       show('card' + (text.length > 160 ? ' long' : ''), heading, function (b) { b.appendChild(el('p', '', text)); if (small) b.appendChild(el('small', '', small)); });
     }
     function code(src, lang) { show('code', lang || 'Code', function (b) { var pre = el('pre'); Highlight.paint(pre, src, lang || ''); b.appendChild(pre); }); }
+    // one of her own coder's animations (web/hers), running here and now, until the display shows something else
+    function live(job, heading, note) {
+      show('film', heading, function (b) {
+        var c = document.createElement('canvas');
+        c.width = 160; c.height = 90; c.className = 'live-win'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', heading);
+        b.appendChild(c); b.appendChild(el('small', '', note));
+        window.SamanthaLive.run(job, c, function (why) { console.warn(heading, why); });
+      });
+    }
     // something she built in her coding terminal: the recording plays here, with a line under it saying what it is
     function film(src, heading, note, url, label) {
       show('film', heading, function (b) {
@@ -52,7 +62,7 @@
       });
     };
 
-    return { show: show, card: card, code: code, film: film, painting: painting, views: function () { return views; },
+    return { show: show, card: card, code: code, film: film, live: live, painting: painting, views: function () { return views; },
              has: function (n) { return !!APPS[SAME[n] || n]; }, open: function (n, at) { APPS[SAME[n] || n](at); } };
   };
 })();

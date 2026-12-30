@@ -42,6 +42,14 @@ function done() { postMessage({ done: true }); }
 
 self.onmessage = function (e) {
   var job = e.data;
+  if (job.scene) {   // one of her own coder's animations (web/hers): it defines draw(t, set), twenty frames a second, black before each
+    importScripts(job.scene);
+    var n = 0, blank = new Uint8ClampedArray(px.length);
+    for (var k = 3; k < blank.length; k += 4) blank[k] = 255;
+    var set = function (cx, cy, r, g, b) { dot(Math.floor(cx), Math.floor(cy), [r, g, b]); };
+    setInterval(function () { px.set(blank); draw(n++ / 20, set); var out = px.slice(); postMessage({ frame: out.buffer }, [out.buffer]); }, 50);
+    return;
+  }
   if (job.js) {   // her JavaScript runs as she wrote it, with just enough of node around it
     self.process = { argv: ['node', job.js].concat(job.args), stdout: { write: feed }, on: function () {}, exit: function () { done(); close(); } };
     importScripts(job.js);

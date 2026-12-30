@@ -39,6 +39,8 @@
     ['fireworks.go', { wasm: 'fireworks.wasm?v=1', args: ['9'] }, 9, 'fireworks over a city, in Go', 'Her Go, running in your browser now. She wrote it with a big hosted model.'],
     ['cube.js', { js: '../built/cube.js', args: ['12'] }, 11, "a Rubik's cube that solves itself, in JavaScript", 'Her own file, running here. Twelve turns to mix it, twelve to put it right.']
   ];
+  // her own coder's animations (web/hers.js) take the place of what the hosted model wrote
+  if (window.HERS && window.HERS.length) RUNS = window.HERS.map(function (h) { return [h.title, { scene: '../hers/' + h.name + '.js' }, 9, h.say, h.line]; });
   var screen = document.querySelector('.live-screen'), clip = document.querySelector('.clip-screen'), title = document.querySelector('.film-title'), filmTitle = title.textContent;
   var at = -1, next = 0, broken = !window.SamanthaLive || !window.Worker || !window.WebAssembly;
   var shown = -1, typing = 0, loop = v.getAttribute('src'), last = Date.now(), busy = false, live = false, seen = true;

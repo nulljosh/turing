@@ -927,6 +927,12 @@
       said(q, built[3]);
       return say(null, ['samantha code'], built[3], null, finish);
     }
+    var hers = !isLive && (window.HERS || []).filter(function (h) { return h.ask.test(q); })[0];
+    if (hers) {   // written by her own coder (web/hers.js): it runs right here
+      D.live({ scene: '../hers/' + hers.name + '.js' }, hers.title, 'Written by her own coder, running in your browser.');
+      said(q, hers.line);
+      return say(null, ['samantha code'], hers.line, null, finish);
+    }
     if (isLive) {
       fetch(LOCAL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'samantha', messages: [{ role: 'user', content: q }] }) })
         .then(function (r) { return r.json(); })

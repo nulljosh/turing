@@ -6,7 +6,7 @@
   function run(job, into, failed) {
     stop();
     canvas = into; ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.hidden = false;
-    worker = new Worker('live/run.js?v=2');
+    worker = new Worker('live/run.js?v=3');
     worker.onmessage = function (e) {
       if (e.data.frame) ctx.putImageData(new ImageData(new Uint8ClampedArray(e.data.frame), canvas.width, canvas.height), 0, 0);
       else if (e.data.failed) failed(e.data.failed);

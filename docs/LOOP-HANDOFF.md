@@ -39,24 +39,30 @@ In his words: "What else can you do to impress me? /loop forever on this, with r
 
 | Experiment | What proves it | On the site |
 |---|---|---|
-| `ouroboros/` a language whose compiler is written in itself, and a snake that carries its program in its scales | three stages give the same 6,235 bytes | yes |
-| `glass/` clear glass that bends sunlight into a picture, with a 3D print file | 97% of the light lands right, traced with Snell's law | yes |
-| `dust/` a still cloud of specks that gallops when turned (Muybridge, 1878) | each of 11 photographs is best seen from its own angle | yes |
-| `tree/` an arbutus grown from one cell by a learned rule, grows back when pruned | 9 seeds grow and heal, stable for 3,000 steps | yes |
-| `sheets/` two sheets of dots: one word each, a third when stacked | 0 of 10800 dots read wrong for three trios | yes |
-| `sound/` one stereo sound: plot it for a snake, lay out its pitches for your words | words 20x over the dark cells; outline within 2% below 3 kHz | yes |
-| `shadow/` four carved blocks that cast three words as shadows, type your own, print them | twelve shadows read back off the grid as whole letters; print file has 0 open edges | yes |
+| `ouroboros/` a language whose compiler is written in itself, and a snake that carries its program in its scales | three stages give the same 6,235 bytes | no, taken off |
+| `glass/` clear glass that bends sunlight into a picture, with a 3D print file | 97% of the light lands right, traced with Snell's law | no, taken off |
+| `dust/` a still cloud of specks that gallops when turned (Muybridge, 1878) | each of 11 photographs is best seen from its own angle | no, taken off |
+| `tree/` an arbutus grown from one cell by a learned rule, grows back when pruned | 9 seeds grow and heal, stable for 3,000 steps | no, taken off |
+| `sheets/` two sheets of dots: one word each, a third when stacked | 0 of 10800 dots read wrong for three trios | no, taken off |
+| `sound/` one stereo sound: plot it for a snake, lay out its pitches for your words | words 20x over the dark cells; outline within 2% below 3 kHz | no, taken off |
+| `shadow/` four carved blocks that cast three words as shadows, type your own, print them | twelve shadows read back off the grid as whole letters; print file has 0 open edges | no, taken off |
 
-**The landing page.** Cards are in `#play` of `web/index.html`. The top demo's turns are `RUNS` in `web/hero.js`, the chips are `.tries` in `web/index.html`, and asking for one is `WORKSHOP` in `web/demo.js`. Clips are recorded with `node workshop/clips.mjs SCRATCH BASE web/reel/play`. `node workshop/check.mjs SCRATCH https://turing.jaybulb.com` (add `phone`) watches the demo take its turns. QA is on film: no errors, no broken picture or video, no sideways scroll at 390, 768 and 1280, nothing cut off, every link works, buttons at least 44 px on a phone, plain words. Then send him the link.
+**Off the site (2026-12-30).** Nothing links to them, and `web/.assetsignore` keeps `web/play/` and `web/reel/play/` from being served. The files stay here.
 
-**Ideas not built yet:** a picture that is also the sound it makes. Two clear sheets that each look like noise and show a secret stacked.
+## Her own work on the site (2026-12-30, the current one)
+
+Joshua: "it should just be my model. train my model and replace the claude ones." Two jobs, both by her trained coder (Nanbeige4.3-3B with the adapter of run 52756766877), never by Claude or a hosted model:
+
+1. **Animations for the page.** The branch `impress` has twelve scenes (`impress.py`). She writes `draw.js`, `play.js` tells her what is wrong, five turns at most, her thinking on. Run 52823540462. Look at each picture and read each file before it goes up. A good one goes in `web/hers/`, with a row in `web/hers.js` (`window.HERS`: name, title, say, ask, line); then the top demo plays hers instead of the hosted model's, and asking for one runs it (`D.live`). Say plainly that `play.js` was given to her.
+2. **Practice on what she gets wrong.** `modal-round.yml -f step=weak -f seed=221 -f minutes=180 -f lora_run=ID`: her adapter answers new tasks, mostly whole classes, and only her own answers that pass are kept, on the Modal volume. Then `-f step=round -f seed=221` learns them with the rest. A 10 minute try first (run 52823326905).
 
 ## Her coder on Modal (2026-12-30)
 
 Modal (modal.com) rents the GPU. `gh workflow run modal-round.yml --ref main` gathers Kaggle's practice rows, trains on one A10 and puts `adapter.tar` in the draft release `local-round`. Run 52756766877, seed 220, base Nanbeige4.3-3B: 3,114 rows, 390 steps, 93.6 minutes, finished 14:51 UTC.
 
 - **Measured:** her loss on our own held-out code went from 0.627 to 0.417 a byte. Bar 3 is 0.528, which the untrained base failed, so she passes it now.
-- **Not measured yet:** whether she solves more tasks. No new abilities: training can only make her better at coding.
+- **App bench (run 52774527356): 28 of 33 with one run of `app_todo` still going**, bar 28, the last round 23. Both finished runs of the to-do app failed: it is her weak spot, with whole classes.
+- **Not measured yet:** JavaScript and EvoEval, whose runs were cancelled by hand, and most of the programs (run 52799455437). No new abilities: training can only make her better at coding.
 - **Scoring, started 2026-12-30:** `code.yml` with `-f adapter=local -f gguf=<Nanbeige4.3-3B Q4_K_M> -f think=4096`, one run each for `set=basic`, `programs`, `js`, `evo`, and one `evo` without the adapter (the base was never read on it). Runs 52774527356 (basic), 52774535408 (programs), 52774541813 (js), 52774548464 (evo) and 52774555207 (evo, untrained). Pass: more right than the untrained base on the 300 (76 programs, where it got 40; 144 JavaScript, 106; 80 EvoEval), no set down by more than 3, app bench at least 28 of 33. Only then the sealed set, once.
 - **Her shipping model today** (Qwen3-4B, run 52768158217): 27 of 33 on the app bench.
 

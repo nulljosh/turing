@@ -121,6 +121,7 @@ section.lit { animation: lit 1.6s ease-out; }
 .hero.playing .hero-video { object-fit: contain; }
 .live-screen, .clip-screen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; background: #000; }
 .clip-screen { image-rendering: auto; }
+.live-win { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; background: #000; }
 .live-screen[hidden], .clip-screen[hidden], .hero.playing .live-screen, .hero.playing .clip-screen { display: none; }
 .hero.playing .desk { visibility: hidden; }
 
