@@ -9,50 +9,6 @@ env:
   URL: https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf
 jobs:
   adapter:
-        description: "Her own coder, as a GGUF LoRA over gguf (its base): kaggle = the latest output of joshuatrommel/samantha-coder-train, local = adapter.tar in the draft release local-round (training/local_round.py)"
-        required: false
-        default: ""
-      version:
-        description: "Which Kaggle round's adapter (its version number, e.g. 4); empty = the latest, which has no output while a round is running"
-        required: false
-        default: ""
-      think:
-        description: "Tokens a thinking model may use before it answers (0: none). Slow, so js asks a quarter of its problems, programs half and evo a third"
-        required: false
-        default: "0"
-      runs:
-        description: "Runs of each task in basic, harder and terminal: 3 is the bench, 1 a quick look"
-        required: false
-        default: "3"
-      template:
-        description: "A chat format from llama.cpp's models/templates, for a model whose own never marks its reasoning: without a mark the server drops the think limit (VibeThinker: Qwen-Qwen3-0.6B.jinja)"
-        required: false
-        default: ""
-      set:
-        description: "basic: the 11 hand-written tasks; harder: eval/harder_tasks.py's 5; terminal: eval/terminal_tasks.py's 10 jobs done with commands; mutants: eval/mutants.py's fix tasks; js: 558 public JavaScript problems, the model alone; programs: about 200 public whole programs and classes, the model alone; evo: EvoEval's 500 trickier functions, the model alone; coder40: the SEALED set, 11.0 bar 2, read once"
-        required: false
-        default: basic
-        type: choice
-        options: [basic, harder, terminal, mutants, js, programs, evo, coder40, terminal30]
-  schedule:
-    - cron: "43 10 * * *"
-  push:
-    branches: [main]
-    paths: ["app/code_cli.py", "app/code_reply.py", "eval/app_bench.py", "eval/app_tasks.py", "eval/harder_tasks.py", "eval/terminal_tasks.py", ".github/workflows/code.yml"]
-
-concurrency:
-  group: code-${{ github.sha }}-${{ inputs.gguf }}-${{ inputs.set }}-${{ inputs.adapter }}-${{ inputs.version }}-${{ inputs.think }}-${{ inputs.template }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
-env:
-  LLAMA_TAG: b13107
-  GGUF_DEFAULT: https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/qwen2.5-coder-3b-instruct-q4_k_m.gguf
-
-jobs:
-  adapter:
     # Her trained LoRA from Kaggle, turned into a GGUF LoRA with llama.cpp's own converter. The Kaggle token lives in
     # this job only: the task jobs run model-written code and never see a secret, they get the GGUF as an artifact.
     runs-on: ubuntu-latest
