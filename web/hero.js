@@ -37,6 +37,7 @@
   var FILM = 5, CUBE = [24.8, 30];   // the film is picked up after its fireworks, and skips its recording of the cube: both just ran here
   var RUNS = [
     ['fireworks.go', { wasm: 'fireworks.wasm?v=1', args: ['9'] }, 9, 'fireworks over a city, in Go', 'Her Go, running in your browser now. She wrote it with a big hosted model.'],
+    ['One sound, two pictures, by Claude', { clip: 'reel/play/sound.mp4?v=1', poster: 'play/sound-card.jpg' }, 9, 'a sound that draws a snake and spells words', 'Claude made this sound. Plot it and a snake appears; lay out its pitches and words do.'],
     ['Three words, four blocks, by Claude', { clip: 'reel/play/shadow.mp4?v=1', poster: 'play/shadow-card.jpg' }, 10, 'three words hidden in four blocks', 'Claude made these. Light them three ways and they spell dawn, noon and dusk.'],
     ['A gallop frozen in dust, by Claude', { clip: 'reel/play/dust.mp4?v=1', poster: 'play/dust-card.jpg' }, 9, 'a horse that runs in still dust', 'Claude made this one, not me. No speck moves. Turn the cloud and the horse runs.'],
     ['Hidden in clear glass, by Claude', { clip: 'reel/play/glass.mp4?v=1', poster: 'play/glass-card.jpg' }, 7, 'a picture hidden in clear glass', 'Claude again. Set the glass at the right distance and sunlight draws the picture.'],

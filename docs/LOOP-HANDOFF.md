@@ -41,6 +41,7 @@ In his words: "What else can you do to impress me? /loop forever on this, with r
 | `glass/` clear glass that bends sunlight into a picture, with a 3D print file | 97% of the light lands right, traced with Snell's law | yes |
 | `dust/` a still cloud of specks that gallops when turned (Muybridge, 1878) | each of 11 photographs is best seen from its own angle | yes |
 | `tree/` an arbutus grown from one cell by a learned rule, grows back when pruned | 9 seeds grow and heal, stable for 3,000 steps | yes |
+| `sound/` one stereo sound: plot it for a snake, lay out its pitches for your words | words 20x over the dark cells; outline within 2% below 3 kHz | yes |
 | `shadow/` four carved blocks that cast three words as shadows, type your own, print them | twelve shadows read back off the grid as whole letters; print file has 0 open edges | yes |
 
 **The landing page.** Cards are in `#play` of `web/index.html`. The top demo's turns are `RUNS` in `web/hero.js`, the chips are `.tries` in `web/index.html`, and asking for one is `WORKSHOP` in `web/demo.js`. Clips are recorded with `node workshop/clips.mjs SCRATCH BASE web/reel/play`. `node workshop/check.mjs SCRATCH https://turing.jaybulb.com` (add `phone`) watches the demo take its turns. QA is on film: no errors, no broken picture or video, no sideways scroll at 390, 768 and 1280, nothing cut off, every link works, buttons at least 44 px on a phone, plain words. Then send him the link.

@@ -110,6 +110,7 @@
           <div class="tries"><b>Try one</b>
             <button type="button" class="say" data-say="draw a fox in the snow">draw a fox in the snow</button>
             <button type="button" class="say" data-say="open wikipedia, search for alan turing and tell me when he was born">open wikipedia and find when Alan Turing was born</button>
+            <button type="button" class="say" data-say="one sound that is two pictures">the sound</button>
             <button type="button" class="say" data-say="three words hidden in four blocks">the word blocks</button>
             <button type="button" class="say" data-say="a gallop frozen in dust">the dust horse</button>
             <button type="button" class="say" data-say="a picture hidden in clear glass">the clear glass</button>
@@ -149,12 +150,13 @@
         </div>
       </section>
 
-      <section id="play" class="sec" aria-labelledby="play-h" data-name="experiments, shadows, dust, glass, tree, snake">
+      <section id="play" class="sec" aria-labelledby="play-h" data-name="experiments, sound, shadows, dust, glass, tree, snake">
         <div class="inner center">
           <p class="label">From the workshop</p>
           <h2 id="play-h">Things to try</h2>
           <p class="body">Experiments by Claude, who helps build her. They run in your browser.</p>
           <div class="plats">
+            <div class="plat"><a class="shot" href="play/sound.html" aria-label="One sound, two pictures"><img src="play/sound-card.jpg" alt="A green snake biting its tail, drawn by a sound, above the same sound's pitches spelling words" width="1000" height="680" loading="lazy"></a><b>One sound, two pictures</b><p>Plot its left ear against its right and a snake bites its tail. Lay its pitches out over time and there are your words. Same sound.</p><a class="btn btn-ghost" href="play/sound.html">Play it</a></div>
             <div class="plat"><a class="shot" href="play/shadow.html" aria-label="Three words, four blocks"><img src="play/shadow-card.jpg" alt="Four strange carved blocks in a corner, casting DUSK and NOON onto the walls and DAWN onto the floor" width="1000" height="680" loading="lazy"></a><b>Three words, four blocks</b><p>They look like rubble. Light them from the front, the side and the top, and each light spells a different word. Type your own, then 3D print them.</p><a class="btn btn-ghost" href="play/shadow.html">Cast your words</a></div>
             <div class="plat"><a class="shot" href="play/dust.html" aria-label="A gallop frozen in dust"><img src="play/dust-card.jpg" alt="A horse and rider at full gallop, made of glowing dust" width="1000" height="680" loading="lazy"></a><b>A gallop frozen in dust</b><p>240,000 specks, and not one of them moves. Turn the cloud and a horse runs: eleven photographs from 1878, all in there at once. Then hide a word of your own.</p><a class="btn btn-ghost" href="play/dust.html">Turn the cloud</a></div>
             <div class="plat"><a class="shot" href="play/glass.html" aria-label="A picture hidden in clear glass"><img src="play/glass-card.jpg" alt="A square of clear glass in a dark room, and Hokusai's Great Wave thrown on the wall behind it in sunlight" width="1000" height="680" loading="lazy"></a><b>A picture hidden in clear glass</b><p>Nothing is printed on it. Its ripples bend plain sunlight into the picture. Draw your own, and save the glass for a 3D printer.</p><a class="btn btn-ghost" href="play/glass.html">Hold it to the light</a></div>
@@ -277,9 +279,9 @@
     <script src="langs.js"></script>
     <script src="navigate.js?v=2"></script>
     <script src="live.js?v=2"></script>
-    <script src="hero.js?v=21"></script>
+    <script src="hero.js?v=22"></script>
     <script src="display.js?v=3"></script>
-    <script src="demo.js?v=19"></script>
+    <script src="demo.js?v=20"></script>
     <script src="paint.js?v=2" defer></script>
     <script src="footer.js?v=5"></script>
   </body>

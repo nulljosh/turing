@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../icon.svg">
+<title>One sound, two pictures</title>
+<meta name="description" content="A single sound that draws a snake when you plot left against right, and spells your words in its pitches. Turn it on and watch.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: #f2efe8; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; min-height: 100dvh; padding: 24px; }
+  main { width: 320px; max-width: 100%; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p { color: #a29c90; margin: 0 0 14px; }
+  canvas { display: block; background: #000; max-width: 100%; }
+  #xy { width: min(520px, 100%, 70dvh); aspect-ratio: 1; }
+  #spec { width: min(864px, 100%); height: 220px; border-top: 1px solid #26241f; }
+  input { font: inherit; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #55504a; background: #000; color: inherit; text-transform: uppercase; margin-bottom: 8px; }
+  button { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #55504a; background: #000; color: inherit; margin: 0 6px 8px 0; cursor: pointer; }
+  button.main { background: #f2efe8; color: #000; border-color: #f2efe8; }
+</style>
+<canvas id="xy" width="520" height="520" role="img" aria-label="Left against right: a snake biting its tail"></canvas>
+<main><a href="../#play" style="display:inline-block;min-height:44px;color:#a29c90">Back</a>
+  <h1>One sound, two pictures</h1>
+  <p>Plot its left ear against its right and there is a snake biting its tail. Lay out its pitches over time and there are your words. Same sound.</p>
+  <input id="words" maxlength="12" value="I CAN HEAR" aria-label="Your words" autocomplete="off" spellcheck="false">
+  <button class="main" id="play">Play it</button><button id="save">Save the sound</button>
+  <p id="says" role="status">It buzzes, then it whistles. Turn your volume down first.</p>
+</main>
+<canvas id="spec" width="864" height="220" role="img" aria-label="Pitch over time: the words you typed"></canvas>
+<script src="sound.js"></script>

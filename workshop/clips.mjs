@@ -1,7 +1,7 @@
 // node workshop/clips.mjs SCRATCH BASE OUT [NAME]: record a short wide clip of each experiment for the display at the top of the landing page (web/reel/play).
 import { spawn, execFileSync } from "node:child_process"; import fs from "node:fs";
 const [S, base, out, only] = process.argv.slice(2), W = 960, H = 540;
-const p = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--remote-debugging-port=9379", "--user-data-dir=" + S + "/chrome-clips", "--no-first-run", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
+const p = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--remote-debugging-port=9379", "--user-data-dir=" + S + "/chrome-clips", "--no-first-run", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
 const zz = (n) => new Promise((r) => setTimeout(r, n)); let tab;
 for (let i = 0; i < 80 && !tab; i++) { await zz(250); try { tab = (await (await fetch("http://127.0.0.1:9379/json")).json()).find((t) => t.type === "page"); } catch {} }
 const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => ws.onopen = r);
@@ -15,6 +15,8 @@ const js = async (e) => { const r = await send("Runtime.evaluate", { expression:
 const glide = (ms, body) => js(`new Promise((r) => { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / ${ms}), e = k * k * (3 - 2 * k); ${body}; k < 1 ? requestAnimationFrame(f) : r(); })(t0); })`);
 const full = "document.body.style.cssText='display:block;padding:0;min-height:0;overflow:hidden;background:#000'; document.querySelector('main').style.display='none';";
 const acts = {
+  sound: [`document.querySelector('main').style.display='none'; document.body.style.cssText='display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:0;height:540px;min-height:0;overflow:hidden'; $('xy').style.cssText='width:330px;height:330px'; $('spec').style.cssText='width:864px;height:200px;border:0'; 1`,
+    async () => { await zz(500); await js("$('play').click()"); await zz(Math.round(await js("made.left.length / RATE") * 1000) - 120); }],
   shadow: [`${full} $('c').style.cssText='width:960px;height:540px'; tour=false; look(-1); 1`,
     async () => { await zz(1600); for (const [i, ms] of [[0, 2200], [1, 2200], [2, 2200], [-1, 2000]]) { await js(`look(${i})`); await zz(ms); } }],
   dust: [`${full} air.style.cssText='width:960px;height:540px'; aim=null; turn=-STEP()*1.5; dirty=true; 1`,
