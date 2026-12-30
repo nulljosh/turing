@@ -3,7 +3,7 @@
 Her own models run on this computer (app/tools_llm.py). One too small for them (app/ram_guard.py says no under 16 GB) can
 use a big hosted model instead: cloud/worker.js, a Worker on your own Cloudflare account. It is off until the file
 ~/.samantha/cloud.json names its address and key, and that file is the only thing that turns it on. With it on, what you
-type, the folder's path and file names, the files she reads and the output of the commands she runs go to that Worker;
+type, the folder's path and file names, its CLAUDE.md, the files she reads and the output of the commands she runs go to that Worker;
 the first screen says so and names the model, which is not her own.
 
     python3 app/code_cloud.py --setup URL    # the key comes on standard input; both are kept in ~/.samantha/cloud.json

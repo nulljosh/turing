@@ -17,6 +17,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import code_cli  # noqa: E402
+import code_keep  # noqa: E402
 import plank_card  # noqa: E402
 
 STEPS = 40             # model turns for one request
@@ -30,6 +31,11 @@ NUDGE = "(That reply was empty, so nothing happened. Stop planning: answer now i
 DROPPED = "(dropped to save room)"
 NOT_PLAIN = "{}: not edited. It has Windows line endings or bytes that are not UTF-8, and an edit here would rewrite every line of it without showing that. Tell the user, and leave this file to them."
 STOPPED = "(the user stopped this before it ran)"
+PLAN = """
+
+(Plan only, for now. Look with list_files, search and read_file: nothing can change or run yet. Then say what you would do
+in a few short numbered steps that name the files, and how you would check it, and stop there. The user answers next.)"""
+NOT_YET = "Nothing happened: this is still the plan, and only looking works. Say the plan in words and wait for the user's yes."
 
 SYSTEM = """You are Samantha, a careful coding assistant working in the folder {root} on the user's own computer.
 You work through tools. list_files, search and read_file look. edit_file and write_file change. run runs one program.
@@ -78,7 +84,9 @@ class Agent:
         self.root, self.chat, self.note = self.session.root, chat, note or (lambda name, detail: None)
         files = self.session.files
         shown = "\n".join(files[:200]) + (f"\n(and {len(files) - 200} more: list_files shows them)" if len(files) > 200 else "")
-        self.messages = [{"role": "system", "content": SYSTEM.format(root=self.root, count=len(files), files=shown or "(empty)")}]
+        self.messages = [{"role": "system", "content": SYSTEM.format(root=self.root, count=len(files), files=shown or "(empty)")
+                          + code_keep.notes(code_cli.safe(self.root, "CLAUDE.md"), code_keep.NOTES_BIG)}]
+        self.planning = False  # while she plans, only the QUIET tools work, whatever she asks for
         self.plank = False  # whether Plank's card has been handed over
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0}
 
@@ -177,6 +185,8 @@ class Agent:
             args = json.loads(call["arguments"] or "{}")
             if call["name"] not in {t["function"]["name"] for t in TOOLS} or not isinstance(args, dict):
                 return f"There is no tool called {call['name']}."
+            if self.planning and call["name"] not in QUIET:
+                return NOT_YET
             return str(getattr(self, call["name"])(**args))[:RESULT_MAX]
         except (ValueError, TypeError) as e:
             if cut:
@@ -203,18 +213,19 @@ class Agent:
             size -= weight(m) - weight(out[i])
         return out
 
-    def ask(self, request):
-        """Work on one request until she answers without a tool, for at most STEPS turns. Her last words."""
+    def ask(self, request, plan=False):
+        """Work on one request until she answers without a tool, for at most STEPS turns. Her last words. With plan she only
+        looks, and her last words are what she would do."""
         s = self.session
         s.request, s.start_files, s.written, s.before = request, set(code_cli.list_files(self.root)), set(), {}
         seen = request
         if not self.plank and (plank_card.about(request) or any(f.endswith(".pk") for f in s.start_files)):
             self.plank, seen = True, request + "\n\n(For reference, the rules of Plank, a new language you have not seen before.)\n" + plank_card.CARD
-        self.messages.append({"role": "user", "content": seen})
-        again = 0
+        self.messages.append({"role": "user", "content": seen + (PLAN if plan else "")})
+        self.planning, tools, again = plan, [t for t in TOOLS if not plan or t["function"]["name"] in QUIET], 0
         try:
             for _ in range(STEPS):
-                reply = self.chat(self.fit(), TOOLS, **({"effort": "low"} if again else {}))
+                reply = self.chat(self.fit(), tools, **({"effort": "low"} if again else {}))
                 for k in self.usage:
                     self.usage[k] += int((reply.get("usage") or {}).get(k) or 0)
                 calls, cut = reply.get("tool_calls") or [], bool(reply.get("cut"))
@@ -353,6 +364,23 @@ def check():
             with open(os.path.join(root, name), "wb") as f:
                 f.write(data)
             assert lock.edit_file(name, "two", "2") == NOT_PLAIN.format(name) and open(os.path.join(root, name), "rb").read() == data, name
+        # planning: she is offered only looking, a change she tries anyway does nothing, and the next request can change again
+        offered, plans = [], iter([{"content": "", "tool_calls": [call("read_file", path="app.py"), call("write_file", path="app.py", content="x"), call("run", command="python3 app.py")]},
+                                   {"content": "1. Edit app.py."}, {"content": "", "tool_calls": [call("write_file", path="planned.py", content="x = 1")]}, {"content": "Done."}])
+        plan = Agent(root, lambda q: True, lambda t: None, lambda m, t: offered.append({x["function"]["name"] for x in t}) or next(plans))
+        assert plan.ask("tidy up", plan=True) == "1. Edit app.py." and offered == [QUIET, QUIET] and "Plan only" in plan.messages[1]["content"]
+        assert [m["content"] for m in plan.messages if m["role"] == "tool"][1:] == [NOT_YET, NOT_YET] and "hi" in open(os.path.join(root, "app.py")).read()
+        assert plan.ask("go ahead") == "Done." and len(offered[2]) == len(TOOLS) and os.path.isfile(os.path.join(root, "planned.py"))
+        # the project's CLAUDE.md is in the system message, unless it is a link to somewhere outside the folder
+        assert "Use tabs here." not in plan.messages[0]["content"]
+        with open(os.path.join(root, "CLAUDE.md"), "w") as f:
+            f.write("Use tabs here.\n")
+        for engine in (Agent(root, None, None, None), code_cli.Session(root, None, None)):
+            assert engine.messages[0]["content"].count("Use tabs here.") == 1
+        os.remove(os.path.join(root, "CLAUDE.md"))
+        os.symlink("/etc/hosts", os.path.join(root, "CLAUDE.md"))
+        assert "localhost" not in Agent(root, None, None, None).messages[0]["content"]
+        os.remove(os.path.join(root, "CLAUDE.md"))
         # Plank's card comes once, when the request is about Plank
         pk = Agent(root, lambda q: True, lambda t: None, lambda m, t: {"content": "ok"})
         pk.ask("hello")

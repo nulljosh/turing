@@ -316,7 +316,7 @@ What Claude, ChatGPT and Gemini let a person do that Samantha can't, checked aga
 | Live money rates and headlines | [ChatGPT search](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | "100 usd to cad" said it did not know the unit | Yes, from free public sources | Built: `headlines`, and money rates by currency code inside `convert_units` (rates not yet tried live). The website says to ask on a Mac |
 | Search inside your files, compare two, find duplicates, tidy a folder | [Gemini for Windows folders](https://9to5google.com/2026/12/15/gemini-mac-messages-mail/) | File names only | Yes | Partly: `compare_files` and `find_duplicates` are built. Searching inside files and tidying a folder are open |
 | A document as audio | [Gemini Audio Overview](https://gemini.google/release-notes/) | Spoke 500 characters aloud | Yes: her voice reading it, not a two-person podcast | Open |
-| Plan first, resume a session, your own commands in the coding agent | [Claude Code](https://code.claude.com/docs/en/overview) | Checked 2026-12-28 in `app/code_tui.py`: `samantha code` has no plan step, no resume and no commands of your own. Its slash commands are /help, /undo, /files, /clear, /cost, /effort, /model and /exit | Not sized yet | Open |
+| Plan first, resume a session, your own commands in the coding agent | [Claude Code](https://code.claude.com/docs/en/overview) | Checked 2026-12-28: none of the three, and no project notes | Yes | Partly: `/plan`, `/resume` and CLAUDE.md are built (2026-12-30, not yet tried with a real model). Your own commands are open |
 
 ### Not gaps she can close in code
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 # samantha: her terminal, all on this Mac.
 #   samantha                 chat with her (questions and tools), app/chat.py
-#   samantha code [folder]   code in a folder: she reads, proposes diffs, writes and runs only on your yes (app/code_tui.py)
+#   samantha code [folder]   code in a folder: she reads, proposes diffs, writes and runs only on your yes (app/code_tui.py); -c goes on with the last talk
 #   samantha serve           start her local model server, if none is running
 # The model is a local OpenAI-style server on :8000 (llama.cpp's llama_cpp.server over a GGUF in models/), never a website.
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"

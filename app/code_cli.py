@@ -21,6 +21,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
                         fenced_edits, plain, shell_runs, HANDS, about_files, in_order, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
+from code_keep import NOTES_OWN, notes  # noqa: E402
 from code_pipes import line_of  # noqa: E402
 from code_trace import trace as traced  # noqa: E402
 
@@ -394,10 +395,10 @@ class Session:
         """The system message: the rules, the folder's files and, for a small project, their contents as they are now."""
         self.files = list_files(self.root)
         system = SYSTEM.format(root=self.root, files="\n".join(self.files) or "(empty: create what the request needs)")
-        shown = [self.read(f) for f in self.files]
+        shown = [self.read(f) for f in self.files if f != "CLAUDE.md"]  # that one comes last, as notes to follow
         if shown and sum(len(t) for t in shown) <= SHOW_MAX:  # a small model asks for files instead of READing them
             system += "\n\nTheir contents now, in the same form you write a file:\n\n" + "\n\n".join(shown)
-        return system
+        return system + notes(safe(self.root, "CLAUDE.md"), NOTES_OWN)
 
     def tries(self, request, failing, hint):
         """Sample up to TRIES fixes from a clean context, each checked in a scratch copy; the edits of the first that
