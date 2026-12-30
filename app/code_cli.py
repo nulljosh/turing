@@ -21,7 +21,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_in, block, edits_in, fence_body,  # noqa: E402,F401
                         fenced_edits, plain, shell_runs, HANDS, about_files, in_order, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
-from code_keep import NOTES_OWN, notes  # noqa: E402
+from code_keep import NOTES, NOTES_OWN, notes  # noqa: E402
 from code_pipes import line_of  # noqa: E402
 from code_trace import trace as traced  # noqa: E402
 
@@ -347,8 +347,8 @@ def ask_model(messages, post=None, temperature=0):
 
 
 def trim(messages):
-    """The system message plus the newest turns that fit in CONTEXT_MAX characters."""
-    keep, n = [], 0
+    """The system message plus the newest turns that fit in CONTEXT_MAX characters, less what its project notes take."""
+    keep, n = [], len(messages[0]["content"].partition(NOTES)[2])
     for m in reversed(messages[1:]):
         n += len(m["content"])
         if keep and n > CONTEXT_MAX:

@@ -400,4 +400,8 @@ with tempfile.TemporaryDirectory() as d:
     got = cr.in_order(s.run, ["tar -czf nowhere/a.tgz r.txt", "rm r.txt", "ls"])
     assert "not run, because `tar -czf nowhere/a.tgz r.txt` before it did not work" in got[1] and "exit 0" in got[2] and os.path.exists(os.path.join(d, "r.txt")), got
     assert "exit 0" in cr.in_order(s.run, ["ls", "rm r.txt"])[1] and not os.path.exists(os.path.join(d, "r.txt"))
+# a project's notes take their room out of the conversation, never on top of it: her own model's window is the same
+turns = [{"role": "user", "content": "x" * 10000}] * 3
+assert len(c.trim([{"role": "system", "content": "s"}] + turns)) == 3
+assert len(c.trim([{"role": "system", "content": "s" + c.NOTES + "y" * 5000}] + turns)) == 2
 print("code_cli ok")
