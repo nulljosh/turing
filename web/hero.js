@@ -37,9 +37,9 @@
   var FILM = 5, CUBE = [24.8, 30];   // the film is picked up after its fireworks, and skips its recording of the cube: both just ran here
   var RUNS = [
     ['fireworks.go', { wasm: 'fireworks.wasm?v=1', args: ['9'] }, 9, 'fireworks over a city, in Go', 'Her Go, running in your browser now. She wrote it with a big hosted model.'],
-    ['A gallop frozen in dust, by Claude', { clip: 'reel/play/dust.mp4?v=1' }, 11, 'a horse that runs in still dust', 'Claude made this one, not me. No speck moves. Turn the cloud and the horse runs.'],
-    ['Hidden in clear glass, by Claude', { clip: 'reel/play/glass.mp4?v=1' }, 8, 'a picture hidden in clear glass', 'Claude again. Set the glass at the right distance and sunlight draws the picture.'],
-    ['The snake that draws itself, by Claude', { clip: 'reel/play/snake.mp4?v=1' }, 7, 'a snake that draws itself', "Also Claude's. Take a bite, and what is left draws it whole again."],
+    ['A gallop frozen in dust, by Claude', { clip: 'reel/play/dust.mp4?v=1', poster: 'play/dust-card.jpg' }, 11, 'a horse that runs in still dust', 'Claude made this one, not me. No speck moves. Turn the cloud and the horse runs.'],
+    ['Hidden in clear glass, by Claude', { clip: 'reel/play/glass.mp4?v=1', poster: 'play/glass-card.jpg' }, 8, 'a picture hidden in clear glass', 'Claude again. Set the glass at the right distance and sunlight draws the picture.'],
+    ['The snake that draws itself, by Claude', { clip: 'reel/play/snake.mp4?v=1', poster: 'play/snake-card.jpg' }, 7, 'a snake that draws itself', "Also Claude's. Take a bite, and what is left draws it whole again."],
     ['cube.js', { js: '../built/cube.js', args: ['12'] }, 11, "a Rubik's cube that solves itself, in JavaScript", 'Her own file, running here. Twelve turns to mix it, twelve to put it right.']
   ];
   var screen = document.querySelector('.live-screen'), clip = document.querySelector('.clip-screen'), title = document.querySelector('.film-title'), filmTitle = title.textContent;
@@ -69,7 +69,8 @@
     next = i; v.pause(); title.textContent = r[1].clip ? r[0] : r[0] + ', running right here';
     if (i === 0) chat.textContent = '';
     ask(r[3], r[4]);
-    if (r[1].clip) { clip.src = r[1].clip; clip.hidden = false; var p = clip.play(); if (p && p.catch) p.catch(function () {}); }
+    if (r[1].clip) { clip.poster = r[1].poster; clip.src = r[1].clip; clip.hidden = false;   // the still shows where a phone won't autoplay
+      var p = clip.play(); if (p && p.catch) p.catch(function () {}); }
     else window.SamanthaLive.run(r[1], screen, function (why) { console.warn(r[0], why); broken = true; run(RUNS.length); });
     at = setTimeout(function () { at = -1; run(i + 1); }, r[2] * 1000);
   }
