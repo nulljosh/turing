@@ -72,7 +72,7 @@ class Endpoint(unittest.TestCase):
                     self.assertEqual((status, headers["access-control-allow-origin"]), (403, None), bad)
             self.assertEqual(self.call("/v1/chat/completions", ask, host="evil.example:8127")[0], 403)
             asked.assert_not_called()
-            for good in (None, "http://localhost:3000", "https://nimble.jaybulb.com"):
+            for good in (None, "http://localhost:3000", "https://nimble.jaybulb.com", "https://turing.jaybulb.com"):
                 self.assertEqual(self.call("/v1/chat/completions", ask, origin=good)[2]["choices"][0]["message"]["content"], "private")
 
     def test_odd_bodies_are_an_answer(self):

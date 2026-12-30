@@ -29,9 +29,9 @@ from ask import OUT_OF_SCOPE, LOOKUP_FAILED, NETWORK_DOWN, _CANT_PIN_DOWN
 
 MODEL_NAME = "samantha"
 MAX_BODY = 1_000_000  # bytes of one request
-# Pages that may ask her: ones served from this computer, and Nimble's web app. She answers from private notes, so any other
+# Pages that may ask her: ones served from this computer, Nimble's web app and her own site. She answers from private notes, so any other
 # page you have open is turned away before its question is read.
-PAGES = re.compile(r"https?://(localhost|127\.0\.0\.1)(:\d+)?|https://nimble\.jaybulb\.com")
+PAGES = re.compile(r"https?://(localhost|127\.0\.0\.1)(:\d+)?|https://(nimble|turing)\.jaybulb\.com")
 HERE = re.compile(r"(localhost|127\.0\.0\.1)(:\d+)?")  # a Host that is anything else is a website's name pointed at this Mac
 DECLINES = (OUT_OF_SCOPE, LOOKUP_FAILED, NETWORK_DOWN, _CANT_PIN_DOWN)
 

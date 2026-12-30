@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../icon.svg">
+<title>The snake that draws itself</title>
+<meta name="description" content="A picture of a snake. Its scales are the program that draws the picture. Rub out part of it and run what is left.">
+<style>
+  :root { color-scheme: dark; --ink: #f3efe6; --dim: #a29c90; --gold: #e2b24a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #000; color: var(--ink); font: 17px/1.5 -apple-system, system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); align-items: center; gap: 24px 48px; min-height: 100dvh; padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left)); }
+  .frame { justify-self: center; width: min(100%, calc(100dvh - 48px)); aspect-ratio: 1; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
+  p { margin: 0 0 16px; color: var(--dim); }
+  #says { color: var(--ink); min-height: 4.5em; font-variant-numeric: tabular-nums; }
+  #says b { color: var(--gold); font-weight: 500; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .file { font: inherit; color: var(--ink); background: #000; border: 1px solid #55504a; border-radius: 22px; min-height: 44px; padding: 0 20px; cursor: pointer; display: inline-flex; align-items: center; }
+  #run { background: var(--ink); color: #000; border-color: var(--ink); }
+  button:hover, .file:hover { border-color: var(--gold); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible, .file:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; align-content: start; } h1 { font-size: 26px; } .frame { width: min(100%, 60dvh); } p { margin-bottom: 12px; } }
+</style>
+<div class="frame"><canvas id="c" width="2048" height="2048" role="img" aria-label="A gold and green snake in a ring, its tail in its mouth, covered in thousands of tiny scales"></canvas></div>
+<main>
+  <h1>The snake that draws itself</h1>
+  <p>Its scales are a program. The program draws this snake, scales and all. Nothing else on this page can draw it.</p>
+  <p id="says" role="status">Rub some of it out with your finger or mouse, then run what is left.</p>
+  <div class="buttons"><button id="run">Run what is left</button><button id="bite">Take a bite</button><button id="again">Start again</button><button id="save">Save the picture</button><label class="file">Open a picture<input id="open" type="file" accept="image/*"></label></div>
+</main>
+<script src="snake.js"></script>
