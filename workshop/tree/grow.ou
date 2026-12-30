@@ -1,0 +1,127 @@
+// A tree that grows. Each cell of an 56 by 56 grid holds 16 numbers; step() lets every cell look at its eight neighbours
+// and change a little, all by the same 8,320 learned numbers at `rule`. There is no picture of a tree in here.
+var cells = 1048576;                         // 16 floats a cell: red, green, blue, how alive, and 12 of its own
+var after = 1450000;
+var rule = 2686976;                          // 48 by 128, then 128, then 128 by 16
+var picture = 2754560;                       // 560 by 560, ten pixels a cell
+var senses = 65536;
+var dice = 1;
+var row = 7168;                              // bytes to the cell below
+var living = 0;
+
+fn chance(): int { dice = dice * 1103515245 + 12345; return (dice >> 16) & 1; }
+fn near(p: int, x: int, y: int): float {     // the liveliest of a cell and its neighbours
+  let best = 0.0;
+  let j = -1;
+  while (j < 2) {
+    let i = -1;
+    while (i < 2) {
+      if (x + i >= 0 && x + i < 56 && y + j >= 0 && y + j < 56) best = max(best, memf[p + j * row + i * 128 + 24]);
+      i = i + 1;
+    }
+    j = j + 1;
+  }
+  return best;
+}
+fn at(p: int, x: int, y: int): float { if (x < 0 || y < 0 || x > 55 || y > 55) return 0.0; return memf[p + y * row + x * 128]; }
+fn look(x: int, y: int) {                    // what a cell senses: itself, and which way each number is rising around it
+  let k = 0;
+  while (k < 16) {
+    let p = cells + k * 8;
+    let a = at(p, x - 1, y - 1);  let b = at(p, x, y - 1);  let c = at(p, x + 1, y - 1);
+    let d = at(p, x - 1, y);                                let e = at(p, x + 1, y);
+    let f = at(p, x - 1, y + 1);  let g = at(p, x, y + 1);  let h = at(p, x + 1, y + 1);
+    memf[senses + k * 24] = at(p, x, y);
+    memf[senses + k * 24 + 8] = (c - a + 2.0 * (e - d) + h - f) / 8.0;
+    memf[senses + k * 24 + 16] = (f - a + 2.0 * (g - b) + h - c) / 8.0;
+    k = k + 1;
+  }
+}
+fn think(q: int) {                           // the same small thought in every cell
+  let i = 0;
+  while (i < 128) {
+    let sum = memf[rule + 49152 + i * 8];
+    let k = 0;
+    let w = rule + i * 8;
+    while (k < 384) { sum = sum + memf[senses + k] * memf[w]; w = w + 1024; k = k + 8; }
+    if (sum > 0.0) {
+      k = 0;
+      w = rule + 50176 + i * 128;
+      while (k < 128) { memf[q + k] = memf[q + k] + sum * memf[w + k]; k = k + 8; }
+    }
+    i = i + 1;
+  }
+}
+fn step() {
+  let y = 0;
+  while (y < 56) {
+    let x = 0;
+    while (x < 56) {
+      let o = y * row + x * 128;
+      let k = 0;
+      let on = near(cells + o, x, y) > 0.1;
+      while (k < 128) { if (on) memf[after + o + k] = memf[cells + o + k]; else memf[after + o + k] = 0.0; k = k + 8; }
+      if (on) if (chance()) { look(x, y); think(after + o); }
+      x = x + 1;
+    }
+    y = y + 1;
+  }
+  y = 0;
+  living = 0;
+  while (y < 56) {
+    let x = 0;
+    while (x < 56) {
+      let o = y * row + x * 128;
+      let k = 0;
+      let on = near(cells + o, x, y) > 0.1 && near(after + o, x, y) > 0.1;
+      memf[senses + 1024 + (y * 56 + x) * 8] = float(on);
+      if (on) living = living + 1;
+      x = x + 1;
+    }
+    y = y + 1;
+  }
+  y = 0;
+  while (y < 3136) {
+    let k = 0;
+    let on = memf[senses + 1024 + y * 8];
+    while (k < 128) { memf[cells + y * 128 + k] = memf[after + y * 128 + k] * on; k = k + 8; }
+    y = y + 1;
+  }
+}
+fn alive(): int { return living; }
+fn seed(luck: int) {                         // nothing at all, and then one cell
+  let p = cells;
+  while (p < cells + 401408) { memf[p] = 0.0; p = p + 8; }
+  p = cells + 48 * row + 28 * 128 + 24;
+  let k = 0;
+  while (k < 104) { memf[p + k] = 1.0; k = k + 8; }
+  dice = luck;
+  living = 1;
+}
+fn cut(x: float, y: float, r: float) {       // everything within r of a place, gone
+  let j = 0;
+  while (j < 3136) {
+    let u = float(j % 56) + 0.5 - x;
+    let v = float(j / 56) + 0.5 - y;
+    let k = 0;
+    if (u * u + v * v < r * r) while (k < 128) { memf[cells + j * 128 + k] = 0.0; k = k + 8; }
+    j = j + 1;
+  }
+}
+fn tone(c: float): int { return int(255.0 * min(max(c, 0.0), 1.0) + 0.5); }
+fn paint() {                                 // every cell a small round bead, bigger the more alive it is
+  let i = 0;
+  while (i < 313600) {
+    let o = cells + (i / 5600) * row + (i % 560 / 10) * 128;
+    let u = float(i % 10) - 4.5;
+    let v = float(i / 560 % 10) - 4.5;
+    let a = min(max(memf[o + 24], 0.0), 1.0);
+    let far = sqrt(u * u + v * v);
+    let k = min(max(a * 5.7 - far, 0.0), 1.0) * (1.06 - 0.045 * (u + v) - 0.02 * far);
+    mem8[picture + i * 4] = tone(memf[o] * k);
+    mem8[picture + i * 4 + 1] = tone(memf[o + 8] * k);
+    mem8[picture + i * 4 + 2] = tone(memf[o + 16] * k);
+    mem8[picture + i * 4 + 3] = 255;
+    i = i + 1;
+  }
+}

@@ -1,4 +1,4 @@
-# Turing loop handoff (2026-12-28, 04:00, v10.37.0)
+# Turing loop handoff (2026-12-30, 08:00, v10.37.0)
 
 The plan and the bars are in [roadmap.md](roadmap.md), everything after 15.0 further down the same page, what shipped in [PROGRESS.md](PROGRESS.md). This file says where things stand, what to do next and what not to do. Older loop notes (the coding harness run by run, the book, the landing restyle, the week of 2026-12-18) are in this file's git history: `git show bebba59:docs/LOOP-HANDOFF.md` and `git show 9af697a:docs/LOOP-HANDOFF.md`.
 
@@ -21,6 +21,39 @@ Left open that morning: `apps` run 52278454557 (10.37.0 for iPhone and Mac) wait
 **Harder every round (built 2026-12-28, never run for real).** A round carries `level.json`: contest rating, language rating and made-up-language level go up where she solves six tasks in ten and down under three in ten, and a language she fails is dealt more often (`next_level` in `training/practice.py`). New kind `tongue` (`training/tongue_rows.py`): a language made up for the task, and she writes its interpreter or a program in it. She answers with the last round's adapter. Answers may now run to 3,500 tokens: at 1,536, only 434 of her 1,138 right answers so far would have been finished. Watch in round 1: tokens a second, how many answers finish, and whether 9 GB is enough.
 
 The speed research of 2026-12-28 left more checked ideas (the memory guard run less, a shorter dead-network wait, caching for weather and news, the site's talker before cache). Also asked and not started: an audit of security, speed and old-system compatibility.
+
+## The impress loop (Joshua, 2026-12-30, the current one)
+
+In his words: "What else can you do to impress me? /loop forever on this, with recursively more impressive ideas." Then: "as we go, keep updating landing page demo to reflect our awesome ideas and experiments", "Less snakes / More unique demos and experiments", "impress me or surprise me". It runs beside the Samantha work below, not instead of it.
+
+**The rules.**
+- Each one is more impressive than the last and unlike the others. No second snake.
+- Prove it works with a check that can fail, then send him a picture or a film, then top it.
+- Every one goes on the landing page: a card under "Things to try" and a turn in the demo at the top.
+- Experiments are by Claude, not Samantha, and the page says so.
+- No swarm and no fan out. Replies are one line.
+
+**Done**, in `workshop/` (see its README), published to `web/play/`:
+
+| Experiment | What proves it | On the site |
+|---|---|---|
+| `ouroboros/` a language whose compiler is written in itself, and a snake that carries its program in its scales | three stages give the same 6,235 bytes | yes |
+| `glass/` clear glass that bends sunlight into a picture, with a 3D print file | 97% of the light lands right, traced with Snell's law | yes |
+| `dust/` a still cloud of specks that gallops when turned (Muybridge, 1878) | each of 11 photographs is best seen from its own angle | yes |
+| `tree/` an arbutus grown from one cell by a learned rule, grows back when pruned | 9 seeds grow and heal, stable for 3,000 steps | next |
+
+**The landing page.** Cards are in `#play` of `web/index.html`. The top demo's turns are `RUNS` in `web/hero.js`, the chips are `.tries` in `web/index.html`, and asking for one is `WORKSHOP` in `web/demo.js`. Clips are recorded with `node workshop/clips.mjs SCRATCH BASE web/reel/play`. `node workshop/check.mjs SCRATCH https://turing.jaybulb.com` (add `phone`) watches the demo take its turns. QA is on film: no errors, no broken picture or video, no sideways scroll at 390, 768 and 1280, nothing cut off, every link works, buttons at least 44 px on a phone, plain words. Then send him the link.
+
+**Ideas not built yet:** one solid whose three shadows spell three words, with a print file. A picture that is also the sound it makes. Two clear sheets that each look like noise and show a secret stacked.
+
+## Her coder on Modal (2026-12-30)
+
+Modal (modal.com) rents the GPU. `gh workflow run modal-round.yml --ref main` gathers Kaggle's practice rows, trains on one A10 and puts `adapter.tar` in the draft release `local-round`. Run 52756766877, seed 220, base Nanbeige4.3-3B: 3,114 rows, 390 steps, 93.6 minutes, finished 14:51 UTC.
+
+- **Measured:** her loss on our own held-out code went from 0.627 to 0.417 a byte. Bar 3 is 0.528, which the untrained base failed, so she passes it now.
+- **Not measured yet:** whether she solves more tasks. No new abilities: training can only make her better at coding.
+- **Scoring, started 2026-12-30:** `code.yml` with `-f adapter=local -f gguf=<Nanbeige4.3-3B Q4_K_M> -f think=4096`, one run each for `set=basic`, `programs`, `js`, `evo`, and one `evo` without the adapter (the base was never read on it). Runs 52774527356 (basic), 52774535408 (programs), 52774541813 (js), 52774548464 (evo) and 52774555207 (evo, untrained). Pass: more right than the untrained base on the 300 (76 programs, where it got 40; 144 JavaScript, 106; 80 EvoEval), no set down by more than 3, app bench at least 28 of 33. Only then the sealed set, once.
+- **Her shipping model today** (Qwen3-4B, run 52768158217): 27 of 33 on the app bench.
 
 ## What the loop is
 
@@ -60,7 +93,7 @@ That is the shared iMac. The Mac Mini (`/Users/joshua`, 16 GB) may answer and tr
    python3 training/local_round.py train data/kaggle-rows data/coder-adapter   # the whole round, only if the try fits
    ```
    Then put `data/coder-adapter` in `adapter.tar` in the draft release `local-round` and score it with `code.yml -f adapter=local`. Bar 3 (loss on the held-out files) is only read on Kaggle so far, so a Mini round still needs that number before it can ship. Read the `coder` status line in the newest `train.yml` run, and score it once it says complete; `-f version=11` or `12` picks one round if both finish. The first trained coder (seed 209) missed: 25 app bench jobs passed and 7 failed, where the bar is 28 of 33. Its sealed set was never read. The untrained base's one read of the sealed set is done (`code.yml` run 51917978981): 25 of 40 (Python 22 of 30, JavaScript 3 of 10). Do not run it again; a trained coder needs 28. The scoring path with an adapter over this base is proven (run 51919069897, the trial adapter). Then score the trained one, `code.yml -f adapter=kaggle -f gguf=https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf -f think=4096` with `set=programs`, `set=js`, `set=evo` and `set=basic`, two at a time: more than twenty jobs at once hold up every other test on Joshua's account. The untrained side: 40 of the 76 programs, 106 of the 144 JavaScript problems (51820154122), EvoEval and the app bench in 51868274903 and 51868289440. The bars are under "What is known about her coder".
-   **Or Modal** (`training/modal_round.py`, `modal-round.yml`): signed up and secrets set, but it runs no GPU without a card on file (run 52268563300, $0 spent), and the card was refused on 2026-12-28. Kaggle has retired the P100, so there is no other card there.
+   **Modal works** since 2026-12-30: see "Her coder on Modal" above. Score that round before training another. Kaggle has retired the P100, so there is no other card there.
    A coder that passes: the sealed set once (`set=coder40 -f adapter=kaggle`), then the Mac build. `python3 training/local_round.py app <its peft adapter folder> models/samantha-coder`; `app/coder_fetch.py` already pins the 8-bit build (`mlx-community/Nanbeige4.3-3B-oQ8e`, 4.43 GB, Apache-2.0: the 4-bit builds lose to the GGUF the scores come from) and a thinking budget of 4096, since 2026-12-25. Then `./gui/package.sh` and the two uploads. That build has been on the Mac Mini since 22:07 (Joshua: "You decide"). Her Mac check needs 8.2 GB free: `app/ram_guard.py` refuses to load her coder on less, and other programs held the memory at 22:10 on 2026-12-25. The adapter's wiring is checked without loading the model: its 154 modules all match the base's weights and shapes (22:56, the trial adapter).
 2. **The picker round with the Mac apps** (1,226 new rows, `training/mac_app_rows.py`). It starts by itself, or with `gh workflow run train.yml --ref main -f track=picker -f again=true`. A refusal now prints Kaggle's own words. Score `eval/heldout_macapps.jsonl` by itself: it is never part of the fixed 500 row hard set.
 3. **The tools model** against 12.0 bars 1 and 2: When2Call 75% (round 4: 72.2, round 5: 66.8), BFCL 65% and 5 points over the untrained model (round 5: 88.3, but untrained is 89.7, so not met), and shell commands no worse than the untrained 17.3% (round 5: 19.0). The shell filter is read in `nl2sh`, the new when-to-call rows in `when2call`. If shell still loses, train a round without NL2SH.
@@ -155,5 +188,5 @@ The trailer, its gif and the demo are black and white since 2026-12-24. Still in
 ## Restart prompt
 
 ```
-/loop Turing to 11.0, then 12.0, in the turing repo. Read CLAUDE.md and docs/LOOP-HANDOFF.md first and follow "This Mac" exactly. Each wake: git pull --rebase, gh run list (fix red first), usage, then do the first open step of "Next, in order" and update this file. One background task at most. Talk about Samantha, not about other people's models. TL;DR to Joshua.
+/loop Impress me, and keep Samantha improving toward 11.0 then 12.0, in the turing repo. Read CLAUDE.md and docs/LOOP-HANDOFF.md first and follow "This Mac" exactly. Each wake: git pull --rebase, gh run list (fix red first), usage. If training or a bench finished, say plainly what she can do now and update this file. Then build the next experiment: more impressive and more surprising than the last, unlike the others. Prove it works, put it on the landing page (a card and a turn in the top demo), QA it on film, send it to me, then top it. One background task at most. No swarm. Say which model did what. TL;DR to Joshua.
 ```
