@@ -367,6 +367,16 @@ canvas { display: block; }
   .nav, .sam, .hero .cta, .win-bar, main > section, footer { zoom: 1.6; }
   .desk { grid-template-columns: minmax(0, 1fr) clamp(600px, 23vw, 760px); }
 }
+/* wide: laid out like a stream. The film fills the player, her chat is the sidebar, the headline and buttons sit under it */
+@media (min-width: 901px) {
+  .hero .sam { margin: 0; border-width: 0 0 0 1px; border-radius: 0; }
+  .hero-copy { display: grid; grid-template: "film film" minmax(0, 1fr) "head cta" auto "sub cta" auto / minmax(0, 1fr) auto; column-gap: var(--s-3); align-items: center; padding: 0; text-align: left; }
+  .hero-film { grid-area: film; width: 100%; height: 100%; margin: 0; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+  .hero h1 { grid-area: head; margin: 14px 0 0 var(--s-3); font-size: clamp(26px, 2.6vw, 64px); }
+  .hero .sub { grid-area: sub; margin: 4px 0 16px var(--s-3); font-size: clamp(14px, 1.1vw, 24px); }
+  .hero .cta { grid-area: cta; margin: 0 var(--s-3) 0 0; justify-content: flex-end; }
+  .hero.full .hero-copy > :not(.hero-film) { display: none; }
+}
 @media (max-width: 900px) {   /* narrow: Samantha sits under the desktop */
   .hero { height: auto; }
   .desk { grid-template: "space" auto "sam" 292px / minmax(0, 1fr); }
