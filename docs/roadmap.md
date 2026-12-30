@@ -353,7 +353,6 @@ Notes from Joshua, ingested as they came in. Each one moves up into the plan abo
 - [ ] iPhone: 10.36.1 (build 10) is uploaded (2026-12-27). 10.27.1 keeps its place in the review queue; send the new one as an update once it is approved.
 - [ ] Score coder seed 210 (still queued on Kaggle at 2026-12-28 02:20 UTC). 11.0 needs 28 of the 40 sealed tasks; her base passes 25 untrained.
 - [ ] README gif: record it again from the landing page (`scripts/readme_gif.mjs`; Chrome is too slow to start on the iMac).
-- [x] "Six languages" on the site and in the README: check what she really handles in each, then say that.
 - [ ] Clean up the repo: loose files and about 31 old branches. Look before deleting.
   - [ ] Loose files, looked at on 2026-12-28 and safe to delete: `git rm -r .asc web/mark-preview.png`. `.asc/` holds two old App Store reports that `.gitignore` already leaves out, and nothing in the repo uses the picture.
   - [ ] Old branches: not looked at yet. `git fetch`, then `git branch -r --no-merged origin/main` lists the ones with commits that main does not have. Read those first, starting with the ones named in [LOOP-HANDOFF.md](LOOP-HANDOFF.md).
