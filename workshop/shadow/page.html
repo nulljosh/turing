@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three words, four blocks</title>
+<meta name="description" content="Four carved blocks that cast three different words as shadows. Type your own and save them for a 3D printer.">
+<style>
+  :root { color-scheme: dark; --ink: #f3efe6; --dim: #a29c90; --sun: #f2b866; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #000; color: var(--ink); font: 17px/1.5 -apple-system, system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); align-items: center; gap: 24px 40px; min-height: 100dvh; padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left)); }
+  #c { width: 100%; height: min(calc(100dvh - 48px), 62vw); display: block; touch-action: none; cursor: grab; }
+  h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
+  p { margin: 0 0 16px; color: var(--dim); }
+  #says { color: var(--ink); min-height: 3em; font-variant-numeric: tabular-nums; }
+  label { display: block; }
+  input[type=range] { width: 100%; height: 44px; margin: 0 0 12px; accent-color: var(--sun); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .file { font: inherit; color: var(--ink); background: none; border: 1px solid #55504a; border-radius: 22px; min-height: 44px; padding: 0 20px; cursor: pointer; display: inline-flex; align-items: center; }
+  .main { background: var(--ink); color: #000; border-color: var(--ink); }
+  button:hover, .file:hover { border-color: var(--sun); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible, .file:focus-within { outline: 2px solid var(--sun); outline-offset: 2px; }
+  .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  dialog { color: var(--ink); background: #131315; border: 1px solid #3a3733; border-radius: 20px; padding: 20px; width: min(380px, calc(100vw - 32px)); }
+  dialog::backdrop { background: #000b; }
+  dialog input { font: inherit; width: 100%; min-height: 44px; padding: 0 14px; margin: 4px 0 12px; border-radius: 12px; border: 1px solid #55504a; background: #000; color: var(--ink); }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; align-content: start; padding-top: 0; } #c { height: 100vw; max-height: 56dvh; } h1 { font-size: 26px; } p { margin-bottom: 12px; } }
+  .words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 8px; }
+  .words input { font: inherit; width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid #55504a; background: #000; color: var(--ink); text-transform: uppercase; text-align: center; }
+  form .buttons { margin-bottom: 16px; }
+</style>
+<canvas id="c" role="img" aria-label="Four carved blocks in the corner of a room, casting a different word onto each wall and the floor"></canvas>
+<main>
+  <h1>Three words, four blocks</h1>
+  <p>Four strange blocks. Light them from the front, the side and the top, and each light spells a different word.</p>
+  <form id="form"><div class="words"><input id="w0" maxlength="4" value="DAWN" aria-label="First word" autocomplete="off" spellcheck="false"><input id="w1" maxlength="4" value="NOON" aria-label="Second word" autocomplete="off" spellcheck="false"><input id="w2" maxlength="4" value="DUSK" aria-label="Third word" autocomplete="off" spellcheck="false"></div>
+  <div class="buttons"><button class="main">Carve my words</button></div></form>
+  <div class="buttons"><button id="v0"></button><button id="v1"></button><button id="v2"></button><button id="all">Look around</button><button id="save">Save for a 3D printer</button></div>
+  <p id="says" role="status"></p>
+</main>
+<script>
+/*PAGE*/
+</script>

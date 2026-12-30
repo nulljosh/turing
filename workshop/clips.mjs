@@ -1,6 +1,6 @@
-// node workshop/clips.mjs SCRATCH BASE OUT: record a short wide clip of each experiment for the display at the top of the landing page (web/reel/play).
+// node workshop/clips.mjs SCRATCH BASE OUT [NAME]: record a short wide clip of each experiment for the display at the top of the landing page (web/reel/play).
 import { spawn, execFileSync } from "node:child_process"; import fs from "node:fs";
-const [S, base, out] = process.argv.slice(2), W = 960, H = 540;
+const [S, base, out, only] = process.argv.slice(2), W = 960, H = 540;
 const p = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--remote-debugging-port=9379", "--user-data-dir=" + S + "/chrome-clips", "--no-first-run", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
 const zz = (n) => new Promise((r) => setTimeout(r, n)); let tab;
 for (let i = 0; i < 80 && !tab; i++) { await zz(250); try { tab = (await (await fetch("http://127.0.0.1:9379/json")).json()).find((t) => t.type === "page"); } catch {} }
@@ -15,6 +15,8 @@ const js = async (e) => { const r = await send("Runtime.evaluate", { expression:
 const glide = (ms, body) => js(`new Promise((r) => { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / ${ms}), e = k * k * (3 - 2 * k); ${body}; k < 1 ? requestAnimationFrame(f) : r(); })(t0); })`);
 const full = "document.body.style.cssText='display:block;padding:0;min-height:0;overflow:hidden;background:#000'; document.querySelector('main').style.display='none';";
 const acts = {
+  shadow: [`${full} $('c').style.cssText='width:960px;height:540px'; tour=false; look(-1); 1`,
+    async () => { await zz(1600); for (const [i, ms] of [[0, 2200], [1, 2200], [2, 2200], [-1, 2000]]) { await js(`look(${i})`); await zz(ms); } }],
   dust: [`${full} air.style.cssText='width:960px;height:540px'; aim=null; turn=-STEP()*1.5; dirty=true; 1`,
     async () => { await glide(2200, "turn = -STEP() * 1.5 * (1 - e); dirty = true"); await zz(500); await js("run(true)"); await zz(4200); await js("run(false); aim=null"); await glide(1600, "turn = STEP() * 2.5 * e; dirty = true"); await zz(300); }],
   glass: [`${full} room.style.cssText='width:960px;height:540px'; goal=null; far=0; side=-.04; dirty=true; 1`,
@@ -28,7 +30,7 @@ try {
   await send("Runtime.enable"); await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   fs.mkdirSync(out, { recursive: true });
-  for (const [name, [setup, play]] of Object.entries(acts)) {
+  for (const [name, [setup, play]] of Object.entries(acts).filter(([n]) => !only || n === only)) {
     dir = ""; await send("Page.navigate", { url: `${base}/play/${name}.html` }); await zz(name === "snake" ? 2500 : 1800);
     await js(setup); await zz(600);
     dir = `${S}/clip-${name}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); n = 0; times = [];

@@ -959,6 +959,7 @@
 
   // Claude's experiments (workshop/): asked for, the recording plays with a link to the real thing. [request, name, title, her line]
   var WORKSHOP = [
+    [/words hidden in (four )?blocks|word blocks/i, 'shadow', 'Three words, four blocks', 'Claude made these. One set of blocks, three shadows, three words.'],
     [/frozen in dust|gallop.*dust/i, 'dust', 'A gallop frozen in dust', 'Claude made this one, not me. Eleven photographs from 1878 are in that dust at once.'],
     [/hidden in clear glass/i, 'glass', 'A picture hidden in clear glass', 'Claude made this one. Its ripples bend sunlight into the picture.'],
     [/tree from one seed/i, 'tree', 'A tree from one seed', 'Claude made this one. One cell, one rule of 8,320 numbers.'],
