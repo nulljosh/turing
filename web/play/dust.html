@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../icon.svg">
+<title>A gallop frozen in dust</title>
+<meta name="description" content="A cloud of dust where nothing moves. Turn it, and a horse gallops: eleven photographs from 1878, all in there at once.">
+<style>
+  :root { color-scheme: dark; --ink: #f3efe6; --dim: #a29c90; --sun: #f2cf9a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #000; color: var(--ink); font: 17px/1.5 -apple-system, system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); align-items: center; gap: 24px 40px; min-height: 100dvh; padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left)); }
+  #air { width: 100%; height: min(calc(100dvh - 48px), 62vw); display: block; touch-action: pan-y; cursor: grab;; }
+  h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
+  p { margin: 0 0 16px; color: var(--dim); }
+  #says { color: var(--ink); min-height: 3em; font-variant-numeric: tabular-nums; }
+  label { display: block; }
+  input[type=range] { width: 100%; height: 44px; margin: 0 0 12px; accent-color: var(--sun); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .file { font: inherit; color: var(--ink); background: none; border: 1px solid #55504a; border-radius: 22px; min-height: 44px; padding: 0 20px; cursor: pointer; display: inline-flex; align-items: center; }
+  .main { background: var(--ink); color: #000; border-color: var(--ink); }
+  button:hover, .file:hover { border-color: var(--sun); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible, .file:focus-within { outline: 2px solid var(--sun); outline-offset: 2px; }
+  .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  dialog { color: var(--ink); background: #131315; border: 1px solid #3a3733; border-radius: 20px; padding: 20px; width: min(380px, calc(100vw - 32px)); }
+  dialog::backdrop { background: #000b; }
+  dialog input { font: inherit; width: 100%; min-height: 44px; padding: 0 14px; margin: 4px 0 12px; border-radius: 12px; border: 1px solid #55504a; background: #000; color: var(--ink); }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; align-content: start; padding-top: 0; } #air { height: 66vw; margin-top: 12px; } h1 { font-size: 26px; } p { margin-bottom: 12px; } }
+</style>
+<canvas id="air" role="img" aria-label="A cloud of glowing dust. From some angles it shows a galloping horse and rider"></canvas>
+<main>
+  <h1>A gallop frozen in dust</h1>
+  <p>Not one of these 240,000 specks moves. Turn the cloud and a horse runs. Eleven photographs, taken by Eadweard Muybridge in 1878, are all in there at once.</p>
+  <label for="turn">Turn the cloud</label>
+  <input id="turn" type="range" min="0" max="360" step="0.1" value="0">
+  <p id="says" role="status"></p>
+  <div class="buttons"><button id="run" class="main" aria-pressed="false">Make it run</button><button id="write">Hide a word in it</button><button id="horse">The horse</button></div>
+</main>
+<dialog id="pad" aria-label="Hide a word in it">
+  <form method="dialog" id="form"><label for="word">Each turn shows the next letter</label>
+  <input id="word" maxlength="10" autocomplete="off" placeholder="hello">
+  <div class="buttons"><button class="main" value="ok">Turn it to dust</button><button value="no" formnovalidate>Cancel</button></div></form>
+</dialog>
+<script src="dust.js"></script>

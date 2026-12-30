@@ -167,6 +167,12 @@ section.lit { animation: lit 1.6s ease-out; }
 .plat p { font-size: 16px; line-height: 24px; color: var(--muted); }
 .plat pre { margin: auto 0 0; padding: 12px; border-radius: 12px; background: var(--bg2); color: var(--fg); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .plat .btn { align-self: flex-start; margin-top: auto; }
+/* The experiments: with an odd number of cards the first takes the whole row, picture beside the words. */
+#play .plat:first-child:nth-last-child(odd) { grid-column: 1 / -1; display: grid; grid-template: 1fr auto auto auto 1fr / minmax(0, 3fr) minmax(0, 2fr); gap: 10px var(--s-4); }
+#play .plat:first-child:nth-last-child(odd) > .shot { grid-area: 1 / 1 / -1 / 2; margin: 0; }
+#play .plat:first-child:nth-last-child(odd) > b { grid-area: 2 / 2; }
+#play .plat:first-child:nth-last-child(odd) > p { grid-area: 3 / 2; }
+#play .plat:first-child:nth-last-child(odd) > .btn { grid-area: 4 / 2; justify-self: start; margin-top: 8px; }
 .c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); } .c4 { --c: var(--c4); } .c5 { --c: var(--c5); }
 
 /* what she does: each tile carries one cell of the tape, and lines you can tap to run in the demo */
@@ -347,6 +353,8 @@ canvas { display: block; }
   .cell:last-child { border-bottom: 0; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plats { grid-template-columns: 1fr; }
+  #play .plat:first-child:nth-last-child(odd) { display: flex; }
+  #play .plat:first-child:nth-last-child(odd) > .shot { margin-bottom: 8px; }
   .tiles, .langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 901px) and (max-height: 800px) {   /* a short laptop screen: the film gets the room */
