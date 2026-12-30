@@ -927,6 +927,12 @@
       said(q, built[3]);
       return say(null, ['samantha code'], built[3], null, finish);
     }
+    var ours = !isLive && WORKSHOP.filter(function (b) { return b[0].test(q); })[0];
+    if (ours) {
+      D.film('reel/play/' + ours[1] + '.mp4?v=1', ours[2], 'An experiment by Claude, who helps build her.', 'play/' + ours[1] + '.html', 'Try it yourself');
+      said(q, ours[3]);
+      return say(null, [], ours[3], null, finish);
+    }
     if (isLive) {
       fetch(LOCAL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'samantha', messages: [{ role: 'user', content: q }] }) })
         .then(function (r) { return r.json(); })
@@ -949,6 +955,13 @@
     [/nand/i, '5-nand', 'A computer from NAND gates', 'A small computer made of 2,734 NAND gates. Its own program paints the picture on the left. Four requests, thirteen minutes.'],
     [/rubik/i, '6-cube', 'A cube, in JavaScript', "A Rubik's cube that mixes itself up and turns itself back, in JavaScript. Four requests, twelve and a half minutes."],
     [/storm|lighthouse.*\bswift\b|\bswift\b.*lighthouse/i, '7-storm', 'A storm, in Swift', 'A lighthouse in a storm, written in Swift. Five requests, six minutes.']
+  ];
+
+  // Claude's experiments (workshop/): asked for, the recording plays with a link to the real thing. [request, name, title, her line]
+  var WORKSHOP = [
+    [/frozen in dust|gallop.*dust/i, 'dust', 'A gallop frozen in dust', 'Claude made this one, not me. Eleven photographs from 1878 are in that dust at once.'],
+    [/hidden in clear glass/i, 'glass', 'A picture hidden in clear glass', 'Claude made this one. Its ripples bend sunlight into the picture.'],
+    [/snake that draws itself|ouroboros/i, 'snake', 'The snake that draws itself', "Claude's. Its scales are the program that draws it."]
   ];
 
   // what the box offers as you type, the things that show most first. Nothing here moves the visitor's page

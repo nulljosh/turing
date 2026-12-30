@@ -28,11 +28,12 @@
     }
     function code(src, lang) { show('code', lang || 'Code', function (b) { var pre = el('pre'); Highlight.paint(pre, src, lang || ''); b.appendChild(pre); }); }
     // something she built in her coding terminal: the recording plays here, with a line under it saying what it is
-    function film(src, heading, note) {
+    function film(src, heading, note, url, label) {
       show('film', heading, function (b) {
         var v = document.createElement('video'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         v.src = src; v.muted = true; v.loop = true; v.playsInline = true; v.controls = still; v.setAttribute('playsinline', ''); v.setAttribute('aria-label', note);
         b.appendChild(v); b.appendChild(el('small', '', note));
+        if (url) { var go = el('a', 'win-link', label); go.href = url; go.target = '_blank'; go.rel = 'noopener'; b.appendChild(go); }
         if (!still) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
       });
     }
