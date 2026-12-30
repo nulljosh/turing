@@ -55,10 +55,22 @@ enum ChatStore {
     static func save(_ chat: Chat) {
         guard !chat.messages.isEmpty, let data = try? JSONEncoder().encode(chat) else { return }
         try? data.write(to: folder.appendingPathComponent("\(chat.id.uuidString).json"), options: .atomic)
+        tellWatch()
+    }
+
+    /// The watch carries the latest chats, to read back on the wrist.
+    static func tellWatch() {
+        #if os(iOS)
+        WatchLink.shared.send(summary: "", rows: load().prefix(8).map { chat in
+            let talk = chat.messages.suffix(6).map { ($0.role == .user ? "You: " : "") + $0.text }.joined(separator: "\n\n")
+            return ["title": chat.title, "detail": String((chat.messages.last?.text ?? "").prefix(60)), "body": String(talk.suffix(2500))]
+        })
+        #endif
     }
 
     static func delete(_ chat: Chat) {
         try? FileManager.default.removeItem(at: folder.appendingPathComponent("\(chat.id.uuidString).json"))
+        tellWatch()
     }
 }
 
