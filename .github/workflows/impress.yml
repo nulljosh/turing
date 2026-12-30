@@ -1,0 +1,37 @@
+name: impress
+on:
+  push:
+    branches: [impress]
+permissions:
+  contents: read
+env:
+  LLAMA_TAG: b13107
+  URL: https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+jobs:
+  job:
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [language, shader, c, go, rust, js, database, agent]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Serve her model
+        run: |
+          mkdir -p ~/m ~/llama && curl -fsSL -o ~/m/m.gguf "$URL"
+          curl -fsSL "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" | tar -xz -C ~/llama
+          srv=$(find ~/llama -name llama-server -type f | head -1); export LD_LIBRARY_PATH="$(dirname "$srv")"
+          nohup "$srv" -m ~/m/m.gguf --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --alias coder > ~/server.log 2>&1 &
+          for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && exit 0; sleep 2; done; tail -40 ~/server.log; exit 1
+      - run: python3 impress.py "${{ matrix.name }}" out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: impress-${{ matrix.name }}
+          path: out/
