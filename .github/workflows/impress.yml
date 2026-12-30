@@ -47,8 +47,9 @@ jobs:
     needs: adapter
     strategy:
       fail-fast: false
+      max-parallel: 9
       matrix:
-        name: [language, shader, c, go, rust, js, database, agent]
+        name: [tree, stars, fire, planet, snow, rain, life, city, cube, sort, maze, sea]
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
@@ -67,9 +68,11 @@ jobs:
           mkdir -p ~/m ~/llama && curl -fsSL -o ~/m/m.gguf "$URL"
           curl -fsSL "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" | tar -xz -C ~/llama
           srv=$(find ~/llama -name llama-server -type f | head -1); export LD_LIBRARY_PATH="$(dirname "$srv")"
-          nohup "$srv" -m ~/m/m.gguf --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --lora "$GITHUB_WORKSPACE/her-lora/lora.gguf" --reasoning-budget 0 --alias coder > ~/server.log 2>&1 &
+          nohup "$srv" -m ~/m/m.gguf --host 127.0.0.1 --port 8000 -c 16384 -np 1 -t 4 --lora "$GITHUB_WORKSPACE/her-lora/lora.gguf" --reasoning on --reasoning-budget 4096 --reasoning-budget-message "Time is short, so I will give the solution now, based on the thinking so far." --alias coder > ~/server.log 2>&1 &
           for i in $(seq 150); do curl -sf http://127.0.0.1:8000/v1/models >/dev/null && exit 0; sleep 2; done; tail -40 ~/server.log; exit 1
-      - run: python3 impress.py "${{ matrix.name }}" out
+      - env:
+          SAMANTHA_THINK: "4096"
+        run: python3 impress.py "${{ matrix.name }}" out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
