@@ -1,0 +1,261 @@
+// A snake eating its own tail, drawn by a language that compiled itself.
+// row(y, w, h, t) paints one line of the picture at `line`, four bytes a pixel. Change a number and watch.
+
+var line = 1048576;
+var pi = 3.14159265358979;
+var time = 0.0;
+var spinc = 1.0;  var spins = 0.0;           // how far the ring has turned, as a cosine and a sine
+var ox = 0.0;  var oy = 0.0;  var oz = 0.0;  // where a ray starts
+var dx = 0.0;  var dy = 0.0;  var dz = 0.0;  // and where it goes
+var nx = 0.0;  var ny = 0.0;  var nz = 0.0;  // the way a surface faces
+var red = 0.0;  var green = 0.0;  var blue = 0.0;
+var along = 0.0;  var around = 0.0;  var part = 0;
+var rowp = 0.0;  var rows = 0.0;             // and which scale
+// of the last place looked at: how far along the snake, around it, which piece
+
+// ---- the mathematics nobody gave us
+
+fn wave(x: float): float {                   // sine
+  x = x - floor(x / (2.0 * pi) + 0.5) * 2.0 * pi;
+  if (x > pi / 2.0) x = pi - x;
+  if (x < -pi / 2.0) x = -pi - x;
+  let s = x * x;
+  return x * (1.0 - s / 6.0 * (1.0 - s / 20.0 * (1.0 - s / 42.0 * (1.0 - s / 72.0 * (1.0 - s / 110.0)))));
+}
+fn turn(y: float, x: float): float {         // the angle of a point, 0 to 2 pi
+  let a = abs(x);
+  let b = abs(y);
+  let r = min(a, b) / max(max(a, b), 0.000001);
+  let s = r * r;
+  r = ((0.15931422 - 0.0464964749 * s) * s - 0.327622764) * s * r + r;
+  if (b > a) r = pi / 2.0 - r;
+  if (x < 0.0) r = pi - r;
+  if (y < 0.0) r = 2.0 * pi - r;
+  return r;
+}
+fn length(x: float, y: float, z: float): float { return sqrt(x * x + y * y + z * z); }
+fn ease(a: float, b: float, x: float): float {
+  x = min(max((x - a) / (b - a), 0.0), 1.0);
+  return x * x * (3.0 - 2.0 * x);
+}
+fn blend(a: float, b: float, k: float): float {   // the nearer of two shapes, melted together
+  let h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k / 4.0;
+}
+fn egg(x: float, y: float, z: float, a: float, b: float, c: float): float {
+  let k = length(x / a, y / b, z / c);
+  return k * (k - 1.0) / max(length(x / a / a, y / b / b, z / c / c), 0.0001);
+}
+
+// ---- the snake
+
+fn thick(a: float): float {                  // from the tip of the tail to the neck, with a slow swallow travelling down it
+  return 0.034 + 0.162 * ease(-0.5, 3.0, a) - 0.05 * ease(4.5, 5.75, a)
+       + 0.012 * ease(0.4, 2.0, a) * (1.0 - ease(4.2, 5.4, a)) * wave(a * 3.0 + time * 1.4);
+}
+fn snake(x: float, y: float, z: float): float {
+  let q = sqrt(x * x + z * z);
+  let ring = sqrt((q - 1.0) * (q - 1.0) + y * y);
+  part = 0;
+  if (ring > 0.56) return ring - 0.3;        // far away: no need to look closer
+  let a = turn(z, x);
+  let d = 0.0;
+  along = a;
+  if (a < 5.8) d = ring - thick(a);
+  else d = length(x - 0.88552, y, z + 0.4646) - thick(5.8);
+  if (a > 4.6) {                             // the tail starts inside the mouth
+    let e = 0.0;
+    if (a > 5.98) e = ring - thick(a - 2.0 * pi);
+    else e = length(x - 0.95436, y, z + 0.29865) - thick(-0.3);
+    // the head: along the ring, up, and out from the middle
+    let hx = (x - 0.9211) * 0.3894 + (z + 0.3894) * 0.9211 + 0.05;
+    let hz = (x - 0.9211) * 0.9211 - (z + 0.3894) * 0.3894 + 0.015;
+    let ux = (hx + 0.12) * 0.9689 + y * 0.2474;     // the upper jaw, lifted
+    let uy = y * 0.9689 - (hx + 0.12) * 0.2474;
+    let lx = (hx + 0.12) * 0.9553 - y * 0.2955;     // the lower one, dropped
+    let ly = y * 0.9553 + (hx + 0.12) * 0.2955;
+    let snout = 0.205 - 0.07 * ease(0.1, 0.5, ux);
+    let top = max(egg(ux - 0.13, uy - 0.03, hz, 0.36, 0.135, snout), 0.0 - uy + 0.005);
+    top = blend(top, egg(ux - 0.15, uy - 0.115, abs(hz) - 0.105, 0.13, 0.045, 0.045), 0.05);   // brows
+    let low = max(egg(lx - 0.11, ly + 0.025, hz, 0.32, 0.085, snout - 0.02), ly + 0.012);
+    let head = blend(blend(top, low, 0.03), egg(hx + 0.17, y, hz, 0.2, 0.135, 0.165), 0.09);
+    let eye = length(ux - 0.2, uy - 0.088, abs(hz) - 0.140) - 0.040;
+    let tooth = egg(ux - 0.395, uy + 0.015, abs(hz) - 0.062, 0.014, 0.06, 0.014);
+    d = blend(d, head, 0.07);
+    if (hx > -0.1) { if (d > head - 0.02) part = 1; }
+    if (e < d) { d = e; along = a - 2.0 * pi; part = 0; }
+    if (eye < d) { d = eye; part = 2; }
+    if (tooth < d) { d = tooth; part = 3; }
+  }
+  return d;
+}
+fn place(a: float): float {                  // how many scales along: the thinner the snake, the shorter they are
+  let tip = max(1.7 - a, 0.0);
+  return a * 9.0 - 4.5 * tip * tip + time * 0.55;
+}
+fn scales(x: float, y: float, z: float): float {   // how far a place stands out: overlapping diamonds, always moving on
+  let q = sqrt(x * x + z * z) - 1.0;
+  around = turn(y, q);
+  let p = place(along);
+  let s = around * 16.0 / (2.0 * pi);
+  if (part == 1) { p = p * 1.7; s = around * 26.0 / (2.0 * pi); }
+  let u = p + s;
+  let v = p - s;
+  rowp = floor(u / 2.0) + floor(v / 2.0) + 1.0;
+  rows = floor(u / 2.0) - floor(v / 2.0);
+  u = u / 2.0 - floor(u / 2.0);
+  v = v / 2.0 - floor(v / 2.0);
+  let edge = max(abs(u - 0.5), abs(v - 0.5)) * 2.0;
+  let e4 = edge * edge * edge * edge;
+  return (1.0 - e4 * e4) * (0.55 + 0.45 * (2.0 - u - v) / 2.0);
+}
+fn skin(x: float, y: float, z: float): float {
+  let d = snake(x, y, z);
+  if (part > 1) return d;
+  let deep = 0.013;
+  if (part == 1) deep = 0.0045;
+  return d - deep * scales(x, y, z) * ease(-0.6, 1.6, along);
+}
+
+// ---- light
+
+fn sky(x: float, y: float, z: float) {       // what a polished thing would see: two lamps and a dark room
+  let warm = ease(0.86, 0.985, x * 0.42 + y * 0.86 - z * 0.29);
+  let cold = ease(0.55, 0.98, y * 0.35 - x * 0.9 + z * 0.26);
+  let rim = ease(0.6, 1.0, z * 0.93 + y * 0.36);
+  let up = max(y, 0.0);
+  red = 0.035 + 0.10 * up + 3.1 * warm + 0.35 * cold + 0.9 * rim;
+  green = 0.04 + 0.11 * up + 2.7 * warm + 0.65 * cold + 0.55 * rim;
+  blue = 0.055 + 0.14 * up + 2.1 * warm + 1.25 * cold + 0.32 * rim;
+}
+fn march(far: float, steps: int): float {    // walk along the ray until something is there; -1.0 when nothing is
+  let t = 0.0;
+  if (oy > 0.42) { if (dy > -0.001) return -1.0; t = (0.42 - oy) / dy; }
+  while (steps > 0) {
+    let y = oy + dy * t;
+    let d = snake(ox + dx * t, y, oz + dz * t);
+    if (d < 0.0012) return t;
+    t = t + d * 0.86;
+    if (t > far || (dy > 0.0 && y > 0.42)) return -1.0;
+    steps = steps - 1;
+  }
+  return -1.0;
+}
+fn shade(x: float, y: float, z: float, t: int): float {   // how much of the lamp reaches here
+  let light = 1.0;
+  let s = 0.03;
+  while (t > 0 && s < 1.6) {
+    let d = snake(x + 0.42 * s, y + 0.86 * s, z - 0.29 * s);
+    light = min(light, 9.0 * d / s);
+    if (light < 0.02) return 0.02;
+    s = s + max(d, 0.03);
+    t = t - 1;
+  }
+  return light;
+}
+fn paint(t: float, shadows: int) {           // the colour of the snake where the ray met it
+  let x = ox + dx * t;
+  let y = oy + dy * t;
+  let z = oz + dz * t;
+  let d = skin(x, y, z);
+  let e = 0.0016;
+  let a = skin(x + e, y, z) - d;
+  let b = skin(x, y + e, z) - d;
+  let c = skin(x, y, z + e) - d;
+  let n = max(length(a, b, c), 0.000001);
+  a = a / n;  b = b / n;  c = c / n;
+  snake(x, y, z);
+  let what = part;
+  let h = scales(x, y, z);
+  let s = 2.0 * (dx * a + dy * b + dz * c);
+  sky(dx - s * a, dy - s * b, dz - s * c);
+  let lamp = max(a * 0.42 + b * 0.86 - c * 0.29, 0.0) * shade(x, y, z, shadows);
+  let edge = 1.0 + s / 2.0;                  // things shine more at a slant
+  edge = edge * edge * edge;
+  let open = 0.35 + 0.65 * ease(-0.2, 0.2, y + b * 0.1);
+  let r = 0.0;  let g = 0.0;  let l = 0.0;   // gold, darker along the spine, bright on the belly
+  let up = wave(rows * pi / 8.0);            // every scale is one colour: saddles down the back, a fine line on each side
+  let saddle = wave(rowp * pi / 5.0) * 0.8 + up - 0.55;
+  let spine = ease(-0.05, 0.05, saddle);
+  if (abs(saddle) < 0.3) if (spine < 0.5) spine = 0.45;
+  spine = spine * (1.0 - ease(5.3, 5.75, along));
+  if (what == 1) spine = 0.92 * ease(0.6, 0.7, wave(rows * pi / 13.0));
+  r = 0.92 - 0.88 * spine;
+  g = 0.52 - 0.46 * spine;
+  l = 0.13 - 0.085 * spine;
+  if (what == 2) { r = 0.05; g = 0.03; l = 0.02; open = 1.0; h = 1.0; edge = edge + 0.35; }
+  if (what == 3) { r = 0.95; g = 0.92; l = 0.84; h = 1.0; }
+  let groove = 0.25 + 0.75 * ease(0.0, 0.45, h);
+  if (what == 1) groove = 0.6 + 0.4 * groove;
+  red = open * groove * (red * (r + (1.0 - r) * edge) * 0.55 + r * (0.03 + 0.62 * lamp));
+  green = open * groove * (green * (g + (1.0 - g) * edge) * 0.55 + g * (0.03 + 0.58 * lamp));
+  blue = open * groove * (blue * (l + (1.0 - l) * edge) * 0.55 + l * (0.04 + 0.5 * lamp));
+}
+fn ray() {                                   // the snake, or the black floor with the snake in it
+  let t = march(9.0, 90);
+  if (t > 0.0) { paint(t, 14); return; }
+  red = 0.0;  green = 0.0;  blue = 0.0;
+  if (dy > -0.001) return;
+  t = (-0.215 - oy) / dy;
+  let x = ox + dx * t;
+  let z = oz + dz * t;
+  let q = sqrt(x * x + z * z);
+  let away = 1.0 - ease(1.0, 2.9, q);
+  if (away <= 0.0) return;
+  let lamp = 0.0;
+  if (q < 2.2) lamp = shade(x, -0.215, z, 14); else lamp = 1.0;
+  let near = snake(x, -0.215, z);
+  let floorlight = away * away * lamp * (0.35 + 0.65 * ease(0.0, 0.24, near));
+  ox = x;  oy = -0.213;  oz = z;
+  dy = -dy;
+  let shine = 0.16 + 0.6 * (1.0 - dy) * (1.0 - dy) * (1.0 - dy);
+  if (q < 1.9) {
+    t = march(1.8, 40);
+    if (t > 0.0) paint(t, 0);
+  }
+  red = red * shine * away + 0.024 * floorlight;
+  green = green * shine * away + 0.022 * floorlight;
+  blue = blue * shine * away + 0.023 * floorlight;
+}
+fn tone(c: float): int {                     // film: bright things roll off instead of clipping
+  c = c * 1.15;
+  c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
+  return int(255.0 * sqrt(min(max(c, 0.0), 1.0)) + 0.5);
+}
+
+var jx = 0.0;  var jy = 0.0;
+fn shift(x: float, y: float) { jx = x; jy = y; }   // look a fraction of a pixel aside: two such frames mixed have smooth edges
+
+fn row(y: int, w: int, h: int, t: float) {
+  let x = 0;
+  time = t;
+  spinc = wave(t * 0.11 + 1.75 + pi / 2.0);
+  spins = wave(t * 0.11 + 1.75);
+  let zoom = 1.0 / min(float(w), float(h) * 1.05);
+  let lift = 0.74 + 0.07 * wave(t * 0.21);   // the camera breathes a little
+  let cy = wave(lift);
+  let cz = wave(lift + pi / 2.0);
+  while (x < w) {
+    let u = (float(x) + 0.5 + jx - float(w) / 2.0) * zoom;
+    let v = (float(h) / 2.0 - float(y) - 0.5 - jy) * zoom;
+    let n = length(u, v, 1.45);
+    u = u / n;  v = v / n;
+    let f = 1.45 / n;
+    let rz = -f * cz - v * cy;               // the camera looks down at the middle of the ring
+    let px = 0.0;
+    let pz = 4.15 * cz + 0.02;
+    oy = 4.15 * cy - 0.02;
+    dy = v * cz - f * cy;
+    ox = px * spinc + pz * spins;            // turn the camera instead of the snake: the same picture, less work
+    oz = pz * spinc - px * spins;
+    dx = u * spinc + rz * spins;
+    dz = rz * spinc - u * spins;
+    ray();
+    let p = line + x * 4;
+    mem8[p] = tone(red);
+    mem8[p + 1] = tone(green);
+    mem8[p + 2] = tone(blue);
+    mem8[p + 3] = 255;
+    x = x + 1;
+  }
+}

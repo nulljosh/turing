@@ -12,6 +12,7 @@ Turing is the project. Samantha is its first model, a small on-device assistant;
 - `app/` her code: router `tools.py`, tools in `tools_*`, `harness.py`, `chat.py`, `code_cli.py`. `docs/ARCHITECTURE.md` has a row for every file.
 - `gui/` Mac app, `ios/` iPhone app, `install/` Windows, Linux and the `samantha` command, `web/` + `worker.js` the site.
 - `training/` data and Kaggle, `eval/` benches and laws, `scripts/` stats and publishing, `brand/` logo and icon.
+- `workshop/` experiments by Claude, not her. Each writes its page into `web/play/`.
 - Markdown goes in `docs/`. Only README.md and CLAUDE.md sit at the root.
 
 ## Never

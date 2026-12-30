@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The snake that draws itself</title>
+<meta name="description" content="A picture of a snake. Its scales are the program that draws the picture. Rub out part of it and run what is left.">
+<style>
+  :root { color-scheme: dark; --ink: #f3efe6; --dim: #a29c90; --gold: #e2b24a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #000; color: var(--ink); font: 17px/1.5 -apple-system, system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); align-items: center; gap: 24px 48px; min-height: 100dvh; padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left)); }
+  .frame { justify-self: center; width: min(100%, calc(100dvh - 48px)); aspect-ratio: 1; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
+  p { margin: 0 0 16px; color: var(--dim); }
+  #says { color: var(--ink); min-height: 4.5em; font-variant-numeric: tabular-nums; }
+  #says b { color: var(--gold); font-weight: 500; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .file { font: inherit; color: var(--ink); background: #000; border: 1px solid #55504a; border-radius: 22px; min-height: 44px; padding: 0 20px; cursor: pointer; display: inline-flex; align-items: center; }
+  #run { background: var(--ink); color: #000; border-color: var(--ink); }
+  button:hover, .file:hover { border-color: var(--gold); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible, .file:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; align-content: start; } h1 { font-size: 26px; } .frame { width: min(100%, 60dvh); } p { margin-bottom: 12px; } }
+</style>
+<div class="frame"><canvas id="c" width="2048" height="2048" role="img" aria-label="A gold and green snake in a ring, its tail in its mouth, covered in thousands of tiny scales"></canvas></div>
+<main>
+  <h1>The snake that draws itself</h1>
+  <p>Its scales are a program. The program draws this snake, scales and all. Nothing else on this page can draw it.</p>
+  <p id="says" role="status">Rub some of it out with your finger or mouse, then run what is left.</p>
+  <div class="buttons"><button id="run">Run what is left</button><button id="bite">Take a bite</button><button id="again">Start again</button><button id="save">Save the picture</button><label class="file">Open a picture<input id="open" type="file" accept="image/*"></label></div>
+</main>
+<script>
+/*READER*/
+const $ = (id) => document.getElementById(id), canvas = $("c"), ctx = canvas.getContext("2d", { willReadFrequently: true }), SIZE = 2048;
+const say = (html) => $("says").innerHTML = html, commas = (n) => n.toLocaleString("en");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let busy = false, from = null;
+
+async function show(src) {
+  let img = src;                             // a picture you opened, or the one that came with the page
+  if (typeof src === "string") { img = new Image(); img.src = src; await img.decode(); } else img = await createImageBitmap(src);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, SIZE, SIZE); ctx.drawImage(img, 0, 0, SIZE, SIZE);
+}
+async function run() {
+  if (busy) return;
+  busy = true; $("run").disabled = $("bite").disabled = true;
+  try {
+    const { gone, program } = read(ctx.getImageData(0, 0, SIZE, SIZE).data, SIZE), left = Math.round((1 - gone) * ROWS * ACROSS);
+    if (!program) return say(gone > 0.4 ? `<b>${Math.round(gone * 100)}%</b> of the scales are gone, and that is too many. It can lose about 45%. Start again to get it back.` : "There is no program on this picture.");
+    let wasm;
+    try { wasm = await new Response(new Blob([program]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer(); }
+    catch { return say("There is no program on this picture."); }
+    const m = new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports, ram = new Uint8Array(m.memory.buffer);
+    ram.set(pack(program), 2097152);
+    say(`Read <b>${commas(left)}</b> scales${gone ? `, with ${Math.round(gone * 100)}% missing` : ""}. Found a program of <b>${commas(program.length)} bytes</b>. Running it.`);
+    const strip = ctx.createImageData(SIZE, 1);
+    for (let y = 0; y < SIZE;) {
+      const until = performance.now() + 12;
+      while (y < SIZE && (still || performance.now() < until)) { m.row(y, SIZE); strip.data.set(ram.subarray(1048576, 1048576 + SIZE * 4)); ctx.putImageData(strip, 0, y++); }
+      if (y < SIZE) { ctx.fillStyle = "#e2b24a"; ctx.fillRect(0, y, SIZE, 3); await new Promise(requestAnimationFrame); }
+    }
+    say(`Drawn again, whole, by the <b>${commas(program.length)} bytes</b> it was carrying${gone ? ` on the ${Math.round((1 - gone) * 100)}% that was left` : ""}. Do it as often as you like.`);
+  } finally { busy = false; $("run").disabled = $("bite").disabled = false; }
+}
+function rub(x, y, to) {
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 150; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(to ? to[0] : x + 0.01, to ? to[1] : y); ctx.stroke();
+}
+const place = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SIZE, (e.clientY - r.top) / r.height * SIZE]; };
+canvas.onpointerdown = (e) => { if (busy) return; canvas.setPointerCapture(e.pointerId); from = place(e); rub(...from); };
+canvas.onpointermove = (e) => { if (!from || busy) return; const to = place(e); rub(...from, to); from = to; };
+canvas.onpointerup = canvas.onpointercancel = () => { if (from) say("Now run what is left."); from = null; };
+$("bite").onclick = () => {                 // round tooth marks out of the ring, somewhere on it
+  const a = 1.6 + Math.random() * 3.6, cx = 1024 - Math.sin(a) * 900, cy = 1024 - Math.cos(a) * 900;
+  ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(cx, cy, 250, 0, 7); ctx.fill();
+  for (let k = 0; k < 14; k++) { ctx.beginPath(); ctx.arc(cx + Math.cos(k * 0.449) * 250, cy + Math.sin(k * 0.449) * 250, 52, 0, 7); ctx.fill(); }
+  say("Now run what is left.");
+};
+$("run").onclick = run;
+$("save").onclick = () => canvas.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "snake.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+$("open").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { await show(f); say("Now run it."); } catch { say("That is not a picture I can open."); } e.target.value = ""; };
+const first = "data:image/jpeg;base64,/*PICTURE*/", ready = show(first);
+$("again").onclick = async () => { if (busy) return; await show(first); say("Rub some of it out, then run what is left."); };
+</script>

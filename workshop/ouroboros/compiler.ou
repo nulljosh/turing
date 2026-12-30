@@ -1,0 +1,581 @@
+// The ouroboros compiler. It turns this language into WebAssembly, and it is written in this language.
+// Put source text at `source`, call compile(length), and the finished module is at `output`.
+
+// memory, by address (strings start at 1024)
+var locals = 65536;        // tables of names, 32 bytes a row: where the name is, its length, its type, its number,
+var globals = 131072;      //   then a global's first value or a function's parameter types
+var funcs = 196608;
+var slots = 262144;        // the type of every local in the function being compiled, one byte each
+var body = 327680;         // the function being compiled
+var strings = 983040;      // every "..." so far
+var source = 1048576;
+var output = 2097152;
+
+var at = 0;                // reading: the next character, and the last one
+var end = 0;
+var kind = 0;              // the current token: 0 end, 1 int, 2 float, 3 string, 4 name, 5 sign
+var start = 0;
+var size = 0;
+var value = 0;
+var real = 0.0;
+var out = 0;               // writing: the next byte goes here
+var nlocals = 0;
+var nglobals = 0;
+var nfuncs = 0;
+var nslots = 0;
+var nstrings = 0;
+var result = 0;            // what the current function returns: 127 int, 124 float, 64 nothing (WebAssembly's own numbers)
+var wrong = 0;             // where the first mistake is, counted from 1, and what was wanted there
+var why = 0;
+
+fn mistake(): int { return wrong; }
+fn wanted(): int { return why; }
+
+fn failat(where: int, s: int) {
+  if (!wrong) { wrong = where - source + 1; why = s; }
+  at = end;
+  kind = 0;
+}
+fn fail(s: int) { failat(start, s); }
+
+// ---- reading
+
+fn digit(c: int): int { return c >= '0' && c <= '9'; }
+fn letter(c: int): int { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+
+fn number() {
+  let scale = 1.0;
+  kind = 1;
+  real = 0.0;
+  while (digit(mem8[at])) {
+    value = value * 10 + mem8[at] - '0';
+    real = real * 10.0 + float(mem8[at] - '0');
+    at = at + 1;
+  }
+  if (mem8[at] == '.') {
+    kind = 2;
+    at = at + 1;
+    while (digit(mem8[at])) {
+      real = real * 10.0 + float(mem8[at] - '0');
+      scale = scale * 10.0;
+      at = at + 1;
+    }
+    real = real / scale;
+  }
+}
+
+fn next() {
+  let c = mem8[at];
+  while (c == 32 || c == 10 || c == 9 || c == 13 || (c == '/' && mem8[at + 1] == '/')) {
+    if (c == '/') while (at < end && mem8[at] != 10) at = at + 1;
+    else at = at + 1;
+    c = mem8[at];
+  }
+  start = at;
+  value = 0;
+  if (at >= end) kind = 0;
+  else if (digit(c)) number();
+  else if (letter(c)) {
+    kind = 4;
+    while (letter(mem8[at]) || digit(mem8[at])) at = at + 1;
+  }
+  else if (c == '"') {
+    kind = 3;
+    at = at + 1;
+    while (at < end && mem8[at] != '"') at = at + 1;
+    at = at + 1;
+  }
+  else if (c == '\'') {
+    kind = 1;
+    if (mem8[at + 1] == '\\') at = at + 1;
+    value = mem8[at + 1];
+    at = at + 3;
+  }
+  else {
+    let d = mem8[at + 1];
+    kind = 5;
+    at = at + 1;
+    if (d == '=' && (c == '=' || c == '!' || c == '<' || c == '>')) at = at + 1;
+    else if (c == d && (c == '&' || c == '|' || c == '<' || c == '>')) at = at + 1;
+  }
+  size = at - start;
+}
+
+fn is(s: int): int {
+  if (kind < 4) return 0;
+  let i = 0;
+  while (i < size) {
+    if (mem8[start + i] != mem8[s + i]) return 0;
+    i = i + 1;
+  }
+  return mem8[s + size] == 0;
+}
+fn skip(s: int): int {
+  if (!is(s)) return 0;
+  next();
+  return 1;
+}
+fn need(s: int) { if (!skip(s)) fail(s); }
+fn want(t: int, right: int) { if (t != right) { if (right == 127) fail("an int"); else fail("a float"); } }
+fn type(): int {
+  if (skip("float")) return 124;
+  need("int");
+  return 127;
+}
+
+// ---- writing
+
+fn byte(b: int) { mem8[out] = b; out = out + 1; }
+fn leb(n: int) {
+  while (n > 127) { byte((n & 127) | 128); n = n >> 7; }
+  byte(n);
+}
+fn signed(n: int) {
+  while (n < 0 - 64 || n > 63) { byte((n & 127) | 128); n = n >> 7; }
+  byte(n & 127);
+}
+// a size that is only known later: leave five bytes, fill them in
+fn hole(): int { out = out + 5; return out - 5; }
+fn fill(where: int) {
+  let n = out - where - 5;
+  let i = 0;
+  while (i < 4) { mem8[where + i] = (n & 127) | 128; n = n >> 7; i = i + 1; }
+  mem8[where + 4] = n;
+}
+fn section(id: int): int { byte(id); return hole(); }
+fn copy(from: int, n: int) {
+  let i = 0;
+  while (i < n) { byte(mem8[from + i]); i = i + 1; }
+}
+
+// ---- names
+
+fn find(table: int, n: int): int {
+  let row = table + n * 32 - 32;
+  while (row >= table) {
+    if (mem32[row + 4] == size) {
+      let i = 0;
+      while (i < size && mem8[mem32[row] + i] == mem8[start + i]) i = i + 1;
+      if (i == size) return row;
+    }
+    row = row - 32;
+  }
+  return 0;
+}
+fn name(row: int) {          // the current token becomes this row's name
+  if (kind != 4) fail("a name");
+  mem32[row] = start;
+  mem32[row + 4] = size;
+  next();
+}
+fn local(row: int, t: int) {
+  mem32[row + 8] = t;
+  mem32[row + 12] = nslots;
+  mem8[slots + nslots] = t;
+  nslots = nslots + 1;
+  nlocals = nlocals + 1;
+}
+
+// ---- values: each leaves one on the stack and says its type
+
+fn cell(): int {             // mem8[..] mem32[..] memf[..]: the address on the stack, and the byte that stores there
+  let op = 0;
+  if (is("mem8")) op = 58;
+  if (is("mem32")) op = 54;
+  if (is("memf")) op = 57;
+  if (op) { next(); need("["); want(expr(0), 127); need("]"); }
+  return op;
+}
+fn builtin(): int {
+  if (is("int")) return 252;
+  if (is("float")) return 183;
+  if (is("sqrt")) return 159;
+  if (is("abs")) return 153;
+  if (is("floor")) return 156;
+  if (is("min")) return 164;
+  if (is("max")) return 165;
+  return 0;
+}
+fn call(f: int, b: int, where: int): int {
+  let i = 0;
+  if (f) {
+    while (i < mem32[f + 12]) {
+      if (i) need(",");
+      want(expr(0), mem8[f + 16 + i]);
+      i = i + 1;
+    }
+    need(")");
+    byte(16);
+    leb((f - funcs) >> 5);
+    return mem32[f + 8];
+  }
+  if (!b) { failat(where, "a function that exists"); return 127; }
+  if (b == 183) want(expr(0), 127); else want(expr(0), 124);
+  if (b == 164 || b == 165) { need(","); want(expr(0), 124); }
+  need(")");
+  byte(b);
+  if (b == 252) { byte(2); return 127; }
+  return 124;
+}
+fn primary(): int {
+  let v = value;
+  let t = 0;
+  if (kind == 1) { next(); byte(65); signed(v); return 127; }
+  if (kind == 2) { byte(68); memf[out] = real; out = out + 8; next(); return 124; }
+  if (kind == 3) {
+    byte(65);
+    signed(1024 + nstrings);
+    v = 1;
+    while (v < size - 1) { mem8[strings + nstrings] = mem8[start + v]; nstrings = nstrings + 1; v = v + 1; }
+    mem8[strings + nstrings] = 0;
+    nstrings = nstrings + 1;
+    next();
+    return 127;
+  }
+  if (skip("(")) { t = expr(0); need(")"); return t; }
+  if (skip("-")) {
+    t = primary();
+    if (t == 127) { byte(65); byte(127); byte(108); } else byte(154);
+    return t;
+  }
+  if (skip("!")) { want(primary(), 127); byte(69); return 127; }
+  t = cell();
+  if (t) {
+    if (t == 58) byte(45);
+    if (t == 54) byte(40);
+    if (t == 57) byte(43);
+    byte(0);
+    byte(0);
+    if (t == 57) return 124;
+    return 127;
+  }
+  if (kind != 4) { fail("a value"); return 127; }
+  let l = find(locals, nlocals);
+  let g = find(globals, nglobals);
+  let f = find(funcs, nfuncs);
+  let b = builtin();
+  let where = start;
+  next();
+  if (skip("(")) return call(f, b, where);
+  if (l) { byte(32); leb(mem32[l + 12]); return mem32[l + 8]; }
+  if (g) { byte(35); leb(mem32[g + 12]); return mem32[g + 8]; }
+  failat(where, "a name that exists");
+  return 127;
+}
+
+fn level(): int {            // how tightly the current sign binds
+  if (kind != 5) return 0;
+  if (is("*") || is("/") || is("%")) return 10;
+  if (is("+") || is("-")) return 9;
+  if (is("<<") || is(">>")) return 8;
+  if (is("<") || is(">") || is("<=") || is(">=")) return 7;
+  if (is("==") || is("!=")) return 6;
+  if (is("&")) return 5;
+  if (is("^")) return 4;
+  if (is("|")) return 3;
+  if (is("&&")) return 2;
+  if (is("||")) return 1;
+  return 0;
+}
+fn opcode(t: int): int {
+  let n = 0;
+  if (is("==")) n = 1;
+  if (is("!=")) n = 2;
+  if (is("<")) n = 3;
+  if (is(">")) n = 4;
+  if (is("<=")) n = 5;
+  if (is(">=")) n = 6;
+  if (t == 124) {
+    if (n) return 96 + n;
+    if (is("+")) return 160;
+    if (is("-")) return 161;
+    if (is("*")) return 162;
+    if (is("/")) return 163;
+    fail("a sign that works on floats");
+    return 0;
+  }
+  if (n == 1 || n == 2) return 69 + n;
+  if (n) return 66 + n * 2;
+  if (is("+")) return 106;
+  if (is("-")) return 107;
+  if (is("*")) return 108;
+  if (is("/")) return 109;
+  if (is("%")) return 111;
+  if (is("&")) return 113;
+  if (is("|")) return 114;
+  if (is("^")) return 115;
+  if (is("<<")) return 116;
+  return 117;
+}
+fn expr(least: int): int {
+  let t = primary();
+  let p = level();
+  while (p > least) {
+    if (p < 3) {             // && and || only look at the second half when they have to
+      want(t, 127);
+      next();
+      byte(4);
+      byte(127);
+      if (p == 1) { byte(65); byte(1); byte(5); }
+      want(expr(p), 127);
+      byte(69);
+      byte(69);
+      if (p == 2) { byte(5); byte(65); byte(0); }
+      byte(11);
+    } else {
+      let op = opcode(t);
+      next();
+      want(expr(p), t);
+      byte(op);
+      if (p == 6 || p == 7) t = 127;
+    }
+    p = level();
+  }
+  return t;
+}
+
+// ---- statements
+
+fn assign(): int {           // name = value; or 0, with nothing read, when it is not one
+  let l = find(locals, nlocals);
+  let g = find(globals, nglobals);
+  let back = at;
+  let where = start;
+  let long = size;
+  if (kind != 4) return 0;
+  next();
+  if (!is("=")) { at = back; start = where; size = long; kind = 4; return 0; }
+  if (!l && !g) { failat(where, "a name that exists"); return 1; }
+  next();
+  if (l) { want(expr(0), mem32[l + 8]); byte(33); leb(mem32[l + 12]); }
+  else { want(expr(0), mem32[g + 8]); byte(36); leb(mem32[g + 12]); }
+  need(";");
+  return 1;
+}
+fn statement() {
+  let t = 0;
+  if (skip("{")) {
+    let keep = nlocals;
+    while (kind && !is("}")) statement();
+    need("}");
+    nlocals = keep;
+    return;
+  }
+  if (skip("let")) {
+    let row = locals + nlocals * 32;
+    let where = start;
+    let long = size;
+    if (kind != 4) fail("a name");
+    next();
+    need("=");
+    t = expr(0);
+    if (t == 64) fail("a value");
+    need(";");
+    mem32[row] = where;
+    mem32[row + 4] = long;
+    byte(33);
+    leb(nslots);
+    local(row, t);
+    return;
+  }
+  if (skip("if")) {
+    need("(");
+    want(expr(0), 127);
+    need(")");
+    byte(4);
+    byte(64);
+    statement();
+    if (skip("else")) { byte(5); statement(); }
+    byte(11);
+    return;
+  }
+  if (skip("while")) {
+    byte(2); byte(64); byte(3); byte(64);
+    need("(");
+    want(expr(0), 127);
+    need(")");
+    byte(69); byte(13); byte(1);
+    statement();
+    byte(12); byte(0); byte(11); byte(11);
+    return;
+  }
+  if (skip("return")) {
+    if (result != 64) want(expr(0), result);
+    need(";");
+    byte(15);
+    return;
+  }
+  t = cell();
+  if (t) {
+    need("=");
+    if (t == 57) want(expr(0), 124); else want(expr(0), 127);
+    need(";");
+    byte(t);
+    byte(0);
+    byte(0);
+    return;
+  }
+  if (assign()) return;
+  t = expr(0);
+  need(";");
+  if (t != 64) byte(26);
+}
+
+// ---- the whole program
+
+fn header(f: int) {          // name(a: int, b: float): type
+  nlocals = 0;
+  nslots = 0;
+  name(f);
+  need("(");
+  while (kind && !is(")")) {
+    if (nlocals) need(",");
+    if (nlocals == 16) fail("16 parameters at most");
+    let row = locals + nlocals * 32;
+    name(row);
+    need(":");
+    local(row, type());
+    mem8[f + 15 + nlocals] = mem32[row + 8];
+  }
+  need(")");
+  mem32[f + 12] = nlocals;
+  mem32[f + 8] = 64;
+  if (skip(":")) mem32[f + 8] = type();
+}
+fn outline() {               // first reading: what there is, so that anything may be used before it is written
+  at = source;
+  next();
+  while (kind) {
+    if (skip("var")) {
+      let g = globals + nglobals * 32;
+      if (find(globals, nglobals)) fail("a new name");
+      name(g);
+      need("=");
+      mem32[g + 8] = 127;
+      if (kind == 2) mem32[g + 8] = 124;
+      else if (kind != 1) fail("a number");
+      mem32[g + 12] = nglobals;
+      mem32[g + 16] = value;
+      memf[g + 24] = real;
+      nglobals = nglobals + 1;
+      next();
+      need(";");
+    } else {
+      need("fn");
+      if (find(funcs, nfuncs)) fail("a new name");
+      header(funcs + nfuncs * 32);
+      nfuncs = nfuncs + 1;
+      need("{");
+      let deep = 1;
+      while (kind && deep) {
+        if (is("{")) deep = deep + 1;
+        if (is("}")) deep = deep - 1;
+        next();
+      }
+    }
+  }
+}
+fn code() {                  // second reading: the functions themselves
+  let f = funcs;
+  at = source;
+  next();
+  while (kind) {
+    if (skip("var")) { next(); next(); next(); next(); }
+    else {
+      need("fn");
+      header(f);
+      result = mem32[f + 8];
+      let place = out;
+      let params = nslots;
+      out = body;
+      statement();
+      if (result != 64) byte(0);
+      byte(11);
+      let long = out - body;
+      out = place;
+      place = hole();
+      leb(nslots - params);
+      while (params < nslots) { byte(1); byte(mem8[slots + params]); params = params + 1; }
+      copy(body, long);
+      fill(place);
+      f = f + 32;
+    }
+  }
+}
+fn compile(length: int): int {
+  let i = 0;
+  let s = 0;
+  end = source + length;
+  mem8[end] = 0;
+  mem8[end + 1] = 0;
+  wrong = 0;
+  nglobals = 0;
+  nfuncs = 0;
+  nstrings = 0;
+  outline();
+  out = output;
+  byte(0); byte('a'); byte('s'); byte('m'); byte(1); byte(0); byte(0); byte(0);
+  s = section(1);            // types, one a function
+  leb(nfuncs);
+  while (i < nfuncs) {
+    let f = funcs + i * 32;
+    byte(96);
+    leb(mem32[f + 12]);
+    copy(f + 16, mem32[f + 12]);
+    if (mem32[f + 8] == 64) byte(0); else { byte(1); byte(mem32[f + 8]); }
+    i = i + 1;
+  }
+  fill(s);
+  s = section(3);            // functions
+  leb(nfuncs);
+  i = 0;
+  while (i < nfuncs) { leb(i); i = i + 1; }
+  fill(s);
+  s = section(5);            // memory: 64 pages, 4 MB
+  byte(1); byte(0); leb(64);
+  fill(s);
+  s = section(6);            // globals
+  leb(nglobals);
+  i = 0;
+  while (i < nglobals) {
+    let g = globals + i * 32;
+    byte(mem32[g + 8]);
+    byte(1);
+    if (mem32[g + 8] == 127) { byte(65); signed(mem32[g + 16]); }
+    else { byte(68); memf[out] = memf[g + 24]; out = out + 8; }
+    byte(11);
+    i = i + 1;
+  }
+  fill(s);
+  s = section(7);            // everything is visible from outside
+  leb(nfuncs + 1);
+  copyname("memory");
+  byte(2); byte(0);
+  i = 0;
+  while (i < nfuncs) {
+    let f = funcs + i * 32;
+    leb(mem32[f + 4]);
+    copy(mem32[f], mem32[f + 4]);
+    byte(0);
+    leb(i);
+    i = i + 1;
+  }
+  fill(s);
+  s = section(10);
+  leb(nfuncs);
+  code();
+  fill(s);
+  s = section(11);           // the strings
+  byte(1); byte(0); byte(65); signed(1024); byte(11);
+  leb(nstrings);
+  copy(strings, nstrings);
+  fill(s);
+  if (wrong) return 0;
+  return out - output;
+}
+fn copyname(s: int) {
+  let n = 0;
+  while (mem8[s + n]) n = n + 1;
+  leb(n);
+  copy(s, n);
+}

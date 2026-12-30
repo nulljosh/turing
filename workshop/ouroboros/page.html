@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ouroboros</title>
+<meta name="description" content="A programming language whose compiler is written in itself, drawing a snake that eats its own tail.">
+<style>
+  :root { color-scheme: dark; --ink: #f3efe6; --dim: #a29c90; --gold: #e2b24a; --line: #2b2824; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--ink); font: 16px/1.5 -apple-system, system-ui, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  main { position: fixed; left: 0; right: 0; bottom: 0; padding: 24px max(24px, env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; pointer-events: none; }
+  main > * { pointer-events: auto; }
+  h1 { margin: 0 0 4px; font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; }
+  p { margin: 0; max-width: 46ch; color: var(--dim); font-variant-numeric: tabular-nums; }
+  p b { color: var(--gold); font-weight: 500; }
+  button { font: inherit; color: var(--ink); background: #000; border: 1px solid #55504a; border-radius: 22px; min-height: 44px; padding: 0 20px; cursor: pointer; }
+  button:hover { border-color: var(--gold); }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100%); background: rgba(0, 0, 0, .88); border-left: 1px solid var(--line); display: flex; flex-direction: column; z-index: 1; }
+  aside[hidden] { display: none; }
+  aside header { display: flex; gap: 8px; padding: 12px; align-items: center; }
+  aside header button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
+  aside header button:last-child { margin-left: auto; }
+  textarea { flex: 1; width: 100%; resize: none; border: 0; padding: 8px 16px; background: transparent; color: var(--ink); font: 13px/1.55 ui-monospace, Menlo, monospace; white-space: pre; tab-size: 2; }
+  output { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; min-height: 46px; }
+  output.bad { color: #ff9d7a; }
+</style>
+<canvas id="c" role="img" aria-label="A golden snake lying in a ring on a black floor, eating its own tail"></canvas>
+<main>
+  <div>
+    <h1>Ouroboros</h1>
+    <p id="told"></p>
+  </div>
+  <div class="buttons"><button id="eat">Eat itself again</button><button id="show">Open the code</button></div>
+</main>
+<aside id="side" hidden>
+  <header><button data-file="snake" aria-pressed="true">snake</button><button data-file="compiler" aria-pressed="false">compiler</button><button id="hide">Close</button></header>
+  <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Source code"></textarea>
+  <output id="says"></output>
+</aside>
+<script>
+const SOURCE = 1048576, OUTPUT = 2097152, $ = (id) => document.getElementById(id);
+const files = /*FILES*/{};
+const seed = Uint8Array.from(atob("/*SEED*/"), (c) => c.charCodeAt(0));
+const load = (bytes) => new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+function compile(c, text) {                    // hand the text to the compiler, take the module it made
+  const bytes = new TextEncoder().encode(text), ram = new Uint8Array(c.memory.buffer);
+  ram.set(bytes, SOURCE);
+  const n = c.compile(bytes.length);
+  if (n) return ram.slice(OUTPUT, OUTPUT + n);
+  const s = c.wanted(), line = new TextDecoder().decode(bytes.slice(0, c.mistake() - 1)).split("\n").length;
+  throw new Error(`Line ${line}: expected ${new TextDecoder().decode(ram.slice(s, ram.indexOf(0, s)))}`);
+}
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const commas = (n) => n.toLocaleString("en");
+
+let bytes = seed, compiler = load(seed), generation = 1;
+function eat() {                               // the compiler compiles its own source; what comes out takes its place
+  const began = performance.now(), child = compile(compiler, files.compiler), grandchild = compile(load(child), files.compiler);
+  const whole = same(child, grandchild);
+  if (!whole) throw new Error("The new compiler does not reproduce itself, so the old one stays.");
+  const kept = same(child, bytes);
+  bytes = child; compiler = load(child); generation++;
+  $("told").innerHTML = `A language whose compiler is written in itself. Generation <b>${generation}</b> just came out of generation ${generation - 1}, here, in ${(performance.now() - began).toFixed(0)} ms: <b>${commas(child.length)} bytes</b>${kept ? ", every one the same." : ", a new kind."}`;
+}
+
+// The picture: one worker for each core, each with its own copy of the module, sharing out the lines.
+const small = document.createElement("canvas"), canvas = $("c"), ctx = canvas.getContext("2d", { alpha: false });
+const job = URL.createObjectURL(new Blob([`let m;
+onmessage = ({ data: d }) => {
+  if (d.wasm) { m = new WebAssembly.Instance(new WebAssembly.Module(d.wasm)).exports; return; }
+  const out = new Uint8ClampedArray(d.w * 4 * d.ys.length), ram = new Uint8Array(m.memory.buffer);
+  if (m.shift) m.shift(d.j, d.j);
+  d.ys.forEach((y, i) => { m.row(y, d.w, d.h, d.t); out.set(ram.subarray(${SOURCE}, ${SOURCE} + d.w * 4), i * d.w * 4); });
+  postMessage({ out, ys: d.ys }, [out.buffer]);
+};`], { type: "text/javascript" }));
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let crew = [], pending = 0, frame = null, scale = 0.35, clock = 0, last = 0, began = 0, drawn = 0, jog = 0.25;
+function cast(wasm) {
+  crew.forEach((w) => w.terminate());
+  crew = Array.from({ length: Math.min(navigator.hardwareConcurrency || 4, 10) }, () => {
+    const w = new Worker(job);
+    w.onmessage = ({ data }) => { data.ys.forEach((y, i) => frame.data.set(data.out.subarray(i * frame.width * 4, (i + 1) * frame.width * 4), y * frame.width * 4)); if (!--pending) finish(); };
+    w.onerror = () => tell("It stopped while drawing.", true);
+    w.postMessage({ wasm });
+    return w;
+  });
+  drawn = 0;
+  start();
+}
+function start() {
+  const w = Math.max(160, Math.round(innerWidth * scale)), h = Math.max(160, Math.round(innerHeight * scale));
+  frame = new ImageData(w, h);
+  jog = -jog;
+  began = performance.now();
+  if (last && !document.hidden) clock += Math.min(began - last, 100) / 1000;
+  last = began;
+  pending = crew.length;
+  crew.forEach((c, k) => { const ys = []; for (let y = k; y < h; y += crew.length) ys.push(y); c.postMessage({ w, h, t: still ? 0 : clock, j: still ? 0 : jog, ys }); });
+}
+function finish() {
+  const most = Math.min(devicePixelRatio || 1, 2), W = Math.round(innerWidth * most), H = Math.round(innerHeight * most), k = W / frame.width;
+  const fresh = canvas.width !== W || canvas.height !== H;
+  if (fresh) { canvas.width = W; canvas.height = H; }
+  small.width = frame.width; small.height = frame.height;
+  small.getContext("2d").putImageData(frame, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+  ctx.globalAlpha = fresh || still ? 1 : 0.55;  // half of the frame before stays: each looks a little aside of the other
+  ctx.drawImage(small, still ? 0 : jog * k, still ? 0 : jog * k, W, H);
+  const took = performance.now() - began;
+  if (still) { if (scale < most) { scale = most; start(); } return; }
+  if (++drawn % 6 === 0) scale = Math.min(most, Math.max(0.2, scale * Math.min(1.25, Math.max(0.7, Math.sqrt(31 / took)))));  // as sharp as this machine can keep smooth
+  requestAnimationFrame(start);
+}
+
+let open = "snake", wait;
+function tell(text, bad) { $("says").textContent = text; $("says").className = bad ? "bad" : ""; }
+function change() {
+  files[open] = $("text").value;
+  try {
+    if (open === "compiler") eat();
+    const began = performance.now(), wasm = compile(compiler, files.snake);
+    tell(`${commas(wasm.length)} bytes of WebAssembly in ${(performance.now() - began).toFixed(1)} ms`);
+    cast(wasm);
+  } catch (e) { tell(e.message, true); }
+}
+function turn(to) {
+  open = to; $("text").value = files[to]; $("text").scrollTop = 0;
+  document.querySelectorAll("[data-file]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.file === to));
+  tell(to === "snake" ? "Change a number and watch the snake." : "This is the compiler that made the snake, and itself.");
+}
+$("text").oninput = () => { clearTimeout(wait); wait = setTimeout(change, 250); };
+$("eat").onclick = () => { try { eat(); } catch (e) { $("told").textContent = e.message; } };
+$("show").onclick = () => { $("side").hidden = false; turn(open); $("text").focus(); };
+$("hide").onclick = () => { $("side").hidden = true; $("show").focus(); };
+document.querySelectorAll("[data-file]").forEach((b) => b.onclick = () => turn(b.dataset.file));
+onresize = () => { if (still) { scale = 0.35; start(); } };
+eat();
+cast(compile(compiler, files.snake));
+</script>
