@@ -32,6 +32,7 @@ TASKS = int(os.environ.get("TASKS", "5000"))  # more than the clock allows; a ro
 SHELL_TASKS = int(os.environ.get("SHELL_TASKS", "0" if THINK else "900"))  # terminal jobs among them, training/shell_practice.py
 TRIES = int(os.environ.get("TRIES", "4"))
 GGUF = os.environ.get("GGUF", "")
+LORA = os.environ.get("LORA", "")  # her last adapter as a GGUF file: she answers with what she knows by now, not as the untrained base
 SEQS = int(os.environ.get("SEQS", "24" if GGUF else "16" if THINK else "48"))  # answers written at once on a T4: vLLM's default of 256 kept throwing half-written ones away
 TEST_MIN = float(os.environ.get("TEST_MIN", "50"))  # testing may run this long after the answering stops, then the rest go untested
 TEST_UNTIL = [float("inf")]
@@ -189,9 +190,9 @@ def main():
     if not gpus:
         sys.exit("No GPU. On Kaggle: Accelerator: GPU T4 x2.")
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv", "nodejs-wheel-binaries==22.20.0"], check=True, timeout=600)
-    engine = start_cards(*get_llama(GGUF), gpus, SEQS, THINK) if GGUF else install()  # noqa: F821, the servers' addresses, or vLLM's Python
+    engine = start_cards(*get_llama(GGUF), gpus, SEQS, THINK, *(["--lora", LORA] if LORA else [])) if GGUF else install()  # noqa: F821, the servers' addresses, or vLLM's Python
     print(f"{'llama.cpp' if GGUF else 'vLLM'} in after {(time.time() - began) / 60:.1f} min, {gpus} GPUs", flush=True)
-    langs = lang_install(list(LANG_WEIGHTS))  # noqa: F821, training/lang_rows.py: only what builds here is practised
+    langs = lang_install(list(LANG_WEIGHTS)) if SHARES["lang"] else []  # noqa: F821, training/lang_rows.py: only what builds here is practised
     print(f"PRACTICE self languages {len(langs)}: {' '.join(langs)}, ready after {(time.time() - began) / 60:.1f} min", flush=True)
     tasks = load_tasks(SEED, TASKS, langs=langs) + shell_tasks(CODE_SYSTEM, HANDS, SEED, SHELL_TASKS)  # noqa: F821, training/practice.py and shell_practice.py
     random.Random(SEED).shuffle(tasks)

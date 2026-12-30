@@ -52,6 +52,8 @@ if "as_chat" not in globals():  # run or imported on its own, not bundled above 
 THINK = int(os.environ.get("THINK", "0"))  # reasoning tokens before an answer, for a base that reasons first (Qwen3-4B-Thinking-2507); 0 is a base that answers at once
 SHARES = {"contest": 0.23, "class": 0.17, "python": 0.13, "js": 0.17, "lang": 0.18, "tongue": 0.12} if THINK else \
     {"contest": 0.09, "class": 0.09, "python": 0.13, "js": 0.09, "lang": 0.55, "tongue": 0.05}  # of the tasks asked: reasoning costs ten times the tokens, so it goes where it helps
+if os.environ.get("WEAK"):  # {kind: share} for a round on what she gets wrong (training/modal_round.py), nothing of the rest
+    SHARES = {**dict.fromkeys(SHARES, 0), **json.loads(os.environ["WEAK"])}
 KEEP = dict.fromkeys(("contest", "class", "python", "js", "lang", "tongue", "shell"), 600) if THINK else \
     {"contest": 250, "class": 250, "python": 300, "js": 250, "lang": 2000, "tongue": 250, "shell": 450}               # at most this many rows of a kind
 FIXES, FIXES_A_TASK = 1500, 4                                          # fix rows made from her right python answers

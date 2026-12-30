@@ -5,13 +5,14 @@ name: modal-round
 #
 #   gh workflow run modal-round.yml --ref main -f minutes=25                 # a short try, about 10 minutes of training
 #   gh workflow run modal-round.yml --ref main                               # the round; then code.yml -f adapter=local
+#   gh workflow run modal-round.yml --ref main -f step=weak -f seed=221 -f minutes=180 -f lora_run=ID   # practice on what she gets wrong, then a round
 #   gh workflow run modal-round.yml --ref main -f step=fetch -f seed=220     # bring back a round that outlived its job here
 on:
   workflow_dispatch:
     inputs:
       step:
         type: choice
-        options: [round, fetch]
+        options: [round, fetch, weak]
         default: round   # without it a run started from the command line has no step and trains nothing
       seed:
         description: "which part of the data"
@@ -19,12 +20,16 @@ on:
       minutes:
         description: "the round's time budget; under 120 is a try, and its adapter is not put up for scoring"
         default: "330"
+      lora_run:
+        description: "weak only: the run here that holds her adapter as the artifact lora-gguf (code.yml with adapter=local)"
+        default: ""
 
 concurrency:
   group: modal-round
   cancel-in-progress: false
 
 permissions:
+  actions: read     # her adapter, from the run that converted it
   contents: write   # the draft release code.yml reads her adapter from
 
 jobs:
@@ -36,11 +41,12 @@ jobs:
       MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
       SEED: ${{ inputs.seed }}
       MINUTES: ${{ inputs.minutes }}
+      LORA_RUN: ${{ inputs.lora_run }}
     steps:
       - name: Stop without a token
         run: |
           [ -n "$MODAL_TOKEN_ID" ] && [ -n "$MODAL_TOKEN_SECRET" ] || { echo "::error::No MODAL_TOKEN_ID and MODAL_TOKEN_SECRET secrets yet: nothing started, nothing billed."; exit 1; }
-          case "$SEED$MINUTES" in *[!0-9]*) echo "seed and minutes are whole numbers"; exit 1 ;; esac
+          case "$SEED$MINUTES$LORA_RUN" in *[!0-9]*) echo "seed, minutes and lora_run are whole numbers"; exit 1 ;; esac
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -48,6 +54,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q modal kaggle six && python3 training/modal_round.py --check
+      - name: Practice on what she gets wrong
+        if: inputs.step == 'weak'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$LORA_RUN" -R "$GITHUB_REPOSITORY" -n lora-gguf -D her-lora
+          modal run --detach training/modal_round.py::weak --lora her-lora/lora.gguf --seed "$SEED" --minutes "$MINUTES"
+          modal volume get samantha-coder "out/weak-$SEED/round.log" weak.log && grep -aE '^PRACTICE|tok/s' weak.log | tail -40
       - name: Gather her practice answers and our own code
         if: inputs.step == 'round'
         env:
@@ -60,13 +74,14 @@ jobs:
           find round -name '*.jsonl' | xargs wc -l
       - name: Train
         if: inputs.step == 'round'
-        run: modal run --detach training/modal_round.py --inputs round --seed "$SEED" --minutes "$MINUTES"
+        run: modal run --detach training/modal_round.py::main --inputs round --seed "$SEED" --minutes "$MINUTES"
       - name: Bring it back
+        if: inputs.step != 'weak'
         run: |
           modal volume get samantha-coder "out/$SEED/round.log" round.log && grep -E '^CODER' round.log
           modal volume get samantha-coder "out/$SEED/adapter.tar" adapter.tar && tar -tf adapter.tar
       - name: Put a whole round up for scoring
-        if: fromJSON(inputs.minutes) >= 120
+        if: inputs.step != 'weak' && fromJSON(inputs.minutes) >= 120
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -17,7 +17,7 @@ import urllib.request
 LLAMA = "b13107"  # code.yml's LLAMA_TAG, and its words for when the thinking has to end:
 WRAP_UP = "Time is short, so I will give the solution now, based on the thinking so far."
 LLAMA_HOME = "/tmp/llama"
-POOL = 110_592  # tokens a T4 can remember beside a 3 GB model, shared by its answers: Nanbeige's 44 passes take 96 KB each at half size (q8_0)
+POOL = int(os.environ.get("POOL", "110592"))  # tokens a T4 can remember beside a 3 GB model, shared by its answers: Nanbeige's 44 passes take 96 KB each at half size (q8_0)
 CARDS, RESTART = {}, threading.Lock()  # {address: [command, environment, process]}
 
 

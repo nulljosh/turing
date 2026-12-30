@@ -7,11 +7,17 @@ and starts it; code.yml -f adapter=local scores what comes back.
 What it can cost: HOURS is a hard stop, there are no retries and only one card, and most() is the most a round can bill.
 Modal gives $30 of computing a month before it charges (modal.com/pricing, read 2026-12-28).
 
-    modal run --detach training/modal_round.py --inputs round --seed 220                # the round
-    modal run --detach training/modal_round.py --inputs round --seed 220 --minutes 25   # a short try of the same thing
+    modal run --detach training/modal_round.py::main --inputs round --seed 220                # the round
+    modal run --detach training/modal_round.py::main --inputs round --seed 220 --minutes 25   # a short try of the same thing
+    modal run --detach training/modal_round.py::weak --lora lora.gguf --seed 221         # practice on what she gets wrong
     python3 training/modal_round.py --check                                             # no network, no modal
+
+weak is the practice round with her last adapter on: new tasks of the kinds in WEAK, three tries each, and only her own
+answers that pass their tests are kept. They stay on the volume beside the Kaggle rounds, so the next round learns them.
 """
+import json
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -22,19 +28,23 @@ except ImportError:  # the check and the tests run without it
     modal = None
 
 CARD, HOURS, CORES, MEMORY = "A10", 6, 4, 32  # MEMORY in GiB
-PRICE = {"card": 0.000275, "core": 0.0000131, "gib": 0.00000222}  # dollars a second, modal.com/pricing 2026-12-28
+PRICE = {"card": 0.000275, "weak": 0.000608, "core": 0.0000131, "gib": 0.00000222}  # dollars a second, modal.com/pricing 2026-12-28
 # what Kaggle ran her last finished coder round on (seed 209): looped.py leans on this transformers
 PACKAGES = ("torch==2.11.0", "transformers==5.20.2", "peft==0.21.2", "bitsandbytes==0.50.2", "accelerate", "datasets==4.8.5")
 # evalplus and the few modules it needs, without what it declares (openai, anthropic, a second transformers): the kernel's own PINS
 BARE = ("evalplus==0.3.1", "wget==3.2", "tempdir==0.7.1", "appdirs==1.4.4", "termcolor==2.4.0", "fire==0.7.1", "tree-sitter==0.23.2",
         "tree-sitter-python==0.23.6", "rich==13.9.4", "psutil==6.1.1", "tqdm==4.67.1")
+# The practice round's card, its hard stop, and its tasks. 2026-12-30: her trained coder passed 28 of 33 app tasks but never the
+# one that keeps its data between runs, and one in three of the whole classes read so far, so most of it is whole classes.
+WEAK_CARD, WEAK_HOURS, WEAK = "A100-40GB", 4, {"class": 0.6, "contest": 0.25, "js": 0.1, "python": 0.05}
+WEAK_ROOM = {"POOL": "280000", "SEQS": "48", "TASKS": "1500"}  # 40 GB remembers more at once than the T4's 16
 SHELF = "/shelf"  # the Modal volume: in/ what the round reads, out/SEED/ what it leaves
 NEEDS = ("practice-rows.jsonl", "train.jsonl", "test.jsonl")
 
 
-def most(hours=HOURS):
+def most(hours=HOURS, card="card"):
     """The most dollars one round can bill, every second of the limit used."""
-    return hours * 3600 * (PRICE["card"] + CORES * PRICE["core"] + MEMORY * PRICE["gib"])
+    return hours * 3600 * (PRICE[card] + CORES * PRICE["core"] + MEMORY * PRICE["gib"])
 
 
 def lacking(folder):
@@ -50,13 +60,13 @@ def pack(folder, path):
     return path
 
 
-def play(script, minutes, work="/kaggle/working", log=None):
+def play(script, minutes, work="/kaggle/working", log=None, **more):
     """Run the bundled script as Kaggle would, its words going to the screen and to log. Returns its exit code."""
     os.makedirs(work, exist_ok=True)
     path = os.path.join(work, "kernel.py")
     with open(path, "w") as f:
         f.write(script)
-    env = {**os.environ, "BUDGET_MIN": str(minutes), "PYTHONUNBUFFERED": "1", "OUT": os.path.join(work, "coder-adapter")}
+    env = {**os.environ, "BUDGET_MIN": str(minutes), "PYTHONUNBUFFERED": "1", "OUT": os.path.join(work, "coder-adapter"), **more}
     with open(log or os.path.join(work, "round.log"), "w") as out:
         p = subprocess.Popen([sys.executable, path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, cwd=work)
         for line in p.stdout:
@@ -89,6 +99,36 @@ if modal:
         if code:
             raise RuntimeError(f"the round stopped with {code}: read round.log")
 
+    @app.function(image=image.apt_install("curl", "libgomp1"), gpu=WEAK_CARD, cpu=CORES, memory=MEMORY * 1024, timeout=WEAK_HOURS * 3600, retries=0,
+                  max_containers=1, volumes={SHELF: shelf})
+    def drill(script, seed, minutes):
+        """The practice round. Leaves its log, and her right answers where learn reads them."""
+        os.makedirs("/kaggle", exist_ok=True)
+        out, kept = f"{SHELF}/out/weak-{seed}", f"{SHELF}/in/weak-{seed}"
+        os.makedirs(out, exist_ok=True)
+        try:
+            code = play(script, minutes, log=f"{out}/round.log", LORA=f"{SHELF}/lora/{seed}.gguf", WEAK=json.dumps(WEAK), PRACTICE_MIN=str(minutes),
+                        TEST_MIN="15", **WEAK_ROOM)
+            if code == 0:
+                os.makedirs(kept, exist_ok=True)
+                shutil.copy("/kaggle/working/practice-rows.jsonl", kept)
+        finally:
+            shelf.commit()
+        if code:
+            raise RuntimeError(f"the practice stopped with {code}: read round.log")
+
+    @app.local_entrypoint()
+    def weak(lora: str, seed: int = 221, minutes: int = 180):
+        """Send her adapter, then start the practice on what she gets wrong."""
+        if not 0 < minutes <= WEAK_HOURS * 60 - 40:
+            sys.exit(f"minutes must leave 40 of the {WEAK_HOURS} hours for loading and testing: nothing started, nothing billed")
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kaggle"))
+        import track
+        with shelf.batch_upload(force=True) as up:
+            up.put_file(lora, f"/lora/{seed}.gguf")
+        print(f"practice {seed}, one {WEAK_CARD}, at most ${most(WEAK_HOURS, 'weak'):.2f}", flush=True)
+        drill.remote(track.bundle("practice", seed), seed, minutes)
+
     @app.local_entrypoint()
     def main(inputs: str, seed: int = 220, minutes: int = 330):
         """Send what the round reads, then start it."""
@@ -107,6 +147,7 @@ def self_check():
     """The parts that need no card."""
     import tempfile
     assert 6 < most() < 10, most()
+    assert most(WEAK_HOURS, "weak") < 12 and abs(sum(WEAK.values()) - 1) < 1e-9, most(WEAK_HOURS, "weak")
     with tempfile.TemporaryDirectory() as d:
         assert lacking(d) == list(NEEDS)
         os.makedirs(os.path.join(d, "a", "turing-own-code"))
