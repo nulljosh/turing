@@ -1,11 +1,11 @@
 name: modal-round
 
 # Her coder's round on Modal (training/modal_round.py), for when Kaggle's GPU line does not move. It gathers what the Kaggle
-# round reads, starts the same script on one A10 and brings the adapter back. By hand only, so nothing is billed by surprise.
+# round reads, starts the same script on one A100 and brings the adapter back. By hand only, so nothing is billed by surprise.
 #
 #   gh workflow run modal-round.yml --ref main -f minutes=25                 # a short try, about 10 minutes of training
 #   gh workflow run modal-round.yml --ref main                               # the round; then code.yml -f adapter=local
-#   gh workflow run modal-round.yml --ref main -f step=weak -f seed=221 -f minutes=180 -f lora_run=ID   # practice on what she gets wrong, then a round
+#   gh workflow run modal-round.yml --ref main -f step=weak -f seed=221 -f minutes=45 -f lora_run=ID    # practice on what she gets wrong (seeds 221 to 224), then a round
 #   gh workflow run modal-round.yml --ref main -f step=fetch -f seed=220     # bring back a round that outlived its job here
 on:
   workflow_dispatch:
@@ -61,7 +61,9 @@ jobs:
         run: |
           gh run download "$LORA_RUN" -R "$GITHUB_REPOSITORY" -n lora-gguf -D her-lora
           modal run --detach training/modal_round.py::weak --lora her-lora/lora.gguf --seed "$SEED" --minutes "$MINUTES"
-          modal volume get samantha-coder "out/weak-$SEED/round.log" weak.log && grep -aE '^PRACTICE|tok/s' weak.log | tail -40
+          for s in $(seq "$SEED" $((SEED + 3))); do
+            modal volume get samantha-coder "out/weak-$s/round.log" "weak-$s.log" && grep -aE '^PRACTICE|tok/s' "weak-$s.log" | tail -20
+          done
       - name: Gather her practice answers and our own code
         if: inputs.step == 'round'
         env:

@@ -2,7 +2,7 @@
 // canvas as hard square pixels. hero.js asks for one at a time and stops it when the page is yours.
 (function () {
   var worker = null, canvas = null, ctx = null;
-  function stop() { if (worker) worker.terminate(); worker = null; if (canvas) canvas.hidden = true; }
+  function stop() { if (worker) worker.terminate(); worker = null; if (canvas && canvas.classList.contains('live-screen')) canvas.hidden = true; }
   function run(job, into, failed) {
     stop();
     canvas = into; ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.hidden = false;

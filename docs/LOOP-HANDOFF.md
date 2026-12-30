@@ -54,7 +54,7 @@ In his words: "What else can you do to impress me? /loop forever on this, with r
 Joshua: "it should just be my model. train my model and replace the claude ones." Two jobs, both by her trained coder (Nanbeige4.3-3B with the adapter of run 52756766877), never by Claude or a hosted model:
 
 1. **Animations for the page.** The branch `impress` has twelve scenes (`impress.py`). She writes `draw.js`, `play.js` tells her what is wrong, five turns at most, her thinking on. Run 52823540462. Look at each picture and read each file before it goes up. A good one goes in `web/hers/`, with a row in `web/hers.js` (`window.HERS`: name, title, say, ask, line); then the top demo plays hers instead of the hosted model's, and asking for one runs it (`D.live`). Say plainly that `play.js` was given to her.
-2. **Practice on what she gets wrong.** `modal-round.yml -f step=weak -f seed=221 -f minutes=180 -f lora_run=ID`: her adapter answers new tasks, mostly whole classes, and only her own answers that pass are kept, on the Modal volume. Then `-f step=round -f seed=221` learns them with the rest. A 10 minute try first (run 52823326905).
+2. **Practice on what she gets wrong.** `modal-round.yml -f step=weak -f seed=221 -f minutes=45 -f lora_run=ID`: her adapter answers new tasks, mostly whole classes, and only her own answers that pass are kept, on the Modal volume. Then `-f step=round -f seed=221` learns them with the rest. A 10 minute try first (run 52823326905).
 
 ## Her coder on Modal (2026-12-30)
 

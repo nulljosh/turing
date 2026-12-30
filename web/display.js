@@ -30,12 +30,12 @@
     function code(src, lang) { show('code', lang || 'Code', function (b) { var pre = el('pre'); Highlight.paint(pre, src, lang || ''); b.appendChild(pre); }); }
     // one of her own coder's animations (web/hers), running here and now, until the display shows something else
     function live(job, heading, note) {
+      var c = document.createElement('canvas');
       show('film', heading, function (b) {
-        var c = document.createElement('canvas');
         c.width = 160; c.height = 90; c.className = 'live-win'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', heading);
         b.appendChild(c); b.appendChild(el('small', '', note));
-        window.SamanthaLive.run(job, c, function (why) { console.warn(heading, why); });
       });
+      window.SamanthaLive.run(job, c, function (why) { console.warn(heading, why); });   // after show: that stops what ran before
     }
     // something she built in her coding terminal: the recording plays here, with a line under it saying what it is
     function film(src, heading, note, url, label) {
