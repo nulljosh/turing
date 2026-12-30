@@ -1,6 +1,13 @@
 // Samantha for iPhone. Her models run on the phone; the Mac is optional and lends its bigger model and its own tools.
 import SwiftUI
 
+/// What she is running on. The Mac App Store build is the same app, so it must not call itself an iPhone.
+#if os(macOS)
+let device = "Mac"
+#else
+let device = "iPhone"
+#endif
+
 @main
 struct SamanthaApp: App {
     @State private var store = Store()
@@ -16,7 +23,13 @@ struct SamanthaApp: App {
                 .onOpenURL { url in
                     store.pairOffer = Pairing.from(url: url)  // any page can open such a link, so it is a question
                 }
+                #if os(macOS)   // short windows hid the Download button under the text box
+                .frame(minWidth: 520, minHeight: 640)
+                #endif
         }
+        #if os(macOS)
+        .defaultSize(width: 920, height: 760)
+        #endif
     }
 }
 
@@ -47,7 +60,7 @@ final class Store {
 
     /// The small line under her name: what answers when you ask.
     var whereSheRuns: String {
-        macPaired ? "With your Mac" : "On this iPhone"
+        macPaired ? "With your Mac" : "On this \(device)"
     }
 
     private var bridge: BridgeClient { useMock ? MockClient() : RealClient(pairing: pairing) }
@@ -133,7 +146,7 @@ final class Store {
             reply(twins.run(tool, arg) ?? "That did not work.", model: nil, tool: working)
             return
         case .tool, .agent:
-            if macPaired { await askMac(line) } else { reply("That one needs your Mac. Pair it in Settings and ask again.", model: nil) }
+            if macPaired { await askMac(line) } else { reply(device == "Mac" ? "I can't do that one from here." : "That one needs your Mac. Pair it in Settings and ask again.", model: nil) }
             return
         case .none:
             if let quick = twins.exact(line) { reply(quick, model: nil); return }
@@ -143,7 +156,7 @@ final class Store {
         } else if macPaired {
             await askMac(line)
         } else {
-            reply("I can answer that once my models are on this iPhone. Start a new chat and tap Download, or pair your Mac in Settings.", model: nil)
+            reply(device == "Mac" ? "I can answer that once my models are on this Mac. Open Settings and click Download." : "I can answer that once my models are on this iPhone. Start a new chat and tap Download, or pair your Mac in Settings.", model: nil)
         }
     }
 
@@ -168,7 +181,7 @@ final class Store {
                 text += piece
                 if let i = current.messages.firstIndex(where: { $0.id == message.id }) { current.messages[i].text = text }
             }
-            if let i = current.messages.firstIndex(where: { $0.id == message.id }) { current.messages[i].model = "Qwen2.5 1.5B on this phone" }
+            if let i = current.messages.firstIndex(where: { $0.id == message.id }) { current.messages[i].model = "Qwen2.5 1.5B on this \(device)" }
         } catch {
             if !Task.isCancelled { self.error = error.localizedDescription }
         }

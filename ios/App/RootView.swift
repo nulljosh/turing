@@ -94,7 +94,7 @@ struct HomeView: View {
                     Mark(size: 88).frame(maxWidth: .infinity, minHeight: 168)
                         .background(OldScreen()).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     Text(greeting).font(Theme.greeting).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader).padding(.top, 24)
-                    Text(store.macPaired ? "Ask me anything. It stays between this iPhone and your Mac." : "Ask me anything. It stays on this iPhone.").font(Theme.body).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                    Text(store.macPaired ? "Ask me anything. It stays between this iPhone and your Mac." : "Ask me anything. It stays on this \(device).").font(Theme.body).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                     Spacer(minLength: 24)
                     if !store.model.isReady { ModelCard().padding(.bottom, 12) }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {

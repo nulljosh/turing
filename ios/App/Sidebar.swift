@@ -124,7 +124,7 @@ struct ModelRow: View {
                 ProgressView(value: f).tint(Theme.link)
             }
         case .ready:
-            Label("Ready. Her picker and a 1.5B instruct model run on this iPhone.", systemImage: "checkmark.circle").foregroundStyle(Theme.ink)
+            Label("Ready. Her picker and a 1.5B instruct model run on this \(device).", systemImage: "checkmark.circle").foregroundStyle(Theme.ink)
         case .failed(let why):
             VStack(alignment: .leading, spacing: 6) {
                 Text(why).font(Theme.small).foregroundStyle(Theme.muted)
@@ -144,7 +144,8 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("On this iPhone") { ModelRow() }
+                Section("On this \(device)") { ModelRow() }
+                #if os(iOS)   // a Mac has nothing to pair with
                 Section {
                     LabeledContent("Host") {
                         TextField("192.168.1.20", text: $pairing.host)
@@ -166,6 +167,7 @@ struct SettingsView: View {
                 } header: { Text("Your Mac (optional)") } footer: {
                     Text("Adds your Mac's own tools and its bigger model. In Samantha on the Mac, choose File, then Pair iPhone, and point this iPhone's camera at the code. Everything stays on your network.")
                 }
+                #endif
                 #if DEBUG
                 // Scripted answers for screenshots and rehearsal only; never in a store build.
                 Section { Toggle("Rehearse with a stand-in Mac", isOn: Binding(get: { store.useMock }, set: { store.useMock = $0 })) }
