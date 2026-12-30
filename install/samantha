@@ -25,12 +25,36 @@ serve() {
   echo "Her model did not start; see $LOGS/server.log"; return 1
 }
 
+# With no model file for llama.cpp, a Mac with MLX (ours or oMLX's) can serve the open 4B her terminal is benched on,
+# if it is already downloaded. Prints the Python that can.
+MLX="${SAMANTHA_CODE_MODEL:-mlx-community/Qwen3-4B-Instruct-2507-4bit}"
+mlx_python() {
+  [ -d "${HF_HOME:-$HOME/.cache/huggingface}/hub/models--$(echo "$MLX" | sed 's|/|--|g')" ] || return 1
+  for p in "$PY" /opt/homebrew/opt/omlx/libexec/bin/python; do "$p" -c 'import mlx_lm' >/dev/null 2>&1 && { echo "$p"; return 0; }; done
+  return 1
+}
+
+# that server, on its own port, only for as long as the terminal is open
+code_mlx() {
+  python3 "$ROOT/app/ram_guard.py" --gate 2300000000 "her local model" || return 1
+  mkdir -p "$LOGS"
+  PORT=$((PORT + 765))
+  HF_HUB_OFFLINE=1 "$MPY" -m mlx_lm.server --model "$MLX" --host 127.0.0.1 --port "$PORT" >"$LOGS/server.log" 2>&1 &
+  SERVER=$!
+  trap 'kill $SERVER 2>/dev/null' EXIT; trap 'exit 1' HUP TERM
+  i=0; until up; do i=$((i + 1)); { [ $i -lt 90 ] && kill -0 $SERVER 2>/dev/null; } || { echo "Her model did not start; see $LOGS/server.log"; return 1; }; sleep 1; done
+  SAMANTHA_LLM_URL="http://127.0.0.1:$PORT/v1/chat/completions" SAMANTHA_CODE_MODEL="$MLX" "$PY" "$ROOT/app/code_tui.py" "$@"
+}
+
 export SAMANTHA_LLM_URL="http://127.0.0.1:$PORT/v1/chat/completions"
 
 case "$1" in
   serve) serve ;;
   code) shift   # her own model, unless ~/.samantha/cloud.json turns the hosted one on (app/code_cloud.py)
-    [ -f "${SAMANTHA_CLOUD_FILE:-$HOME/.samantha/cloud.json}" ] || serve || exit 1
+    if [ ! -f "${SAMANTHA_CLOUD_FILE:-$HOME/.samantha/cloud.json}" ]; then
+      if [ ! -f "$GGUF" ] && ! up && MPY=$(mlx_python); then code_mlx "$@"; exit; fi
+      serve || exit 1
+    fi
     exec "$PY" "$ROOT/app/code_tui.py" "$@" ;;
   --version|-v) echo "samantha $(cat "$ROOT/VERSION")" ;;
   *) [ -f "$GGUF" ] && serve; exec "$PY" "$ROOT/app/chat.py" "$@" ;;   # no bigger model here is fine: her tools and small models still chat
