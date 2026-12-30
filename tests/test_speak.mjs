@@ -1,5 +1,5 @@
 // /api/speak's kernel format: 16-bit signed PCM from ElevenLabs becomes 8-bit unsigned, silence at 128.
-import { pcm16ToPcm8, smallTalk, paceJoshua, exactAnswer } from "../worker.js";
+import { pcm16ToPcm8, smallTalk, paceJoshua, exactAnswer, voiceId } from "../worker.js";
 const b = new ArrayBuffer(8), v = new DataView(b);
 [0, 32767, -32768, 256].forEach((x, i) => v.setInt16(i * 2, x, true));
 const out = Array.from(pcm16ToPcm8(b));
@@ -99,3 +99,8 @@ for (const [q, want] of [["10+10", "10 plus 10 is 20."], ["what is ten plus ten"
 for (const [q, number] of [["my kid swallowed a battery", "1-844-764-7669"], ["i want to kill myself", "988"], ["my dog ate chocolate, what do i do?", "1-855-764-7661"]])
   if (!(exactAnswer(q) || "").includes(number)) { console.log("FAIL urgent", q, exactAnswer(q)); process.exit(1); }
 console.log("PASS: exact answers");
+
+// a singer is asked for by name; a name nobody set up is still Sarah, and so is a word every object carries
+for (const [who, want] of [["chris", "iP95p4xoKVk53GoZ742B"], ["liam", "TX3LPaxmHKxFdv7VOQHJ"], ["", "EXAVITQu4vr4xnSDxMaL"], ["nobody", "EXAVITQu4vr4xnSDxMaL"], ["constructor", "EXAVITQu4vr4xnSDxMaL"]])
+  if (voiceId(who) !== want) { console.log("FAIL voiceId", who, voiceId(who)); process.exit(1); }
+console.log("PASS: stock singers by name");

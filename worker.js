@@ -950,6 +950,10 @@ const CHAT_TTL = 300;  // seconds. Chat answers can be about right now, so they 
 // back from cache for a day, so a repeated phrase never spends a second credit.
 const SPEAK_VOICE = "EXAVITQu4vr4xnSDxMaL"; // Sarah, same voice as app/voice.py
 const JOSHUA_VOICE = "lR5K8BS32CIEL9tHRq6K"; // Joshua v3, his own instant clone from nine minutes of his memo (2026-10-03; v2 nQH5GJCKrAA51EWJRaiD was four samples, scored 0.886 vs 0.933 on held-out speech): the portfolio face speaks as him, kernel/drivers/speak.c sends "voice":"joshua"
+// Stock voices for singing on the songs (labs/symphony), asked for by name. ElevenLabs' own, never a copy of a real artist.
+// ElevenLabs retires its default voices on 2026-12-31: after that these need Infinity voice ids.
+const STOCK_VOICES = { chris: "iP95p4xoKVk53GoZ742B", liam: "TX3LPaxmHKxFdv7VOQHJ" };
+export const voiceId = who => who === "joshua" ? JOSHUA_VOICE : Object.hasOwn(STOCK_VOICES, who) ? STOCK_VOICES[who] : SPEAK_VOICE;
 // Eleven v4 only answers on Text to Dialogue (/v1/text-to-dialogue, inputs[]); v2.5 Flash is the old /v1/text-to-speech.
 // Flip SPEAK_V4 to false to roll back. Square-bracket tags like [whispering] pass through untouched.
 const SPEAK_V4 = true;
@@ -965,7 +969,7 @@ export function paceJoshua(text) {
   return text.replace(/([.!?])\s+(?=\S)/g, "$1.. ").replace(/,\s+/g, "... ");
 }
 async function speak(env, ctx, text, format, who) {
-  const raw = format === "pcm16", pcm = raw || format === "pcm8", voice = who === "joshua" ? JOSHUA_VOICE : SPEAK_VOICE;
+  const raw = format === "pcm16", pcm = raw || format === "pcm8", voice = voiceId(who);
   if (who === "joshua") text = paceJoshua(text);
   const key = new Request(`${HOME}/__speak/${SPEAK_MODEL}/${voice}/${raw ? "pcm16" : pcm ? "pcm8" : "mp3"}/${encodeURIComponent(text)}`);
   const hit = await caches.default.match(key);
@@ -1102,7 +1106,8 @@ export default {
       if (env.SPEAK_LIMIT && !(await env.SPEAK_LIMIT.limit({ key: ip })).success) return new Response("Too much talking for one minute", { status: 429 });
       const text = String(body.text || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 600); // matches the kernel's SPEAK_TEXT_MAX; 300 cut the portfolio intro mid-sentence
       if (!text) return new Response("Nothing to say", { status: 400 });
-      const who = body.voice === "joshua" && await wasSaid(text) ? "joshua" : ""; // nobody puts words in his mouth
+      const asked = String(body.voice || "");
+      const who = asked !== "joshua" ? asked : await wasSaid(text) ? "joshua" : ""; // nobody puts words in his mouth
       return speak(env, ctx, text, body.format, who);
     }
 
