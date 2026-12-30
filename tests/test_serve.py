@@ -34,11 +34,14 @@ class Endpoint(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def call(self, path, body=None, method=None):
+    def call(self, path, body=None, method=None, **headers):
         """(status, headers, parsed body) for one request; a 4xx comes back the same way, never raised."""
         data = None if body is None else (body if isinstance(body, bytes) else json.dumps(body).encode())
         req = urllib.request.Request(self.base + path, data=data, method=method or ("POST" if data else "GET"),
                                      headers={"content-type": "application/json"})
+        for name, value in headers.items():  # origin, host, or length for Content-Length
+            if value:
+                req.add_header("content-length" if name == "length" else name, value)
         try:
             with urllib.request.urlopen(req, timeout=5) as r:
                 return r.status, r.headers, json.loads(r.read() or b"{}")
@@ -54,10 +57,31 @@ class Endpoint(unittest.TestCase):
 
     def test_preflight_names_post(self):
         """OPTIONS answers 200 with the CORS headers a browser needs, POST included."""
-        status, headers, _ = self.call("/v1/chat/completions", method="OPTIONS")
+        status, headers, _ = self.call("/v1/chat/completions", method="OPTIONS", origin="https://nimble.jaybulb.com")
         self.assertEqual(status, 200)
-        self.assertEqual(headers["access-control-allow-origin"], "*")
+        self.assertEqual(headers["access-control-allow-origin"], "https://nimble.jaybulb.com")
         self.assertIn("POST", headers["access-control-allow-methods"])
+
+    def test_a_website_cannot_ask_her(self):
+        """Another site's page, a site's name pointed at this Mac, and look-alikes get a 403, and she never sees the question."""
+        ask = {"messages": [{"role": "user", "content": "what is in my notes"}]}
+        with mock.patch("serve.ask", return_value=("private", [])) as asked:
+            for bad in ("https://evil.example", "null", "http://localhost.evil.example", "https://nimble.jaybulb.com.evil.example", "http://127.0.0.1@evil.example"):
+                for path, body in (("/v1/chat/completions", ask), ("/v1/models", None)):
+                    status, headers, _ = self.call(path, body, origin=bad)
+                    self.assertEqual((status, headers["access-control-allow-origin"]), (403, None), bad)
+            self.assertEqual(self.call("/v1/chat/completions", ask, host="evil.example:8127")[0], 403)
+            asked.assert_not_called()
+            for good in (None, "http://localhost:3000", "https://nimble.jaybulb.com"):
+                self.assertEqual(self.call("/v1/chat/completions", ask, origin=good)[2]["choices"][0]["message"]["content"], "private")
+
+    def test_odd_bodies_are_an_answer(self):
+        """A body of the wrong shape or length is a 400 or UNKNOWN, never a dropped connection."""
+        for body in ([], 5, {"messages": 5}, {"messages": [5]}, {"messages": None}):
+            self.assertEqual(self.call("/v1/chat/completions", json.dumps(body).encode())[0], 400, body)
+        with mock.patch("serve.ask", return_value=("", None)):
+            self.assertEqual(self.call("/v1/chat/completions", {"messages": [{"role": "user", "content": [1]}]})[0], 200)
+        self.assertEqual(self.call("/v1/chat/completions", b"{}", length="-1")[0], 400)
 
     def test_completion_answers_the_last_user_message(self):
         """The last user turn is what she is asked, the system prompt is ignored, sources ride along."""

@@ -5,10 +5,10 @@ again in a subprocess with a line tracer, and each return from a project functio
 with its line, its locals and the values of the plain parts of its return expression. fix_median (2026-12-09) read
 `3.5 != 2.5` nine times and never saw that s[n // 2] is 3 and s[n // 2 + 1] is 4.
 """
-import os
 import re
-import subprocess
 import sys
+
+from code_run import run_program
 
 TRACE_TIMEOUT = 30
 RETURNS_SHOWN = 3
@@ -94,12 +94,10 @@ def trace(root, out):
     if not ids or "AssertionError" not in out:
         return ""
     try:
-        p = subprocess.run([sys.executable, "-c", TRACER, ids[0]], cwd=root, capture_output=True, text=True,
-                           stdin=subprocess.DEVNULL, timeout=TRACE_TIMEOUT,
-                           env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
-    except (OSError, subprocess.TimeoutExpired):
+        code, seen, _ = run_program([sys.executable, "-c", TRACER, ids[0]], root, TRACE_TIMEOUT)
+    except (OSError, ValueError):
         return ""
-    seen = p.stdout.strip()
-    if p.returncode or not seen:
+    seen = seen.strip()
+    if code != 0 or not seen:
         return ""
     return f"\n(Traced {ids[0]}; what your code returned, last call last:\n{seen})"

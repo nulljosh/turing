@@ -50,6 +50,11 @@ def setup(url, key, path=None):
         raise ValueError("That needs an https address and a key.")
 
 
+def of(value, kind):
+    """value when it is the kind it should be, else an empty one: what comes over the network may be anything."""
+    return value if isinstance(value, kind) else kind()
+
+
 def read_stream(lines, on_text=None, on_think=None):
     """A streamed answer added up: {"content", "tool_calls": [{"id", "name", "arguments"}], "usage", "cut"}. lines are the
     stream's own, bytes or text. cut says the length limit ended it. on_text gets each piece of the answer as it comes, on_think each piece of reasoning."""
@@ -60,15 +65,17 @@ def read_stream(lines, on_text=None, on_think=None):
             continue
         try:
             piece = json.loads(line[6:])
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
-        if isinstance(piece.get("error"), dict):
-            raise CloudError(str(piece["error"].get("message") or "The model stopped with an error."))
-        seen = piece.get("usage") or {}
+        if piece.get("error"):
+            raise CloudError(str(of(piece["error"], dict).get("message") or "The model stopped with an error."))
+        seen = {k: v for k, v in of(piece.get("usage"), dict).items() if isinstance(v, int)}
         if seen.get("total_tokens", 0) >= usage.get("total_tokens", 0):
             usage = seen  # each piece counts itself; the last line counts everything
-        for choice in piece.get("choices") or []:
-            delta, cut = choice.get("delta") or {}, cut or choice.get("finish_reason") == "length"
+        for choice in of(piece.get("choices"), list):
+            choice = of(choice, dict)
+            delta, cut = of(choice.get("delta"), dict), cut or choice.get("finish_reason") == "length"
+            delta = {k: v for k, v in delta.items() if isinstance(v, list if k == "tool_calls" else str)}
             if delta.get("content"):
                 content.append(delta["content"])
                 if on_text:
@@ -76,11 +83,12 @@ def read_stream(lines, on_text=None, on_think=None):
             elif on_think and (delta.get("reasoning_content") or delta.get("reasoning")):
                 on_think(delta.get("reasoning_content") or delta.get("reasoning"))
             for call in delta.get("tool_calls") or []:
-                slot = calls.setdefault(call.get("index", 0), {"id": "", "name": "", "arguments": ""})
-                fn = call.get("function") or {}
-                slot["id"] = call.get("id") or slot["id"]
-                slot["name"] += fn.get("name") or ""
-                slot["arguments"] += fn.get("arguments") or ""
+                call = of(call, dict)
+                slot = calls.setdefault(of(call.get("index"), int), {"id": "", "name": "", "arguments": ""})
+                fn = of(call.get("function"), dict)
+                slot["id"] = of(call.get("id"), str) or slot["id"]
+                slot["name"] += of(fn.get("name"), str)
+                slot["arguments"] += of(fn.get("arguments"), str)
     made = [dict(c, id=c["id"] or f"call_{i}") for i, c in sorted(calls.items()) if c["name"]]
     return {"content": "".join(content), "tool_calls": made, "usage": usage, "cut": cut}
 
@@ -148,6 +156,9 @@ def check():
     assert got["content"] == "On it." and said == ["On ", "it."] and thought == ["hm"], got
     assert got["tool_calls"] == [{"id": "c1", "name": "run", "arguments": '{"command":"ls"}'}, {"id": "call_1", "name": "read_file", "arguments": "{}"}], got
     assert got["usage"]["total_tokens"] == 12
+    for odd in ('{"choices":[{"delta":null}]}', '{"choices":[null]}', '{"choices":{"a":1}}', '{"usage":5}', '{"usage":{"total_tokens":"x"}}', '{"choices":[{"delta":{"content":5}}]}',
+                '{"choices":[{"delta":{"tool_calls":[null,{"function":null,"index":"a"},{"function":{"name":5}}]}}]}'):
+        assert read_stream(["data: " + odd])["content"] == "" and read_stream(["data: " + odd])["tool_calls"] == [], odd  # a wrong shape is skipped
     try:
         read_stream(['data: {"error":{"message":"Today is spent."}}'])
         raise AssertionError("no error")

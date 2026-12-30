@@ -3,9 +3,10 @@ like tools_research.py and tools_write.py.
 
 run_code() hands the request and the CSV's header (read directly, never by the model) to the biggest local
 model, which writes a short Python script. That script is data, never trusted: it never runs against the real
-Mac. It runs in a fresh temporary folder holding only a copy of the named CSV, with no network (a wrapper
-prepended to the script monkeypatches socket.socket before anything else executes), a 20 second timeout, a
-memory cap (resource.setrlimit), and its output capped at 2000 characters. A chart request calls the
+Mac. It runs in a fresh temporary folder holding only a copy of the named CSV, with a 20 second timeout, a memory cap
+(resource.setrlimit), none of your shell's keys, and its output capped at 2000 characters. On a Mac the system keeps it off
+the network and out of your files (code_run.box). Elsewhere only a wrapper around Python's own sockets does, which stops a
+mistake and not an attack. A chart request calls the
 save_chart() helper that same wrapper defines, a pure standard-library PNG writer, and gets back the path to
 a PNG saved inside that temp folder. Asks first, like every other write.
 """
@@ -16,6 +17,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import code_run  # noqa: E402
 
 TIMEOUT = 20  # seconds a sandboxed script gets before it is killed
 MEM_BYTES = 512 * 1024 * 1024  # the address-space cap for the sandboxed process
@@ -155,17 +159,14 @@ def _sandbox_run(code, csv_path):
     shutil.copy(csv_path, os.path.join(workdir, "data.csv"))
     with open(os.path.join(workdir, "script.py"), "w") as f:
         f.write(GUARD + "\n\n" + code + "\n")
-    env = {k: v for k, v in os.environ.items() if "proxy" not in k.lower()}
-    env["HOME"], env["PYTHONDONTWRITEBYTECODE"] = workdir, "1"
-    try:
-        r = subprocess.run([sys.executable, "-I", "-S", "script.py"], cwd=workdir, env=env,
-                            capture_output=True, text=True, timeout=TIMEOUT, preexec_fn=_cap_memory)
-    except subprocess.TimeoutExpired:
+    code, out, wrong = code_run.run_program(code_run.box([sys.executable, "-I", "-S", "script.py"], workdir), workdir, TIMEOUT,
+                                            env=dict(code_run.bare_env(), HOME=workdir), first=_cap_memory)
+    if code is None:
         return f"That took longer than {TIMEOUT} seconds, so I stopped it.", workdir
-    out = (r.stdout or "").strip()
-    if r.returncode != 0:
-        last_error = next((line for line in reversed((r.stderr or "").strip().splitlines()) if line.strip()), "")
-        out = (out + "\n" + last_error).strip() if last_error else (out or f"The script failed (exit {r.returncode}).")
+    out = out.strip()
+    if code != 0:
+        last_error = next((line for line in reversed(wrong.strip().splitlines()) if line.strip()), "")
+        out = (out + "\n" + last_error).strip() if last_error else (out or f"The script failed (exit {code}).")
     return (out[:OUTPUT_CAP] if out else "The script ran with no output."), workdir
 
 

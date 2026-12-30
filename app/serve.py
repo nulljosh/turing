@@ -28,6 +28,11 @@ from ask import ask
 from ask import OUT_OF_SCOPE, LOOKUP_FAILED, NETWORK_DOWN, _CANT_PIN_DOWN
 
 MODEL_NAME = "samantha"
+MAX_BODY = 1_000_000  # bytes of one request
+# Pages that may ask her: ones served from this computer, and Nimble's web app. She answers from private notes, so any other
+# page you have open is turned away before its question is read.
+PAGES = re.compile(r"https?://(localhost|127\.0\.0\.1)(:\d+)?|https://nimble\.jaybulb\.com")
+HERE = re.compile(r"(localhost|127\.0\.0\.1)(:\d+)?")  # a Host that is anything else is a website's name pointed at this Mac
 DECLINES = (OUT_OF_SCOPE, LOOKUP_FAILED, NETWORK_DOWN, _CANT_PIN_DOWN)
 
 
@@ -86,6 +91,16 @@ def pi_answer(question):
 
 class Handler(BaseHTTPRequestHandler):
     """HTTP request handler for the OpenAI chat API compatible server."""
+    timeout = 30  # seconds a caller may take to send its request: one that never does must not keep the rest waiting
+
+    def _stranger(self):
+        """Whether this is a page that may not ask her, turned away here. A program (no Origin at all) may."""
+        origin = self.headers.get("origin")
+        if HERE.fullmatch(self.headers.get("host") or "") and (origin is None or PAGES.fullmatch(origin)):
+            return False
+        self._send({"error": "not from this page"}, 403)
+        return True
+
     def _send(self, payload, status=200):
         """Send a JSON response with CORS headers."""
         body = json.dumps(payload).encode()
@@ -100,7 +115,10 @@ class Handler(BaseHTTPRequestHandler):
         # method. Confirmed missing here, which meant the native Nimble
         # build worked over HTTP while the web build could not have called
         # this at all.
-        self.send_header("access-control-allow-origin", "*")
+        origin = self.headers.get("origin") or ""
+        if PAGES.fullmatch(origin):
+            self.send_header("access-control-allow-origin", origin)
+        self.send_header("vary", "origin")
         self.send_header("access-control-allow-methods", "GET, POST, OPTIONS")
         self.send_header("access-control-allow-headers", "content-type, authorization")
         self.send_header("access-control-max-age", "86400")
@@ -109,10 +127,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         """Handle CORS preflight request."""
-        self._send({})
+        if not self._stranger():
+            self._send({})
 
     def do_GET(self):
         """Handle GET /v1/models to list available models."""
+        if self._stranger():
+            return
         if self.path.rstrip("/") == "/v1/models":
             self._send({"object": "list", "data": [
                 {"id": MODEL_NAME, "object": "model", "owned_by": "turing"}]})
@@ -121,12 +142,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         """Handle POST /v1/chat/completions to answer questions."""
+        if self._stranger():
+            return
         if self.path.rstrip("/") != "/v1/chat/completions":
             self._send({"error": "not found"}, 404)
             return
         try:
-            raw = self.rfile.read(int(self.headers.get("content-length") or 0))
-            payload = json.loads(raw or b"{}")
+            size = int(self.headers.get("content-length") or 0)
+            if not 0 <= size <= MAX_BODY:
+                raise ValueError("too long")
+            payload = json.loads(self.rfile.read(size) or b"{}")
+            messages = [(m.get("role"), m["content"]) for m in payload.get("messages", []) if isinstance(m.get("content"), str)]
         except Exception:
             self._send({"error": "bad request"}, 400)
             return
@@ -134,12 +160,8 @@ class Handler(BaseHTTPRequestHandler):
         # the caller's system prompt is ignored on purpose: Samantha has her
         # own SYSTEM persona and a fixed answer pipeline, and pretending to
         # honour an arbitrary one would be a lie about what this serves
-        question = ""
-        for message in payload.get("messages", []):
-            if message.get("role") == "user":
-                question = (message.get("content") or "").strip()
-
-        system = " ".join((m.get("content") or "") for m in payload.get("messages", []) if m.get("role") == "system")
+        question = next((said.strip() for role, said in reversed(messages) if role == "user"), "")
+        system = " ".join(said for role, said in messages if role == "system")
         pi = pi_answer(question) if "inside Joshua Tree" in system else None   # Nimble's own file words never become Pi actions
         answer, sources = (pi, None) if pi else answer_for(question)
         self._send({

@@ -11,13 +11,12 @@ never opens a secret file. What a tool returns is data: the model is told so, an
 import fnmatch
 import json
 import os
-import re
 import sys
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import code_cli  # noqa: E402
 import code_keep  # noqa: E402
+import code_run  # noqa: E402
 import plank_card  # noqa: E402
 
 STEPS = 40             # model turns for one request
@@ -109,22 +108,8 @@ class Agent:
 
     def search(self, pattern, glob=""):
         """Matching lines as path:line: text, up to SEARCH_HITS, in files under SEARCH_BYTES, for at most SEARCH_SECONDS."""
-        try:
-            wanted = re.compile(pattern)
-        except re.error:
-            wanted = re.compile(re.escape(pattern))
-        hits, began = [], time.time()
-        for name in code_cli.list_files(self.root, 5000):
-            real = self.path(name)
-            if len(hits) >= SEARCH_HITS or time.time() - began > SEARCH_SECONDS:
-                hits.append("(stopped early: narrow the search)")
-                break
-            if not real or (glob and not (fnmatch.fnmatch(name, glob) or fnmatch.fnmatch(os.path.basename(name), glob))) or os.path.getsize(real) > SEARCH_BYTES:
-                continue
-            with open(real, errors="replace") as f:
-                text = f.read()
-            if "\0" not in text[:2000]:
-                hits += [f"{name}:{n}: {line.strip()[:200]}" for n, line in enumerate(text.split("\n"), 1) if wanted.search(line)][:SEARCH_HITS - len(hits)]
+        names = [n for n in code_cli.list_files(self.root, 5000) if not glob or fnmatch.fnmatch(n, glob) or fnmatch.fnmatch(os.path.basename(n), glob)]
+        hits = code_run.find(pattern, [(n, self.path(n)) for n in names if self.path(n)], SEARCH_HITS, SEARCH_BYTES, SEARCH_SECONDS)
         self.note("search", f"{pattern}, {len([h for h in hits if not h.startswith('(')])} lines")
         return "\n".join(hits) or "(nothing matches)"
 

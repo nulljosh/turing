@@ -4,10 +4,11 @@
 # A regression here means don't commit it silently, roadmap.md's whole
 # point tonight was "catch this stuff before it ships".
 
+PY=./.venv/bin/python; [ -x "$PY" ] || PY=python3  # not every Mac has the venv
 changed=$(git diff --cached --name-only)
 if echo "$changed" | grep -qE '^(app/ask\.py|app/chat\.py|docs/FAQ\.md|eval/prompts\.jsonl)$'; then
   echo "eval-relevant file changed, running eval/score.py..."
-  if ! ./.venv/bin/python eval/score.py; then
+  if ! "$PY" eval/score.py; then
     echo ""
     echo "eval/score.py failed. Commit blocked."
     echo "If this is expected (e.g. you're mid-fix across commits), commit with --no-verify."
@@ -23,7 +24,7 @@ if echo "$changed" | grep -qE '^(app/ask\.py|docs/FAQ\.md)$'; then
   # a future matcher change from quietly walking it back. Skips itself when
   # the embedding daemon isn't running, so a machine without Ollama is not
   # blocked from committing.
-  if ! ./.venv/bin/python eval/faq_paraphrase.py --min 13; then
+  if ! "$PY" eval/faq_paraphrase.py --min 13; then
     echo ""
     echo "eval/faq_paraphrase.py regressed. Commit blocked."
     echo "If this is expected, commit with --no-verify."
@@ -36,7 +37,7 @@ if echo "$changed" | grep -qE '^(app/serve\.py|app/ask\.py)$'; then
   # proves Samantha is still callable as a pluggable engine by other apps.
   # app/ask.py counts because app/serve.py is a thin wrapper over ask(), so an
   # app/ask.py change can break the integration without touching app/serve.py.
-  if ! ./.venv/bin/python tests/test_nimble.py; then
+  if ! "$PY" tests/test_nimble.py; then
     echo ""
     echo "test_nimble.py failed, the Nimble integration is broken. Commit blocked."
     echo "If this is expected, commit with --no-verify."
@@ -46,7 +47,7 @@ fi
 
 if echo "$changed" | grep -qE '^app/chat\.py$'; then
   echo "app/chat.py changed, running test_chat.py..."
-  if ! ./.venv/bin/python tests/test_chat.py > /dev/null; then
+  if ! "$PY" tests/test_chat.py > /dev/null; then
     echo ""
     echo "test_chat.py failed. Commit blocked."
     echo "If this is expected, commit with --no-verify."

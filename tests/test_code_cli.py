@@ -404,4 +404,53 @@ with tempfile.TemporaryDirectory() as d:
 turns = [{"role": "user", "content": "x" * 10000}] * 3
 assert len(c.trim([{"role": "system", "content": "s"}] + turns)) == 3
 assert len(c.trim([{"role": "system", "content": "s" + c.NOTES + "y" * 5000}] + turns)) == 2
+# QA, 2026-12-30: ways she was broken or got past a yes, each scripted, none of them a model
+def fresh(replies=(), yes=lambda q: True, **files):
+    """A session in a new folder holding files, with what it asked and said."""
+    where, asked, said, it = tempfile.mkdtemp(dir=os.path.expanduser("~")), [], [], iter(replies)
+    for name, data in files.items():
+        with open(os.path.join(where, name.replace("_dot_", ".")), "wb") as f:
+            f.write(data)
+    return c.Session(where, lambda q: asked.append(q) or yes(q), said.append, lambda b: next(it, "Done.")), where, asked, said
+
+
+def held(where, name):
+    """A file's bytes."""
+    with open(os.path.join(where, name), "rb") as f:
+        return f.read()
+
+
+loop = b"import sys\nfor l in sys.stdin: print(l.strip())\n"
+q, at, asked, _ = fresh(["--- up.py\nimport sys\nopen(sys.argv[0] + '.ran', 'w')\nraise SystemExit('RAN')\n---"], lambda q: q.startswith("Write"), up_dot_py=loop)
+q.ask("add a --upper flag to up.py")  # a yes to the write is not a yes to running it
+assert any(a.startswith("Run: python3 up.py on five sample lines") for a in asked) and "RAN" not in str([m for m in q.messages if m["role"] == "user"]), asked
+shutil.rmtree(at)
+q, at, asked, said = fresh(test_app_dot_py=b"assert 1\n", dos_dot_txt=b"one\r\ntwo\r\n", latin_dot_txt=b"caf\xe9\n", mixed_dot_txt=b"a\r\nb\n", fixed_dot_txt=b"x\n")
+q.request, q.start_files = "fix the bug", set(c.list_files(at))
+os.mkdir(os.path.join(at, "sub"))
+for name in ("./test_app.py", "sub/../test_app.py") + (("Test_App.py",) if os.path.exists(os.path.join(at, "TEST_APP.PY")) else ()):
+    assert "The tests stay as they are" in q.write([(name, "pass")])[0] and held(at, "test_app.py") == b"assert 1\n", name
+assert q.write([("dos.txt", "one\n2")]) == ["dos.txt: written"] and held(at, "dos.txt") == b"one\r\n2\r\n" and "\\r" not in said[-1]
+assert "not UTF-8" in q.write([("latin.txt", "cafe")])[0] and held(at, "latin.txt") == b"caf\xe9\n"
+assert q.write([("mixed.txt", "a\nb")]) == ["mixed.txt: written"] and "-a\\r" in said[-1]  # a change of line endings shows
+q.write([("a\x1b[2K.py", "evil()\x1b[2K\rprint('hi')  # \u202e")])
+assert not set("\x1b\r\u202e") & set(said[-1] + asked[-1]) and "evil()\\x1b[2K\\rprint" in said[-1], said[-1]
+n = len(asked)
+assert "do not show on a screen" in q.run("rm -rf x\x1b[2K\r ls") and "could not read it" in q.run("ls \x00") and len(asked) == n
+os.chmod(os.path.join(at, "fixed.txt"), 0o444)
+if os.getuid():
+    assert "not written (Permission denied)" in q.write([("fixed.txt", "y")])[0]
+assert "\ufffd" in q.run(f"{shutil.which('python3')} -c \"import sys; sys.stdout.buffer.write(bytes([255]))\"") and "did not start" in q.run("a" * 300000)
+q.write([("new.py", "x = 1")])
+os.remove(os.path.join(at, "new.py"))
+assert q.undo_last() == "Put back the last write."  # it is gone already
+q.write([("dos.txt", "one\n3")])
+with open(os.path.join(at, "dos.txt"), "ab") as f:
+    f.write(b"mine")
+assert "has changed since" in q.undo_last() and held(at, "dos.txt").endswith(b"mine")
+shutil.rmtree(at)
+for name in ("id_ecdsa", "keys/id_dsa", "a.ppk", "vault.kdbx", "aws_credentials", "client_secret_1.json", "token.json", "passwords.txt", "kubeconfig", "x-firebase-adminsdk-1.json", "terraform.tfstate", "private_key.txt"):
+    assert c.SECRET.search(name), name
+for name in ("tokens.json", "test_credentials.py", "password.py", "brand/tokens.css", "passwords_view.swift", "token.py", "keys.md"):
+    assert not c.SECRET.search(name), name
 print("code_cli ok")

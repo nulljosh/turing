@@ -8,6 +8,7 @@ never a website. /undo puts back the files of the last write.
     python3 app/code_cli.py [folder]
 """
 import difflib
+import io
 import json
 import os
 import re
@@ -23,6 +24,7 @@ from code_reply import (BLOCK, FENCE, LANG_EXT, NAME, SHELL, SHELL_RUN, actions_
                         fenced_edits, plain, shell_runs, HANDS, about_files, in_order, try_again, split_tail, tidy_path, unfence, without_edits)  # tests use them too
 from code_keep import NOTES, NOTES_OWN, notes  # noqa: E402
 from code_pipes import line_of  # noqa: E402
+from code_run import box, printed_where, put, run_program, seen, tidy_trace  # noqa: E402
 from code_trace import trace as traced  # noqa: E402
 
 LLM_URL = os.environ.get("SAMANTHA_LLM_URL", "http://localhost:8000/v1/chat/completions")
@@ -32,11 +34,11 @@ RUNS_MAX = 8         # commands run from one reply; the rest are dropped with a 
 READ_MAX = 12000     # characters of one file shown to the model
 CONTEXT_MAX = 24000  # characters of conversation kept, oldest dropped first
 RUN_TIMEOUT = 120
-FRESH = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")  # no .pyc: a file rewritten in the same second at the same size ran stale
 TRIES = 6            # fixes sampled in scratch copies once she is stuck, each checked by the tests; the first to pass wins
 TRY_FILES, TRY_BYTES = 300, 5_000_000  # a project bigger than this is never copied for tries
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist", ".build", "models", "data"}
-SECRET = re.compile(r"(^|/)\.(env|netrc|npmrc|pypirc)|\.(pem|key|p8|p12|env|tfvars|keystore|jks)$|(^|/)(id_rsa|id_ed25519|credentials|secrets?)(/|\.|$)"
+SECRET = re.compile(r"(^|/)\.(env|netrc|npmrc|pypirc)|\.(pem|key|p8|p12|pfx|ppk|kdbx|ovpn|gpg|env|tfvars|keystore|jks|keychain(-db)?|mobileprovision)$|(^|/)(id_(rsa|dsa|ecdsa|ed25519)(_sk)?|credentials|secrets?)(/|\.|$)"
+                    r"|(^|/)(kubeconfig|[\w.-]*(credentials|passwords?|private[-_]?key)(\.(json|txt|csv|ya?ml|ini))?|(client[-_]?secrets?[^/]*|token|[^/]*firebase-adminsdk[^/]*)\.json)$|\.tfstate(\.|$)"
                     r"|(^|/)env\.(local|dev|development|prod|production|staging)(\.|$)|service[-_]?account[^/]*\.json$", re.I)
 
 SYSTEM = """You are Samantha, a careful coding assistant working in the folder {root}. You run on the user's Mac.
@@ -180,49 +182,6 @@ def argv_of(command, root):
     return argv
 
 
-def printed_where(root, argv, out):
-    """Where a program's own message came from, when it failed without a traceback: the script line that holds the
-    message's text and the condition above it, so a 3B can see which test sent it there. "" when nothing matches."""
-    script = argv[1] if len(argv) > 1 and argv[0] in ("python3", "python", "node") else ""
-    path = os.path.join(root, script)
-    if not script or "Traceback" in out or not os.path.isfile(path):
-        return ""
-    src = open(path, errors="replace").read().splitlines()
-    for said in [x.strip() for x in out.splitlines() if len(x.strip()) >= 8][-3:]:
-        for n, line in enumerate(src):
-            if not any(q + said + q in line for q in "\"'`"):  # the whole literal, not a longer message holding it
-                continue
-            depth = len(line) - len(line.lstrip())
-            for m in range(n - 1, max(n - 6, -1), -1):
-                up = src[m].strip()
-                if up and len(src[m]) - len(src[m].lstrip()) < depth and up.split()[0] in ("if", "elif", "else:", "except", "while"):
-                    count = len(argv) - 1 if argv[0] != "node" else len(argv)  # what the program's own argv holds
-                    name = "sys.argv" if argv[0] != "node" else "process.argv"
-                    value = f", and len({name}) is {count} here" if name in up else ""  # run 14: the 3B never did 4 != 3
-                    return f"\n(That message is printed by {script} line {n + 1}, under line {m + 1}: `{up}`{value})"
-            return f"\n(That message is printed by {script} line {n + 1})"
-    return ""
-
-
-def tidy_trace(root, out):
-    """Node's output, for a 3B: its own internal stack frames dropped, and the failing line of the first frame in the
-    folder quoted, as a Python traceback would show it. fix_slugify (run 13) never saw that test.js line 5 passes
-    '  Many   spaces here ', and blamed trim()."""
-    if not re.search(r"^\s+at .*node:internal", out, re.M):
-        return out
-    out = re.sub(r"^\s+at (?:.*\()?node:internal[^\n]*\n?", "", out, flags=re.M)
-    out = re.sub(r"^node:[\w/]+:\d+\n[^\n]*\n\s*\^\n+", "", out, flags=re.M)  # where node threw, inside node
-    out = re.sub(r"^\s+generatedMessage:.*?^\}\n?", "", out, flags=re.M | re.S)  # the error object, said twice
-    for path, line in re.findall(r"(/[^\s():]+\.[cm]?js):(\d+):\d+", out):
-        rel = os.path.relpath(os.path.realpath(path), root)
-        if not rel.startswith("..") and os.path.isfile(path):
-            with open(path, errors="replace") as f:
-                src = f.read().splitlines()
-            if 0 < int(line) <= len(src):
-                return out.rstrip() + f"\n({rel} line {line}: `{src[int(line) - 1].strip()[:200]}`)\n"
-    return out
-
-
 def asked_for(request, out):
     """Whether a run's output is one the request itself quotes (`No such file: notes.txt`): an exit 1 that says what
     the user asked it to say for that case is the program working, not failing."""
@@ -235,12 +194,17 @@ def asked_for(request, out):
 SAMPLE = "delta\nalpha\ncharlie\nalpha\nbravo\n"  # unsorted, with a repeat: what a line filter's flags change
 
 
-def flag_check(rel, old, new, request):
+def flags_in(rel, old, request):
+    """The --flags a request wants on a Python program that reads standard input, or none when that is not what this is."""
+    return list(dict.fromkeys(re.findall(r"(?<![\w-])--[a-z][\w-]*", request)))[:3] if rel.endswith(".py") and "stdin" in (old or "") else []
+
+
+def flag_check(rel, old, new, request, ask=None):
     """For a stdin program she changed to add the request's --flags: its output on a sample, before and after without
     flags, then with each flag. Run 13 (hard_flags) dropped the plain sort when adding --reverse, with nothing to run
-    that would show it. "" when it does not apply or the old program fails on the sample."""
-    flags = list(dict.fromkeys(re.findall(r"(?<![\w-])--[a-z][\w-]*", request)))[:3]
-    if not flags or not rel.endswith(".py") or not old or "stdin" not in old:
+    that would show it. "" when it does not apply, the old program fails on the sample, or ask (a yes to running it) says no."""
+    flags = flags_in(rel, old, request)
+    if not flags or ask and not ask(f"Run: python3 {rel} on five sample lines, before and after the change, with {' '.join(flags)}?"):
         return ""
     sets = [[]] + [[f] for f in flags] + ([flags] if len(flags) > 1 else [])
     scratch = tempfile.mkdtemp(prefix="samantha-flags-")
@@ -250,12 +214,10 @@ def flag_check(rel, old, new, request):
             with open(os.path.join(scratch, os.path.basename(rel)), "w") as f:
                 f.write(text)
             try:
-                p = subprocess.run(["python3", os.path.basename(rel), *args], cwd=scratch, input=SAMPLE, env=FRESH, capture_output=True,
-                                   text=True, timeout=RUN_TIMEOUT)
-            except (OSError, subprocess.TimeoutExpired):
+                code, said, wrong = run_program(box(["python3", os.path.basename(rel), *args], scratch), scratch, RUN_TIMEOUT, SAMPLE)
+            except (OSError, ValueError):
                 return None
-            said = " | ".join(x for x in p.stdout.splitlines() if x.strip())[:200]
-            return said if p.returncode == 0 else f"exit {p.returncode}: {(p.stdout + p.stderr).strip()[-200:]}"
+            return " | ".join(x for x in said.splitlines() if x.strip())[:200] if code == 0 else f"exit {code or 124}: {(said + wrong).strip()[-200:]}"
         before = output(old, [])
         if before is None or before.startswith("exit "):
             return ""
@@ -306,12 +268,12 @@ def passes(root, edits, request, keep=None):
             return None, ""
         out, expect = [], expected_outputs(request)
         for command in commands:
-            try:
-                p = subprocess.run(argv_of(command, scratch), cwd=scratch, env=FRESH, capture_output=True, text=True, timeout=RUN_TIMEOUT)
-            except (ValueError, OSError, subprocess.TimeoutExpired) as e:
+            try:  # in the box: nobody has read this code, only said yes to trying
+                code, said, wrong = run_program(box(argv_of(command, scratch), scratch, local=True), scratch, RUN_TIMEOUT)
+            except (ValueError, OSError) as e:
                 return False, f"{command}: {e}"
-            out.append(f"{command}: exit {p.returncode}\n{(p.stdout + p.stderr)[-1500:]}")
-            if (p.returncode != 0 and not asked_for(request, p.stdout + p.stderr)) or (command in expect and expect[command] not in p.stdout):
+            out.append(f"{command}: exit {124 if code is None else code}\n{(said + wrong)[-1500:]}")
+            if (code != 0 and not asked_for(request, said + wrong)) or (command in expect and expect[command] not in said):
                 return False, "\n".join(out)
         return True, "\n".join(out)
     finally:
@@ -386,7 +348,7 @@ class Session:
         """Start in root with its file list in the system message."""
         self.root, self.confirm, self.say, self.post = os.path.realpath(root), confirm, say, post
         self.messages = [{"role": "system", "content": self.system()}]
-        self.undo = []  # one entry per accepted write: [(path, old content or None)]
+        self.undo = []  # one entry per accepted write: [(name, path, the bytes before or None, the bytes she wrote)]
         self.request = ""  # the request being worked on: tests change only when it asks
         self.start_files, self.written = set(), set()  # this request's files at its start, and the ones she wrote
         self.before = {}  # each file as it was before her first write this request
@@ -403,11 +365,13 @@ class Session:
     def tries(self, request, failing, hint):
         """Sample up to TRIES fixes from a clean context, each checked in a scratch copy; the edits of the first that
         passes, or None. A 3B model that loops at temperature 0 often has the right fix one sample away."""
-        by_flags = not checks(self.root, request) and any(flag_check(r, o, o, request) for r, o in self.before.items())
+        by_flags = not checks(self.root, request) and any(flags_in(r, o, request) for r, o in self.before.items())
         if not failing or not small_enough(self.root) or not (checks(self.root, request) or by_flags):
             return None
         if not self.confirm(f"Try up to {TRIES} other fixes in a scratch copy, running the checks on each?"):
             return None
+        if by_flags and not any(flag_check(r, o, o, request) for r, o in self.before.items()):
+            return None  # her old program fails on the sample too: nothing to hold a fix against
         note = f"\n\nAn earlier try at this still fails:\n{failing[-1500:]}\n"
         asks = ("Read the code above line by line, find the real cause, and write the whole fixed file.",
                 "First say in two sentences what the failing check expects and what the code does instead, then write "
@@ -416,7 +380,7 @@ class Session:
         for n in range(TRIES):
             convo = [{"role": "system", "content": system}, {"role": "user", "content": request + note + asks[n % 2]}]
             edits = edits_in(plain(ask_model(convo, self.post, 0.8)), hint)
-            edits = [(rel, new) for rel, new in edits if not (is_test(rel) and rel in self.start_files)]
+            edits = [(rel, new) for rel, new in edits if not self.locked(rel)]
             if by_flags:  # no tests and no quoted commands: the sample runs before and after are the check
                 ok = bool(edits) and all(flag_kept(flag_check(rel, self.before.get(rel), new, request)) for rel, new in edits)
             else:
@@ -442,6 +406,13 @@ class Session:
             text = f.read()
         return f"--- {rel}\n{text[:READ_MAX].rstrip(chr(10))}" + ("\n(cut off)" if len(text) > READ_MAX else "") + "\n---"
 
+    def locked(self, rel):
+        """Whether rel is one of the tests that were here before this request, by whatever name: Test_App.py and
+        sub/../test_app.py are test_app.py too."""
+        path = safe(self.root, rel)
+        return bool(path) and os.path.exists(path) and any(
+            is_test(f) and os.path.exists(os.path.join(self.root, f)) and os.path.samefile(os.path.join(self.root, f), path) for f in self.start_files)
+
     def write(self, edits):
         """Show each edit as a diff, write the ones the user says yes to, and remember them for /undo."""
         done, back = [], []
@@ -454,26 +425,39 @@ class Session:
                 # "--- dist", nothing, "---": an empty file called dist, and then no folder of that name could ever be made
                 done.append(f"{rel}: not written, a folder is not made by writing it. " + ("It is there already." if os.path.isdir(path) else f"RUN mkdir -p {rel}"))
                 continue
-            old = open(path, errors="replace").read() if os.path.isfile(path) else None
-            if old is not None and is_test(rel) and rel in self.start_files and not tests_asked(self.request):
+            try:  # every byte as it is: a file that is not plain text would come back changed all over
+                was = open(path, "rb").read() if os.path.exists(path) else None
+                old = None if was is None else was.decode()
+            except (OSError, UnicodeDecodeError) as e:
+                done.append(f"{rel}: not written, " + (f"it cannot be read ({e.strerror})" if isinstance(e, OSError) else "it holds bytes that are not UTF-8 text. Leave it to the user."))
+                continue
+            if self.locked(rel) and not tests_asked(self.request):
                 # only the user's tests are locked: one she wrote this request she may fix (run 12 looped on hers)
                 done.append(f"{rel}: not written. The tests stay as they are: change the code until they pass.")
                 continue
-            diff = "".join(difflib.unified_diff((old or "").splitlines(True), (new + "\n").splitlines(True), f"a/{rel}", f"b/{rel}"))
+            new = new.replace("\r\n", "\n") + "\n"
+            if old and old.count("\r\n") == old.count("\n") > 0:  # a Windows file stays one
+                new = new.replace("\n", "\r\n")
+            same = old is not None and "\r\n" in new  # then every line ends the same way before and after: no need to show it
+            show = [list(io.StringIO(x.replace("\r\n", "\n") if same else x, newline="\n")) for x in (old or "", new)]  # lines end at \n only
+            diff = "".join(difflib.unified_diff(*show, f"a/{rel}", f"b/{rel}"))
             if not diff:
                 done.append(f"{rel}: unchanged, it already holds exactly that")  # say so, or she rewrites it forever
                 continue
-            self.say(diff)
-            if not self.confirm(f"Write {rel}?"):
+            self.say(seen(diff))
+            if not self.confirm(seen(f"Write {rel}?")):
                 done.append(f"{rel}: the user said no")
                 continue
-            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-            with open(path, "w") as f:
-                f.write(new + "\n")
+            try:
+                os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+                put(path, new.encode(), was)
+            except (OSError, UnicodeEncodeError) as e:
+                done.append(f"{rel}: not written ({getattr(e, 'strerror', None) or 'it holds characters that are not text'})")
+                continue
             stale_bytecode(path)
             self.written.add(rel)
             self.before.setdefault(rel, old)
-            back.append((path, old))
+            back.append((rel, path, was, new.encode()))
             done.append(f"{rel}: written")
         if back:
             self.undo.append(back)
@@ -483,39 +467,49 @@ class Session:
         """Run one command in the folder on a yes: a plain argv, no shell, with a time limit. Its output, capped."""
         try:
             argv = argv_of(command, self.root)
+            if seen(command) != command:
+                raise ValueError("it holds characters that do not show on a screen")
         except ValueError as e:
-            return f"RUN {command}: could not read it ({e})"
+            return f"RUN {seen(command)}: could not read it ({e})"
         if not argv or not self.confirm(f"Run: {command}?"):
             return f"RUN {command}: the user said no"
         try:
-            p = subprocess.run(argv, cwd=self.root, stdin=subprocess.DEVNULL, env=FRESH, capture_output=True, text=True,
-                               timeout=RUN_TIMEOUT)  # a program waiting on stdin gets end of input, not her terminal
-            out = tidy_trace(self.root, p.stdout + p.stderr)[-4000:]
-            where = printed_where(self.root, argv, out) if p.returncode else ""
-            if p.returncode and "unittest" in argv:  # the same tests again, under a tracer: the values a debugger shows
-                where += traced(self.root, p.stdout + p.stderr)
-            if p.returncode and len(argv) > 2 and argv[0] in ("python3", "python", "node") and not argv[1].startswith("-"):  # how the words arrived (not -m unittest)
+            code, said, wrong = run_program(argv, self.root, RUN_TIMEOUT)  # one waiting on stdin gets end of input, not her terminal
+            if code is None:
+                return f"RUN {command}: stopped after {RUN_TIMEOUT} seconds\n{(said + wrong)[-2000:]}".rstrip("\n")
+            out = tidy_trace(self.root, said + wrong)[-4000:]
+            where = printed_where(self.root, argv, out) if code else ""
+            if code and "unittest" in argv:  # the same tests again, under a tracer: the values a debugger shows
+                where += traced(self.root, said + wrong)
+            if code and len(argv) > 2 and argv[0] in ("python3", "python", "node") and not argv[1].startswith("-"):  # how the words arrived (not -m unittest)
                 got = argv[1:] if argv[0] != "node" else ["node"] + argv[1:]
                 out += f"\n({'sys.argv' if argv[0] != 'node' else 'process.argv'} was {got!r}: {len(got)} items)"
-            return f"RUN {command}: exit {p.returncode}\n{out}{where}"
+            return f"RUN {command}: exit {code}\n{out}{where}"
         except FileNotFoundError:
             return f"RUN {command}: no such program"
         except PermissionError:
             return f"RUN {command}: {argv[0]} is not an executable file. RUN sh {argv[0]}, or chmod +x it first if that was asked"
-        except subprocess.TimeoutExpired:
-            return f"RUN {command}: stopped after {RUN_TIMEOUT} seconds"
+        except (OSError, ValueError) as e:  # too long, not a program for this computer, no folder any more
+            return f"RUN {command}: did not start ({getattr(e, 'strerror', None) or e})"
 
     def undo_last(self):
-        """Put back the files of the last accepted write."""
+        """Put back the files of the last accepted write, but never over what someone changed since."""
         if not self.undo:
             return "Nothing to undo."
-        for path, old in self.undo.pop():
-            if old is None:
-                os.remove(path)
-            else:
-                with open(path, "w") as f:
-                    f.write(old)
-        return "Put back the last write."
+        left = []
+        for rel, path, was, wrote in self.undo.pop():
+            try:
+                now = open(path, "rb").read() if os.path.exists(path) else None
+                if now not in (wrote, None):
+                    left.append(f"{rel} has changed since she wrote it, so it stays as it is.")
+                elif was is not None:
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    put(path, was, now)
+                elif now is not None:
+                    os.remove(path)
+            except OSError as e:
+                left.append(f"{rel} could not be put back ({e.strerror}).")
+        return seen(" ".join(left)) or "Put back the last write."
 
     def ask(self, request):
         """Work on one request: model turns with reads, writes and runs fed back, at most ROUNDS. Her last words."""
@@ -549,7 +543,7 @@ class Session:
             flagged = []  # this turn's sample runs of a changed stdin program
             for rel in [rel for rel, _ in edits if f"{rel}: written" in results and os.path.isfile(os.path.join(self.root, rel))]:  # a RUN may have moved it
                 with open(os.path.join(self.root, rel), errors="replace") as f:
-                    tried = flag_check(rel, self.before.get(rel), f.read(), request)
+                    tried = flag_check(rel, self.before.get(rel), f.read(), request, self.confirm)
                 flagged += [tried] if tried else []
                 results += [tried] if tried else []
                 runs = runs or ([rel] if tried else [])  # the sample run was her check: no "nothing was run"

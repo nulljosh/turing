@@ -103,6 +103,7 @@ jobs:
       - run: python3 scripts/gen_book.py --check
       - run: python3 tests/test_ram_guard.py
       - run: python3 tests/test_code_cli.py
+      - run: python3 app/code_run.py  # on a Mac this also tries the box she runs unread code in; gate.sh does that there
       - run: python3 app/code_cloud.py && python3 app/code_keep.py && python3 app/code_agent.py && python3 app/code_tui.py --check  # the terminal, its tools and the hosted model, all scripted
       - run: python3 tests/test_see.py
       - run: python3 tests/test_research.py

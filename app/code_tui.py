@@ -24,6 +24,7 @@ import code_agent  # noqa: E402
 import code_cli  # noqa: E402
 import code_cloud  # noqa: E402
 import code_keep  # noqa: E402
+from code_run import seen  # noqa: E402
 
 BLUE, ORANGE, GREEN, RED, DIM, BOLD = "38;5;75", "38;5;208", "38;5;71", "38;5;167", "2", "1"  # the site's blue and orange, bright enough for a dark terminal
 SHOW_ROWS = 14  # lines of a program's output shown
@@ -119,7 +120,9 @@ class Screen:
             self.out.flush()
 
     def line(self, text):
-        """One line of her answer: code in a fence is set apart, **bold** and `code` are drawn, not printed."""
+        """One line of her answer: code in a fence is set apart, **bold** and `code` are drawn, not printed. What a
+        terminal would obey is written out, so a file or a reply cannot repaint the screen or reach your clipboard."""
+        text = seen(text)
         if text.lstrip().startswith("```"):
             self.code = not self.code
             return
@@ -152,7 +155,7 @@ class Screen:
         if text.startswith("--- a/") or text.startswith("--- /dev/null"):
             for row in text.rstrip("\n").split("\n"):
                 style = (BOLD,) if row.startswith(("---", "+++")) else (BLUE,) if row.startswith("@@") else (GREEN,) if row.startswith("+") else (RED,) if row.startswith("-") else (DIM,)
-                self.w("  " + self.paint(row, *style) + "\n")
+                self.w("  " + self.paint(seen(row), *style) + "\n")
         else:
             self.feed(text + "\n")
             self.done()
@@ -160,6 +163,7 @@ class Screen:
     def note(self, name, detail):
         """One line for one thing she does."""
         self.done()
+        detail = seen(detail)
         if name == "output":  # what a program printed: its exit code, then the last lines of it
             head, _, body = detail.partition("\n")
             rows = body.rstrip("\n").split("\n") if body.strip() else []
@@ -185,6 +189,7 @@ class Screen:
     def confirm(self, question):
         """Her question, answered by a key. a is yes from now on: to every change, or to this one command."""
         self.done()
+        question = seen(question)
         run = question[5:-1] if question.startswith("Run: ") else None
         write = question.startswith("Write ")
         if self.yes or (write and self.every_write) or (run in self.every_run):
@@ -281,6 +286,13 @@ class Desk:
         except KeyboardInterrupt:
             self.screen.done()
             self.screen.w("\n" + self.screen.paint(STOPPED, DIM) + "\n")
+        except Exception as e:
+            self.odd(e)
+
+    def odd(self, e):
+        """Something nobody foresaw went wrong: a line on the screen, and the session goes on."""
+        self.screen.done()
+        self.screen.w(self.screen.paint(seen(f"That went wrong: {type(e).__name__}: {e}"[:300]) + " The conversation is kept.", ORANGE) + "\n")
 
     def obey(self, line):
         """Do what the line asks."""
@@ -301,7 +313,7 @@ class Desk:
         elif word == "/undo":
             s.w(self.session.undo_last() + "\n")
         elif word == "/files":
-            s.w(("\n".join(code_cli.list_files(self.root)) or "(empty)") + "\n")
+            s.w(seen("\n".join(code_cli.list_files(self.root)) or "(empty)") + "\n")
         elif word == "/clear":
             self.open()
             s.w("A new conversation.\n")
@@ -346,13 +358,13 @@ class Desk:
         if not mine:
             return s.w("No earlier conversation here to go on with.\n")
         if len(mine) > 1 and not (pick.isdecimal() and 1 <= int(pick) <= len(mine)):
-            return s.w("".join(f"  {n}  {k['when']}  {k['asked']}\n" for n, k in enumerate(mine, 1)) + "/resume and a number opens one.\n")
+            return s.w("".join(f"  {n}  {k['when']}  {seen(k['asked'])}\n" for n, k in enumerate(mine, 1)) + "/resume and a number opens one.\n")
         one = mine[int(pick) - 1 if len(mine) > 1 else 0]
         self.open()
         self.name = one["name"]
         self.engine.messages[0]["content"] += code_keep.LATER
         self.engine.messages += one["messages"][1:]  # the first is the folder as it was then; hers is the folder now
-        s.w(f"Back in: {one['asked']}\n")
+        s.w(f"Back in: {seen(one['asked'])}\n")
         last = one["messages"][-1]
         if last["role"] == "assistant":
             s.say(last["content"])
@@ -393,7 +405,9 @@ class Desk:
             s.w(s.paint(STOPPED, DIM) + "\n")
         except code_cloud.CloudError as e:
             s.done()
-            s.w(s.paint(str(e), ORANGE) + "\n")
+            s.w(s.paint(seen(str(e)), ORANGE) + "\n")
+        except Exception as e:
+            self.odd(e)
         finally:
             try:
                 if len(self.engine.messages) > 1:  # nothing was asked yet: nothing to come back to

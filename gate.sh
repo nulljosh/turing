@@ -23,6 +23,9 @@ python3 eval/actions.py >"$W/actions" 2>&1 & P2=$!
 python3 eval/web_parity.py >"$W/parity" 2>&1 & P3=$!
 SAMANTHA_HEADLESS=1 python3 app/tools.py >"$W/tools" 2>&1 & P4=$!
 
+# The box code nobody has read runs in is a Mac's own, so only a Mac can try to get out of it.
+python3 app/code_run.py || { echo "FAIL app/code_run.py: the box, or how a program is run"; exit 1; }
+
 # The docs rule: 100 percent of functions and classes documented, or nothing ships.
 python3 scripts/stats.py --check || { echo "FAIL docs coverage below 100 percent"; exit 1; }
 

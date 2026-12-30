@@ -12,7 +12,7 @@ If it fails, the pipe is broken regardless of what the other suites say.
 Starts and stops serve.py itself, on a port unlikely to collide, so there
 is nothing to set up first.
 
-Usage: ./.venv/bin/python tests/test_nimble.py
+Usage: python3 tests/test_nimble.py
 """
 import json, os, subprocess, sys, time, urllib.error, urllib.request
 
@@ -70,7 +70,7 @@ def wait_for_server(proc, timeout=30):
 def main():
     """Start the server, run the checks, stop the server."""
     proc = subprocess.Popen(
-        [os.path.join(HERE, ".venv/bin/python"), os.path.join(HERE, "app", "serve.py"), "--port", str(PORT)],
+        [sys.executable, os.path.join(HERE, "app", "serve.py"), "--port", str(PORT)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     failures = []
@@ -109,8 +109,14 @@ def main():
         )
         with urllib.request.urlopen(preflight, timeout=5) as r:
             cors = {k.lower(): v for k, v in r.headers.items()}
-        if "*" not in cors.get("access-control-allow-origin", ""):
-            failures.append("preflight missing access-control-allow-origin")
+        if cors.get("access-control-allow-origin") != "http://localhost:8080":
+            failures.append("preflight does not allow the page that asked")
+        try:  # she answers from private notes: any other website is refused
+            urllib.request.urlopen(urllib.request.Request(BASE + "/v1/models", headers={"Origin": "https://evil.example"}), timeout=5)
+            failures.append("a stranger's website was let in")
+        except urllib.error.HTTPError as e:
+            if e.code != 403:
+                failures.append(f"a stranger's website got {e.code}, not 403")
         if "POST" not in cors.get("access-control-allow-methods", "").upper():
             failures.append("preflight does not allow POST, a browser caller would be blocked")
         if "content-type" not in cors.get("access-control-allow-headers", "").lower():
