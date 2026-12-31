@@ -146,6 +146,7 @@ final class Store {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "--ask"), args.count > i + 1 else { return }
         for line in args[i + 1].split(separator: "|") {
+            while busy { try? await Task.sleep(for: .milliseconds(200)) }   // a slow Mac: a new chat is refused while she answers
             if line.hasPrefix("+") { newChat() }
             send(String(line.drop { $0 == "+" }))
             try? await Task.sleep(for: .seconds(1))

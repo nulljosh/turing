@@ -27,12 +27,12 @@ shot() {
   kill $pid 2>/dev/null; wait $pid 2>/dev/null
 }
 MOCK=--mock
-CHATS="how many days until christmas|+flip 3 coins|+convert 5 miles to km|+what time is it in tokyo|what's 15% of 240|flip 3 coins|convert 100 usd to cad"
+CHATS="how many days until christmas|+flip 3 coins|+convert 72 f to c|+what time is it in tokyo|what's 15% of 240|convert 5 miles to km|how many days until christmas"
 for T in light dark; do
   osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $T = dark ] && echo true || echo false)"; sleep 1
   MOCK='' shot plain 2   # opened as a person opens it: the first window has to be there
   shot home 2
-  shot chat 9 --ask "$CHATS"
+  shot chat 14 --ask "$CHATS"
   KEYS='tell application "System Events" to keystroke "," using command down' shot settings 1
 done
 exit $FAIL
