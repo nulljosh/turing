@@ -22,7 +22,23 @@ Left open that morning: `apps` run 52278454557 (10.37.0 for iPhone and Mac) wait
 
 The speed research of 2026-12-28 left more checked ideas (the memory guard run less, a shorter dead-network wait, caching for weather and news, the site's talker before cache). Also asked and not started: an audit of security, speed and old-system compatibility.
 
-## The impress loop (Joshua, 2026-12-30, the current one)
+## Her own demos (Joshua, 2026-12-30, the current work)
+
+In his words: "it should just be my model. train my model and replace the claude ones." The site plays only animations her own coder wrote (`web/hers/`). To make her better at them:
+
+1. `modal run training/demo_modal.py --lora her.gguf --seed N` has her write 132 scenes, and keeps her own that play well and look like their scene.
+2. `modal run training/modal_round.py::main --seed N --own 500 --maxlen 8192` trains on them beside her older answers. Save `out/N/adapter.tar`.
+3. `modal run training/demo_modal.py::main --lora her.gguf --seed 9N --tries 5 --test` scores her on the site's twelve scenes. Never train on those.
+
+| Round | Rows | 33 app tasks | Unseen code, loss a byte |
+|---|---|---|---|
+| 220 | puzzles, 2,000 pieces of our code | 28 | 0.417 |
+| 221 | 357 more puzzles, the same 2,000 | 24 | 0.415 |
+| 231 | 79 demos three times over, 500 pieces of our code | see below | 0.446 |
+
+What went wrong on the way, so it is not done twice: no row was a demo before 231. Over half of the rows of 220 and 221 were our own code. `samantha code` ignored a whole program in a fence that only opened with `// draw.js`, and pasted what she said after a fence into the file (both fixed 2026-12-31, so scores from before are not on the same footing). She wrote that a program "plays well" without running it; those words are cut from her rows. llama.cpp with `--kv-unified` wrote 253 tokens a second on an A100, with separate memory for each answer 742.
+
+## The impress loop (Joshua, 2026-12-30)
 
 In his words: "What else can you do to impress me? /loop forever on this, with recursively more impressive ideas." Then: "as we go, keep updating landing page demo to reflect our awesome ideas and experiments", "Less snakes / More unique demos and experiments", "impress me or surprise me". It runs beside the Samantha work below, not instead of it.
 
