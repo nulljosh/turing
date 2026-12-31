@@ -4,7 +4,7 @@
 # GitHub builds it because the store wants the newest Xcode; the certificates never leave this Mac. It doesn't upload or submit.
 set -euo pipefail
 KEYS=${KEYS:-$HOME/.appstoreconnect}; ZIP=$1; OUT=$(mkdir -p "${2:-build/appstore}" && cd "${2:-build/appstore}" && pwd)
-PROFILE=$KEYS/samantha/MAC.provisionprofile; PASS="$KEYS/ios/dist.p12.pass"
+PROFILE=$KEYS/samantha/MAC-distribution.provisionprofile; PASS="$KEYS/ios/dist.p12.pass"
 WORK=$(mktemp -d); KC="$WORK/sign.keychain-db"; KP=$(uuidgen)
 BEFORE=$(security list-keychains -d user | tr -d '" ')
 cleanup() { security list-keychains -d user -s $BEFORE; security delete-keychain "$KC" 2>/dev/null || true; rm -rf "${WORK:?}"; }
