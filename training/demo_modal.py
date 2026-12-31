@@ -29,7 +29,7 @@ TAG, SHELF, HOURS, CARDS = "b13107", "/shelf", 1.4, 1
 GGUF = "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf"
 SEQS, ROOM = 22, 8192     # answers at once, and the tokens of memory each has for itself: 253 tokens a second from one shared pool, 742 like this, 2026-12-31
 THINK, MOST = 4096, 6600  # what she is given at work; at 3,000 she was often cut off and then answered nothing
-KEEP_A_SCENE, NEAR = 3, 8            # rows a scene, and how near the top of all captions its own must come
+KEEP_A_SCENE, NEAR, TIMES = 3, 8, 3  # rows a scene, how near the top of all captions its own must come, and how often a round shows her each
 WRAP = "Time is short, so I will give the solution now, based on the thinking so far."
 RULES = ("It defines one function, `function draw(t, set)`. t is the time in seconds, and set(x, y, r, g, b) colours one pixel: x from 0 to 159, y from 0 at "
          "the top to 89 at the bottom, r, g and b from 0 to 255. The screen is black before every frame, and draw is called 20 times a second. Plain "
@@ -122,7 +122,7 @@ def choose(good):
         mine = had.setdefault(scene, set())
         if place < NEAR and ask not in mine and len(mine) < KEEP_A_SCENE:
             mine.add(ask)
-            rows.append({"kind": "js", "entry": None, "messages": chat, "scene": scene})
+            rows.append({"kind": "js", "entry": None, "messages": chat, "scene": scene, "times": TIMES})
     return rows
 
 

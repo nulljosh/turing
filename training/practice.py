@@ -286,7 +286,8 @@ def report(tried, rows):
 def practice_chats(dirty, taken=(), root="/kaggle/input"):
     """(chats, how many are fix rows, a report line) from every practice round Kaggle mounted (two can run at once, one a GPU
     session each), minus rows that overlap a benchmark prompt (dirty) or share a benchmark function's name (taken, lower case
-    without underscores). A question answered in two rounds keeps its shorter answer."""
+    without underscores). A question answered in two rounds keeps its shorter answer. A row may say how many times it counts
+    (times): there are few demos beside 1,400 puzzles."""
     found = sorted(glob.glob(os.path.join(root, "**", "practice-rows.jsonl"), recursive=True))
     if not found:
         return [], 0, "no practice rows"
@@ -298,7 +299,7 @@ def practice_chats(dirty, taken=(), root="/kaggle/input"):
             best[ask] = r
     good = [r for r in best.values() if (r["entry"] or "").replace("_", "").lower() not in taken and not dirty(r["messages"][-2]["content"])]
     kinds = " ".join(f"{k} {sum(r['kind'] == k for r in good)}" for k in [*KEEP, "fix"])
-    return [r["messages"] for r in good], sum(r["kind"] == "fix" for r in good), f"self practice kept {len(good)} of {len(rows)} rows{f' from {len(found)} rounds' if len(found) > 1 else ''} ({kinds})"
+    return [r["messages"] for r in good for _ in range(r.get("times", 1))], sum(r["kind"] == "fix" for r in good), f"self practice kept {len(good)} of {len(rows)} rows{f' from {len(found)} rounds' if len(found) > 1 else ''} ({kinds})"
 
 
 # ---- reading the public task sets: Kaggle and CI only ----
