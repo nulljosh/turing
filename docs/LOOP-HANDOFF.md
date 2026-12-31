@@ -34,7 +34,9 @@ In his words: "it should just be my model. train my model and replace the claude
 |---|---|---|---|
 | 220 | puzzles, 2,000 pieces of our code | 28 | 0.417 |
 | 221 | 357 more puzzles, the same 2,000 | 24 | 0.415 |
-| 231 | 79 demos three times over, 500 pieces of our code | see below | 0.446 |
+| 231 | 79 demos three times over, 500 pieces of our code | being scored | 0.446 |
+
+On the site's twelve scenes, five tries each, none of them trained on: seed 220 made 6 of 60 that play well and 4 that look like what was asked, seed 231 made 16 and 13. Still none for rain, life, sorting bars and a maze. The sunset and the city on the site are seed 231's.
 
 What went wrong on the way, so it is not done twice: no row was a demo before 231. Over half of the rows of 220 and 221 were our own code. `samantha code` ignored a whole program in a fence that only opened with `// draw.js`, and pasted what she said after a fence into the file (both fixed 2026-12-31, so scores from before are not on the same footing). She wrote that a program "plays well" without running it; those words are cut from her rows. llama.cpp with `--kv-unified` wrote 253 tokens a second on an A100, with separate memory for each answer 742.
 
