@@ -135,13 +135,28 @@ snake game: a green snake made of squares moves over a dark grid towards a red s
 falling blocks: coloured blocks made of four squares fall and stack up at the bottom
 brick game: a ball knocks out rows of coloured bricks above a white paddle that follows it
 """.strip().splitlines()]
+# the twelve the site asks for, word for word: only ever a test (demo_modal.py --test), never a row
+TEST = [line.split(": ", 1) for line in """
+tree: a tree grows from the ground, branch by branch, over eight seconds, then leaves appear at the tips. Under a night sky with stars
+stars: flying through stars: they start near the middle and rush outwards, getting brighter and bigger
+fire: a fire burning along the bottom of the screen, its flames going from white to yellow to red to black as they rise
+planet: a round planet lit from the left, with coloured bands that turn, a dark side, and a small moon that goes around it
+snow: snow falls on dark hills at night, with a small house whose window is lit
+rain: drops fall on a pond seen from above, and each makes a ring that grows and fades. Rings that meet add up
+life: Conway's Game of Life on a wrapping board of 80 by 45 cells, two pixels a cell, from a random start. New cells are bright and old ones change colour
+city: a city skyline at night with lit windows that go on and off, and fireworks bursting above it
+cube: a wire cube with thick, coloured edges turns in space around two axes, seen in perspective
+sort: 80 coloured bars of random heights get sorted by a real sorting algorithm, a few swaps a frame, then shuffle and start again
+maze: a maze is carved by depth-first search, then the way from corner to corner is found and drawn in bright colour, then it starts again
+sea: a sunset over the sea: a sky that goes from purple to orange, a round sun, and waves that glitter below it
+""".strip().splitlines()]
 
 
 def self_check():
     """Names are single, and none is a scene of the test."""
     names = [n for n, _ in SCENES]
     assert len(set(names)) == len(names) >= 130, len(names)
-    assert not {"tree", "stars", "fire", "planet", "snow", "rain", "life", "city", "cube", "sort", "maze", "sea"} & set(names)
+    assert len(TEST) == 12 and not {n for n, _ in TEST} & set(names)
     print(f"demo_scenes ok: {len(names)} scenes")
 
 

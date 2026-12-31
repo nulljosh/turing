@@ -70,6 +70,11 @@ assert c.edits_in("--- `todo.py`\n```python\nprint(1)\n```\n---") == [("todo.py"
 assert c.edits_in("--- todo.py\n```python\nprint(1)\n```\n\nNow let me test it.\nRUN python3 todo.py\n---") == [("todo.py", "print(1)")]
 assert c.edits_in("--- README.md\n# Hi\n```bash\nls\n```\nmore\n---") == [("README.md", "# Hi\n```bash\nls\n```\nmore")]
 assert c.edits_in("--- path/to/file\nwhole file content\n---") == []
+assert c.edits_in(c.plain("--- path/to/file\n--- draw.js\nlet a = 1;\n---")) == [("draw.js", "let a = 1;")]
+# a fence with no name beside it whose code opens with its own (half her demos, 2026-12-31), never a comment that only mentions a file
+assert c.edits_in("```js\n// draw.js \u2014 a red train\nlet a = 1;\n```\nIt runs.") == [("draw.js", "// draw.js \u2014 a red train\nlet a = 1;")]
+assert c.edits_in("```python\n# todo.py\nprint(1)\n```") == [("todo.py", "# todo.py\nprint(1)")]
+assert c.edits_in("```python\n# todo.py must exist first\nprint(1)\n```") == [] and c.edits_in("```js\n// run draw.js\nlet a;\n```") == []
 assert c.edits_in("Here it is.\n\n**todo.py**\n```python\nprint(2)\n```\nRUN `python3 todo.py`") == [("todo.py", "print(2)")]
 assert c.edits_in("```python wordfreq.py\nimport sys\n```") == [("wordfreq.py", "import sys")]
 assert c.edits_in("Try this:\n```python\nprint(3)\n```") == []  # a fence that names no file is never a write

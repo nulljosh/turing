@@ -17,6 +17,7 @@ FENCE = re.compile(r"^(?P<indent>[ \t]{0,4})```(?P<info>[^\n]*)\n(?P<body>.*?)\n
 # (a fence may be indented under a list item, "1. **Create `todo.py`:**" then "   ```python": run 9, 2026-12-09)
 NAME = re.compile(r"(?<![\w/.-])([\w/-][\w./-]*\.(?:py|js|mjs|ts|tsx|jsx|json|html|css|md|txt|sh|go|rs|c|h|cpp|java|rb|toml|yml|yaml|swift|sql|csv))(?![\w])")
 SHELL = {"bash", "sh", "shell", "console", "zsh", "text", "plaintext", "output", "terminal", "diff"}
+FIRST_LINE = re.compile(r"\s*(?://|#|/\*|<!--)[ \t]*(?:file(?:name)?:[ \t]*)?`?([\w./-]+\.\w{1,6})`?(?=[ \t]*(?:$|[:,\u2014\u2013(*-]))", re.M | re.I)  # a comment that starts with a file's name
 LANG_EXT = {"python": ".py", "py": ".py", "javascript": ".js", "js": ".js", "typescript": ".ts", "ts": ".ts", "html": ".html",
             "css": ".css", "json": ".json", "go": ".go", "rust": ".rs", "c": ".c", "cpp": ".cpp", "java": ".java", "ruby": ".rb",
             "swift": ".swift", "yaml": ".yml", "toml": ".toml", "sql": ".sql", "markdown": ".md"}
@@ -34,6 +35,7 @@ def plain(reply):
     On her new base 10 of 33 app bench jobs opened with these tags and nothing ran (2026-12-26). Tags inside a file
     she is writing or a fence are text, and stay. A command of more than one line stays too: cut to its first line,
     a heredoc would empty the file. ponytail: two tag styles; add one when a transcript shows it."""
+    reply = re.sub(r"^--- path/to/file[ \t]*\n+(?=--- \S)", "", reply, flags=re.M)  # the prompt's example said back above the real one
     inside = [m.span() for rx in (BLOCK, FENCE) for m in rx.finditer(reply)]
 
     def line(call):
@@ -147,6 +149,12 @@ def fenced_edits(text, hint=None):
         if lang not in LANG_EXT and (ran_above(above, path) or not parses(path, fence_body(m))):
             continue  # "`python3 app.py` now prints:" over a bare fence is its output, never app.py
         found.append((path, fence_body(m), m.span()))
+    if not found:  # no name beside the fence, but the code opens with its own: "// draw.js: a red train" (half her demos, 2026-12-31)
+        for m in code:
+            first = FIRST_LINE.match(fence_body(m))
+            lang = (m.group("info").split() or [""])[0].lower()
+            if first and NAME.fullmatch(first.group(1)) and first.group(1).endswith(LANG_EXT.get(lang, "")) and parses(first.group(1), fence_body(m)):
+                found.append((tidy_path(first.group(1)), fence_body(m), m.span()))
     if not found and hint and code:  # "write todo.py" and a reply of fences with no names: the longest is the program
         big = max(code, key=lambda m: len(m.group("body")))
         if (big.group("info").split() or [""])[0].lower() in LANG_EXT or parses(hint, fence_body(big)):
