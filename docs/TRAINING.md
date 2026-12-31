@@ -81,18 +81,18 @@ One-time: kaggle.com, Settings, verify your phone (the GPU stays locked until yo
 4. Paste `training/kaggle_train.py` into one cell and run it. About an hour for 2 epochs. Change the base with the BASE variable (default `Qwen/Qwen2.5-1.5B-Instruct`).
 5. When it prints `saved`, zip `/kaggle/working/hands-merged` and download it.
 
-### Teaching her your ratings (by hand, on the Mac)
-The daily Kaggle rounds cannot see `~/.samantha/feedback.jsonl`, so your ratings reach them only when you add them. Once they are in the dataset, later rounds keep them. No model loads on the Mac.
+### Teaching her your ratings and misses (by hand, on the Mac)
+The daily Kaggle rounds cannot see `~/.samantha/feedback.jsonl` or `~/.samantha/misses.jsonl`, so your ratings and the commands she could not do reach them only when you add them. Once they are in the dataset, later rounds keep them. A miss is added when her exact routes know the sentence today; the script counts the rest, which need a label by hand. No model loads on the Mac.
 ```
-python3 training/feedback_to_data.py          # then read hands-data/feedback.jsonl: these are your own words
+python3 training/feedback_to_data.py          # then read feedback.jsonl and misses.jsonl in hands-data: these are your own words
 uvx kaggle datasets download joshuatrommel/samantha-hands -p /tmp/samantha-hands --unzip
 python3 training/kaggle/refresh_data.py /tmp/samantha-hands --feedback hands-data
 echo '{"id": "joshuatrommel/samantha-hands"}' > /tmp/samantha-hands/dataset-metadata.json
-uvx kaggle datasets version -p /tmp/samantha-hands -m "add rated turns"
+uvx kaggle datasets version -p /tmp/samantha-hands -m "add rated turns and misses"
 ```
 The last line uploads them. The next picker round trains on them.
 
-To check that a round really used them, read its line in the nightly log: `ratings=12 misses=30` counts the rows it finished training on. Before a round ships, neither may be 0. To check the round that ran as version 58 (`v=58` on its line), run `git fetch origin train-log`, then `git show FETCH_HEAD:eval/kaggle-nightly.log | python3 training/kaggle/nightly.py --used 58`: it fails and says why when the round did not finish or trained on none of either. Save labelled misses in `training/teacher_batches/` under a name that starts with `misses` (like `misses_1.jsonl`), or they train but are not counted. A labelled miss replaces an older row that gives the same sentence another answer, unless you rated that sentence yourself. Ratings uploaded before 2026-12-23 are counted once you run the steps above again. No round has run with these counts yet.
+To check that a round really used them, read its line in the nightly log: `ratings=12 misses=30` counts the rows it finished training on. Before a round ships, neither may be 0. To check the round that ran as version 58 (`v=58` on its line), run `git fetch origin train-log`, then `git show FETCH_HEAD:eval/kaggle-nightly.log | python3 training/kaggle/nightly.py --used 58`: it fails and says why when the round did not finish or trained on none of either. Save misses you label by hand in `training/teacher_batches/` under a name that starts with `misses` (like `misses_1.jsonl`), or they train but are not counted. A labelled miss replaces an older row that gives the same sentence another answer, unless you rated that sentence yourself. Ratings uploaded before 2026-12-23 are counted once you run the steps above again. No round has run with these counts yet.
 
 ### Back on the Mac
 ```

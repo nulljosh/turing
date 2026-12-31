@@ -335,6 +335,18 @@ class MissTests(unittest.TestCase):
             feedback.note_miss("anything", "unknown")
         self.assertFalse(os.path.exists(os.path.join(home, ".samantha")))
 
+    def test_a_miss_becomes_a_row_only_when_the_router_knows_it(self):
+        """The router labels a miss, once; an eval's phrasing is left out, and what no route knows is counted, never guessed."""
+        import json
+        import feedback_to_data
+        for query in ("go ahead and toss a coin please", "Go ahead and toss a coin please!", "flip 3 coins", "frobnicate the quarterly widgets"):
+            feedback.note_miss(query, "unknown")
+        rows, unlabelled = feedback_to_data.build_misses(feedback_to_data.read_feedback(self.misses))
+        said = [json.loads(r)["messages"] for r in rows]
+        self.assertEqual([m[1]["content"] for m in said], ["go ahead and toss a coin please"])
+        self.assertEqual(json.loads(said[0][2]["content"]), {"tool": "flip_coin", "arg": ""})
+        self.assertEqual(unlabelled, 1)
+
     def test_the_summary_counts_them(self):
         """"how am I rating you" also says how many misses she has noted."""
         feedback.note_miss("one", "unknown")

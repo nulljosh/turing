@@ -11,7 +11,7 @@ everything new, with no leaks between the two.
   same set.
 
     python3 training/kaggle/refresh_data.py DIR   # DIR holds the downloaded dataset; prints "changed" or "same"
-    python3 training/kaggle/refresh_data.py DIR --feedback hands-data   # also add her rated turns (by hand, opt in)
+    python3 training/kaggle/refresh_data.py DIR --feedback hands-data   # also add her rated turns and noted misses (by hand, opt in)
     python3 training/kaggle/refresh_data.py --check
 """
 import glob
@@ -139,7 +139,7 @@ def fed_rows(path, seen, train=True):
 def refresh(d, hard=None, extra=None, feedback=None, misses=None):
     """Rewrite the dataset in d in place. Returns (changed, manifest). `hard`, `extra` and `misses` override the repo's rows
     (the self-check passes its own). `feedback` is a folder of training/feedback_to_data.py's output (feedback.jsonl,
-    pairs.jsonl), or None: only then are her rated turns added, and never by the nightly job, which has no such folder.
+    pairs.jsonl, misses.jsonl), or None: only then are her rated turns and noted misses added, and never by the nightly job, which has no such folder.
     A rated turn or a labelled miss replaces a train row that gives its sentence another answer, so a correction is never
     lost to the old one; a rating wins over a miss. They are marked "from": "rating" or "miss", which later refreshes keep,
     so the kernel can count what it learned from."""
@@ -162,6 +162,8 @@ def refresh(d, hard=None, extra=None, feedback=None, misses=None):
     rated = owned | {norm(user_text(r)) for r in train + new if r.get("from") == "rating"}
     if misses is None:
         misses = teacher_rows(set(rated), misses=True) if extra is None else []
+    if feedback:  # a miss labelled by hand wins over the router's label for the same sentence
+        misses = misses + fed_rows(os.path.join(feedback, "misses.jsonl"), rated | {norm(user_text(r)) for r in misses})
     train, missed = settle(train, [r for r in misses if norm(user_text(r)) not in rated], "miss")
     new += missed
     seen = {norm(user_text(r)) for r in train + new} | owned
@@ -239,6 +241,12 @@ def demo():
             f.write(json.dumps(miss[1]) + "\n")
         refresh(d, hard=hard, extra=[], misses=miss[1:2])
         assert [r.get("from") for r in read_rows(os.path.join(d, "train.jsonl"))] == ["miss"], "a miss already in train is still counted"
+        with open(os.path.join(fb, "misses.jsonl"), "w") as f:
+            f.writelines(json.dumps(r) + "\n" for r in (row("go ahead and toss a coin please", '{"tool": "flip_coin", "arg": ""}'), miss[0], hard[0]))
+        refresh(d, hard=hard, extra=[], feedback=fb)
+        got = {user_text(r): r.get("from") for r in read_rows(os.path.join(d, "train.jsonl"))}
+        assert got == {"whats the battery at": "miss", "that was a lovely idea": "rating", "go ahead and toss a coin please": "miss"}, got
+        assert refresh(d, hard=hard, extra=[])[0] is False, "the nightly refresh must keep her misses as they are"
     print("refresh_data ok")
 
 
