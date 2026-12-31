@@ -71,7 +71,7 @@ def split_tail(body):
 def block(m):
     """(path, content, trailing actions) of one --- block. A Dockerfile's RUN lines are its own content."""
     path = tidy_path(m.group(1) or m.group(2))
-    body, after = fence_closed(m.group(3))
+    body, after = fence_closed(m.group(3), path)
     body = unfence(body)
     if os.path.basename(path).lower().startswith(("dockerfile", "containerfile")):
         return path, body, []
@@ -79,11 +79,15 @@ def block(m):
     return path, content, tail + after
 
 
-def fence_closed(body):
+def fence_closed(body, path=""):
     """(code, [READ/RUN lines after it]) for a block opened inside a fence: "```python", "--- stats.py", the file,
     "```", then prose and no closing ---. The first bare ``` with no ``` opening it in the block ends the file; what
-    follows is her prose (fix_median, run 14, wrote "Now, let's fix the file..." into stats.py as line 13)."""
+    follows is her prose (fix_median, run 14, wrote "Now, let's fix the file..." into stats.py as line 13).
+    A block whose first line is "```python" ends at its bare ``` too, or "Now let me test it" lands in todo.py (app_todo,
+    2026-12-31). Markdown keeps its fences."""
     lines = body.split("\n")
+    if lines[0].lstrip().startswith("```") and not path.lower().endswith((".md", ".markdown")):
+        lines = lines[1:]
     for i, line in enumerate(lines):
         if line.strip().startswith("```") and line.strip() != "```":
             return body, []  # the block opens a fence of its own: unfence() deals with it
@@ -171,7 +175,7 @@ def parses(path, body):
 def edits_in(text, hint=None):
     """[(path, content)] from the --- path ... --- blocks of a reply; when it has none, from fences that name a file
     (or, for a reply with one code fence and no name, hint: the one file the request names)."""
-    edits = [block(m)[:2] for m in BLOCK.finditer(text)]
+    edits = [e for e in (block(m)[:2] for m in BLOCK.finditer(text)) if e[0] != "path/to/file"]  # the prompt's example, said back
     return edits or [(path, body) for path, body, _ in fenced_edits(text, hint)]
 
 

@@ -82,7 +82,7 @@ if modal:
     image = modal.Image.debian_slim(python_version="3.12").pip_install(*PACKAGES).pip_install(*BARE, extra_options="--no-deps")
 
     @app.function(image=image, gpu=CARD, cpu=CORES, memory=MEMORY * 1024, timeout=HOURS * 3600, retries=0, max_containers=1, volumes={SHELF: shelf})
-    def learn(script, seed, minutes):
+    def learn(script, seed, minutes, more):
         """The round itself. Leaves round.log, and adapter.tar when it trained, on the volume."""
         os.makedirs("/kaggle", exist_ok=True)
         os.symlink(f"{SHELF}/in", "/kaggle/input")
@@ -91,7 +91,7 @@ if modal:
             os.remove(f"{out}/adapter.tar")
         os.makedirs(out, exist_ok=True)
         try:
-            code = play(script, minutes, log=f"{out}/round.log")
+            code = play(script, minutes, log=f"{out}/round.log", **more)
             if code == 0:
                 pack("/kaggle/working/coder-adapter", f"{out}/adapter.tar")
         finally:
@@ -134,17 +134,19 @@ if modal:
             sys.exit("no card finished its practice")
 
     @app.local_entrypoint()
-    def main(inputs: str, seed: int = 220, minutes: int = 330):
-        """Send what the round reads, then start it."""
-        gone = lacking(inputs)
+    def main(inputs: str = "", seed: int = 220, minutes: int = 330, own: int = 2000, maxlen: int = 0):
+        """Send what the round reads (nothing when it is on the volume already), then start it. own is how many pieces of our own code
+        go beside her answers: with 2,000 they were over half the rows of seeds 220 and 221. maxlen is the longest row in tokens."""
+        gone = lacking(inputs) if inputs else []
         if gone:
             sys.exit(f"{inputs} has no {', '.join(gone)}: nothing started, nothing billed")
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kaggle"))
         import track
-        with shelf.batch_upload(force=True) as up:
-            up.put_directory(inputs, "/in")
+        if inputs:
+            with shelf.batch_upload(force=True) as up:
+                up.put_directory(inputs, "/in")
         print(f"seed {seed}, one {CARD}, at most ${most():.2f}", flush=True)
-        learn.remote(track.bundle("coder", seed), seed, minutes)
+        learn.remote(track.bundle("coder", seed), seed, minutes, {"OWN_ROWS": str(own), **({"MAXLEN": str(maxlen)} if maxlen else {})})
 
 
 def self_check():

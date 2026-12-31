@@ -66,6 +66,10 @@ assert c.plain(tag % ("RUN", "command", "cat > a <<E\nx\nE")).startswith("<funct
 assert c.main([home + "/nope"]) == 1
 # the shapes a small model writes instead of the --- form: fences inside a block, a named fence, backticked commands
 assert c.edits_in("--- `todo.py`\n```python\nprint(1)\n```\n---") == [("todo.py", "print(1)")]
+# what she says after her closing ``` stays out of the file, a README keeps its fences, and the prompt's own example is no file (app_todo, 2026-12-31)
+assert c.edits_in("--- todo.py\n```python\nprint(1)\n```\n\nNow let me test it.\nRUN python3 todo.py\n---") == [("todo.py", "print(1)")]
+assert c.edits_in("--- README.md\n# Hi\n```bash\nls\n```\nmore\n---") == [("README.md", "# Hi\n```bash\nls\n```\nmore")]
+assert c.edits_in("--- path/to/file\nwhole file content\n---") == []
 assert c.edits_in("Here it is.\n\n**todo.py**\n```python\nprint(2)\n```\nRUN `python3 todo.py`") == [("todo.py", "print(2)")]
 assert c.edits_in("```python wordfreq.py\nimport sys\n```") == [("wordfreq.py", "import sys")]
 assert c.edits_in("Try this:\n```python\nprint(3)\n```") == []  # a fence that names no file is never a write
