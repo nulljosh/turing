@@ -9,17 +9,21 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            NavigationStack {
-                Group { if store.current.messages.isEmpty { HomeView() } else { ChatView() } }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Theme.paper)
-                    .safeAreaInset(edge: .bottom, spacing: 0) { Composer() }
-                    .toolbar { bar }
-                    #if os(iOS)
-                    .navigationBarTitleDisplayMode(.inline)
-                    #endif
+            #if os(macOS)
+            NavigationSplitView {
+                Sidebar(onClose: {}, onSettings: {}).navigationSplitViewColumnWidth(min: 200, ideal: 232, max: 320)
+            } detail: {
+                page.navigationTitle("Samantha").navigationSubtitle(store.whereSheRuns).toolbar { newChat }
             }
             .tint(Theme.ink)
+            #else
+            NavigationStack {
+                page.toolbar { bar }
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarBackground(Theme.paper, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)   // a bubble under her name made it unreadable
+            }
+            .tint(Theme.ink)
+            #endif
             if drawer {
                 Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { close() }.accessibilityHidden(true).transition(.opacity)
                 Sidebar(onClose: close, onSettings: { close(); settings = true }).transition(.move(edge: .leading))
@@ -36,12 +40,26 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { store.pendingConfirm != nil }, set: { if !$0 { store.answerConfirm(false) } })) {
             ConfirmSheet()
         }
-        .alert("Could not reach your Mac", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
+        .alert(desk ? "That did not work" : "Could not reach your Mac", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
             Button("OK") { store.error = nil }
         } message: { Text(store.error ?? "") }
     }
 
     private func close() { withAnimation(calm(.snappy(duration: 0.22))) { drawer = false } }
+
+    private var page: some View {
+        Group { if store.current.messages.isEmpty { HomeView() } else { ChatView() } }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.paper)
+            .safeAreaInset(edge: .bottom, spacing: 0) { Composer().column() }
+    }
+
+    private var newChat: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button { store.newChat() } label: { Image(systemName: "square.and.pencil") }
+                .accessibilityLabel("New chat").help("New chat").disabled(store.busy || store.current.messages.isEmpty)
+        }
+    }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
@@ -55,10 +73,7 @@ struct RootView: View {
             }
             .accessibilityElement(children: .combine)
         }
-        ToolbarItem(placement: .primaryAction) {
-            Button { store.newChat() } label: { Image(systemName: "square.and.pencil") }
-                .accessibilityLabel("New chat").disabled(store.busy || store.current.messages.isEmpty)
-        }
+        newChat
     }
 }
 
@@ -92,28 +107,30 @@ struct HomeView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 16)
                     Mark(size: 88).frame(maxWidth: .infinity, minHeight: 168)
-                        .background(OldScreen()).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .background(OldScreen()).clipShape(Theme.shape)
                     Text(greeting).font(Theme.greeting).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader).padding(.top, 24)
-                    Text(store.macPaired ? "Ask me anything. It stays between this iPhone and your Mac." : "Ask me anything. It stays on this \(device).").font(Theme.body).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                    Text(store.macPaired ? "Ask me anything. It stays on your devices." : "Ask me anything. It stays on this \(device).").font(Theme.body).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                     Spacer(minLength: 24)
                     if !store.model.isReady { ModelCard().padding(.bottom, 12) }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                         ForEach(Array(starters.enumerated()), id: \.element.id) { n, s in
                             Button { store.send(s.ask) } label: {
-                                VStack(alignment: .leading, spacing: 16) {
-                                    Image(systemName: s.symbol).font(.system(.body, weight: .medium)).foregroundStyle(Theme.cells[n % Theme.cells.count])
+                                // the pictures differ in height, so each gets the same box: the cards line up
+                                (desk ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))) {
+                                    Image(systemName: s.symbol).font(.system(.body, weight: .medium)).frame(width: 24, height: 24, alignment: desk ? .center : .leading).foregroundStyle(Theme.cells[n % Theme.cells.count])
                                     Text(s.title).font(Typeface.sized(15, weight: .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, desk ? 12 : 16)
+                                .background(Theme.card, in: Theme.shape)
                             }
                             .buttonStyle(Press())
                         }
                     }
                 }
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 16).padding(.bottom, 10)
-                .frame(minHeight: box.size.height)
+                .padding(.horizontal, 16).padding(.bottom, 8)
+                .frame(maxWidth: desk ? 512 : .infinity, minHeight: box.size.height)
+                .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
@@ -146,6 +163,7 @@ struct Composer: View {
                     .focused($focused)
                     .foregroundStyle(Theme.ink)
                     .frame(minHeight: 36)
+                    .accessibilityLabel("Ask Samantha")
                     .onSubmit(send)
                 let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 if store.busy { round("stop.fill", "Stop", filled: empty) { store.stop() } }
@@ -156,7 +174,8 @@ struct Composer: View {
             .padding(.leading, 18).padding(.trailing, 7).padding(.vertical, 7)
             .glass(RoundedRectangle(cornerRadius: 25, style: .continuous))
         }
-        .padding(.horizontal, 12).padding(.bottom, 8).padding(.top, 6)
+        .padding(.horizontal, 16).padding(.bottom, desk ? 16 : 8).padding(.top, 8)
+        .onAppear { if desk { focused = true } }   // a Mac has a keyboard: just start typing
     }
 
     private func round(_ symbol: String, _ label: String, filled: Bool, action: @escaping () -> Void) -> some View {
@@ -166,7 +185,7 @@ struct Composer: View {
                 .frame(width: 36, height: 36).background(filled ? Theme.accent : .clear, in: Circle())
                 .contentShape(Circle().inset(by: -4))
         }
-        .buttonStyle(Press()).accessibilityLabel(label)
+        .buttonStyle(Press()).accessibilityLabel(label).help(label)
     }
 
     private func talk() {

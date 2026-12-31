@@ -14,7 +14,8 @@ struct Sidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
+            #if os(iOS)
+            HStack(spacing: 12) {
                 Mark(size: 30)
                 Text("Samantha").font(Typeface.sized(20, weight: .semibold, relativeTo: .title3)).foregroundStyle(Theme.ink)
                 Spacer()
@@ -22,15 +23,16 @@ struct Sidebar: View {
                     .buttonStyle(Press()).accessibilityLabel("Close")
             }
             .padding(.leading, 20).padding(.trailing, 8).padding(.top, 8)
+            #endif
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
                 TextField("Search chats", text: $query).textFieldStyle(.plain).autocorrectionDisabled().foregroundStyle(Theme.ink)
                 if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted) }.accessibilityLabel("Clear") }
             }
-            .font(Typeface.sized(16)).padding(.horizontal, 12).frame(height: 42)
-            .background(Theme.card, in: Capsule()).padding(.horizontal, 16).padding(.vertical, 8)
+            .font(Typeface.sized(desk ? 13 : 16)).padding(.horizontal, 12).frame(height: desk ? 28 : 44)
+            .background(desk ? Theme.ink.opacity(0.06) : Theme.card, in: Capsule()).padding(.horizontal, desk ? 12 : 16).padding(.vertical, 8)
             if found.isEmpty {
-                Text(query.isEmpty ? "Your chats will be here." : "Nothing about \(query).").font(Typeface.sized(15)).foregroundStyle(Theme.muted)
+                Text(query.isEmpty ? "Your chats will be here." : "Nothing about \(query).").font(Typeface.sized(desk ? 13 : 15)).foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
@@ -41,9 +43,13 @@ struct Sidebar: View {
                         .listSectionSeparator(.hidden)
                     }
                 }
-                .listStyle(.plain).scrollContentBackground(.hidden).environment(\.defaultMinListRowHeight, 44)
+                .listStyle(.plain).scrollContentBackground(.hidden).environment(\.defaultMinListRowHeight, desk ? 28 : 44)
             }
             Divider().overlay(Theme.line)
+            #if os(macOS)
+            SettingsLink { Label("Settings", systemImage: "gearshape").font(Typeface.sized(13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading).contentShape(Rectangle()) }
+                .buttonStyle(Press()).padding(.horizontal, 20).padding(.vertical, 8)
+            #else
             Button(action: onSettings) {
                 HStack(spacing: 12) {
                     Image(systemName: "gearshape").font(.system(.body, weight: .medium))
@@ -56,17 +62,20 @@ struct Sidebar: View {
                 .foregroundStyle(Theme.muted).padding(.horizontal, 20).padding(.vertical, 12).contentShape(Rectangle())
             }
             .buttonStyle(Press())
+            #endif
         }
-        .frame(width: 316)
         .frame(maxHeight: .infinity)
+        #if os(iOS)
+        .frame(width: 316)
         .background(Theme.paper, ignoresSafeAreaEdges: .all)
+        #endif
     }
 
     private func row(_ chat: Chat) -> some View {
         Button { store.open(chat); onClose() } label: {
-            Text(chat.title).font(Typeface.sized(16)).foregroundStyle(Theme.ink).lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 12)
-                .background(chat.id == store.current.id ? Theme.bubble : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Text(chat.title).font(Typeface.sized(desk ? 13 : 16)).foregroundStyle(Theme.ink).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: desk ? 28 : 44, alignment: .leading).padding(.horizontal, 12)
+                .background(chat.id == store.current.id ? (desk ? Theme.ink.opacity(0.08) : Theme.bubble) : .clear, in: RoundedRectangle(cornerRadius: desk ? 8 : 12, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(Press()).disabled(store.busy && chat.id != store.current.id)
@@ -92,19 +101,24 @@ struct ModelCard: View {
                 Text(why).font(Typeface.sized(15, relativeTo: .subheadline)).foregroundStyle(Theme.muted).lineLimit(3)
                 button("Try again")
             default:
-                Text("Get my models").font(Theme.title)
-                Text("About 2 GB, once. Then I can chat and write with no network.").font(Typeface.sized(15, relativeTo: .subheadline)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
-                button("Download")
+                (desk ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))) {
+                    VStack(alignment: .leading, spacing: desk ? 4 : 12) {
+                        Text("Get my models").font(Theme.title)
+                        Text("About 2 GB, once. Then I can chat and write with no network.").font(Typeface.sized(desk ? 13 : 15, relativeTo: .subheadline)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    button("Download")
+                }
             }
         }
         .foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Theme.card, in: Theme.shape)
     }
 
     private func button(_ label: String) -> some View {
         Button { Task { await store.model.load() } } label: {
-            Text(label).font(Typeface.sized(16, weight: .semibold)).foregroundStyle(Theme.onAccent).frame(maxWidth: .infinity, minHeight: 46).background(Theme.accent, in: Capsule())
+            Text(label).font(Typeface.sized(desk ? 13 : 16, weight: .semibold)).foregroundStyle(Theme.onAccent).frame(maxWidth: desk ? 112 : .infinity, minHeight: desk ? 32 : 48).background(Theme.accent, in: Capsule())
         }
         .buttonStyle(Press())
     }
@@ -180,9 +194,13 @@ struct SettingsView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            #if os(iOS)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { pairing.save(); store.pairing = pairing; dismiss() }.foregroundStyle(Theme.ink) }
             }
+            #else
+            .fixedSize(horizontal: false, vertical: true)   // the window is as tall as what is in it
+            #endif
             .onAppear { pairing = store.pairing }
         }
     }

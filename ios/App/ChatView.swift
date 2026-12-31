@@ -16,7 +16,7 @@ struct ChatView: View {
                     ForEach(store.waiting) { w in WaitingRow(text: w.text) { store.waiting.removeAll { $0.id == w.id } } }
                     Color.clear.frame(height: 1).id("end").onAppear { atEnd = true }.onDisappear { atEnd = false }
                 }
-                .padding(.horizontal, 18).padding(.vertical, 12)
+                .padding(.horizontal, 16).padding(.vertical, 12).column()
             }
             .scrollDismissesKeyboard(.interactively)
             .overlay(alignment: .bottom) {
@@ -118,17 +118,17 @@ struct ReplyActions: View {
             ShareLink(item: message.text) { face("square.and.arrow.up") }.accessibilityLabel("Share")
             if isLast { icon("arrow.clockwise", "Ask again") { store.retry() } }
         }
-        .buttonStyle(Press()).padding(.leading, -12).padding(.vertical, -8)
+        .buttonStyle(Press()).padding(.leading, desk ? -8 : -12).padding(.vertical, desk ? -4 : -8)
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
     }
 
     private func icon(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { face(symbol) }.accessibilityLabel(label)
+        Button(action: action) { face(symbol) }.accessibilityLabel(label).help(label)
     }
 
     private func face(_ symbol: String) -> some View {
         Image(systemName: symbol).font(.system(.subheadline, weight: .medium)).foregroundStyle(Theme.muted)
-            .contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 44).contentShape(Rectangle())
+            .contentTransition(.symbolEffect(.replace)).frame(width: desk ? 32 : 44, height: desk ? 32 : 44).contentShape(Rectangle())
     }
 }
 
@@ -160,8 +160,8 @@ struct CodeBlock: View {
                     .textSelection(.enabled).fixedSize(horizontal: true, vertical: false).padding(14)
             }
         }
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.card, in: Theme.shape)
+        .clipShape(Theme.shape)
     }
 }
 
@@ -194,7 +194,7 @@ struct ConfirmSheet: View {
                 if let note = store.pendingConfirm?.note, !note.isEmpty { Text(note).font(Theme.small).foregroundStyle(Theme.muted) }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Theme.card, in: Theme.shape)
             Spacer(minLength: 0)
             HStack(spacing: 10) {
                 choice("No", back: Theme.bubble, front: Theme.ink) { store.answerConfirm(false) }

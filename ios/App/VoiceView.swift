@@ -26,7 +26,7 @@ struct VoiceView: View {
             HStack {
                 Spacer()
                 Button { close() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glass(Circle()) }
-                    .buttonStyle(Press()).accessibilityLabel("Close voice")
+                    .buttonStyle(Press()).accessibilityLabel("Close voice").keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, 16).padding(.top, 8)
             Spacer()

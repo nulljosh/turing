@@ -7,6 +7,8 @@ let device = "Mac"
 #else
 let device = "iPhone"
 #endif
+/// True on a Mac, where there is a pointer, a wide window and a list of chats that stays open.
+let desk = device == "Mac"
 
 @main
 struct SamanthaApp: App {
@@ -14,6 +16,22 @@ struct SamanthaApp: App {
 
     init() { Typeface.register() }
 
+    #if os(macOS)
+    // One window: every window would show the same chat. Closing it quits, so it can always be opened again from the Dock.
+    var body: some Scene {
+        Window("Samantha", id: "main") {
+            RootView().font(Theme.body).environment(store).frame(minWidth: 720, minHeight: 600)
+                .task { await store.wakeModels(); await store.rehearse() }
+        }
+        .defaultSize(width: 1000, height: 700)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("New Chat") { store.newChat() }.keyboardShortcut("n").disabled(store.busy || store.current.messages.isEmpty)
+            }
+        }
+        Settings { SettingsView().font(Theme.body).environment(store).frame(width: 460) }
+    }
+    #else
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -23,14 +41,9 @@ struct SamanthaApp: App {
                 .onOpenURL { url in
                     store.pairOffer = Pairing.from(url: url)  // any page can open such a link, so it is a question
                 }
-                #if os(macOS)   // short windows hid the Download button under the text box
-                .frame(minWidth: 520, minHeight: 640)
-                #endif
         }
-        #if os(macOS)
-        .defaultSize(width: 920, height: 760)
-        #endif
     }
+    #endif
 }
 
 /// Everything the screens share: the open chat, the past ones, the pairing, the models, and the turn in flight.
@@ -64,7 +77,7 @@ final class Store {
     }
 
     private var bridge: BridgeClient { useMock ? MockClient() : RealClient(pairing: pairing) }
-    var macPaired: Bool { useMock || pairing.isSet }
+    var macPaired: Bool { !desk && (useMock || pairing.isSet) }   // on a Mac there is no other Mac to ask
 
     /// Your yes to a scanned code: kept, then tried. The first try also brings up iOS's local network question, so it
     /// gets a few goes while you answer that.
@@ -126,6 +139,19 @@ final class Store {
 
     /// Once downloaded, her models load again on every launch without being asked.
     func wakeModels() async { if !useMock, UserDefaults.standard.bool(forKey: "modelsHere") { await model.load() } }
+
+    /// For pictures only, and only in a debug build: --ask "one|two" sends each, and a + in front starts a new chat first.
+    func rehearse() async {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "--ask"), args.count > i + 1 else { return }
+        for line in args[i + 1].split(separator: "|") {
+            if line.hasPrefix("+") { newChat() }
+            send(String(line.drop { $0 == "+" }))
+            try? await Task.sleep(for: .seconds(1))
+        }
+        #endif
+    }
 
     /// The stop button: whatever she has written stays, and what waits goes next.
     func stop() { turn?.cancel(); pendingConfirm = nil }

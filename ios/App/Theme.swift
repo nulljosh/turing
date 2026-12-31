@@ -16,15 +16,20 @@ enum Theme {
     /// Small marks only, in order: blue, teal, yellow, coral.
     static let cells = [Color(light: 0x1D5FA8, dark: 0x56A3E8), Color(light: 0x016E6B, dark: 0x35BFB8), Color(light: 0x7D5800, dark: 0xF8D03C), Color(light: 0xB23A2A, dark: 0xF47A6A)]
 
-    static let body = Typeface.sized(17)
+    static let body = Typeface.sized(desk ? 15 : 17)
     static let bodyLine: CGFloat = 5
-    static let title = Typeface.sized(17, weight: .semibold)
+    static let title = Typeface.sized(desk ? 15 : 17, weight: .semibold)
     static let greeting = Typeface.sized(30, weight: .semibold, relativeTo: .title)
     static let small = Typeface.sized(13, relativeTo: .footnote)
+    /// One corner for every card.
+    static let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
     static let call = Font.system(.footnote, design: .monospaced)   // "time_in(tokyo)", what she ran
 }
 
 extension View {
+    /// A page wide enough to read and no wider, in the middle of a big window.
+    func column() -> some View { frame(maxWidth: 752).frame(maxWidth: .infinity) }
+
     /// Liquid glass on iOS 26, a filled shape with a hairline before it.
     @ViewBuilder func glass<S: InsettableShape>(_ shape: S) -> some View {
         #if compiler(>=6.2)
