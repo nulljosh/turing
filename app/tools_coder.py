@@ -6,6 +6,7 @@ import difflib
 import os
 import re
 import subprocess
+import urllib.parse
 
 import tools_undo
 from tools_dev import _repo, _shell
@@ -189,11 +190,37 @@ def loop(query, log=None, confirm=None):
     return reply
 
 
+_GAME = re.compile(r"^(?:build|make)(?: me)? (?:a |an )?(?:(?!for |of )[\w-]+ ){0,3}?game (?:with|in|using) unreal\b", re.I)
+
+
+def game(query, confirm=None):
+    """"build me a game with Unreal Engine": on a yes, opens Claude Code through its claude-cli:// link with the
+    unreal-game skill and the request typed in. Nothing is sent until Return is pressed there.
+    None when query is not this phrase."""
+    if not _GAME.match(query.strip()):
+        return None
+    if not os.path.isdir(os.path.expanduser("~/.claude/skills/unreal-game")):
+        return "I need the unreal-game skill in ~/.claude/skills to build a game, and I do not see it."
+    if confirm is None:
+        return "Needs confirmation: I open Claude Code only with a yes."
+    if not confirm("code", (query.strip(),)):
+        return "Okay, I will not."
+    link = "claude-cli://open?q=" + urllib.parse.quote(f"/unreal-game {query.strip()}", safe="")
+    try:
+        opened = subprocess.run(["open", link], capture_output=True, timeout=10).returncode == 0
+    except (subprocess.SubprocessError, OSError):
+        opened = False
+    if not opened:
+        return "I could not open Claude Code. Start it yourself and type /unreal-game with what you want."
+    return "I opened Claude Code with your game request typed in. Press Return there to start."
+
+
 def route(query, log=None, confirm=None):
-    """Router for "loop until the tests pass in X", "code X in Y" / "add X to Y". Phrase-routed only: shows plan and diffs, asks once."""
-    looped = loop(query, log=log, confirm=confirm)
-    if looped:
-        return looped
+    """Router for "loop until the tests pass in X", "build me a game with Unreal", "code X in Y" / "add X to Y".
+    Phrase-routed only: each asks before it acts."""
+    handled = loop(query, log=log, confirm=confirm) or game(query, confirm=confirm)
+    if handled:
+        return handled
     m = re.match(r"^(?:code|add) (?P<what>.+) (?:in|to) (?P<proj>\S+?)(?: project)?$", query, re.I)  # "code feature in xyz project" names xyz
     if not m:
         return None
