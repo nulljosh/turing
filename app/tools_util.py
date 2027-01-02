@@ -521,9 +521,9 @@ def demo():
     assert roman_numeral("MCMXCIX") == "1999" and roman_numeral("iiii") == "That is not a roman numeral I can read."
     assert tip("$82.50 at 18%") == "Tip on 82.50 at 18% is 14.85." and tip("45") == "Tip on 45.00: 15% is 6.75, 18% is 8.10, 20% is 9.00."
     assert flip_coin("3").count(", ") == 2 and flip_coin() in ("Heads.", "Tails.")
-    assert "March 28, 2027" in days_until("easter 2027") and "April 4, 2021" in days_until("easter 2021") and "2030" in days_until("christmas 2030")
+    assert "April 25, 2038" in days_until("easter 2038") and "April 4, 2021" in days_until("easter 2021") and "2030" in days_until("christmas 2030")
     assert convert_units("how many ounces in a cup") == "1 cup is 8 oz." and convert_units("1 lb to cups").startswith("I cannot")
-    assert "January 1" in days_until("new year's") and "January 1, 2027" in days_until("2027") and "Sunday" not in date_math("weekday dec 25")[:0]
+    assert ("January 1" in days_until("new year's") or days_until("new year's") == "That is today.") and "January 1, 2099" in days_until("2099") and "Sunday" not in date_math("weekday dec 25")[:0]
     _wc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wc-demo.txt")  # a real file inside home on a Mac and on CI: the path counts the file, not itself
     with open(_wc, "w") as f:
         f.write("one two three four")
