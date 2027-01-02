@@ -14,6 +14,7 @@ SHOTS = [("chat-light", 0xF1F1F4), ("home-light", 0xF1F1F4), ("chat-dark", 0x2A2
 
 
 def card(window: Image.Image, back: int) -> Image.Image:
+    """The window in the middle of a plain page of that grey, shrunk only if it would not fit."""
     page = Image.new("RGB", (1280, 800), ((back >> 16) & 255, (back >> 8) & 255, back & 255))
     w = window.convert("RGBA")
     if w.width > 1200 or w.height > 760:  # a sharp screen gives twice the pixels

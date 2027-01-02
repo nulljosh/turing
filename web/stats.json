@@ -1,7 +1,7 @@
 {
   "version": "10.37.0",
   "docs_coverage": {
-    "percent": 100,
+    "percent": 99,
     "files": {
       "app/about_her.py": {
         "total": 4,
@@ -48,8 +48,12 @@
         "documented": 33
       },
       "app/code_cloud.py": {
-        "total": 12,
-        "documented": 12
+        "total": 13,
+        "documented": 13
+      },
+      "app/code_keep.py": {
+        "total": 6,
+        "documented": 6
       },
       "app/code_pipes.py": {
         "total": 13,
@@ -59,13 +63,17 @@
         "total": 20,
         "documented": 20
       },
+      "app/code_run.py": {
+        "total": 17,
+        "documented": 17
+      },
       "app/code_trace.py": {
         "total": 2,
         "documented": 2
       },
       "app/code_tui.py": {
-        "total": 35,
-        "documented": 35
+        "total": 42,
+        "documented": 42
       },
       "app/coder_fetch.py": {
         "total": 13,
@@ -152,8 +160,8 @@
         "documented": 6
       },
       "app/serve.py": {
-        "total": 9,
-        "documented": 9
+        "total": 10,
+        "documented": 10
       },
       "app/tape_vm.py": {
         "total": 8,
@@ -168,8 +176,8 @@
         "documented": 11
       },
       "app/tools_agent.py": {
-        "total": 15,
-        "documented": 15
+        "total": 17,
+        "documented": 17
       },
       "app/tools_apps.py": {
         "total": 17,
@@ -200,12 +208,12 @@
         "documented": 7
       },
       "app/tools_coder.py": {
-        "total": 11,
-        "documented": 11
+        "total": 12,
+        "documented": 12
       },
       "app/tools_compare.py": {
-        "total": 4,
-        "documented": 4
+        "total": 5,
+        "documented": 5
       },
       "app/tools_dev.py": {
         "total": 22,
@@ -411,6 +419,10 @@
         "total": 7,
         "documented": 7
       },
+      "scripts/store-cards.py": {
+        "total": 1,
+        "documented": 0
+      },
       "scripts/tape_boot.py": {
         "total": 40,
         "documented": 40
@@ -420,8 +432,8 @@
         "documented": 3
       },
       "scripts/pixelmator/probe.py": {
-        "total": 2,
-        "documented": 2
+        "total": 3,
+        "documented": 3
       },
       "scripts/pixelmator/pxm.py": {
         "total": 24,
@@ -436,8 +448,8 @@
         "documented": 12
       },
       "scripts/pixelmator/test_probe.py": {
-        "total": 7,
-        "documented": 7
+        "total": 8,
+        "documented": 8
       },
       "scripts/pixelmator/test_pxm.py": {
         "total": 54,
@@ -608,8 +620,8 @@
         "documented": 3
       },
       "tests/live_apps.py": {
-        "total": 6,
-        "documented": 6
+        "total": 9,
+        "documented": 9
       },
       "tests/mock_pipe.py": {
         "total": 2,
@@ -664,16 +676,16 @@
         "documented": 26
       },
       "tests/test_code_cli.py": {
-        "total": 5,
-        "documented": 5
+        "total": 7,
+        "documented": 7
       },
       "tests/test_code_pipes.py": {
         "total": 9,
         "documented": 9
       },
       "tests/test_coder.py": {
-        "total": 52,
-        "documented": 52
+        "total": 53,
+        "documented": 53
       },
       "tests/test_coder_fetch.py": {
         "total": 4,
@@ -704,8 +716,8 @@
         "documented": 3
       },
       "tests/test_feedback.py": {
-        "total": 49,
-        "documented": 49
+        "total": 50,
+        "documented": 50
       },
       "tests/test_files.py": {
         "total": 22,
@@ -748,8 +760,8 @@
         "documented": 36
       },
       "tests/test_intent.py": {
-        "total": 51,
-        "documented": 51
+        "total": 55,
+        "documented": 55
       },
       "tests/test_kaggle_agent.py": {
         "total": 7,
@@ -820,8 +832,8 @@
         "documented": 29
       },
       "tests/test_needs_me.py": {
-        "total": 27,
-        "documented": 27
+        "total": 28,
+        "documented": 28
       },
       "tests/test_nimble.py": {
         "total": 4,
@@ -884,8 +896,8 @@
         "documented": 27
       },
       "tests/test_serve.py": {
-        "total": 16,
-        "documented": 16
+        "total": 18,
+        "documented": 18
       },
       "tests/test_shortcut.py": {
         "total": 6,
@@ -896,8 +908,8 @@
         "documented": 51
       },
       "tests/test_table.py": {
-        "total": 25,
-        "documented": 25
+        "total": 26,
+        "documented": 26
       },
       "tests/test_tabs.py": {
         "total": 10,
@@ -971,6 +983,14 @@
         "total": 15,
         "documented": 15
       },
+      "training/demo_modal.py": {
+        "total": 14,
+        "documented": 14
+      },
+      "training/demo_scenes.py": {
+        "total": 1,
+        "documented": 1
+      },
       "training/dev_to_data.py": {
         "total": 3,
         "documented": 3
@@ -988,8 +1008,8 @@
         "documented": 3
       },
       "training/feedback_to_data.py": {
-        "total": 11,
-        "documented": 11
+        "total": 12,
+        "documented": 12
       },
       "training/fix_rows.py": {
         "total": 15,
@@ -1028,8 +1048,8 @@
         "documented": 16
       },
       "training/local_round.py": {
-        "total": 17,
-        "documented": 17
+        "total": 20,
+        "documented": 20
       },
       "training/looped.py": {
         "total": 6,
@@ -1043,9 +1063,17 @@
         "total": 16,
         "documented": 16
       },
+      "training/mini_check.py": {
+        "total": 6,
+        "documented": 6
+      },
+      "training/mlx_fit.py": {
+        "total": 12,
+        "documented": 12
+      },
       "training/modal_round.py": {
-        "total": 7,
-        "documented": 7
+        "total": 9,
+        "documented": 9
       },
       "training/music_rows.py": {
         "total": 18,
@@ -1114,7 +1142,7 @@
   "measured": {
     "tools": {
       "before": 0,
-      "after": 218
+      "after": 219
     },
     "actions_eval": "307/307",
     "knowledge_sweep": {

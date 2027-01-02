@@ -9,7 +9,7 @@ A small, private AI that lives on your computer and does things for you. You cal
 [![model](https://img.shields.io/badge/model-samantha--hands--1.5b-14508f?logo=huggingface&logoColor=white)](https://huggingface.co/trommatic/samantha-hands-1.5b-mlx)
 [![license](https://img.shields.io/badge/license-Apache%202.0-14508f)](LICENSE)
 
-[![Say the word. In a chat, Samantha is asked to look up Alan Turing, find the latest Python, type in Notepad, draw a fox and a reef, and build a Rubik's cube and fireworks. A window beside it shows her doing each one](docs/trailer.gif)](https://turing.jaybulb.com)
+[![Say the word. In a chat, Samantha is asked to build fireworks, a flight over mountains and a Rubik's cube, look up Alan Turing, find the latest Python, type in Notepad, and draw a fox and a reef. A window beside it shows her doing each one](docs/trailer.gif)](https://turing.jaybulb.com)
 
 **[Try her in your browser](https://turing.jaybulb.com)**
 
